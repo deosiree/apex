@@ -124,8 +124,12 @@
         </el-form>
 
         <template #footer>
-          <el-button v-if="!formDisable" type="primary" @click="handleSubmit">确 定</el-button>
-          <el-button @click="handleClose">{{ !formDisable ? "取 消" : "关闭" }}</el-button>
+          <el-button v-if="!formDisable" type="primary" @click="handleSubmit" size="default">
+            确 定
+          </el-button>
+          <el-button @click="handleClose" size="default">
+            {{ !formDisable ? "取 消" : "关闭" }}
+          </el-button>
         </template>
       </el-dialog>
     </template>

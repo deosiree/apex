@@ -4,9 +4,9 @@ import { type ConfigEnv, loadEnv, defineConfig } from "vite";
 import AutoImport from "unplugin-auto-import/vite";
 import Components from "unplugin-vue-components/vite";
 import { ElementPlusResolver } from "unplugin-vue-components/resolvers";
-
+import path from "path";
 import mockDevServerPlugin from "vite-plugin-mock-dev-server";
-
+import fs from "fs";
 import UnoCSS from "unocss/vite";
 import { resolve } from "path";
 import { name, version, engines, dependencies, devDependencies } from "./package.json";
@@ -19,12 +19,19 @@ const __APP_INFO__ = {
 
 const pathSrc = resolve(__dirname, "src");
 
+function getBaseBuildUrl() {
+  const configPath = path.resolve(__dirname, "public/config.js");
+  const content = fs.readFileSync(configPath, "utf-8");
+  const match = content.match(/baseBuildUrl:\s*['"`]([^'"`]+)['"`]/);
+  return match ? match[1] : "/";
+}
 // Vite配置  https://cn.vitejs.dev/config
 export default defineConfig(({ mode }: ConfigEnv) => {
   const env = loadEnv(mode, process.cwd());
   const isProduction = mode === "production";
 
   return {
+    base: isProduction ? getBaseBuildUrl() : "/",
     resolve: {
       alias: {
         "@": pathSrc,

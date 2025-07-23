@@ -12,6 +12,7 @@
             v-bind="btn.attrs"
             :disabled="btn.name === 'delete' && removeIds.length === 0"
             @click="handleToolbar(btn.name)"
+            size="default"
           >
             {{ btn.text }}
           </el-button>
