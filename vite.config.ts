@@ -47,7 +47,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
       },
     },
     server: {
-      host: "0.0.0.0",
+      host: "localhost",
       port: +env.VITE_APP_PORT,
       open: true,
       proxy: {
@@ -61,7 +61,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
     },
     plugins: [
       vue(),
-      env.VITE_MOCK_DEV_SERVER === "true" ? mockDevServerPlugin() : null,
+      // env.VITE_MOCK_DEV_SERVER === "true" ? mockDevServerPlugin() : null,
       UnoCSS(),
       // API 自动导入
       AutoImport({

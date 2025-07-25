@@ -1,13 +1,12 @@
 <template>
   <div class="dashboard-container">
-
     <el-card shadow="never" class="mt-2">
       <div class="flex flex-wrap">
         <!-- 左侧问候语区域 -->
         <div class="flex-1 flex items-start">
           <img
             class="w80px h80px rounded-full"
-            :src="userStore.userInfo.avatar + '?imageView2/1/w/80/h/80'"
+            :src="userStore.userInfo.headerImg + '?imageView2/1/w/80/h/80'"
           />
           <div class="ml-5">
             <p>{{ greetings }}</p>
@@ -328,7 +327,7 @@ const currentDate = new Date();
 // 问候语：根据当前小时返回不同问候语
 const greetings = computed(() => {
   const hours = currentDate.getHours();
-  const nickname = userStore.userInfo.nickname;
+  const nickname = userStore.userInfo.userName;
   if (hours >= 6 && hours < 8) {
     return "晨起披衣出草堂，轩窗已自喜微凉🌅！";
   } else if (hours >= 8 && hours < 12) {
@@ -396,13 +395,13 @@ const visitTrendChartOptions = ref();
  * 获取访客统计数据
  */
 const fetchVisitStatsData = () => {
-  LogAPI.getVisitStats()
-    .then((data) => {
-      visitStatsData.value = data;
-    })
-    .finally(() => {
-      visitStatsLoading.value = false;
-    });
+  // LogAPI.getVisitStats()
+  //   .then((data) => {
+  //     visitStatsData.value = data;
+  //   })
+  //   .finally(() => {
+  //     visitStatsLoading.value = false;
+  //   });
 };
 
 /**
@@ -414,12 +413,12 @@ const fetchVisitTrendData = () => {
     .toDate();
   const endDate = new Date();
 
-  LogAPI.getVisitTrend({
-    startDate: dayjs(startDate).format("YYYY-MM-DD"),
-    endDate: dayjs(endDate).format("YYYY-MM-DD"),
-  }).then((data) => {
-    updateVisitTrendChartOptions(data);
-  });
+  // LogAPI.getVisitTrend({
+  //   startDate: dayjs(startDate).format("YYYY-MM-DD"),
+  //   endDate: dayjs(endDate).format("YYYY-MM-DD"),
+  // }).then((data) => {
+  //   updateVisitTrendChartOptions(data);
+  // });
 };
 
 /**

@@ -32,8 +32,11 @@
     <div class="navbar-actions__item">
       <el-dropdown trigger="click">
         <div class="user-profile">
-          <img class="user-profile__avatar" :src="userStore.userInfo.avatar" />
-          <span class="user-profile__name">{{ userStore.userInfo.username }}</span>
+          <img
+            class="user-profile__avatar"
+            :src="userStore.userInfo.headerImg ? userStore.userInfo.headerImg : userIcon"
+          />
+          <span class="user-profile__name">{{ userStore.userInfo.userName }}</span>
         </div>
         <template #dropdown>
           <el-dropdown-menu>
@@ -74,7 +77,7 @@ import Fullscreen from "@/components/Fullscreen/index.vue";
 import SizeSelect from "@/components/SizeSelect/index.vue";
 import LangSelect from "@/components/LangSelect/index.vue";
 import Notification from "@/components/Notification/index.vue";
-
+import userIcon from "@/assets/icons/user.png";
 const { t } = useI18n();
 const appStore = useAppStore();
 const settingStore = useSettingsStore();

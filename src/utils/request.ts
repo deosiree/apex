@@ -47,10 +47,16 @@ httpRequest.interceptors.response.use(
       return response;
     }
 
-    const { code, data, msg } = response.data;
-
+    const { code, result: data, message: msg } = response.data;
+    console.log(code, data, msg, response);
     // 请求成功
-    if (code === ResultEnum.SUCCESS) {
+    console.log(
+      code === ResultEnum.SUCCESS,
+      code,
+      ResultEnum.SUCCESS,
+      "data.code === ResultEnum.SUCCESS"
+    );
+    if (Number(code) === Number(ResultEnum.SUCCESS)) {
       return data;
     }
 

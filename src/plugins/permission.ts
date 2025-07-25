@@ -58,9 +58,9 @@ async function handleAuthenticatedUser(
 
   try {
     // 检查用户信息是否存在
-    if (!userStore.userInfo.username) {
-      await userStore.getUserInfo();
-    }
+    // if (!userStore.userInfo.username) {
+    //   // await userStore.getUserInfo();
+    // }
 
     // 检查路由是否已生成
     if (!permissionStore.routesLoaded) {

@@ -218,7 +218,15 @@ export interface UserInfo {
   userId?: string;
 
   /** 用户名 */
-  username?: string;
+  userName?: string;
+
+  //邮箱
+  email?: string;
+
+  /**
+   * 头像
+   */
+  headerImg?: string;
 
   /** 昵称 */
   nickname?: string;
@@ -231,6 +239,9 @@ export interface UserInfo {
 
   /** 权限 */
   perms: string[];
+
+  /* 权限id*/
+  authorityId?: number; //权限id
 }
 
 /**

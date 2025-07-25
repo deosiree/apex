@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 // 菜单基础URL
-const MENU_BASE_URL = "/api/v1/menus";
+const MENU_BASE_URL = "/menus";
 
 const MenuAPI = {
   /**
@@ -192,6 +192,7 @@ export interface RouteVO {
   path?: string;
   /** 跳转链接 */
   redirect?: string;
+  menus?: Array<any>;
 }
 
 /** Meta，路由属性 */
