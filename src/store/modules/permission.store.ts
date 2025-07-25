@@ -24,11 +24,14 @@ export const usePermissionStore = defineStore("permission", () => {
     return new Promise<RouteRecordRaw[]>((resolve, reject) => {
       MenuAPI.getRoutes()
         .then((data) => {
-          const dynamicRoutes = parseDynamicRoutes(data);
+          console.log(data, "data");
+          const { menus } = data as RouteVO[];
+
+          const dynamicRoutes = parseDynamicRoutes(menus);
 
           routes.value = [...constantRoutes, ...dynamicRoutes];
           routesLoaded.value = true;
-
+          console.log(dynamicRoutes, "dynamicRoutes");
           resolve(dynamicRoutes);
         })
         .catch((error) => {

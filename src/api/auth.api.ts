@@ -1,21 +1,35 @@
 import request from "@/utils/request";
 
-const AUTH_BASE_URL = "/api/v1/auth";
+const AUTH_BASE_URL = "/auth";
 
 const AuthAPI = {
   /** 登录接口*/
   login(data: LoginFormData) {
-    const formData = new FormData();
-    formData.append("username", data.username);
-    formData.append("password", data.password);
-    formData.append("captchaKey", data.captchaKey);
-    formData.append("captchaCode", data.captchaCode);
+    // const formData = new FormData();
+    // formData.append("username", data.username);
+    // formData.append("password", data.password);
+    // formData.append("captchaKey", data.captchaKey);
+    // formData.append("captchaCode", data.captchaCode);
+    // return request<any, LoginResult>({
+    //   url: `${AUTH_BASE_URL}/login`,
+    //   method: "post",
+    //   data: formData,
+    //   headers: {
+    //     "Content-Type": "multipart/form-data",
+    //   },
+    // });
+    const payload = {
+      username: data.username,
+      password: data.password,
+      captchaKey: data.captchaKey,
+      captchaCode: data.captchaCode,
+    };
     return request<any, LoginResult>({
       url: `${AUTH_BASE_URL}/login`,
       method: "post",
-      data: formData,
+      data: payload,
       headers: {
-        "Content-Type": "multipart/form-data",
+        "Content-Type": "application/json",
       },
     });
   },
@@ -36,7 +50,7 @@ const AuthAPI = {
   logout() {
     return request({
       url: `${AUTH_BASE_URL}/logout`,
-      method: "delete",
+      method: "get",
     });
   },
 
@@ -75,6 +89,8 @@ export interface LoginResult {
   tokenType: string;
   /** 过期时间(秒) */
   expiresIn: number;
+  //用户信息
+  userInfo: any;
 }
 
 /** 验证码信息 */
@@ -82,5 +98,6 @@ export interface CaptchaInfo {
   /** 验证码缓存key */
   captchaKey: string;
   /** 验证码图片Base64字符串 */
-  captchaBase64: string;
+  captchaCode: string;
+  captchaBase64?: string;
 }

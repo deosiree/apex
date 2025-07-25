@@ -8,6 +8,8 @@ import { usePermissionStoreHook } from "@/store/modules/permission.store";
 import { useDictStoreHook } from "@/store/modules/dict.store";
 import { useTagsViewStore } from "@/store";
 import { cleanupWebSocket } from "@/plugins/websocket";
+import { Storage } from "@/utils/storage";
+import { AUTH_KEYS } from "@/constants";
 
 export const useUserStore = defineStore("user", () => {
   const userInfo = useStorage<UserInfo>("userInfo", {} as UserInfo);
@@ -24,10 +26,11 @@ export const useUserStore = defineStore("user", () => {
     return new Promise<void>((resolve, reject) => {
       AuthAPI.login(LoginFormData)
         .then((data) => {
-          const { accessToken, refreshToken } = data;
+          const { accessToken, refreshToken, userInfo } = data;
           // 保存记住我状态和token
           rememberMe.value = LoginFormData.rememberMe;
           Auth.setTokens(accessToken, refreshToken, rememberMe.value);
+          Storage.set("userInfo", userInfo);
           resolve();
         })
         .catch((error) => {

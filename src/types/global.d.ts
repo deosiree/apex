@@ -6,6 +6,8 @@ declare global {
     code: string;
     data: T;
     msg: string;
+    result?: T;
+    message?: string;
   }
 
   /**

@@ -156,8 +156,9 @@ function getCaptcha() {
   codeLoading.value = true;
   AuthAPI.getCaptcha()
     .then((data) => {
+      console.log(data, "data");
       loginFormData.value.captchaKey = data.captchaKey;
-      captchaBase64.value = data.captchaBase64;
+      captchaBase64.value = data.captchaCode;
     })
     .finally(() => (codeLoading.value = false));
 }
@@ -177,7 +178,7 @@ async function handleLoginSubmit() {
     await userStore.login(loginFormData.value);
 
     // 3. 获取用户信息（包含用户角色，用于路由生成）
-    await userStore.getUserInfo();
+    // await userStore.getUserInfo();
 
     // 4. 登录成功，让路由守卫处理跳转逻辑
     // 解析目标地址，但不直接跳转
