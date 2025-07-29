@@ -159,7 +159,7 @@
       <pagination
         v-if="total > 0"
         v-model:total="total"
-        v-model:page="queryParams.pageNum"
+        v-model:page="queryParams.page"
         v-model:limit="queryParams.pageSize"
         @pagination="handleQuery()"
       />
@@ -276,7 +276,7 @@ const selectIds = ref<number[]>([]);
 const total = ref(0);
 
 const queryParams = reactive<NoticePageQuery>({
-  pageNum: 1,
+  page: 1,
   pageSize: 10,
 });
 
@@ -324,7 +324,7 @@ const currentNotice = ref<NoticeDetailVO>({});
 // 查询通知公告
 function handleQuery() {
   loading.value = true;
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   NoticeAPI.getPage(queryParams)
     .then((data) => {
       pageData.value = data.list;

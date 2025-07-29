@@ -85,7 +85,7 @@
       <pagination
         v-if="total > 0"
         v-model:total="total"
-        v-model:page="queryParams.pageNum"
+        v-model:page="queryParams.page"
         v-model:limit="queryParams.pageSize"
         @pagination="fetchData"
       />
@@ -153,7 +153,7 @@ const selectIds = ref<number[]>([]);
 const total = ref(0);
 
 const queryParams = reactive<ConfigPageQuery>({
-  pageNum: 1,
+  page: 1,
   pageSize: 10,
   keywords: "",
 });
@@ -195,7 +195,7 @@ function fetchData() {
 
 // 查询（重置页码后获取数据）
 function handleQuery() {
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   fetchData();
 }
 
