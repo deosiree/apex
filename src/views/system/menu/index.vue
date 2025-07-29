@@ -129,6 +129,7 @@
             v-model="formData.parentId"
             placeholder="选择上级菜单"
             :data="menuOptions"
+            :props="props"
             filterable
             check-strictly
             :render-after-expand="false"
@@ -355,7 +356,11 @@ const appStore = useAppStore();
 
 const queryFormRef = ref();
 const menuFormRef = ref();
-
+const props = {
+  label: "name",
+  children: "children",
+  value: "id",
+};
 const loading = ref(false);
 const dialog = reactive({
   title: "新增菜单",
@@ -401,6 +406,7 @@ function handleQuery() {
   loading.value = true;
   MenuAPI.getList(queryParams)
     .then((data) => {
+      console.log(data, "menu");
       menuTableData.value = data;
     })
     .finally(() => {
@@ -427,8 +433,9 @@ function handleRowClick(row: MenuVO) {
  */
 function handleOpenDialog(parentId?: string, menuId?: string) {
   MenuAPI.getOptions(true)
-    .then((data) => {
-      menuOptions.value = [{ value: "0", label: "顶级菜单", children: data }];
+    .then((result) => {
+      console.log(result, "result");
+      menuOptions.value = [{ id: "0", name: "顶级菜单", children: result.list }];
     })
     .then(() => {
       dialog.visible = true;

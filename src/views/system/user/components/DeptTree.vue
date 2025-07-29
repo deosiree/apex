@@ -1,7 +1,7 @@
 <!-- 部门树 -->
 <template>
   <el-card shadow="never">
-    <el-input v-model="deptName" placeholder="部门名称" clearable>
+    <el-input v-model="deptName" placeholder="租户名称" clearable>
       <template #prefix>
         <el-icon><Search /></el-icon>
       </template>
@@ -29,7 +29,16 @@ const props = defineProps({
   },
 });
 
-const deptList = ref<OptionType[]>(); // 部门列表
+const deptList = ref<OptionType[]>([
+  {
+    label: "平台管理员",
+    children: [
+      {
+        label: "租户一",
+      },
+    ],
+  },
+]); // 部门列表
 const deptTreeRef = ref(); // 部门树
 const deptName = ref(); // 部门名称
 
@@ -39,7 +48,7 @@ const deptId = useVModel(props, "modelValue", emits);
 
 watchEffect(
   () => {
-    deptTreeRef.value.filter(deptName.value);
+    //deptTreeRef.value.filter(deptName.value);
   },
   {
     flush: "post", // watchEffect会在DOM挂载或者更新之前就会触发，此属性控制在DOM元素更新后运行
@@ -63,8 +72,8 @@ function handleNodeClick(data: { [key: string]: any }) {
 }
 
 onBeforeMount(() => {
-  DeptAPI.getOptions().then((data) => {
-    deptList.value = data;
-  });
+  // DeptAPI.getOptions().then((data) => {
+  //   deptList.value = data;
+  // });
 });
 </script>

@@ -77,13 +77,6 @@
         </el-button>
       </el-form-item>
     </el-form>
-
-    <!--    <div flex-center gap-10px>-->
-    <!--      <el-text size="default">{{ t("login.noAccount") }}</el-text>-->
-    <!--      <el-link type="primary" underline="never" @click="toOtherForm('register')">-->
-    <!--        {{ t("login.reg") }}-->
-    <!--      </el-link>-->
-    <!--    </div>-->
   </div>
 </template>
 <script setup lang="ts">
@@ -93,8 +86,11 @@ import { useI18n } from "vue-i18n";
 import AuthAPI, { type LoginFormData } from "@/api/auth.api";
 import router from "@/router";
 import { useUserStore } from "@/store";
-import CommonWrapper from "@/components/CommonWrapper/index.vue";
 import { Auth } from "@/utils/auth";
+import JSEncrypt from "jsencrypt";
+import { config } from "@/../public/config";
+const encryptor = new JSEncrypt();
+encryptor.setPublicKey(config.publicKey);
 
 const { t } = useI18n();
 const userStore = useUserStore();
@@ -173,7 +169,9 @@ async function handleLoginSubmit() {
     if (!valid) return;
 
     loading.value = true;
-
+    //密码加密
+    // loginFormData.value.password = encryptor.encrypt(loginFormData.value.password) || "";
+    // console.log(loginFormData.value, "loginFormData.value");
     // 2. 执行登录
     await userStore.login(loginFormData.value);
 
@@ -183,7 +181,6 @@ async function handleLoginSubmit() {
     // 4. 登录成功，让路由守卫处理跳转逻辑
     // 解析目标地址，但不直接跳转
     const redirect = resolveRedirectTarget(route.query);
-    console.log("🎉 Login successful, target redirect:", redirect);
 
     // 通过替换当前路由触发路由守卫，让守卫处理后续的路由生成和跳转
     await router.replace(redirect);

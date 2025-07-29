@@ -47,8 +47,8 @@ httpRequest.interceptors.response.use(
       return response;
     }
 
-    const { code, result: data, message: msg } = response.data;
-    console.log(code, data, msg, response);
+    const { code, result, message: msg } = response.data;
+    console.log(code, result, msg, response);
     // 请求成功
     console.log(
       code === ResultEnum.SUCCESS,
@@ -57,7 +57,7 @@ httpRequest.interceptors.response.use(
       "data.code === ResultEnum.SUCCESS"
     );
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
-      return data;
+      return result;
     }
 
     // 业务错误

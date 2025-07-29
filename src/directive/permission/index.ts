@@ -9,8 +9,6 @@ import { ROLE_ROOT } from "@/constants";
 export const hasPerm: Directive = {
   mounted(el: HTMLElement, binding: DirectiveBinding) {
     const requiredPerms = binding.value;
-    console.log(requiredPerms, "requiredPerms");
-
     // 校验传入的权限值是否合法
     if (!requiredPerms || (typeof requiredPerms !== "string" && !Array.isArray(requiredPerms))) {
       throw new Error(

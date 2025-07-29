@@ -2,8 +2,8 @@ $border: 1px solid var(--el-border-color-light);
 
 /* el-dialog */
 .el-dialog {
+  padding: 14px;
   .el-dialog__header {
-    padding: 15px 20px;
     margin: 0;
     border-bottom: $border;
   }
@@ -13,7 +13,6 @@ $border: 1px solid var(--el-border-color-light);
   }
 
   .el-dialog__footer {
-    padding: 15px;
     border-top: $border;
   }
 }

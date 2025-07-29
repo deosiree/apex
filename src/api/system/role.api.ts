@@ -1,14 +1,14 @@
 import request from "@/utils/request";
 
-const ROLE_BASE_URL = "/api/v1/roles";
+const ROLE_BASE_URL = "/role";
 
 const RoleAPI = {
   /** 获取角色分页数据 */
   getPage(queryParams?: RolePageQuery) {
     return request<any, PageResult<RolePageVO[]>>({
-      url: `${ROLE_BASE_URL}/page`,
-      method: "get",
-      params: queryParams,
+      url: `${ROLE_BASE_URL}/list`,
+      method: "post",
+      data: queryParams,
     });
   },
 
@@ -26,9 +26,14 @@ const RoleAPI = {
    * @returns 角色的菜单ID集合
    */
   getRoleMenuIds(roleId: string) {
+    // return request<any, string[]>({
+    //   url: `${ROLE_BASE_URL}/${roleId}/menuIds`,
+    //   method: "get",
+    // });
     return request<any, string[]>({
-      url: `${ROLE_BASE_URL}/${roleId}/menuIds`,
-      method: "get",
+      url: "/role/menuIds",
+      method: "post",
+      data: { roleId },
     });
   },
 
@@ -62,7 +67,7 @@ const RoleAPI = {
   /** 添加角色 */
   create(data: RoleForm) {
     return request({
-      url: `${ROLE_BASE_URL}`,
+      url: `${ROLE_BASE_URL}/create`,
       method: "post",
       data,
     });
@@ -74,10 +79,10 @@ const RoleAPI = {
    * @param id 角色ID
    * @param data 角色表单数据
    */
-  update(id: string, data: RoleForm) {
+  update(data: RoleForm) {
     return request({
-      url: `${ROLE_BASE_URL}/${id}`,
-      method: "put",
+      url: `${ROLE_BASE_URL}/update`,
+      method: "POST",
       data,
     });
   },
@@ -88,9 +93,11 @@ const RoleAPI = {
    * @param ids 角色ID字符串，多个以英文逗号(,)分割
    */
   deleteByIds(ids: string) {
+    console.log(ids, "ids");
     return request({
-      url: `${ROLE_BASE_URL}/${ids}`,
-      method: "delete",
+      url: `${ROLE_BASE_URL}/delete`,
+      method: "post",
+      data: { roleIds: ids },
     });
   },
 };
@@ -119,6 +126,8 @@ export interface RolePageVO {
   createTime?: Date;
   /** 修改时间 */
   updateTime?: Date;
+  roleId?: string;
+  roleName?: string;
 }
 
 /** 角色表单对象 */
@@ -129,10 +138,13 @@ export interface RoleForm {
   code?: string;
   /** 数据权限 */
   dataScope?: number;
+  roleName?: string;
   /** 角色名称 */
   name?: string;
   /** 排序 */
   sort?: number;
   /** 角色状态(1-正常；0-停用) */
   status?: number;
+  description?: string;
+  roleId?: string | number;
 }

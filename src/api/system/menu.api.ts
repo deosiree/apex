@@ -38,7 +38,7 @@ const MenuAPI = {
    */
   getOptions(onlyParent?: boolean) {
     return request<any, OptionType[]>({
-      url: `${MENU_BASE_URL}/options`,
+      url: `${MENU_BASE_URL}/getBaseMenuTree`,
       method: "get",
       params: { onlyParent },
     });
@@ -64,7 +64,7 @@ const MenuAPI = {
    */
   create(data: MenuForm) {
     return request({
-      url: `${MENU_BASE_URL}`,
+      url: `${MENU_BASE_URL}/create`,
       method: "post",
       data,
     });

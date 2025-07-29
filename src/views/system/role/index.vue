@@ -22,7 +22,7 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
-          <el-button type="success" icon="plus" @click="handleOpenDialog()">新增</el-button>
+          <el-button type="success" icon="plus" @click="handleOpenDialog">新增</el-button>
           <el-button
             type="danger"
             :disabled="ids.length === 0"
@@ -44,8 +44,8 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="角色名称" prop="name" min-width="100" />
-        <el-table-column label="角色编码" prop="code" width="150" />
+        <el-table-column label="角色名称" prop="roleName" min-width="100" />
+        <el-table-column label="描述" prop="description" width="150" />
 
         <el-table-column label="状态" align="center" width="100">
           <template #default="scope">
@@ -53,9 +53,6 @@
             <el-tag v-else type="info">禁用</el-tag>
           </template>
         </el-table-column>
-
-        <el-table-column label="排序" align="center" width="80" prop="sort" />
-
         <el-table-column fixed="right" label="操作" width="220">
           <template #default="scope">
             <el-button
@@ -72,7 +69,7 @@
               size="small"
               link
               icon="edit"
-              @click="handleOpenDialog(scope.row.id)"
+              @click="handleOpenDialog(scope.row)"
             >
               编辑
             </el-button>
@@ -92,7 +89,7 @@
       <pagination
         v-if="total > 0"
         v-model:total="total"
-        v-model:page="queryParams.pageNum"
+        v-model:page="queryParams.page"
         v-model:limit="queryParams.pageSize"
         @pagination="fetchData"
       />
@@ -104,39 +101,31 @@
       :title="dialog.title"
       width="500px"
       @close="handleCloseDialog"
+      draggable
     >
       <el-form ref="roleFormRef" :model="formData" :rules="rules" label-width="100px">
-        <el-form-item label="角色名称" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入角色名称" />
+        <el-form-item label="角色名称" prop="roleName">
+          <el-input v-model="formData.roleName" placeholder="请输入角色名称" />
         </el-form-item>
 
-        <el-form-item label="角色编码" prop="code">
-          <el-input v-model="formData.code" placeholder="请输入角色编码" />
+        <el-form-item label="描述" prop="description">
+          <el-input v-model="formData.description" placeholder="请输入角色描述" />
         </el-form-item>
 
-        <el-form-item label="数据权限" prop="dataScope">
-          <el-select v-model="formData.dataScope">
-            <el-option :key="1" label="全部数据" :value="1" />
-            <el-option :key="2" label="部门及子部门数据" :value="2" />
-            <el-option :key="3" label="本部门数据" :value="3" />
-            <el-option :key="4" label="本人数据" :value="4" />
-          </el-select>
-        </el-form-item>
+        <!--        <el-form-item label="数据权限" prop="dataScope">-->
+        <!--          <el-select v-model="formData.dataScope">-->
+        <!--            <el-option :key="1" label="全部数据" :value="1" />-->
+        <!--            <el-option :key="2" label="部门及子部门数据" :value="2" />-->
+        <!--            <el-option :key="3" label="本部门数据" :value="3" />-->
+        <!--            <el-option :key="4" label="本人数据" :value="4" />-->
+        <!--          </el-select>-->
+        <!--        </el-form-item>-->
 
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="formData.status">
             <el-radio :value="1">正常</el-radio>
             <el-radio :value="0">停用</el-radio>
           </el-radio-group>
-        </el-form-item>
-
-        <el-form-item label="排序" prop="sort">
-          <el-input-number
-            v-model="formData.sort"
-            controls-position="right"
-            :min="0"
-            style="width: 100px"
-          />
         </el-form-item>
       </el-form>
 
@@ -151,7 +140,7 @@
     <!-- 分配权限弹窗 -->
     <el-drawer
       v-model="assignPermDialogVisible"
-      :title="'【' + checkedRole.name + '】权限分配'"
+      :title="'【' + checkedRole.roleName + '】权限分配'"
       :size="drawerSize"
     >
       <div class="flex-x-between">
@@ -189,16 +178,16 @@
 
       <el-tree
         ref="permTreeRef"
-        node-key="value"
         show-checkbox
         :data="menuPermOptions"
         :filter-node-method="handlePermFilter"
-        :default-expand-all="true"
         :check-strictly="!parentChildLinked"
         class="mt-5"
+        default-expand-all
+        node-key="ID"
       >
         <template #default="{ data }">
-          {{ data.label }}
+          {{ data.meta.title }}
         </template>
       </el-tree>
       <template #footer>
@@ -234,7 +223,7 @@ const ids = ref<number[]>([]);
 const total = ref(0);
 
 const queryParams = reactive<RolePageQuery>({
-  pageNum: 1,
+  page: 1,
   pageSize: 10,
 });
 
@@ -253,21 +242,17 @@ const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600
 
 // 角色表单
 const formData = reactive<RoleForm>({
-  sort: 1,
   status: 1,
 });
 
 const rules = reactive({
-  name: [{ required: true, message: "请输入角色名称", trigger: "blur" }],
-  code: [{ required: true, message: "请输入角色编码", trigger: "blur" }],
-  dataScope: [{ required: true, message: "请选择数据权限", trigger: "blur" }],
-  status: [{ required: true, message: "请选择状态", trigger: "blur" }],
+  roleName: [{ required: true, message: "请输入角色名称", trigger: "blur" }],
 });
 
 // 选中的角色
 interface CheckedRole {
-  id?: string;
-  name?: string;
+  roleId?: string;
+  roleName?: string;
 }
 const checkedRole = ref<CheckedRole>({});
 const assignPermDialogVisible = ref(false);
@@ -282,6 +267,7 @@ function fetchData() {
   loading.value = true;
   RoleAPI.getPage(queryParams)
     .then((data) => {
+      console.log(data, "data");
       roleList.value = data.list;
       total.value = data.total;
     })
@@ -292,14 +278,14 @@ function fetchData() {
 
 // 查询（重置页码后获取数据）
 function handleQuery() {
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   fetchData();
 }
 
 // 重置查询
 function handleResetQuery() {
   queryFormRef.value.resetFields();
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   fetchData();
 }
 
@@ -309,13 +295,13 @@ function handleSelectionChange(selection: any) {
 }
 
 // 打开角色弹窗
-function handleOpenDialog(roleId?: string) {
+function handleOpenDialog(row?: any) {
   dialog.visible = true;
-  if (roleId) {
+  if (row.roleId) {
     dialog.title = "修改角色";
-    RoleAPI.getFormData(roleId).then((data) => {
-      Object.assign(formData, data);
-    });
+    console.log(row.roleName, "row.value.roleName");
+    formData.roleName = row.roleName;
+    formData.description = row.description;
   } else {
     dialog.title = "新增角色";
   }
@@ -326,9 +312,8 @@ function handleSubmit() {
   roleFormRef.value.validate((valid: any) => {
     if (valid) {
       loading.value = true;
-      const roleId = formData.id;
-      if (roleId) {
-        RoleAPI.update(roleId, formData)
+      if (dialog.title.includes("修改")) {
+        RoleAPI.update(formData)
           .then(() => {
             ElMessage.success("修改成功");
             handleCloseDialog();
@@ -338,7 +323,7 @@ function handleSubmit() {
       } else {
         RoleAPI.create(formData)
           .then(() => {
-            ElMessage.success("新增成功");
+            ElMessage.success({ type: "success", message: "新增成功" });
             handleCloseDialog();
             handleResetQuery();
           })
@@ -354,7 +339,6 @@ function handleCloseDialog() {
 
   roleFormRef.value.resetFields();
   roleFormRef.value.clearValidate();
-
   formData.id = undefined;
   formData.sort = 1;
   formData.status = 1;
@@ -362,7 +346,7 @@ function handleCloseDialog() {
 
 // 删除角色
 function handleDelete(roleId?: number) {
-  const roleIds = [roleId || ids.value].join(",");
+  const roleIds = roleId || ids.value;
   if (!roleIds) {
     ElMessage.warning("请勾选删除项");
     return;
@@ -390,22 +374,23 @@ function handleDelete(roleId?: number) {
 
 // 打开分配菜单权限弹窗
 async function handleOpenAssignPermDialog(row: RolePageVO) {
-  const roleId = row.id;
+  const roleId = row.roleId;
   if (roleId) {
     assignPermDialogVisible.value = true;
     loading.value = true;
 
-    checkedRole.value.id = roleId;
-    checkedRole.value.name = row.name;
+    checkedRole.value.roleId = roleId;
+    checkedRole.value.roleName = row.roleName;
 
     // 获取所有的菜单
-    menuPermOptions.value = await MenuAPI.getOptions();
+    const res = await MenuAPI.getOptions();
+    menuPermOptions.value = res.list;
 
     // 回显角色已拥有的菜单
     RoleAPI.getRoleMenuIds(roleId)
-      .then((data) => {
-        const checkedMenuIds = data;
-        checkedMenuIds.forEach((menuId) => permTreeRef.value!.setChecked(menuId, true, false));
+      .then((res) => {
+        const { data } = res;
+        data.forEach((menuId: number) => permTreeRef.value!.setChecked(menuId, true, false));
       })
       .finally(() => {
         loading.value = false;
@@ -415,14 +400,18 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
 
 // 分配菜单权限提交
 function handleAssignPermSubmit() {
-  const roleId = checkedRole.value.id;
+  console.log(checkedRole.value, "role");
+  const roleId = checkedRole.value.roleId;
   if (roleId) {
     const checkedMenuIds: number[] = permTreeRef
       .value!.getCheckedNodes(false, true)
-      .map((node: any) => node.value);
+      .map((node: any) => node.ID);
 
     loading.value = true;
-    RoleAPI.updateRoleMenus(roleId, checkedMenuIds)
+    RoleAPI.update({
+      roleId,
+      menuIds: checkedMenuIds,
+    })
       .then(() => {
         ElMessage.success("分配权限成功");
         assignPermDialogVisible.value = false;

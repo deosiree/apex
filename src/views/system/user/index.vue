@@ -15,7 +15,7 @@
             <el-form-item label="关键字" prop="keywords">
               <el-input
                 v-model="queryParams.keywords"
-                placeholder="用户名/昵称/手机号"
+                placeholder="用户名/手机号"
                 clearable
                 @keyup.enter="handleQuery"
               />
@@ -98,15 +98,15 @@
             @selection-change="handleSelectionChange"
           >
             <el-table-column type="selection" width="50" align="center" />
-            <el-table-column label="用户名" prop="username" />
-            <el-table-column label="昵称" width="150" align="center" prop="nickname" />
-            <el-table-column label="性别" width="100" align="center">
-              <template #default="scope">
-                <DictLabel v-model="scope.row.gender" code="gender" />
-              </template>
-            </el-table-column>
-            <el-table-column label="部门" width="120" align="center" prop="deptName" />
-            <el-table-column label="手机号码" align="center" prop="mobile" width="120" />
+            <el-table-column label="用户名" prop="userName" />
+            <!--            <el-table-column label="昵称" width="150" align="center" prop="nickname" />-->
+            <!--            <el-table-column label="性别" width="100" align="center">-->
+            <!--              <template #default="scope">-->
+            <!--                <DictLabel v-model="scope.row.gender" code="gender" />-->
+            <!--              </template>-->
+            <!--            </el-table-column>-->
+            <!--            <el-table-column label="部门" width="120" align="center" prop="deptName" />-->
+            <el-table-column label="手机号码" align="center" prop="phone" width="120" />
             <el-table-column label="邮箱" align="center" prop="email" width="160" />
             <el-table-column label="状态" align="center" prop="status" width="80">
               <template #default="scope">
@@ -119,22 +119,36 @@
             <el-table-column label="操作" fixed="right" width="220">
               <template #default="scope">
                 <el-button
-                  v-hasPerm="'sys:user:reset-password'"
+                  v-hasPerm="'sys:user:lock'"
                   type="primary"
-                  icon="RefreshLeft"
                   size="small"
                   link
-                  @click="hancleResetPassword(scope.row)"
+                  @click="handleRockUser(scope.row)"
                 >
-                  重置密码
+                  <el-tooltip effect="dark" content="锁定用户" placement="top">
+                    <div class="icon-item flex items-center gap-1">
+                      <div :class="`i-svg:user_lock`" class="mr-1" style="fill: red" />
+                      <span>锁定用户</span>
+                    </div>
+                  </el-tooltip>
                 </el-button>
+                <!--                <el-button-->
+                <!--                  v-hasPerm="'sys:user:reset-password'"-->
+                <!--                  type="primary"-->
+                <!--                  icon="RefreshLeft"-->
+                <!--                  size="small"-->
+                <!--                  link-->
+                <!--                  @click="hancleResetPassword(scope.row)"-->
+                <!--                >-->
+                <!--                  重置密码-->
+                <!--                </el-button>-->
                 <el-button
                   v-hasPerm="'sys:user:edit'"
                   type="primary"
                   icon="edit"
                   link
                   size="small"
-                  @click="handleOpenDialog(scope.row.id)"
+                  @click="handleOpenDialog(scope.row)"
                 >
                   编辑
                 </el-button>
@@ -155,7 +169,7 @@
           <pagination
             v-if="total > 0"
             v-model:total="total"
-            v-model:page="queryParams.pageNum"
+            v-model:page="queryParams.page"
             v-model:limit="queryParams.pageSize"
             @pagination="fetchData"
           />
@@ -164,40 +178,46 @@
     </el-row>
 
     <!-- 用户表单 -->
-    <el-drawer
+    <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
       append-to-body
       :size="drawerSize"
       @close="handleCloseDialog"
+      draggable
     >
       <el-form ref="userFormRef" :model="formData" :rules="rules" label-width="80px">
-        <el-form-item label="用户名" prop="username">
+        <el-form-item label="用户名" prop="userName">
           <el-input
-            v-model="formData.username"
+            v-model="formData.userName"
             :readonly="!!formData.id"
             placeholder="请输入用户名"
           />
         </el-form-item>
 
-        <el-form-item label="用户昵称" prop="nickname">
-          <el-input v-model="formData.nickname" placeholder="请输入用户昵称" />
-        </el-form-item>
-
-        <el-form-item label="所属部门" prop="deptId">
-          <el-tree-select
-            v-model="formData.deptId"
-            placeholder="请选择所属部门"
-            :data="deptOptions"
-            filterable
-            check-strictly
-            :render-after-expand="false"
+        <el-form-item label="密码" prop="password">
+          <el-input
+            v-model="formData.password"
+            placeholder="请输入用户密码"
+            type="password"
+            show-password
           />
         </el-form-item>
 
-        <el-form-item label="性别" prop="gender">
-          <Dict v-model="formData.gender" code="gender" />
-        </el-form-item>
+        <!--        <el-form-item label="所属租户" prop="deptId">-->
+        <!--          <el-tree-select-->
+        <!--            v-model="formData.deptId"-->
+        <!--            placeholder="所属租户"-->
+        <!--            :data="deptOptions"-->
+        <!--            filterable-->
+        <!--            check-strictly-->
+        <!--            :render-after-expand="false"-->
+        <!--          />-->
+        <!--        </el-form-item>-->
+
+        <!--        <el-form-item label="性别" prop="gender">-->
+        <!--          <Dict v-model="formData.gender" code="gender" />-->
+        <!--        </el-form-item>-->
 
         <el-form-item label="角色" prop="roleIds">
           <el-select v-model="formData.roleIds" multiple placeholder="请选择">
@@ -210,8 +230,8 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="手机号码" prop="mobile">
-          <el-input v-model="formData.mobile" placeholder="请输入手机号码" maxlength="11" />
+        <el-form-item label="手机号码" prop="phone">
+          <el-input v-model="formData.phone" placeholder="请输入手机号码" maxlength="11" />
         </el-form-item>
 
         <el-form-item label="邮箱" prop="email">
@@ -236,7 +256,7 @@
           <el-button @click="handleCloseDialog">取 消</el-button>
         </div>
       </template>
-    </el-drawer>
+    </el-dialog>
 
     <!-- 用户导入 -->
     <UserImport v-model="importDialogVisible" @import-success="handleQuery()" />
@@ -247,17 +267,20 @@
 import { useAppStore } from "@/store/modules/app.store";
 import { DeviceEnum } from "@/enums/settings/device.enum";
 
-import UserAPI, { UserForm, UserPageQuery, UserPageVO } from "@/api/system/user.api";
-import DeptAPI from "@/api/system/dept.api";
+import UserAPI, { UserForm, UserInfo, UserPageQuery, UserPageVO } from "@/api/system/user.api";
+
 import RoleAPI from "@/api/system/role.api";
 
 import DeptTree from "./components/DeptTree.vue";
 import UserImport from "./components/UserImport.vue";
-
+import JSEncrypt from "jsencrypt";
 defineOptions({
   name: "User",
   inheritAttrs: false,
 });
+import { config } from "@/../public/config";
+const encryptor = new JSEncrypt();
+encryptor.setPublicKey(config.publicKey);
 
 const appStore = useAppStore();
 
@@ -265,7 +288,7 @@ const queryFormRef = ref();
 const userFormRef = ref();
 
 const queryParams = reactive<UserPageQuery>({
-  pageNum: 1,
+  page: 1,
   pageSize: 10,
 });
 
@@ -288,6 +311,7 @@ const rules = reactive({
   nickname: [{ required: true, message: "用户昵称不能为空", trigger: "blur" }],
   deptId: [{ required: true, message: "所属部门不能为空", trigger: "blur" }],
   roleIds: [{ required: true, message: "用户角色不能为空", trigger: "blur" }],
+  password: [{ required: true, message: "密码不能为空", trigger: "blur" }],
   email: [
     {
       pattern: /\w[-\w.+]*@([A-Za-z0-9][-A-Za-z0-9]+\.)+[A-Za-z]{2,14}/,
@@ -295,7 +319,7 @@ const rules = reactive({
       trigger: "blur",
     },
   ],
-  mobile: [
+  phone: [
     {
       pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/,
       message: "请输入正确的手机号码",
@@ -306,10 +330,9 @@ const rules = reactive({
 
 // 选中的用户ID
 const selectIds = ref<number[]>([]);
-// 部门下拉数据源
-const deptOptions = ref<OptionType[]>();
 // 角色下拉数据源
-const roleOptions = ref<OptionType[]>();
+// const roleOptions = ref<OptionType[] | undefined>();
+const roleOptions = ref<{ label: string; value: string }[]>();
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
 
@@ -318,6 +341,7 @@ async function fetchData() {
   loading.value = true;
   try {
     const data = await UserAPI.getPage(queryParams);
+    console.log(data, "data");
     pageData.value = data.list;
     total.value = data.total;
   } finally {
@@ -327,14 +351,14 @@ async function fetchData() {
 
 // 查询（重置页码后获取数据）
 function handleQuery() {
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   fetchData();
 }
 
 // 重置查询
 function handleResetQuery() {
   queryFormRef.value.resetFields();
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   queryParams.deptId = undefined;
   queryParams.createTime = undefined;
   fetchData();
@@ -344,45 +368,57 @@ function handleResetQuery() {
 function handleSelectionChange(selection: any[]) {
   selectIds.value = selection.map((item) => item.id);
 }
+//锁定用户
+function handleRockUser(row: UserPageVO) {
+  console.log(row, "锁定用户");
+}
 
 // 重置密码
-function hancleResetPassword(row: UserPageVO) {
-  ElMessageBox.prompt("请输入用户【" + row.username + "】的新密码", "重置密码", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-  }).then(
-    ({ value }) => {
-      if (!value || value.length < 6) {
-        ElMessage.warning("密码至少需要6位字符，请重新输入");
-        return false;
-      }
-      UserAPI.resetPassword(row.id, value).then(() => {
-        ElMessage.success("密码重置成功，新密码是：" + value);
-      });
-    },
-    () => {
-      ElMessage.info("已取消重置密码");
-    }
-  );
-}
+// function handleResetPassword(row: UserPageVO) {
+//   ElMessageBox.prompt("请输入用户【" + row.userName + "】的新密码", "重置密码", {
+//     confirmButtonText: "确定",
+//     cancelButtonText: "取消",
+//   }).then(
+//     ({ value }) => {
+//       if (!value || value.length < 6) {
+//         ElMessage.warning("密码至少需要6位字符，请重新输入");
+//         return false;
+//       }
+//       UserAPI.resetPassword(row.id, value).then(() => {
+//         ElMessage.success("密码重置成功，新密码是：" + value);
+//       });
+//     },
+//     () => {
+//       ElMessage.info("已取消重置密码");
+//     }
+//   );
+// }
 
 /**
  * 打开弹窗
  *
  * @param id 用户ID
  */
-async function handleOpenDialog(id?: string) {
+async function handleOpenDialog(row?: UserInfo) {
   dialog.visible = true;
-  // 加载角色下拉数据源
-  roleOptions.value = await RoleAPI.getOptions();
-  // 加载部门下拉数据源
-  deptOptions.value = await DeptAPI.getOptions();
 
-  if (id) {
-    dialog.title = "修改用户";
-    UserAPI.getFormData(id).then((data) => {
-      Object.assign(formData, { ...data });
+  // 加载角色下拉数据源
+  const res = await RoleAPI.getPage();
+  if (res) {
+    roleOptions.value = res.list.map((item) => {
+      return {
+        label: item.roleName ?? "",
+        value: item.roleId?.toString() ?? "",
+      };
     });
+  }
+  if (row && row.ID) {
+    dialog.title = "修改用户";
+    if (row.userId) {
+      UserAPI.getFormData(row.userId).then((data) => {
+        Object.assign(formData, { ...data });
+      });
+    }
   } else {
     dialog.title = "新增用户";
   }
@@ -405,7 +441,7 @@ const handleSubmit = useDebounceFn(() => {
       const userId = formData.id;
       loading.value = true;
       if (userId) {
-        UserAPI.update(userId, formData)
+        UserAPI.update(formData)
           .then(() => {
             ElMessage.success("修改用户成功");
             handleCloseDialog();
@@ -413,13 +449,22 @@ const handleSubmit = useDebounceFn(() => {
           })
           .finally(() => (loading.value = false));
       } else {
-        UserAPI.create(formData)
-          .then(() => {
-            ElMessage.success("新增用户成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
+        if (formData.password) {
+          const encrypted = encryptor.encrypt(formData.password);
+          if (!encrypted) {
+            ElMessage.error("密码加密失败，请重试");
+            loading.value = false;
+            return;
+          }
+          formData.password = encrypted;
+          UserAPI.create(formData)
+            .then(() => {
+              ElMessage.success("新增用户成功");
+              handleCloseDialog();
+              handleResetQuery();
+            })
+            .finally(() => (loading.value = false));
+        }
       }
     }
   });
