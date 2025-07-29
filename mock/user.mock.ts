@@ -2,11 +2,11 @@ import { defineMock } from "./base";
 
 export default defineMock([
   {
-    url: "users/me",
+    url: "user/me",
     method: ["GET"],
     body: {
-      code: "00000",
-      data: {
+      code: "200",
+      result: {
         userId: 2,
         username: "admin",
         nickname: "系统管理员",

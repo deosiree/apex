@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 
-const USER_BASE_URL = "/api/v1/users";
+const USER_BASE_URL = "/user";
 
 const UserAPI = {
   /**
@@ -22,7 +22,7 @@ const UserAPI = {
    */
   getPage(queryParams: UserPageQuery) {
     return request<any, PageResult<UserPageVO[]>>({
-      url: `${USER_BASE_URL}/page`,
+      url: `${USER_BASE_URL}/list`,
       method: "get",
       params: queryParams,
     });
@@ -36,7 +36,7 @@ const UserAPI = {
    */
   getFormData(userId: string) {
     return request<any, UserForm>({
-      url: `${USER_BASE_URL}/${userId}/form`,
+      url: `${USER_BASE_URL}/detail?userId=${userId}`,
       method: "get",
     });
   },
@@ -48,7 +48,7 @@ const UserAPI = {
    */
   create(data: UserForm) {
     return request({
-      url: `${USER_BASE_URL}`,
+      url: `${USER_BASE_URL}/create`,
       method: "post",
       data,
     });
@@ -60,10 +60,10 @@ const UserAPI = {
    * @param id 用户ID
    * @param data 用户表单数据
    */
-  update(id: string, data: UserForm) {
+  update(data: UserForm) {
     return request({
-      url: `${USER_BASE_URL}/${id}`,
-      method: "put",
+      url: `${USER_BASE_URL}/update`,
+      method: "post",
       data,
     });
   },
@@ -214,6 +214,7 @@ export default UserAPI;
 
 /** 登录用户信息 */
 export interface UserInfo {
+  ID?: string;
   /** 用户ID */
   userId?: string;
 
@@ -284,11 +285,12 @@ export interface UserPageVO {
   /** 用户状态(1:启用;0:禁用) */
   status?: number;
   /** 用户名 */
-  username?: string;
+  userName?: string;
 }
 
 /** 用户表单类型 */
 export interface UserForm {
+  userId?: string;
   /** 用户ID */
   id?: string;
   /** 用户头像 */
@@ -300,7 +302,7 @@ export interface UserForm {
   /** 性别 */
   gender?: number;
   /** 手机号 */
-  mobile?: string;
+  phone?: string;
   /** 昵称 */
   nickname?: string;
   /** 角色ID集合 */
@@ -308,7 +310,8 @@ export interface UserForm {
   /** 用户状态(1:正常;0:禁用) */
   status?: number;
   /** 用户名 */
-  username?: string;
+  userName?: string;
+  password?: string; //密码
 }
 
 /** 个人中心用户信息 */

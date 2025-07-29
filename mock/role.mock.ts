@@ -2,57 +2,34 @@ import { defineMock } from "./base";
 
 export default defineMock([
   {
-    url: "roles/options",
-    method: ["GET"],
+    url: "role/list",
+    method: ["POST"],
     body: {
-      code: "00000",
-      data: [
-        {
-          value: 2,
-          label: "系统管理员",
-        },
-        {
-          value: 4,
-          label: "系统管理员1",
-        },
-        {
-          value: 5,
-          label: "系统管理员2",
-        },
-        {
-          value: 6,
-          label: "系统管理员3",
-        },
-        {
-          value: 7,
-          label: "系统管理员4",
-        },
-        {
-          value: 8,
-          label: "系统管理员5",
-        },
-        {
-          value: 9,
-          label: "系统管理员6",
-        },
-        {
-          value: 10,
-          label: "系统管理员7",
-        },
-        {
-          value: 11,
-          label: "系统管理员8",
-        },
-        {
-          value: 12,
-          label: "系统管理员9",
-        },
-        {
-          value: 3,
-          label: "访问游客",
-        },
-      ],
-      msg: "一切ok",
+      code: "200",
+      result: {
+        total: 10,
+        list: [
+          {
+            roleId: 1,
+            roleName: "管理员",
+            description: "租户特权角色",
+            createTime: "2025-07-04T11:41:14+08:00",
+          },
+          {
+            roleId: 2,
+            roleName: "审计员",
+            description: "审计角色",
+            createTime: "2025-07-04T11:41:14+08:00",
+          },
+          {
+            roleId: 3,
+            roleName: "操作员",
+            description: "操作角色",
+            createTime: "2025-07-04T11:41:14+08:00",
+          },
+        ],
+      },
+      message: "成功",
     },
   },
 
@@ -162,13 +139,13 @@ export default defineMock([
 
   // 新增角色
   {
-    url: "roles",
+    url: "role/create",
     method: ["POST"],
     body({ body }) {
       return {
-        code: "00000",
-        data: null,
-        msg: "新增角色" + body.name + "成功",
+        code: "200",
+        result: null,
+        message: "新增角色" + body.roleName + "成功",
       };
     },
   },
@@ -187,42 +164,39 @@ export default defineMock([
   },
   // 修改角色
   {
-    url: "roles/:id",
-    method: ["PUT"],
+    url: "role/update",
+    method: ["POST"],
     body({ body }) {
       return {
-        code: "00000",
-        data: null,
-        msg: "修改角色" + body.name + "成功",
+        code: "200",
+        result: null,
+        msg: "修改角色" + body.roleName + "成功",
       };
     },
   },
 
   // 删除角色
   {
-    url: "roles/:id",
-    method: ["DELETE"],
+    url: "/role/delete",
+    method: ["POST"],
     body({ params }) {
       return {
-        code: "00000",
-        data: null,
-        msg: "删除角色" + params.id + "成功",
+        code: "200",
+        result: null,
+        message: "删除角色成功",
       };
     },
   },
   // 获取角色拥有的菜单ID
   {
-    url: "roles/:id/menuIds",
-    method: ["GET"],
+    url: "/role/menuIds",
+    method: ["POST"],
+    // eslint-disable-next-line no-empty-pattern
     body: ({}) => {
       return {
-        code: "00000",
-        data: [
-          1, 2, 31, 32, 33, 88, 3, 70, 71, 72, 4, 73, 75, 74, 5, 76, 77, 78, 6, 79, 81, 84, 85, 86,
-          87, 40, 41, 26, 30, 20, 21, 22, 23, 24, 89, 90, 91, 36, 37, 38, 39, 93, 94, 95, 97, 102,
-          89, 90, 91, 93, 94, 95, 97, 102, 103, 104,
-        ],
-        msg: "一切ok",
+        code: "200",
+        result: { data: [7, 2, 3, 5] },
+        message: "ok",
       };
     },
   },
@@ -232,7 +206,7 @@ export default defineMock([
     method: ["PUT"],
     body: {
       code: "00000",
-      data: null,
+      result: null,
       msg: "一切ok",
     },
   },

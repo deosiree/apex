@@ -14,7 +14,7 @@ declare global {
    * 分页查询参数
    */
   interface PageQuery {
-    pageNum: number;
+    page: number;
     pageSize: number;
   }
 
@@ -92,6 +92,7 @@ declare global {
     label: string;
     /** 子列表  */
     children?: OptionType[];
+    list?: any;
   }
 
   /**
