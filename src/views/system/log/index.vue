@@ -54,7 +54,7 @@
       <pagination
         v-if="total > 0"
         v-model:total="total"
-        v-model:page="queryParams.pageNum"
+        v-model:page="queryParams.page"
         v-model:limit="queryParams.pageSize"
         @pagination="fetchData"
       />
@@ -76,7 +76,7 @@ const loading = ref(false);
 const total = ref(0);
 
 const queryParams = reactive<LogPageQuery>({
-  pageNum: 1,
+  page: 1,
   pageSize: 10,
   keywords: "",
   createTime: ["", ""],
@@ -100,14 +100,14 @@ function fetchData() {
 
 /** 查询（重置页码后获取数据） */
 function handleQuery() {
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   fetchData();
 }
 
 /** 重置查询 */
 function handleResetQuery() {
   queryFormRef.value.resetFields();
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   queryParams.createTime = undefined;
   fetchData();
 }
