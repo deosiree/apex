@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 
-const ROLE_BASE_URL = "/role";
+const ROLE_BASE_URL = "api/role";
 
 const RoleAPI = {
   /** 获取角色分页数据 */
