@@ -4,10 +4,11 @@ import { RouteVO } from "@/api/system/menu.api";
 const PRODUCT_BASE_URL = "/dev/product";
 
 const ProductAPI = {
-  get() {
+  get(data: any) {
     return request<any, any>({
       url: `${PRODUCT_BASE_URL}/list`,
-      method: "get",
+      method: "post",
+      data,
     });
   },
   //修改产品
