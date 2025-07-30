@@ -3,7 +3,7 @@ import { defineMock } from "./base";
 export default defineMock([
   {
     url: "dev/product/list",
-    method: ["GET"],
+    method: ["post"],
     body: {
       code: "200",
       result: {
@@ -27,6 +27,7 @@ export default defineMock([
             deleted: false,
           },
         ],
+        total: 3,
       },
       message: "成功",
     },

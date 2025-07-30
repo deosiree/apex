@@ -44,7 +44,7 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="产品名称" prop="productDesc" min-width="120" />
+        <el-table-column label="产品描述" prop="productDesc" min-width="120" />
         <!--        <el-table-column label="设备数量" prop="deviceCount" width="100" />-->
         <!--        <el-table-column label="接入方式" prop="accessType" width="100" />-->
         <!--        <el-table-column label="接入协议" prop="protocol" width="100" />-->
@@ -149,10 +149,17 @@ const rules = reactive({
 // 获取数据
 function fetchData() {
   loading.value = true;
-  productApi.get().then((res) => {
-    loading.value = false;
-    productList.value = res.list;
-  });
+  productApi
+    .get({
+      page: queryParams.page,
+      pageSize: queryParams.pageSize,
+      productDesc: queryParams.keywords,
+    })
+    .then((res) => {
+      console.log(res, "res");
+      loading.value = false;
+      productList.value = res.list;
+    });
 }
 
 // 查询（重置页码后获取数据）
@@ -192,7 +199,11 @@ function handleSubmit() {
       loading.value = true;
       if (dialog.title.includes("修改")) {
         productApi
-          .update({ Id: formData.id, Key: formData.productKey, Desc: formData.productDesc })
+          .update({
+            id: formData.id,
+            productKey: formData.productKey,
+            productDesc: formData.productDesc,
+          })
           .then(() => {
             ElMessage.success("修改成功");
             handleCloseDialog();
@@ -201,7 +212,7 @@ function handleSubmit() {
           .finally(() => (loading.value = false));
       } else {
         productApi
-          .create({ Key: formData.productKey, Desc: formData.productDesc })
+          .create({ productKey: formData.productKey, productDesc: formData.productDesc })
           .then(() => {
             ElMessage.success({ type: "success", message: "新增成功" });
             handleCloseDialog();
@@ -243,11 +254,6 @@ function handleDelete(id?: string) {
     }
   );
 }
-
-// 权限筛选
-// watch(permKeywords, (val) => {
-//   permTreeRef.value!.filter(val);
-// });
 
 onMounted(() => {
   handleQuery();
