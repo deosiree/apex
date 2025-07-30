@@ -100,8 +100,8 @@
       v-model="dialog.visible"
       :title="dialog.title"
       width="500px"
-      @close="handleCloseDialog"
       draggable
+      @close="handleCloseDialog"
     >
       <el-form ref="roleFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="角色名称" prop="roleName">
@@ -121,12 +121,12 @@
         <!--          </el-select>-->
         <!--        </el-form-item>-->
 
-        <el-form-item label="状态" prop="status">
-          <el-radio-group v-model="formData.status">
-            <el-radio :value="1">正常</el-radio>
-            <el-radio :value="0">停用</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <!--        <el-form-item label="状态" prop="status">-->
+        <!--          <el-radio-group v-model="formData.status">-->
+        <!--            <el-radio :value="1">正常</el-radio>-->
+        <!--            <el-radio :value="0">停用</el-radio>-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
       </el-form>
 
       <template #footer>
@@ -204,7 +204,7 @@
 import { useAppStore } from "@/store/modules/app.store";
 import { DeviceEnum } from "@/enums/settings/device.enum";
 
-import RoleAPI, { RolePageVO, RoleForm, RolePageQuery } from "@/api/system/role.api";
+import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import MenuAPI from "@/api/system/menu.api";
 
 defineOptions({
@@ -230,7 +230,7 @@ const queryParams = reactive<RolePageQuery>({
 // 角色表格数据
 const roleList = ref<RolePageVO[]>();
 // 菜单权限下拉
-const menuPermOptions = ref<OptionType[]>([]);
+const menuPermOptions = ref([]);
 
 // 弹窗
 const dialog = reactive({
@@ -241,8 +241,9 @@ const dialog = reactive({
 const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 
 // 角色表单
-const formData = reactive<RoleForm>({
-  status: 1,
+const formData = reactive({
+  roleName: "",
+  description: "",
 });
 
 const rules = reactive({
@@ -299,7 +300,6 @@ function handleOpenDialog(row?: any) {
   dialog.visible = true;
   if (row.roleId) {
     dialog.title = "修改角色";
-    console.log(row.roleName, "row.value.roleName");
     formData.roleName = row.roleName;
     formData.description = row.description;
   } else {
@@ -339,9 +339,6 @@ function handleCloseDialog() {
 
   roleFormRef.value.resetFields();
   roleFormRef.value.clearValidate();
-  formData.id = undefined;
-  formData.sort = 1;
-  formData.status = 1;
 }
 
 // 删除角色
@@ -384,7 +381,9 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
 
     // 获取所有的菜单
     const res = await MenuAPI.getOptions();
-    menuPermOptions.value = res.list;
+    if (Array.isArray(res.list)) {
+      menuPermOptions.value = res.list;
+    }
 
     // 回显角色已拥有的菜单
     RoleAPI.getRoleMenuIds(roleId)

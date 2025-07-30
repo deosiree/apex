@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 // 菜单基础URL
-const MENU_BASE_URL = "/menus";
+const MENU_BASE_URL = process.env.NODE_ENV === "development" ? "/menus" : "api/menus";
 
 const MenuAPI = {
   /**
@@ -37,7 +37,7 @@ const MenuAPI = {
    * @returns 菜单下拉数据源
    */
   getOptions(onlyParent?: boolean) {
-    return request<any, OptionType[]>({
+    return request<any, any>({
       url: `${MENU_BASE_URL}/getBaseMenuTree`,
       method: "get",
       params: { onlyParent },
@@ -192,7 +192,6 @@ export interface RouteVO {
   path?: string;
   /** 跳转链接 */
   redirect?: string;
-  menus?: Array<any>;
 }
 
 /** Meta，路由属性 */

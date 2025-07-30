@@ -1,7 +1,6 @@
 import request from "@/utils/request";
 
-const USER_BASE_URL = "api/user";
-
+const USER_BASE_URL = process.env.NODE_ENV === "development" ? "/user" : "api/user";
 const UserAPI = {
   /**
    * 获取当前登录用户信息
@@ -63,6 +62,16 @@ const UserAPI = {
   update(data: UserForm) {
     return request({
       url: `${USER_BASE_URL}/update`,
+      method: "post",
+      data,
+    });
+  },
+  /**
+   * 锁定用户
+   */
+  lockUser(data: UserForm) {
+    return request({
+      url: "/user/lock",
       method: "post",
       data,
     });
@@ -286,6 +295,7 @@ export interface UserPageVO {
   status?: number;
   /** 用户名 */
   userName?: string;
+  userId?: string;
 }
 
 /** 用户表单类型 */
@@ -312,6 +322,7 @@ export interface UserForm {
   /** 用户名 */
   userName?: string;
   password?: string; //密码
+  tenantId?: string;
 }
 
 /** 个人中心用户信息 */

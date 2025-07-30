@@ -21,7 +21,6 @@
 </template>
 
 <script setup lang="ts">
-import DeptAPI from "@/api/system/dept.api";
 const props = defineProps({
   modelValue: {
     type: [String, Number],
@@ -29,7 +28,7 @@ const props = defineProps({
   },
 });
 
-const deptList = ref<OptionType[]>([
+const deptList = ref([
   {
     label: "平台管理员",
     children: [

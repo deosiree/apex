@@ -126,10 +126,7 @@
                   @click="handleRockUser(scope.row)"
                 >
                   <el-tooltip effect="dark" content="锁定用户" placement="top">
-                    <div class="icon-item flex items-center gap-1">
-                      <div :class="`i-svg:user_lock`" class="mr-1" style="fill: red" />
-                      <span>锁定用户</span>
-                    </div>
+                    <span>锁定用户</span>
                   </el-tooltip>
                 </el-button>
                 <!--                <el-button-->
@@ -183,8 +180,8 @@
       :title="dialog.title"
       append-to-body
       :size="drawerSize"
-      @close="handleCloseDialog"
       draggable
+      @close="handleCloseDialog"
     >
       <el-form ref="userFormRef" :model="formData" :rules="rules" label-width="80px">
         <el-form-item label="用户名" prop="userName">
@@ -279,6 +276,8 @@ defineOptions({
   inheritAttrs: false,
 });
 import { config } from "@/../public/config";
+import userApi from "@/api/system/user.api";
+import { ElMessage } from "element-plus";
 const encryptor = new JSEncrypt();
 encryptor.setPublicKey(config.publicKey);
 
@@ -370,7 +369,9 @@ function handleSelectionChange(selection: any[]) {
 }
 //锁定用户
 function handleRockUser(row: UserPageVO) {
-  console.log(row, "锁定用户");
+  userApi.lockUser({ userId: row.userId }).then(() => {
+    ElMessage.success("锁定成功");
+  });
 }
 
 // 重置密码

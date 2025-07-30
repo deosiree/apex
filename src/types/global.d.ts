@@ -1,3 +1,5 @@
+import { a } from "vite/dist/node/moduleRunnerTransport.d-DJ_mE5sf";
+
 declare global {
   /**
    * 响应数据
@@ -92,7 +94,9 @@ declare global {
     label: string;
     /** 子列表  */
     children?: OptionType[];
-    list?: any;
+    list: any;
+    id?: string;
+    name?: string;
   }
 
   /**

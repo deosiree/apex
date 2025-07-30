@@ -81,7 +81,7 @@ const contentConfig: IContentConfig<UserPageQuery> = {
       filterJoin: ",",
       async initFn(colItem) {
         const roleOptions = await RoleAPI.getOptions();
-        colItem.filters = roleOptions.map((item) => {
+        colItem.filters = roleOptions.map((item: any) => {
           return { text: item.label, value: item.value };
         });
       },

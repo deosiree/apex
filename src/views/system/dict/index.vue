@@ -185,7 +185,7 @@ function fetchData() {
 
 // 查询（重置页码后获取数据）
 function handleQuery() {
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   fetchData();
 }
 

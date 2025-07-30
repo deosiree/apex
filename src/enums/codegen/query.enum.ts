@@ -1,7 +1,7 @@
 /**
  * 查询类型枚举
  */
-export const QueryTypeEnum: Record<string, OptionType> = {
+export const QueryTypeEnum: Record<string, any> = {
   /** 等于 */
   EQ: { value: 1, label: "=" },
 

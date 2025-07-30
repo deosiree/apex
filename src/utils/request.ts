@@ -48,14 +48,7 @@ httpRequest.interceptors.response.use(
     }
 
     const { code, result, message: msg } = response.data;
-    console.log(code, result, msg, response);
-    // 请求成功
-    console.log(
-      code === ResultEnum.SUCCESS,
-      code,
-      ResultEnum.SUCCESS,
-      "data.code === ResultEnum.SUCCESS"
-    );
+
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
       return result;
     }

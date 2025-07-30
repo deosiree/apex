@@ -147,7 +147,7 @@ function handleQuery() {
 // 重置通知公告查询
 function handleResetQuery() {
   queryFormRef.value!.resetFields();
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   handleQuery();
 }
 
