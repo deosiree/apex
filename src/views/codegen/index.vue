@@ -80,7 +80,7 @@
       <pagination
         v-if="total > 0"
         v-model:total="total"
-        v-model:page="queryParams.pageNum"
+        v-model:page="queryParams.page"
         v-model:limit="queryParams.pageSize"
         @pagination="handleQuery"
       />
@@ -441,7 +441,7 @@ const treeData = ref<TreeNode[]>([]);
 
 const queryFormRef = ref();
 const queryParams = reactive<TablePageQuery>({
-  pageNum: 1,
+  page: 1,
   pageSize: 10,
 });
 
@@ -644,7 +644,7 @@ function handleQuery() {
 /** 重置查询 */
 function handleResetQuery() {
   queryFormRef.value.resetFields();
-  queryParams.pageNum = 1;
+  queryParams.page = 1;
   handleQuery();
 }
 

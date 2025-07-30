@@ -1,7 +1,6 @@
 import request from "@/utils/request";
 
-const ROLE_BASE_URL = "api/role";
-
+const ROLE_BASE_URL = process.env.NODE_ENV === "development" ? "/role" : "api/role";
 const RoleAPI = {
   /** 获取角色分页数据 */
   getPage(queryParams?: RolePageQuery) {
@@ -14,7 +13,7 @@ const RoleAPI = {
 
   /** 获取角色下拉数据源 */
   getOptions() {
-    return request<any, OptionType[]>({
+    return request<any, any>({
       url: `${ROLE_BASE_URL}/options`,
       method: "get",
     });
@@ -30,7 +29,7 @@ const RoleAPI = {
     //   url: `${ROLE_BASE_URL}/${roleId}/menuIds`,
     //   method: "get",
     // });
-    return request<any, string[]>({
+    return request<any, any>({
       url: "/role/menuIds",
       method: "post",
       data: { roleId },
@@ -65,7 +64,7 @@ const RoleAPI = {
   },
 
   /** 添加角色 */
-  create(data: RoleForm) {
+  create(data: any) {
     return request({
       url: `${ROLE_BASE_URL}/create`,
       method: "post",
@@ -79,7 +78,7 @@ const RoleAPI = {
    * @param id 角色ID
    * @param data 角色表单数据
    */
-  update(data: RoleForm) {
+  update(data: any) {
     return request({
       url: `${ROLE_BASE_URL}/update`,
       method: "POST",
@@ -92,7 +91,7 @@ const RoleAPI = {
    *
    * @param ids 角色ID字符串，多个以英文逗号(,)分割
    */
-  deleteByIds(ids: string) {
+  deleteByIds(ids: any) {
     console.log(ids, "ids");
     return request({
       url: `${ROLE_BASE_URL}/delete`,
@@ -147,4 +146,5 @@ export interface RoleForm {
   status?: number;
   description?: string;
   roleId?: string | number;
+  menuIds: Array<string> | Array<number>;
 }

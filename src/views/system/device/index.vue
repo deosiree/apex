@@ -368,7 +368,7 @@ const queryParams = reactive<MenuQuery>({});
 // 菜单表格数据
 const menuTableData = ref<MenuVO[]>([]);
 // 顶级菜单下拉选项
-const menuOptions = ref<OptionType[]>([]);
+const menuOptions = ref();
 // 初始菜单表单数据
 const initialMenuFormData = ref<MenuForm>({
   id: undefined,

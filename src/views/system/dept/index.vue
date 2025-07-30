@@ -114,7 +114,13 @@
       width="600px"
       @closed="handleCloseDialog"
     >
-      <el-form ref="deptFormRef" :model="formData" :rules="rules" label-width="80px" draggable="true">
+      <el-form
+        ref="deptFormRef"
+        :model="formData"
+        :rules="rules"
+        label-width="80px"
+        draggable="true"
+      >
         <el-form-item label="上级部门" prop="parentId">
           <el-tree-select
             v-model="formData.parentId"
@@ -178,7 +184,7 @@ const dialog = reactive({
 });
 
 const deptList = ref<DeptVO[]>();
-const deptOptions = ref<OptionType[]>();
+const deptOptions = ref();
 const formData = reactive<DeptForm>({
   status: 1,
   parentId: "0",

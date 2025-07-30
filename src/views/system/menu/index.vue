@@ -373,7 +373,7 @@ const queryParams = reactive<MenuQuery>({});
 // 菜单表格数据
 const menuTableData = ref<MenuVO[]>([]);
 // 顶级菜单下拉选项
-const menuOptions = ref<OptionType[]>([]);
+const menuOptions = ref();
 // 初始菜单表单数据
 const initialMenuFormData = ref<MenuForm>({
   id: undefined,
@@ -434,8 +434,10 @@ function handleRowClick(row: MenuVO) {
 function handleOpenDialog(parentId?: string, menuId?: string) {
   MenuAPI.getOptions(true)
     .then((result) => {
-      console.log(result, "result");
-      menuOptions.value = [{ id: "0", name: "顶级菜单", children: result.list }];
+      const list = result?.list;
+      if (list) {
+        menuOptions.value = [{ id: "0", name: "顶级菜单", children: list }];
+      }
     })
     .then(() => {
       dialog.visible = true;

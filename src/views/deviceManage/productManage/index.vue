@@ -22,8 +22,13 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
-          <el-button type="success" icon="plus" @click="handleOpenDialog">新增</el-button>
-          <el-button type="danger" :disabled="ids.length === 0" icon="delete" @click="handleDelete">
+          <el-button type="success" icon="plus" @click="handleOpenDialog()">新增</el-button>
+          <el-button
+            type="danger"
+            :disabled="ids.length === 0"
+            icon="delete"
+            @click="handleDelete()"
+          >
             删除
           </el-button>
         </div>
@@ -83,8 +88,8 @@
       v-model="dialog.visible"
       :title="dialog.title"
       width="500px"
-      @close="handleCloseDialog"
       draggable
+      @close="handleCloseDialog"
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="产品标识" prop="productKey">
@@ -109,7 +114,7 @@
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
 
 defineOptions({
-  name: "product",
+  name: "Product",
   inheritAttrs: false,
 });
 
@@ -215,8 +220,7 @@ function handleCloseDialog() {
   productFormRef.value.clearValidate();
 }
 
-// 删除角色
-function handleDelete(id: string) {
+function handleDelete(id?: string) {
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",

@@ -16,7 +16,7 @@ const modalConfig: IModalConfig<UserForm> = {
     console.log("beforeSubmit", data);
   },
   formAction(data) {
-    return UserAPI.update(data.id as string, data);
+    return UserAPI.update({ id: data?.id });
   },
   formItems: [
     {

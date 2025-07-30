@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 
-const AUTH_BASE_URL = "api/auth";
+const AUTH_BASE_URL = process.env.NODE_ENV === "development" ? "/auth" : "api/auth";
 
 const AuthAPI = {
   /** 登录接口*/
