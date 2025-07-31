@@ -2,8 +2,8 @@ import { defineMock } from "./base";
 
 export default defineMock([
   {
-    url: "dev/product/list",
-    method: ["post"],
+    url: "gtw/product/list",
+    method: ["POST"],
     body: {
       code: "200",
       result: {

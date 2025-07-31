@@ -1,7 +1,6 @@
 import request from "@/utils/request";
-import { RouteVO } from "@/api/system/menu.api";
 // 菜单基础URL
-const PRODUCT_BASE_URL = "/dev/product";
+const PRODUCT_BASE_URL = "/gtw/product";
 
 const ProductAPI = {
   get(data: any) {
