@@ -156,7 +156,6 @@ function fetchData() {
       productDesc: queryParams.keywords,
     })
     .then((res) => {
-      console.log(res, "res");
       loading.value = false;
       productList.value = res.list;
     });

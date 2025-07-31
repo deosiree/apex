@@ -47,11 +47,16 @@ httpRequest.interceptors.response.use(
       return response;
     }
 
-    const { code, result, message: msg } = response.data;
-
-    if (Number(code) === Number(ResultEnum.SUCCESS)) {
+    const { code, data, result, message: msg } = response.data;
+    if (result) {
       return result;
     }
+    if (data) {
+      return data;
+    }
+    // if (Number(code) === Number(ResultEnum.SUCCESS)) {
+    //   return data;
+    // }
 
     // 业务错误
     ElMessage.error(msg || "系统出错");
