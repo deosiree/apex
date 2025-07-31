@@ -33,6 +33,32 @@ const ProductAPI = {
       data,
     });
   },
+  /**
+   * 导入产品
+   *
+   * @param deptId 部门ID
+   * @param file 导入文件
+   */
+  import(file: File) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<any, ExcelResult>({
+      url: `${PRODUCT_BASE_URL}/import`,
+      method: "post",
+      data: formData,
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  },
+  /** 下载用户导入模板 */
+  downloadTemplate() {
+    return request({
+      url: `${PRODUCT_BASE_URL}/template`,
+      method: "get",
+      responseType: "blob",
+    });
+  },
 };
 export default ProductAPI;
 /** 产品表单对象 */
