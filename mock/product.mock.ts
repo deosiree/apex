@@ -5,8 +5,8 @@ export default defineMock([
     url: "gtw/product/list",
     method: ["POST"],
     body: {
-      code: "200",
-      result: {
+      code: "0",
+      data: {
         list: [
           {
             id: 3,
