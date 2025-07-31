@@ -32,13 +32,6 @@
             删除
           </el-button>
         </div>
-        <div class="data-table__toolbar--tools">
-          <el-button icon="upload" @click="handleOpenImportDialog">导入</el-button>
-
-          <!--          <el-button v-hasPerm="'sys:user:export'" icon="download" @click="handleExport">-->
-          <!--            导出-->
-          <!--          </el-button>-->
-        </div>
       </div>
 
       <el-table
@@ -51,13 +44,9 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="产品描述" prop="productDesc" min-width="120" />
-        <!--        <el-table-column label="设备数量" prop="deviceCount" width="100" />-->
-        <!--        <el-table-column label="接入方式" prop="accessType" width="100" />-->
-        <!--        <el-table-column label="接入协议" prop="protocol" width="100" />-->
-        <el-table-column label="产品标识" prop="productKey" width="150" />
-        <!--        <el-table-column label="创建时间" prop="createTime" width="160" />-->
-        <el-table-column fixed="right" label="操作" width="180">
+        <el-table-column label="产品描述" prop="productDesc" width="auto" />
+        <el-table-column label="产品标识" prop="productKey" width="auto" />
+        <el-table-column fixed="right" label="操作" width="auto">
           <template #default="scope">
             <el-button
               type="primary"
@@ -67,6 +56,15 @@
               @click="handleOpenDialog(scope.row)"
             >
               编辑
+            </el-button>
+            <el-button
+              type="primary"
+              size="small"
+              link
+              icon="search"
+              @click="handleJumpToDevice(scope.row)"
+            >
+              查看设备
             </el-button>
             <el-button
               type="danger"
@@ -117,12 +115,13 @@
     </el-dialog>
 
     <!-- 用户导入 -->
-    <ProductImport v-model="importDialogVisible" @import-success="handleQuery()" />
+    <DeviceImport v-model="importDialogVisible" @import-success="handleQuery()" />
   </div>
 </template>
 <script setup lang="ts">
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
-import ProductImport from "@/views/deviceManage/productManage/components/productImport.vue";
+import DeviceImport from "@/views/deviceManage/allDevice/components/deviceImport.vue";
+import router from "@/router";
 
 defineOptions({
   name: "Product",
@@ -155,9 +154,7 @@ const dialog = reactive({
 // 产品表单
 const formData = reactive<ProductForm>({});
 
-const rules = reactive({
-  roleName: [{ required: true, message: "请输入角色名称", trigger: "blur" }],
-});
+const rules = reactive({});
 
 // 获取数据
 function fetchData() {
@@ -186,15 +183,17 @@ function handleResetQuery() {
   queryParams.page = 1;
   fetchData();
 }
-// 打开导入弹窗
-function handleOpenImportDialog() {
-  importDialogVisible.value = true;
-}
+
 // 行复选框选中
 function handleSelectionChange(selection: any) {
   ids.value = selection.map((item: any) => item.id);
 }
 
+function handleJumpToDevice(row?: ProductForm) {
+  if (row && row.id) {
+    router.push({ path: "/deviceManage/device", query: { productId: row.id } });
+  }
+}
 // 打开弹窗
 function handleOpenDialog(row?: ProductForm) {
   dialog.visible = true;
