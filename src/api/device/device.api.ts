@@ -1,6 +1,85 @@
 import request from "@/utils/request";
 // 菜单基础URL
-const DEVICE_BASE_URL = "/device";
+const DEVICE_BASE_URL = "/gtw/device";
 
-const DeviceAPI = {};
+const DeviceAPI = {
+  get(data: any) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/list`,
+      method: "post",
+      data,
+    });
+  },
+  //修改产品
+  update(data: DeviceForm) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/update`,
+      method: "put",
+      data,
+    });
+  },
+  //新增产品
+  create(data: DeviceForm) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/create`,
+      method: "post",
+      data,
+    });
+  },
+  delete(data: DeviceForm) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/delete`,
+      method: "delete",
+      data,
+    });
+  },
+  /**
+   * 导入产品
+   *
+   * @param deptId 部门ID
+   * @param file 导入文件
+   */
+  import(file: File) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<any, ExcelResult>({
+      url: `${DEVICE_BASE_URL}/import`,
+      method: "post",
+      data: formData,
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  },
+  /** 下载用户导入模板 */
+  downloadTemplate() {
+    return request({
+      url: `${DEVICE_BASE_URL}/template`,
+      method: "get",
+      responseType: "blob",
+    });
+  },
+};
+
+export interface DevicePageQuery extends PageQuery {
+  /** 搜索关键字 */
+  keywords?: string;
+  //产品id
+  productId?: string;
+  //设备名称
+  deviceName?: string;
+  status?: string;
+  //产品搜索词
+  productKeywords?: number;
+}
+export interface DeviceForm {
+  productId?: string;
+  deviceName?: string;
+  id?: string;
+  lastOnlineTime: string;
+  productDesc?: string;
+  productKey?: string;
+  deviceDesc: string;
+  status?: any;
+}
 export default DeviceAPI;
