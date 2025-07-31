@@ -32,6 +32,13 @@
             删除
           </el-button>
         </div>
+        <div class="data-table__toolbar--tools">
+          <el-button icon="upload" @click="handleOpenImportDialog">导入</el-button>
+
+          <!--          <el-button v-hasPerm="'sys:user:export'" icon="download" @click="handleExport">-->
+          <!--            导出-->
+          <!--          </el-button>-->
+        </div>
       </div>
 
       <el-table
@@ -108,10 +115,14 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 用户导入 -->
+    <ProductImport v-model="importDialogVisible" @import-success="handleQuery()" />
   </div>
 </template>
 <script setup lang="ts">
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
+import ProductImport from "@/views/deviceManage/productManage/components/productImport.vue";
 
 defineOptions({
   name: "Product",
@@ -124,6 +135,8 @@ const productFormRef = ref();
 const loading = ref(false);
 const ids = ref<number[]>([]);
 const total = ref(0);
+// 导入弹窗显示状态
+const importDialogVisible = ref(false);
 
 const queryParams = reactive<ProductPageQuery>({
   page: 1,
@@ -173,7 +186,10 @@ function handleResetQuery() {
   queryParams.page = 1;
   fetchData();
 }
-
+// 打开导入弹窗
+function handleOpenImportDialog() {
+  importDialogVisible.value = true;
+}
 // 行复选框选中
 function handleSelectionChange(selection: any) {
   ids.value = selection.map((item: any) => item.id);
