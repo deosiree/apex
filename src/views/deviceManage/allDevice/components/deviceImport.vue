@@ -197,25 +197,13 @@ const handleUpload = async () => {
   }
 
   try {
-    const result = await deviceApi.import({
+    await deviceApi.import({
       file: importFormData.files[0].raw as File,
       productId: Number(importFormData.productId),
     });
-    console.log(result, "result");
     ElMessage.success("设备批量导入成功");
     emit("import-success");
     handleClose();
-    if (Number(result.code) === 0) {
-      ElMessage.success("设备批量导入成功");
-      emit("import-success");
-      handleClose();
-    } else {
-      ElMessage.error("上传失败");
-      resultVisible.value = true;
-      resultData.value = result.messageList;
-      invalidCount.value = result.invalidCount;
-      validCount.value = result.validCount;
-    }
   } catch (error: any) {
     console.error(error);
     ElMessage.error("上传失败：" + error);
