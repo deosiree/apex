@@ -7,7 +7,7 @@
           <el-form ref="queryFormRef" :model="queryParams" :inline="true">
             <el-form-item prop="keywords">
               <el-select
-                v-model="queryParams.productKeywords"
+                v-model="queryParams.productId"
                 placeholder="全部产品"
                 filterable
                 clearable
@@ -167,8 +167,6 @@
             />
           </el-card>
         </el-tab-pane>
-        <el-tab-pane label="批次管理">批次管理</el-tab-pane>
-        <el-tab-pane label="高级搜索">高级搜索</el-tab-pane>
       </el-tabs>
 
       <!-- 新增弹窗 -->
