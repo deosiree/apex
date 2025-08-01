@@ -80,26 +80,26 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="resultVisible" title="导入结果" width="600px">
-      <el-alert
-        :title="`导入结果：${invalidCount}条无效数据，${validCount}条有效数据`"
-        type="warning"
-        :closable="false"
-      />
-      <el-table :data="resultData" style="width: 100%; max-height: 400px">
-        <el-table-column prop="index" align="center" width="100" type="index" label="序号" />
-        <el-table-column prop="message" label="错误信息" width="400">
-          <template #default="scope">
-            {{ scope.row }}
-          </template>
-        </el-table-column>
-      </el-table>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="handleCloseResult">关闭</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <!--    <el-dialog v-model="resultVisible" title="导入结果" width="600px">-->
+    <!--      <el-alert-->
+    <!--        :title="`导入结果：${invalidCount}条无效数据，${validCount}条有效数据`"-->
+    <!--        type="warning"-->
+    <!--        :closable="false"-->
+    <!--      />-->
+    <!--      <el-table :data="resultData" style="width: 100%; max-height: 400px">-->
+    <!--        <el-table-column prop="index" align="center" width="100" type="index" label="序号" />-->
+    <!--        <el-table-column prop="message" label="错误信息" width="400">-->
+    <!--          <template #default="scope">-->
+    <!--            {{ scope.row }}-->
+    <!--          </template>-->
+    <!--        </el-table-column>-->
+    <!--      </el-table>-->
+    <!--      <template #footer>-->
+    <!--        <div class="dialog-footer">-->
+    <!--          <el-button @click="handleCloseResult">关闭</el-button>-->
+    <!--        </div>-->
+    <!--      </template>-->
+    <!--    </el-dialog>-->
   </div>
 </template>
 
@@ -201,8 +201,8 @@ const handleUpload = async () => {
       file: importFormData.files[0].raw as File,
       productId: Number(importFormData.productId),
     });
-    if (Number(result.code) === 0 && result.invalidCount === 0) {
-      ElMessage.success("导入成功，导入数据：" + result.validCount + "条");
+    if (Number(result.code) === 0) {
+      ElMessage.success("设备批量导入成功");
       emit("import-success");
       handleClose();
     } else {
@@ -224,9 +224,9 @@ const handleShowResult = () => {
 };
 
 // 关闭错误信息弹窗
-const handleCloseResult = () => {
-  resultVisible.value = false;
-};
+// const handleCloseResult = () => {
+//   resultVisible.value = false;
+// };
 
 // 关闭弹窗
 const handleClose = () => {

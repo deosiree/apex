@@ -105,6 +105,7 @@
               v-loading="loading"
               :data="deviceList"
               highlight-current-row
+              stripe
               border
               class="data-table__content"
               @selection-change="handleSelectionChange"
@@ -112,6 +113,19 @@
               <el-table-column type="selection" width="55" align="center" />
               <el-table-column label="设备名称" prop="deviceName" width="auto" />
               <el-table-column label="设备描述" prop="deviceDesc" width="auto" />
+              <el-table-column label="设备密钥" prop="deviceSecret" width="auto">
+                <template #default="scope">
+                  <div class="secret-container flex items-center">
+                    <div v-if="!showSecretKeys[scope.row.id]" class="mr4">
+                      {{ maskSecretKey(scope.row.deviceSecret) }}
+                    </div>
+                    <div v-else class="mr4">{{ scope.row.deviceSecret }}</div>
+                    <el-icon @click="toggleSecret(scope.row.id)">
+                      <component :is="showSecretKeys[scope.row.id] ? 'View' : 'Hide'" />
+                    </el-icon>
+                  </div>
+                </template>
+              </el-table-column>
               <el-table-column label="设备所属产品" prop="productDesc" width="auto" />
               <el-table-column label="设备状态" prop="status" width="auto">
                 <template #default="{ row }">
@@ -186,7 +200,15 @@
           <el-form-item label="设备描述" prop="productDesc" label-width="120">
             <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
           </el-form-item>
-          <el-form-item label="设备所属产品" prop="productId" label-width="120">
+          <el-form-item label="设备密钥" prop="deviceSecret" label-width="120">
+            <el-input v-model="formData.deviceSecret" placeholder="请输入设备密钥" clearable />
+          </el-form-item>
+          <el-form-item
+            v-if="isEditTag === false"
+            label="设备所属产品"
+            prop="productId"
+            label-width="120"
+          >
             <el-select
               v-model="formData.productId"
               placeholder="请选择设备所属产品"
@@ -203,7 +225,7 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="设备状态" prop="status" label-width="120">
+          <el-form-item v-if="isEditTag === false" label="设备状态" prop="status" label-width="120">
             <el-radio-group v-model="formData.status">
               <el-radio :value="0">未激活</el-radio>
               <el-radio :value="1">离线</el-radio>
@@ -239,6 +261,21 @@ defineOptions({
   inheritAttrs: false,
 });
 
+// 密钥显示状态
+const showSecretKeys = reactive<{ [key: number]: boolean }>({});
+
+// 切换密钥显示
+function toggleSecret(id: number) {
+  showSecretKeys[id] = !showSecretKeys[id];
+}
+
+// 密钥脱敏
+function maskSecretKey(secret: string) {
+  if (!secret) return "";
+  if (secret.length <= 4) return "****";
+  return secret.slice(0, 2) + "****" + secret.slice(-2);
+}
+
 const route = useRoute();
 
 const queryFormRef = ref();
@@ -269,6 +306,7 @@ const formData = reactive<DeviceForm>({
   id: undefined,
   deviceName: "",
   deviceDesc: "",
+  deviceSecret: "",
   productId: undefined,
   productKey: "",
   productDesc: "",
@@ -364,9 +402,10 @@ function handleOpenImportDialog() {
 function handleSelectionChange(selection: any) {
   ids.value = selection.map((item: any) => item.id);
 }
-
+const isEditTag = ref<boolean>();
 // 打开弹窗
 function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
+  isEditTag.value = isEdit;
   if (isEdit) {
     dialog.title = "修改设备";
     Object.assign(formData, row);
@@ -398,13 +437,13 @@ function handleSubmit() {
           })
           .finally(() => (loading.value = false));
       } else {
-        console.log(formData);
         deviceApi
           .create({
             deviceName: formData.deviceName,
             deviceDesc: formData.deviceDesc,
             productId: formData.productId,
             status: formData.status,
+            deviceSecret: formData.deviceSecret,
           })
           .then(() => {
             ElMessage.success({ type: "success", message: "新增成功" });
