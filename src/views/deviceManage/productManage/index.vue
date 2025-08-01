@@ -101,11 +101,11 @@
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="产品标识" prop="productKey">
-          <el-input v-model="formData.productKey" placeholder="请输入产品标识" />
+          <el-input v-model="formData.productKey" placeholder="请输入产品标识" clearable />
         </el-form-item>
 
         <el-form-item label="产品描述" prop="productDesc">
-          <el-input v-model="formData.productDesc" placeholder="请输入产品描述" />
+          <el-input v-model="formData.productDesc" placeholder="请输入产品描述" clearable />
         </el-form-item>
       </el-form>
 
