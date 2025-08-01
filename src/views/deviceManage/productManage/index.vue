@@ -41,6 +41,7 @@
         v-loading="loading"
         :data="productList"
         highlight-current-row
+        stripe
         border
         class="data-table__content"
         @selection-change="handleSelectionChange"

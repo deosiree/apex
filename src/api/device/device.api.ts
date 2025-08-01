@@ -92,5 +92,6 @@ export interface DeviceForm {
   deviceDesc?: string;
   status?: any;
   ids?: any[];
+  deviceSecret?: string;
 }
 export default DeviceAPI;
