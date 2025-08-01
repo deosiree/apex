@@ -614,7 +614,6 @@ onMounted(async () => {
   .el-dialog__header {
     padding: 20px;
     margin: 0;
-    border-bottom: 1px solid var(--el-border-color-light);
   }
 
   .el-dialog__body {
@@ -622,8 +621,7 @@ onMounted(async () => {
   }
 
   .el-dialog__footer {
-    padding: 20px;
-    border-top: 1px solid var(--el-border-color-light);
+    padding: 0 20px 20px 0;
   }
 }
 

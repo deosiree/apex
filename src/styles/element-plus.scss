@@ -5,15 +5,14 @@ $border: 1px solid var(--el-border-color-light);
   padding: 14px;
   .el-dialog__header {
     margin: 0;
-    border-bottom: $border;
+    font-weight: 550;
   }
 
   .el-dialog__body {
     padding: 20px;
   }
-
   .el-dialog__footer {
-    border-top: $border;
+    padding-top: 0;
   }
 }
 

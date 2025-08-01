@@ -510,7 +510,6 @@ function loadRoutes(routes: RouteRecordRaw[], parentPath = "") {
 // 适配Element Plus对话框
 :deep(.el-dialog__footer) {
   box-sizing: border-box;
-  padding-top: 10px;
   text-align: right;
 }
 

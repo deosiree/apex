@@ -5,6 +5,7 @@
 @import url("./vxe-table.css");
 
 .app-container {
+  height: 100%;
   padding: 15px;
 }
 
@@ -81,7 +82,6 @@ html.sidebar-color-blue .layout-mix .layout__sidebar--left .el-menu {
   background-color: var(--el-bg-color-overlay);
   border: 1px solid var(--el-border-color-light);
   border-radius: 4px;
-
   .search-buttons {
     margin-right: 0;
   }
