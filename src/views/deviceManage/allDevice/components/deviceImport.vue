@@ -89,7 +89,7 @@
 
 <script lang="ts" setup>
 import { ElMessage, type UploadUserFile } from "element-plus";
-import productApi from "@/api/device/product.api";
+import deviceApi from "@/api/device/device.api";
 
 const emit = defineEmits(["import-success"]);
 const visible = defineModel("modelValue", {
@@ -132,7 +132,7 @@ const handleFileExceed = () => {
 
 // 下载导入模板
 const handleDownloadTemplate = () => {
-  productApi.downloadTemplate().then((response: any) => {
+  deviceApi.downloadTemplate().then((response: any) => {
     const fileData = response.data;
     const fileName = decodeURI(response.headers["content-disposition"].split(";")[1].split("=")[1]);
     const fileType =
@@ -161,7 +161,7 @@ const handleUpload = async () => {
   }
 
   try {
-    const result = await productApi.import(importFormData.files[0].raw as File);
+    const result = await deviceApi.import(importFormData.files[0].raw as File);
     if (Number(result.code) === 0 && result.invalidCount === 0) {
       ElMessage.success("导入成功，导入数据：" + result.validCount + "条");
       emit("import-success");
