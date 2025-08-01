@@ -1,6 +1,6 @@
 <template>
   <el-scrollbar>
-    <div :class="{ hidden: hidden }" class="pagination">
+    <div :class="{ hidden: hidden }" class="pagination flex">
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
@@ -82,8 +82,8 @@ function handleCurrentChange(val: number) {
 
 <style lang="scss" scoped>
 .pagination {
+  justify-content: right;
   padding: 12px;
-
   &.hidden {
     display: none;
   }

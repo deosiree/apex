@@ -65,7 +65,7 @@ export interface DevicePageQuery extends PageQuery {
   /** 搜索关键字 */
   keywords?: string;
   //产品id
-  productId?: string;
+  productId?: number | string;
   //设备名称
   deviceName?: string;
   status?: string;
@@ -73,10 +73,10 @@ export interface DevicePageQuery extends PageQuery {
   productKeywords?: number;
 }
 export interface DeviceForm {
-  productId?: string;
+  productId?: number | string;
   deviceName?: string;
   id?: string;
-  lastOnlineTime: string;
+  lastOnlineTime?: string;
   productDesc?: string;
   productKey?: string;
   deviceDesc: string;
