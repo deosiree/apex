@@ -53,7 +53,9 @@
           <el-card>
             <div class="data-table__toolbar">
               <div class="data-table__toolbar--actions">
-                <el-button type="success" icon="plus" @click="handleOpenDialog()">新增</el-button>
+                <el-button type="success" icon="plus" @click="handleOpenDialog(undefined, false)">
+                  新增
+                </el-button>
                 <el-button
                   type="danger"
                   :disabled="ids.length === 0"
@@ -139,7 +141,7 @@
                     size="small"
                     link
                     icon="edit"
-                    @click="handleOpenDialog(scope.row)"
+                    @click="handleOpenDialog(scope.row, true)"
                   >
                     编辑
                   </el-button>
@@ -176,16 +178,17 @@
         width="500px"
         draggable
         @close="handleCloseDialog"
+        @closed="handleDialogClosed"
       >
         <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-          <el-form-item label="设备名称" prop="deviceName">
+          <el-form-item label="设备名称" prop="deviceName" label-width="120">
             <el-input v-model="formData.deviceName" placeholder="请输入设备名称" />
           </el-form-item>
 
-          <el-form-item label="设备描述" prop="productDesc">
+          <el-form-item label="设备描述" prop="productDesc" label-width="120">
             <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" />
           </el-form-item>
-          <el-form-item label="所属产品" prop="productId">
+          <el-form-item label="设备所属产品" prop="productId" label-width="120">
             <el-select
               v-model="formData.productId"
               placeholder="请选择设备所属产品"
@@ -196,13 +199,13 @@
             >
               <el-option
                 v-for="item in productList"
-                :key="item.productKey"
+                :key="item.productId"
                 :label="item.productDesc"
                 :value="item.id ?? ''"
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="设备状态" prop="status">
+          <el-form-item label="设备状态" prop="status" label-width="120">
             <el-radio-group v-model="formData.status">
               <el-radio :value="0">未激活</el-radio>
               <el-radio :value="1">离线</el-radio>
@@ -352,14 +355,10 @@ function handleSelectionChange(selection: any) {
 }
 
 // 打开弹窗
-function handleOpenDialog(row?: DeviceForm) {
-  console.log(row, "row");
-  dialog.visible = true;
-  if (row && row.id) {
+function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
+  if (isEdit) {
     dialog.title = "修改设备";
-    formData.id = row.id;
-    formData.productDesc = row.productDesc;
-    formData.productKey = row.productKey;
+    Object.assign(formData, row);
   } else {
     dialog.title = "新建设备";
     formData.id = undefined;
@@ -371,6 +370,7 @@ function handleOpenDialog(row?: DeviceForm) {
     formData.status = 0;
     formData.lastOnlineTime = "";
   }
+  dialog.visible = true;
 }
 
 function handleSubmit() {
@@ -409,10 +409,11 @@ function handleSubmit() {
 // 关闭弹窗
 function handleCloseDialog() {
   dialog.visible = false;
+}
+function handleDialogClosed() {
   productFormRef.value.resetFields();
   productFormRef.value.clearValidate();
 }
-
 function handleDelete(id?: any) {
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
     confirmButtonText: "确定",
@@ -421,8 +422,10 @@ function handleDelete(id?: any) {
   }).then(
     () => {
       loading.value = true;
+      // 如果传入 id，则删除单个，否则删除多选
+      const deleteIds = id !== undefined ? [id] : ids.value;
       deviceApi
-        .delete(id)
+        .delete({ ids: deleteIds })
         .then(() => {
           ElMessage.success("删除成功");
           handleResetQuery();
