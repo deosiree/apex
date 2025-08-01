@@ -201,6 +201,10 @@ const handleUpload = async () => {
       file: importFormData.files[0].raw as File,
       productId: Number(importFormData.productId),
     });
+    console.log(result, "result");
+    ElMessage.success("设备批量导入成功");
+    emit("import-success");
+    handleClose();
     if (Number(result.code) === 0) {
       ElMessage.success("设备批量导入成功");
       emit("import-success");
