@@ -14,6 +14,22 @@
           :model="importFormData"
           :rules="importFormRules"
         >
+          <el-form-item label="所属产品" prop="productId">
+            <el-select
+              v-model="importFormData.productId"
+              placeholder="全部产品"
+              filterable
+              clearable
+              style="width: 100%"
+            >
+              <el-option
+                v-for="item in productList"
+                :key="item.productKey ?? ''"
+                :label="item.productDesc ?? ''"
+                :value="item.id ?? ''"
+              />
+            </el-select>
+          </el-form-item>
           <el-form-item label="文件名" prop="files">
             <el-upload
               ref="uploadRef"
@@ -52,6 +68,7 @@
           <el-button v-if="resultData.length > 0" type="primary" @click="handleShowResult">
             错误信息
           </el-button>
+          <el-button @click="handleClose">取 消</el-button>
           <el-button
             type="primary"
             :disabled="importFormData.files.length === 0"
@@ -59,7 +76,6 @@
           >
             确 定
           </el-button>
-          <el-button @click="handleClose">取 消</el-button>
         </div>
       </template>
     </el-dialog>
@@ -97,7 +113,24 @@ const visible = defineModel("modelValue", {
   required: true,
   default: false,
 });
-
+const props = defineProps<{
+  productList: Array<{
+    id?: string | number;
+    productKey?: string;
+    productDesc?: string;
+    [key: string]: any;
+  }>;
+  productId: number;
+}>();
+watch([visible, () => props.productId], ([newVisible, newProductId]) => {
+  if (newVisible) {
+    resultData.value = [];
+    resultVisible.value = false;
+    invalidCount.value = 0;
+    validCount.value = 0;
+    importFormData.productId = newProductId;
+  }
+});
 const resultVisible = ref(false);
 const resultData = ref<string[]>([]);
 const invalidCount = ref(0);
@@ -108,8 +141,10 @@ const uploadRef = ref(null);
 
 const importFormData = reactive<{
   files: UploadUserFile[];
+  productId: any;
 }>({
   files: [],
+  productId: undefined,
 });
 
 watch(visible, (newValue) => {
@@ -123,6 +158,7 @@ watch(visible, (newValue) => {
 
 const importFormRules = {
   files: [{ required: true, message: "文件不能为空", trigger: "blur" }],
+  productId: [{ required: true, message: "所属产品不能为空", trigger: "blur" }],
 };
 
 // 文件超出个数限制
@@ -161,7 +197,10 @@ const handleUpload = async () => {
   }
 
   try {
-    const result = await deviceApi.import(importFormData.files[0].raw as File);
+    const result = await deviceApi.import({
+      file: importFormData.files[0].raw as File,
+      productId: Number(importFormData.productId),
+    });
     if (Number(result.code) === 0 && result.invalidCount === 0) {
       ElMessage.success("导入成功，导入数据：" + result.validCount + "条");
       emit("import-success");

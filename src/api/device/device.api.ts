@@ -48,9 +48,10 @@ const DeviceAPI = {
    * @param deptId 部门ID
    * @param file 导入文件
    */
-  import(file: File) {
+  import({ file, productId }: { file: File; productId: any }) {
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("productId", productId);
     return request<any, ExcelResult>({
       url: `${DEVICE_BASE_URL}/import`,
       method: "post",
@@ -74,7 +75,7 @@ export interface DevicePageQuery extends PageQuery {
   /** 搜索关键字 */
   keywords?: string;
   //产品id
-  productId?: number | string;
+  productId?: any;
   //设备名称
   deviceName?: string;
   status?: string;

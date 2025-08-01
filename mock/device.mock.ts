@@ -42,7 +42,7 @@ export default defineMock([
   },
   {
     url: "gtw/device/overview",
-    method: ["get"],
+    method: ["GET"],
     body: {
       code: "0",
       data: {
