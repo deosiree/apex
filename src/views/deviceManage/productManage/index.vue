@@ -22,7 +22,9 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
-          <el-button type="success" icon="plus" @click="handleOpenDialog()">新增</el-button>
+          <el-button type="success" icon="plus" @click="handleOpenDialog(undefined, false)">
+            新增
+          </el-button>
           <el-button
             type="danger"
             :disabled="ids.length === 0"
@@ -53,7 +55,7 @@
               size="small"
               link
               icon="edit"
-              @click="handleOpenDialog(scope.row)"
+              @click="handleOpenDialog(scope.row, true)"
             >
               编辑
             </el-button>
@@ -95,13 +97,14 @@
       width="500px"
       draggable
       @close="handleCloseDialog"
+      @closed="handleDialogClosed"
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="产品标识" prop="productKey">
           <el-input v-model="formData.productKey" placeholder="请输入产品标识" />
         </el-form-item>
 
-        <el-form-item label="描述" prop="productDesc">
+        <el-form-item label="产品描述" prop="productDesc">
           <el-input v-model="formData.productDesc" placeholder="请输入产品描述" />
         </el-form-item>
       </el-form>
@@ -154,8 +157,10 @@ const dialog = reactive({
 // 产品表单
 const formData = reactive<ProductForm>({});
 
-const rules = reactive({});
-
+const rules = reactive({
+  productKey: [{ required: true, message: "产品标识不能为空", trigger: "blur" }],
+  productDesc: [{ required: true, message: "产品描述不能为空", trigger: "blur" }],
+});
 // 获取数据
 function fetchData() {
   loading.value = true;
@@ -196,15 +201,16 @@ function handleJumpToDevice(row?: ProductForm) {
   }
 }
 // 打开弹窗
-function handleOpenDialog(row?: ProductForm) {
+function handleOpenDialog(row?: ProductForm, isEdit?: boolean) {
   dialog.visible = true;
-  if (row && row.id) {
+  if (isEdit) {
     dialog.title = "修改产品";
-    formData.id = row.id;
-    formData.productDesc = row.productDesc;
-    formData.productKey = row.productKey;
+    Object.assign(formData, row);
   } else {
     dialog.title = "新建产品";
+    formData.id = undefined;
+    formData.productDesc = "";
+    formData.productKey = "";
   }
 }
 
@@ -242,6 +248,8 @@ function handleSubmit() {
 // 关闭弹窗
 function handleCloseDialog() {
   dialog.visible = false;
+}
+function handleDialogClosed() {
   productFormRef.value.resetFields();
   productFormRef.value.clearValidate();
 }
@@ -254,9 +262,10 @@ function handleDelete(id?: string) {
   }).then(
     () => {
       loading.value = true;
+      const deleteIds = id !== undefined ? [id] : ids.value;
       productApi
         .delete({
-          Ids: [id],
+          ids: deleteIds,
         })
         .then(() => {
           ElMessage.success("删除成功");

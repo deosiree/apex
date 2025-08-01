@@ -79,7 +79,8 @@ export interface DeviceForm {
   lastOnlineTime?: string;
   productDesc?: string;
   productKey?: string;
-  deviceDesc: string;
+  deviceDesc?: string;
   status?: any;
+  ids?: any[];
 }
 export default DeviceAPI;
