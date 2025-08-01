@@ -27,7 +27,6 @@ defineProps({
 .logo {
   width: 100%;
   height: $navbar-height;
-  background-color: $sidebar-logo-background;
 
   .title {
     flex-shrink: 0;
