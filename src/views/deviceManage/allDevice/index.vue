@@ -221,7 +221,12 @@
       </el-dialog>
     </div>
     <!-- 用户导入 -->
-    <DeviceImport v-model="importDialogVisible" @import-success="handleQuery()" />
+    <DeviceImport
+      v-model="importDialogVisible"
+      :product-list="productList"
+      :product-id="queryParams.productId"
+      @import-success="handleQuery()"
+    />
   </div>
 </template>
 <script setup lang="ts">
