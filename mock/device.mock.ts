@@ -53,4 +53,13 @@ export default defineMock([
       message: "成功",
     },
   },
+  {
+    url: "gtw/device/import",
+    method: ["POST"],
+    body: {
+      code: "0",
+      data: {},
+      message: "OK",
+    },
+  },
 ]);
