@@ -40,4 +40,17 @@ export default defineMock([
       message: "成功",
     },
   },
+  {
+    url: "gtw/device/overview",
+    method: ["get"],
+    body: {
+      code: "0",
+      data: {
+        Total: 20,
+        Online: 0,
+        Activated: 0,
+      },
+      message: "成功",
+    },
+  },
 ]);

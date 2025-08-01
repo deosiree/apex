@@ -34,6 +34,15 @@ const DeviceAPI = {
     });
   },
   /**
+   * 查询设备总览
+   */
+  overview() {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/overview`,
+      method: "get",
+    });
+  },
+  /**
    * 导入产品
    *
    * @param deptId 部门ID

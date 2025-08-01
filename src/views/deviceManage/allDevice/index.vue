@@ -27,7 +27,7 @@
 
         <div class="color-[#a5a5a5] text-12px flex-1 pl-10" style="border-right: 1px solid #e4e7ed">
           设备总数
-          <div class="text-32px font-500 color-[#3a3636]">62</div>
+          <div class="text-32px font-500 color-[#3a3636]">{{ deviceOverView.Total }}</div>
         </div>
         <div
           class="color-[#a5a5a5] text-12px flex-col items-center flex-1 pl-10"
@@ -37,14 +37,14 @@
             <span class="inline-block w-2 h-2 bg-[#67c23a] rounded-full mr-2"></span>
             <div>激活设备</div>
           </div>
-          <div class="text-32px font-500 color-[#3a3636]">28</div>
+          <div class="text-32px font-500 color-[#3a3636]">{{ deviceOverView.Activated }}</div>
         </div>
         <div class="color-[#a5a5a5] text-12px flex-col items-center flex-1 pl-10">
           <div class="flex items-center">
             <span class="inline-block w-2 h-2 bg-[#409eff] rounded-full mr-2"></span>
             <div>当前在线</div>
           </div>
-          <div class="font-500 text-32px color-[#3a3636]">0</div>
+          <div class="font-500 text-32px color-[#3a3636]">{{ deviceOverView.Online }}</div>
         </div>
       </div>
 
@@ -182,11 +182,11 @@
       >
         <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
           <el-form-item label="设备名称" prop="deviceName" label-width="120">
-            <el-input v-model="formData.deviceName" placeholder="请输入设备名称" />
+            <el-input v-model="formData.deviceName" placeholder="请输入设备名称" clearable />
           </el-form-item>
 
           <el-form-item label="设备描述" prop="productDesc" label-width="120">
-            <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" />
+            <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
           </el-form-item>
           <el-form-item label="设备所属产品" prop="productId" label-width="120">
             <el-select
@@ -254,6 +254,11 @@ const productList = ref();
 const dialog = reactive({
   title: "",
   visible: false,
+});
+const deviceOverView = reactive({
+  Total: 0,
+  Online: 0,
+  Activated: 0,
 });
 
 // 产品表单
@@ -331,6 +336,9 @@ function fetchData() {
       loading.value = false;
       productList.value = res.list;
     });
+  deviceApi.overview().then((res) => {
+    Object.assign(deviceOverView, res);
+  });
 }
 
 // 查询（重置页码后获取数据）
