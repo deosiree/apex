@@ -147,7 +147,7 @@
                   </span>
                 </template>
               </el-table-column>
-              <el-table-column label="最后上线时间" prop="lastOnlineTime" width="auto" />
+              <el-table-column label="最后上线时间" prop="lastOnlineTime" width="auto" sortable />
               <el-table-column fixed="right" label="操作" width="auto">
                 <template #default="scope">
                   <el-button
@@ -332,7 +332,6 @@ const tableColumns = [
   { prop: "deviceName", label: "设备名称" },
   { prop: "deviceDesc", label: "设备描述" },
   { prop: "status", label: "设备状态" },
-  { prop: "lastOnlineTime", label: "最后上线时间" },
 ];
 
 watch(
@@ -362,7 +361,11 @@ function fetchData() {
   };
 
   if (queryParams.searchField === "deviceName") {
-    data.deviceName = queryParams.keywords;
+    data.deviceName = queryParams.keywords?.trim() || "";
+  } else if (queryParams.searchField === "status") {
+    data.status = queryParams.keywords?.trim() || "";
+  } else if (queryParams.searchField === "deviceDesc") {
+    data.deviceDesc = queryParams.keywords?.trim() || "";
   }
   deviceApi.get(data).then((res) => {
     loading.value = false;
