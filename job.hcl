@@ -12,12 +12,18 @@ job "apex" {
   }
   group "apex" {
     count = 2
-
+    network {
+        port apex {
+            static= 7099
+            to = 80
+        }
+    }
     task "apex" {
       driver = "docker"
 
       config {
         network_mode = "cloud_net"
+        ports = ["apex"]
         image = "10.17.14.161:12888/apex:${IMAGE_VERSION}"
       }
 
