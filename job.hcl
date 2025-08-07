@@ -25,6 +25,9 @@ job "apex" {
         network_mode = "cloud_net"
 #        ports = ["apex"]
         image = "10.17.14.161:12888/apex:${IMAGE_VERSION}"
+        volumes = [
+            ""/home/shr/config/apex/config.yaml:/app/manifest/config/config.yaml""
+        ]
       }
 
       resources {
