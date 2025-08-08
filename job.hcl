@@ -1,26 +1,61 @@
 job "apex" {
   datacenters = ["dc1"]
   type = "service"
+  reschedule {
+     delay          = "30s"
+     delay_function = "constant"
+     unlimited      = true
+  }
   update {
       max_parallel = 1
       min_healthy_time = "10s"
-      healthy_deadline = "3m"
+      healthy_deadline = "1m"
       auto_revert = false
-	  auto_promote = true
+      auto_promote = true
       canary = 1
-      health_check = "task_states"
+      health_check = "checks"
   }
   group "apex" {
     count = 2
+    network {
+      port "apex" {
+        to = 80
+      }
+    }
     task "apex" {
       driver = "docker"
+  #   service {
+  #      port = "apex"
+  #      address_mode = "driver"
+  #      provider = "nomad"
+  #      check {
+  #          type = "http"
+  #          name = "health"
+  #          path = "/health"
+  #          interval = "10s"
+  #          timeout  = "5s"
 
+  #          check_restart {
+  #             limit = 3
+  #              grace = "90s"
+  #             ignore_warnings = false
+  #          }
+  #      }
+  #    }
       config {
         network_mode = "cloud_net"
-        image = "10.17.14.161:12888/apex:${IMAGE_VERSION}"
+        image = "10.17.14.161:12888/apex::${IMAGE_VERSION}"
         volumes = [
             "/home/shr/config/apex/config.yaml:/app/manifest/config/config.yaml"
         ]
+      }
+      
+      restart {
+          interval         = "2m"
+          attempts         = 2
+          delay            = "15s"
+          mode             = "fail"
+          render_templates = false
       }
 
       resources {
