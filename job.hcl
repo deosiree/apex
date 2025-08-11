@@ -17,6 +17,10 @@ job "apex" {
   }
   group "apex" {
     count = 2
+    spread {
+      attribute = "${node.unique.id}"
+      weight = 100
+    }
     network {
       port "apex" {
         to = 80
