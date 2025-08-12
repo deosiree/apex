@@ -1,8 +1,5 @@
 <template>
   <div class="layout" :class="layoutClass">
-    <!-- 移动端遮罩层 -->
-    <div v-if="isMobile && isSidebarOpen" class="layout__overlay" @click="closeSidebar" />
-
     <!-- 布局内容插槽 -->
     <slot></slot>
 
@@ -15,13 +12,9 @@
 
 <script setup lang="ts">
 import { useLayout } from "../composables/useLayout";
-import { useLayoutResponsive } from "../composables/useLayoutResponsive";
 
 // 布局相关
-const { layoutClass, isSidebarOpen, closeSidebar } = useLayout();
-
-// 响应式处理
-const { isMobile } = useLayoutResponsive();
+const { layoutClass } = useLayout();
 </script>
 
 <style lang="scss" scoped>

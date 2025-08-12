@@ -207,7 +207,7 @@ html.sidebar-color-blue {
   html.dark & {
     &.has-active-child .el-sub-menu__title {
       color: var(--el-color-primary-light-3) !important;
-      background-color: rgba(64, 128, 255, 0.15) !important;
+      //background-color: rgba(64, 128, 255, 0.15) !important;
 
       .menu-icon {
         color: var(--el-color-primary-light-3) !important;
@@ -226,5 +226,8 @@ html.sidebar-color-blue {
       }
     }
   }
+}
+.el-menu-item.is-active {
+  border-right: 3px solid $nav-background !important;
 }
 </style>

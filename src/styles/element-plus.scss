@@ -41,3 +41,7 @@ $border: 1px solid var(--el-border-color-light);
   gap: 8px;
   justify-content: flex-end;
 }
+.el-sub-menu__title {
+  color: var(--menu-text) !important;
+  background: var(--sidebar-background-2) !important;
+}

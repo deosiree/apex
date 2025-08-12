@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container flex flex-col">
     <!-- 搜索区域 -->
     <div class="search-container">
       <el-form ref="queryFormRef" :model="queryParams" :inline="true">
@@ -13,7 +13,7 @@
         </el-form-item>
 
         <el-form-item class="search-buttons">
-          <el-button type="primary" icon="search" @click="handleQuery">搜索</el-button>
+          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
           <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
         </el-form-item>
       </el-form>
@@ -22,9 +22,9 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
-          <el-button type="success" icon="plus" @click="handleOpenDialog">新增</el-button>
+          <el-button type="default" icon="plus" @click="handleOpenDialog">新增</el-button>
           <el-button
-            type="danger"
+            type="default"
             :disabled="ids.length === 0"
             icon="delete"
             @click="handleDelete()"
@@ -40,17 +40,33 @@
         :data="roleList"
         highlight-current-row
         border
+        stripe
+        :editable="true"
         class="data-table__content"
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="角色名称" prop="roleName" min-width="100" />
-        <el-table-column label="描述" prop="description" width="150" />
-
-        <el-table-column label="状态" align="center" width="100">
+        <el-table-column label="角色名称" prop="roleName">
           <template #default="scope">
-            <el-tag v-if="scope.row.status === 1" type="success">正常</el-tag>
-            <el-tag v-else type="info">禁用</el-tag>
+            <el-input v-model="scope.row.roleName" type="text" />
+          </template>
+        </el-table-column>
+        <el-table-column label="描述" prop="description">
+          <template #default="scope">
+            <el-input v-model="scope.row.description" type="text" />
+          </template>
+        </el-table-column>
+
+        <el-table-column label="状态" align="center">
+          <template #default="scope">
+            <!--            <el-tag v-if="scope.row.status === 1" type="success">正常</el-tag>-->
+            <!--            <el-tag v-else type="info">禁用</el-tag>-->
+            <el-switch
+              v-model="scope.row.status"
+              inline-prompt
+              active-text="正常"
+              inactive-text="禁用"
+            />
           </template>
         </el-table-column>
         <el-table-column fixed="right" label="操作" width="220">
@@ -64,15 +80,15 @@
             >
               分配权限
             </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              link
-              icon="edit"
-              @click="handleOpenDialog(scope.row)"
-            >
-              编辑
-            </el-button>
+            <!--            <el-button-->
+            <!--              type="primary"-->
+            <!--              size="small"-->
+            <!--              link-->
+            <!--              icon="edit"-->
+            <!--              @click="handleOpenDialog(scope.row)"-->
+            <!--            >-->
+            <!--              编辑-->
+            <!--            </el-button>-->
             <el-button
               type="danger"
               size="small"
@@ -138,7 +154,7 @@
     </el-dialog>
 
     <!-- 分配权限弹窗 -->
-    <el-drawer
+    <el-dialog
       v-model="assignPermDialogVisible"
       :title="'【' + checkedRole.roleName + '】权限分配'"
       :size="drawerSize"
@@ -157,22 +173,22 @@
             </template>
             {{ isExpanded ? "收缩" : "展开" }}
           </el-button>
-          <el-checkbox
-            v-model="parentChildLinked"
-            class="ml-5"
-            @change="handleparentChildLinkedChange"
-          >
-            父子联动
-          </el-checkbox>
+          <!--          <el-checkbox-->
+          <!--            v-model="parentChildLinked"-->
+          <!--            class="ml-5"-->
+          <!--            @change="handleparentChildLinkedChange"-->
+          <!--          >-->
+          <!--            父子联动-->
+          <!--          </el-checkbox>-->
 
-          <el-tooltip placement="bottom">
-            <template #content>
-              如果只需勾选菜单权限，不需要勾选子菜单或者按钮权限，请关闭父子联动
-            </template>
-            <el-icon class="ml-1 color-[--el-color-primary] inline-block cursor-pointer">
-              <QuestionFilled />
-            </el-icon>
-          </el-tooltip>
+          <!--          <el-tooltip placement="bottom">-->
+          <!--            <template #content>-->
+          <!--              如果只需勾选菜单权限，不需要勾选子菜单或者按钮权限，请关闭父子联动-->
+          <!--            </template>-->
+          <!--            <el-icon class="ml-1 color-[&#45;&#45;el-color-primary] inline-block cursor-pointer">-->
+          <!--              <QuestionFilled />-->
+          <!--            </el-icon>-->
+          <!--          </el-tooltip>-->
         </div>
       </div>
 
@@ -181,7 +197,7 @@
         show-checkbox
         :data="menuPermOptions"
         :filter-node-method="handlePermFilter"
-        :check-strictly="!parentChildLinked"
+        :check-strictly="false"
         class="mt-5"
         default-expand-all
         node-key="ID"
@@ -196,7 +212,7 @@
           <el-button @click="assignPermDialogVisible = false">取 消</el-button>
         </div>
       </template>
-    </el-drawer>
+    </el-dialog>
   </div>
 </template>
 
@@ -261,14 +277,11 @@ const assignPermDialogVisible = ref(false);
 const permKeywords = ref("");
 const isExpanded = ref(true);
 
-const parentChildLinked = ref(true);
-
 // 获取数据
 function fetchData() {
   loading.value = true;
   RoleAPI.getPage(queryParams)
     .then((data) => {
-      console.log(data, "data");
       roleList.value = data.list;
       total.value = data.total;
     })
@@ -449,11 +462,6 @@ function handlePermFilter(
 ) {
   if (!value) return true;
   return data.label.includes(value);
-}
-
-// 父子菜单节点是否联动
-function handleparentChildLinkedChange(val: any) {
-  parentChildLinked.value = val;
 }
 
 onMounted(() => {

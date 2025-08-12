@@ -1,146 +1,159 @@
 <template>
   <div class="profile-container">
-    <el-row :gutter="20">
-      <!-- 左侧个人信息卡片 -->
-      <el-col :span="8">
-        <el-card class="user-card">
-          <div class="user-info">
-            <div class="avatar-wrapper">
-              <el-avatar :src="userProfile.avatar" :size="100" />
-              <el-button
-                type="info"
-                class="avatar-edit-btn"
-                circle
-                :icon="Camera"
-                size="small"
-                @click="triggerFileUpload"
-              />
-              <input ref="fileInput" type="file" style="display: none" @change="handleFileChange" />
-            </div>
-            <div class="user-name">
-              <span class="nickname">{{ userProfile.nickname }}</span>
-              <el-icon class="edit-icon" @click="handleOpenDialog(DialogType.ACCOUNT)">
-                <Edit />
-              </el-icon>
-            </div>
-            <div class="user-role">{{ userProfile.roleNames }}</div>
-          </div>
-          <el-divider />
-          <div class="user-stats">
-            <div class="stat-item">
-              <div class="stat-value">0</div>
-              <div class="stat-label">待办</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value">0</div>
-              <div class="stat-label">消息</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value">0</div>
-              <div class="stat-label">通知</div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
+    <!-- 基本信息 -->
+    <el-card class="basic-info-card">
+      <template #header>
+        <div class="card-header">
+          <span>基本信息</span>
+          <el-button type="primary" link @click="handleOpenDialog(DialogType.ACCOUNT)">
+            <el-icon><Edit /></el-icon>
+            编辑
+          </el-button>
+        </div>
+      </template>
 
-      <!-- 右侧信息卡片 -->
-      <el-col :span="16">
-        <el-card class="info-card">
-          <template #header>
-            <div class="card-header">
-              <span>账号信息</span>
-            </div>
-          </template>
-          <el-descriptions :column="1" border>
-            <el-descriptions-item label="用户名">
-              {{ userProfile.username }}
-              <el-icon v-if="userProfile.gender === 1" class="gender-icon male">
-                <Male />
-              </el-icon>
-              <el-icon v-else class="gender-icon female">
-                <Female />
-              </el-icon>
-            </el-descriptions-item>
-            <el-descriptions-item label="手机号码">
-              {{ userProfile.mobile || "未绑定" }}
-              <el-button
-                v-if="userProfile.mobile"
-                type="primary"
-                link
-                @click="() => handleOpenDialog(DialogType.MOBILE)"
-              >
-                更换
-              </el-button>
-              <el-button
-                v-else
-                type="primary"
-                link
-                @click="() => handleOpenDialog(DialogType.MOBILE)"
-              >
-                绑定
-              </el-button>
-            </el-descriptions-item>
-            <el-descriptions-item label="邮箱">
-              {{ userProfile.email || "未绑定" }}
-              <el-button
-                v-if="userProfile.email"
-                type="primary"
-                link
-                @click="() => handleOpenDialog(DialogType.EMAIL)"
-              >
-                更换
-              </el-button>
-              <el-button
-                v-else
-                type="primary"
-                link
-                @click="() => handleOpenDialog(DialogType.EMAIL)"
-              >
-                绑定
-              </el-button>
-            </el-descriptions-item>
-            <el-descriptions-item label="部门">
-              {{ userProfile.deptName }}
-            </el-descriptions-item>
-            <el-descriptions-item label="创建时间">
-              {{ userProfile.createTime }}
-            </el-descriptions-item>
-          </el-descriptions>
-        </el-card>
-
-        <el-card class="security-card">
-          <template #header>
-            <div class="card-header">
-              <span>安全设置</span>
-            </div>
-          </template>
-          <div class="security-item">
-            <div class="security-info">
-              <div class="security-title">账户密码</div>
-              <div class="security-desc">定期修改密码有助于保护账户安全</div>
-            </div>
-            <el-button type="primary" link @click="() => handleOpenDialog(DialogType.PASSWORD)">
-              修改
-            </el-button>
+      <div class="basic-info-content">
+        <!-- 左侧头像 -->
+        <div class="avatar-section">
+          <div class="avatar-wrapper">
+            <el-avatar :src="userProfile.avatar" :size="120" />
+            <input ref="fileInput" type="file" style="display: none" @change="handleFileChange" />
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
+          <el-button type="default" @click="triggerFileUpload">更换头像</el-button>
+        </div>
+
+        <!-- 右侧用户信息 -->
+        <div class="user-info-section">
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="info-label">姓名</div>
+              <div class="info-value">{{ userProfile.nickname || "XXX" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">性别</div>
+              <div class="info-value">{{ userProfile.gender || "女" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">工号</div>
+              <div class="info-value">{{ userProfile.username || "123456" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">邮箱</div>
+              <div class="info-value">{{ userProfile.email || "xxx123456@sieyuan.com" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">手机号</div>
+              <div class="info-value">{{ userProfile.mobile || "+86 1234567890" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">角色</div>
+              <div class="info-value">{{ userProfile.roleNames || "管理员" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">所属租户</div>
+              <div class="info-value">{{ userProfile.deptName || "AAAAA" }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">状态</div>
+              <div class="info-value">
+                <el-tag type="success" size="small">启用</el-tag>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </el-card>
+
+    <!-- 安全设置 -->
+    <el-card class="security-card">
+      <template #header>
+        <div class="card-header">
+          <span>安全设置</span>
+        </div>
+      </template>
+
+      <div class="security-content">
+        <!-- 登录密码 -->
+        <div class="security-item">
+          <div class="security-info">
+            <div class="security-title">登录密码</div>
+            <div class="security-desc">定期更换密码可以保护账户安全</div>
+          </div>
+          <el-button type="default" @click="() => handleOpenDialog(DialogType.PASSWORD)">
+            <div class="i-svg:modify_password mr-5px"></div>
+            修改密码
+          </el-button>
+        </div>
+
+        <!-- 手机号绑定 -->
+        <div class="security-item">
+          <div class="security-info">
+            <div class="security-title">手机号绑定</div>
+            <div class="security-desc">
+              {{ userProfile.mobile ? `已绑定手机号: ${userProfile.mobile}` : "未绑定手机号" }}
+            </div>
+          </div>
+          <el-button type="default" @click="() => handleOpenDialog(DialogType.MOBILE)">
+            <div class="i-svg:common-phone mr-5px"></div>
+            {{ userProfile.mobile ? "更换手机" : "绑定手机" }}
+          </el-button>
+        </div>
+
+        <!-- 邮箱绑定 -->
+        <div class="security-item">
+          <div class="security-info">
+            <div class="security-title">邮箱绑定</div>
+            <div class="security-desc">
+              {{ userProfile.email ? `已绑定邮箱: ${userProfile.email}` : "未绑定邮箱" }}
+            </div>
+          </div>
+          <el-button type="default" @click="() => handleOpenDialog(DialogType.EMAIL)">
+            <div class="i-svg:email mr-5px"></div>
+            {{ userProfile.email ? "更换邮箱" : "绑定邮箱" }}
+          </el-button>
+        </div>
+
+        <!-- 双因素认证 -->
+        <div class="security-item">
+          <div class="security-info">
+            <div class="security-title">双因素认证</div>
+            <div class="security-desc">启用双因素认证提高账户安全性</div>
+          </div>
+          <el-switch v-model="twoFactorEnabled" />
+        </div>
+      </div>
+    </el-card>
 
     <!-- 弹窗 -->
-    <el-dialog v-model="dialog.visible" :title="dialog.title" :width="500">
+    <el-dialog v-model="dialog.visible" :title="dialog.title" :width="500" draggable>
       <!-- 账号资料 -->
       <el-form
         v-if="dialog.type === DialogType.ACCOUNT"
         ref="userProfileFormRef"
         :model="userProfileForm"
+        :rules="userProfileRules"
         :label-width="100"
       >
-        <el-form-item label="昵称">
-          <el-input v-model="userProfileForm.nickname" />
+        <el-form-item label="邮箱" prop="email">
+          <el-input v-model="userProfileForm.email" placeholder="请输入邮箱" />
         </el-form-item>
-        <el-form-item label="性别">
-          <Dict v-model="userProfileForm.gender" code="gender" />
+        <el-form-item label="手机号" prop="mobile">
+          <el-input v-model="userProfileForm.mobile" placeholder="请输入手机号" />
+        </el-form-item>
+        <el-form-item label="角色" prop="roleIds">
+          <el-select
+            v-model="userProfileForm.roleIds"
+            multiple
+            placeholder="请选择角色"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="role in roleOptions"
+              :key="role.id"
+              :label="role.name"
+              :value="role.id"
+            />
+          </el-select>
         </el-form-item>
       </el-form>
 
@@ -218,6 +231,10 @@
 </template>
 
 <script lang="ts" setup>
+import { ref, reactive, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import type { FormInstance, FormRules } from "element-plus";
+
 import UserAPI, {
   UserProfileVO,
   PasswordChangeForm,
@@ -228,9 +245,17 @@ import UserAPI, {
 
 import FileAPI from "@/api/file.api";
 
-import { Camera } from "@element-plus/icons-vue";
+import { Edit } from "@element-plus/icons-vue";
+
+// 类型定义
+interface RoleOption {
+  id: number;
+  name: string;
+}
 
 const userProfile = ref<UserProfileVO>({});
+const twoFactorEnabled = ref<boolean>(true);
+const roleOptions = ref<RoleOption[]>([]);
 
 const enum DialogType {
   ACCOUNT = "account",
@@ -242,33 +267,66 @@ const enum DialogType {
 const dialog = reactive({
   visible: false,
   title: "",
-  type: "" as DialogType, // 修改账号资料,修改密码、绑定手机、绑定邮箱
+  type: "" as DialogType,
 });
-const userProfileFormRef = ref();
-const passwordChangeFormRef = ref();
-const mobileBindingFormRef = ref();
-const emailBindingFormRef = ref();
 
-const userProfileForm = reactive<UserProfileForm>({});
+const userProfileFormRef = ref<FormInstance>();
+const passwordChangeFormRef = ref<FormInstance>();
+const mobileBindingFormRef = ref<FormInstance>();
+const emailBindingFormRef = ref<FormInstance>();
+
+const userProfileForm = reactive<UserProfileForm>({
+  nickname: "",
+  gender: 1,
+  email: "",
+  mobile: "",
+  roleIds: [],
+});
+
 const passwordChangeForm = reactive<PasswordChangeForm>({});
 const mobileUpdateForm = reactive<MobileUpdateForm>({});
 const emailUpdateForm = reactive<EmailUpdateForm>({});
 
-const mobileCountdown = ref(0);
-const mobileTimer = ref();
+const mobileCountdown = ref<number>(0);
+const mobileTimer = ref<NodeJS.Timeout>();
 
-const emailCountdown = ref(0);
-const emailTimer = ref();
+const emailCountdown = ref<number>(0);
+const emailTimer = ref<NodeJS.Timeout>();
+
+// 基本信息表单验证规则
+const userProfileRules: FormRules = {
+  nickname: [
+    { required: true, message: "请输入昵称", trigger: "blur" },
+    { min: 2, max: 20, message: "昵称长度在 2 到 20 个字符", trigger: "blur" },
+  ],
+  email: [
+    { required: true, message: "请输入邮箱", trigger: "blur" },
+    {
+      pattern: /\w[-\w.+]*@([A-Za-z0-9][-A-Za-z0-9]+\.)+[A-Za-z]{2,14}/,
+      message: "请输入正确的邮箱地址",
+      trigger: "blur",
+    },
+  ],
+  mobile: [
+    { required: true, message: "请输入手机号", trigger: "blur" },
+    {
+      pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/,
+      message: "请输入正确的手机号码",
+      trigger: "blur",
+    },
+  ],
+  roleIds: [{ required: true, message: "请选择角色", trigger: "change" }],
+};
 
 // 修改密码校验规则
-const passwordChangeRules = {
+const passwordChangeRules: FormRules = {
   oldPassword: [{ required: true, message: "请输入原密码", trigger: "blur" }],
   newPassword: [{ required: true, message: "请输入新密码", trigger: "blur" }],
   confirmPassword: [{ required: true, message: "请再次输入新密码", trigger: "blur" }],
 };
 
 // 手机号校验规则
-const mobileBindingRules = {
+const mobileBindingRules: FormRules = {
   mobile: [
     { required: true, message: "请输入手机号", trigger: "blur" },
     {
@@ -281,7 +339,7 @@ const mobileBindingRules = {
 };
 
 // 邮箱校验规则
-const emailBindingRules = {
+const emailBindingRules: FormRules = {
   email: [
     { required: true, message: "请输入邮箱", trigger: "blur" },
     {
@@ -295,27 +353,29 @@ const emailBindingRules = {
 
 /**
  * 打开弹窗
- * @param type 弹窗类型 ACCOUNT: 账号资料 PASSWORD: 修改密码 MOBILE: 绑定手机 EMAIL: 绑定邮箱
  */
 const handleOpenDialog = (type: DialogType) => {
   dialog.type = type;
   dialog.visible = true;
   switch (type) {
     case DialogType.ACCOUNT:
-      dialog.title = "账号资料";
-      // 初始化表单数据
+      dialog.title = "编辑基本信息";
+      // 回填表单数据
       userProfileForm.id = userProfile.value.id;
-      userProfileForm.nickname = userProfile.value.nickname;
-      userProfileForm.gender = userProfile.value.gender;
+      userProfileForm.nickname = userProfile.value.nickname || "";
+      userProfileForm.gender = userProfile.value.gender || 1;
+      userProfileForm.email = userProfile.value.email || "";
+      userProfileForm.mobile = userProfile.value.mobile || "";
+      userProfileForm.roleIds = userProfile.value.roleIds || [];
       break;
     case DialogType.PASSWORD:
       dialog.title = "修改密码";
       break;
     case DialogType.MOBILE:
-      dialog.title = "绑定手机";
+      dialog.title = userProfile.value.mobile ? "更换手机" : "绑定手机";
       break;
     case DialogType.EMAIL:
-      dialog.title = "绑定邮箱";
+      dialog.title = userProfile.value.email ? "更换邮箱" : "绑定邮箱";
       break;
   }
 };
@@ -328,17 +388,13 @@ function handleSendMobileCode() {
     ElMessage.error("请输入手机号");
     return;
   }
-  // 验证手机号格式
   const reg = /^1[3-9]\d{9}$/;
   if (!reg.test(mobileUpdateForm.mobile)) {
     ElMessage.error("手机号格式不正确");
     return;
   }
-  // 发送短信验证码
   UserAPI.sendMobileCode(mobileUpdateForm.mobile).then(() => {
     ElMessage.success("验证码发送成功");
-
-    // 倒计时 60s 重新发送
     mobileCountdown.value = 60;
     mobileTimer.value = setInterval(() => {
       if (mobileCountdown.value > 0) {
@@ -358,17 +414,14 @@ function handleSendEmailCode() {
     ElMessage.error("请输入邮箱");
     return;
   }
-  // 验证邮箱格式
   const reg = /\w[-\w.+]*@([A-Za-z0-9][-A-Za-z0-9]+\.)+[A-Za-z]{2,14}/;
   if (!reg.test(emailUpdateForm.email)) {
     ElMessage.error("邮箱格式不正确");
     return;
   }
 
-  // 发送邮箱验证码
   UserAPI.sendEmailCode(emailUpdateForm.email).then(() => {
     ElMessage.success("验证码发送成功");
-    // 倒计时 60s 重新发送
     emailCountdown.value = 60;
     emailTimer.value = setInterval(() => {
       if (emailCountdown.value > 0) {
@@ -385,11 +438,15 @@ function handleSendEmailCode() {
  */
 const handleSubmit = async () => {
   if (dialog.type === DialogType.ACCOUNT) {
-    UserAPI.updateProfile(userProfileForm).then(() => {
-      ElMessage.success("账号资料修改成功");
+    try {
+      await userProfileFormRef.value?.validate();
+      await UserAPI.updateProfile(userProfileForm);
+      ElMessage.success("基本信息修改成功");
       dialog.visible = false;
       loadUserProfile();
-    });
+    } catch (error) {
+      console.error("表单验证失败:", error);
+    }
   } else if (dialog.type === DialogType.PASSWORD) {
     if (passwordChangeForm.newPassword !== passwordChangeForm.confirmPassword) {
       ElMessage.error("两次输入的密码不一致");
@@ -421,6 +478,15 @@ const handleCancel = () => {
   dialog.visible = false;
   if (dialog.type === DialogType.ACCOUNT) {
     userProfileFormRef.value?.resetFields();
+    // 重置表单数据
+    Object.assign(userProfileForm, {
+      nickname: "",
+      gender: 1,
+      email: "",
+      mobile: "",
+      roleIds: [],
+      status: 1,
+    });
   } else if (dialog.type === DialogType.PASSWORD) {
     passwordChangeFormRef.value?.resetFields();
   } else if (dialog.type === DialogType.MOBILE) {
@@ -440,19 +506,35 @@ const handleFileChange = async (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files ? target.files[0] : null;
   if (file) {
-    // 调用文件上传API
     try {
       const data = await FileAPI.uploadFile(file);
-      // 更新用户头像
       userProfile.value.avatar = data.url;
-      // 更新用户信息
       await UserAPI.updateProfile({
         avatar: data.url,
       });
+      ElMessage.success("头像更新成功");
     } catch (error) {
       console.error("头像上传失败：" + error);
       ElMessage.error("头像上传失败");
     }
+  }
+};
+
+/** 加载角色选项 */
+const loadRoleOptions = async () => {
+  try {
+    // 假设有获取角色列表的API
+    // const response = await RoleAPI.getRoleList();
+    // roleOptions.value = response.data;
+
+    // 临时模拟数据
+    roleOptions.value = [
+      { id: 1, name: "管理员" },
+      { id: 2, name: "普通用户" },
+      { id: 3, name: "访客" },
+    ];
+  } catch (error) {
+    console.error("加载角色选项失败:", error);
   }
 };
 
@@ -470,6 +552,7 @@ onMounted(async () => {
     clearInterval(emailTimer.value);
   }
   await loadUserProfile();
+  await loadRoleOptions();
 });
 </script>
 
@@ -477,135 +560,110 @@ onMounted(async () => {
 .profile-container {
   min-height: calc(100vh - 84px);
   padding: 20px;
-  background: var(--el-fill-color-blank);
+  background-color: #f5f5f5;
 }
 
-.user-card {
-  .user-info {
-    padding: 20px 0;
-    text-align: center;
-
-    .avatar-wrapper {
-      position: relative;
-      display: inline-block;
-      margin-bottom: 16px;
-
-      .avatar-edit-btn {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        border: none;
-        transition: all 0.3s ease;
-
-        &:hover {
-          background: rgba(0, 0, 0, 0.7);
-        }
-      }
-    }
-
-    .user-name {
-      margin-bottom: 8px;
-
-      .nickname {
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--el-text-color-primary);
-      }
-
-      .edit-icon {
-        margin-left: 8px;
-        color: var(--el-text-color-secondary);
-        cursor: pointer;
-        transition: all 0.3s ease;
-
-        &:hover {
-          color: var(--el-color-primary);
-        }
-      }
-    }
-
-    .user-role {
-      font-size: 14px;
-      color: var(--el-text-color-secondary);
-    }
-  }
-
-  .user-stats {
-    display: flex;
-    justify-content: space-around;
-    padding: 16px 0;
-
-    .stat-item {
-      text-align: center;
-
-      .stat-value {
-        font-size: 20px;
-        font-weight: 600;
-        color: var(--el-text-color-primary);
-      }
-
-      .stat-label {
-        margin-top: 4px;
-        font-size: 12px;
-        color: var(--el-text-color-secondary);
-      }
-    }
-  }
-}
-
-.info-card,
+.basic-info-card,
 .security-card {
   margin-bottom: 20px;
+  border-radius: 8px;
 
   .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     font-size: 16px;
     font-weight: 600;
     color: var(--el-text-color-primary);
   }
 }
 
-.security-item {
+.basic-info-content {
   display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.avatar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
+  min-width: 150px;
 
-  .security-info {
-    .security-title {
-      margin-bottom: 4px;
-      font-size: 16px;
-      font-weight: 500;
-      color: var(--el-text-color-primary);
-    }
+  .avatar-wrapper {
+    position: relative;
+  }
 
-    .security-desc {
-      font-size: 14px;
-      color: var(--el-text-color-secondary);
+  .el-button {
+    width: 120px;
+  }
+}
+
+/* 基本信息 - 标签列样式 */
+.user-info-section {
+  flex: 1;
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    .info-item {
+      display: flex;
+      /* 保持现有的对齐和下边距 */
+      align-items: center;
+      border-right: 1px solid #e4e7ed;
+      border-bottom: 1px solid #e4e7ed;
+      .info-label {
+        box-sizing: border-box;
+        width: 144px;
+        min-width: 100px; /* 统一标签宽度 */
+        padding: 10px 10px;
+        font-weight: 600;
+        color: var(--el-text-color-regular);
+        background-color: #f5f7fa; /* 设计需求的背景色 */
+      }
+
+      .info-value {
+        margin-left: 12px; /* 与标签留出间距 */
+        color: var(--el-text-color-primary);
+      }
     }
   }
 }
 
-.el-descriptions {
-  .el-descriptions__label {
-    font-weight: 500;
-    color: var(--el-text-color-regular);
-  }
+.security-content {
+  .security-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+    margin-bottom: 16px;
+    background-color: #fafafa;
 
-  .el-descriptions__content {
-    color: var(--el-text-color-primary);
-  }
-
-  .gender-icon {
-    margin-left: 8px;
-    font-size: 16px;
-
-    &.male {
-      color: #409eff;
+    &:last-child {
+      border-bottom: none;
     }
 
-    &.female {
-      color: #f56c6c;
+    .security-info {
+      flex: 1;
+
+      .security-title {
+        margin-bottom: 4px;
+        font-size: 16px;
+        font-weight: 500;
+        color: var(--el-text-color-primary);
+      }
+
+      .security-desc {
+        font-size: 14px;
+        color: var(--el-text-color-secondary);
+      }
+    }
+
+    .el-button {
+      display: flex;
+      gap: 4px;
+      align-items: center;
     }
   }
 }
@@ -631,8 +689,21 @@ onMounted(async () => {
     padding: 10px;
   }
 
-  .el-col {
+  .basic-info-content {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .user-info-section .info-grid {
+    flex: 1;
+    grid-template-columns: 1fr;
     width: 100%;
+  }
+
+  .security-item {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
   }
 }
 </style>

@@ -1,6 +1,9 @@
 <template>
   <div @click="toggle">
-    <div :class="`i-svg:` + (isFullscreen ? 'fullscreen-exit' : 'fullscreen')" />
+    <div
+      :class="`i-svg:` + (isFullscreen ? 'fullscreen-exit' : 'fullscreen')"
+      class="w-24px h-24px"
+    />
   </div>
 </template>
 

@@ -2,7 +2,7 @@
   $colors: (
     "primary": (
       // 默认主题色 - 修改此值时需同步修改 src/settings.ts 中的 themeColor
-      "base": #4080ff,
+      "base": #369fff,
     ),
     "success": (
       "base": #23c343,
@@ -31,20 +31,21 @@
   --menu-active-text: var(
     --el-menu-active-color
   ); // 菜单激活文字颜色 浅色主题-白色侧边栏配色下仅占位，实际颜色由 el-menu-item 组件决定
-
+  --nav-background: #369fff;
   --menu-hover: #e6f4ff; // 菜单悬停背景色 浅色主题-白色侧边栏配色下仅占位，实际颜色由 el-menu-item 组件决定
-  --sidebar-logo-background: #f5f5f5; // 侧边栏 Logo 背景色
+  --sidebar-background: #369fff; // 侧边栏 Logo 背景色
   --sidebar-logo-text-color: #333; // 侧边栏 Logo 文字颜色
 }
 
 /** 浅色主题-深蓝色侧边栏配色 */
 html.sidebar-color-blue {
-  --menu-background: #304156; // 菜单背景色
-  --menu-text: #bfcbd9; // 菜单文字颜色
-  --menu-active-text: var(--el-menu-active-color); // 菜单激活文字颜色
-  --menu-hover: #263445; // 菜单悬停背景色
-  --sidebar-logo-background: #2d3748; // 侧边栏 Logo 背景色
+  --menu-background: #ffffff; // 菜单背景色
+  --menu-text: #303133; // 菜单文字颜色
+  --menu-active-text: var(--nav-background); // 菜单激活文字颜色
+  --menu-hover: #ecf5ff; // 菜单悬停背景色
+  --sidebar-background: #369fff; // 顶部条背景色
   --sidebar-logo-text-color: #fff; // 侧边栏 Logo 文字颜色
+  --sidebar-background-2: #ffffff;
 }
 
 /** 暗黑主题 */
@@ -53,9 +54,9 @@ html.dark {
   --menu-text: #fff;
   --menu-active-text: var(--el-menu-active-color);
   --menu-hover: rgb(0 0 0 / 20%);
-  --sidebar-logo-background: rgb(0 0 0 / 20%);
+  --sidebar-background: rgb(0 0 0 / 20%);
   --sidebar-logo-text-color: #fff;
-
+  --sidebar-background-2: rgb(0 0 0 / 20%);
   /** WangEditor Dark */
   /* Textarea - css vars */
   --w-e-textarea-bg-color: var(--el-bg-color); /* 深色背景 */
@@ -89,5 +90,7 @@ $sidebar-logo-text-color: var(--sidebar-logo-text-color); // 侧边栏 Logo 文�
 
 $sidebar-width: 210px; // 侧边栏宽度
 $sidebar-width-collapsed: 54px; // 侧边栏收缩宽度
-$navbar-height: 50px; // 导航栏高度
+$navbar-height: 48px; // 导航栏高度
+$nav-background: var(--nav-background);
 $tags-view-height: 34px; // TagsView 高度
+$nav-color: #ffffff;

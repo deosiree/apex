@@ -101,6 +101,7 @@ const isLogoCollapsed = computed(() => width.value < 768);
         .el-sub-menu__title {
           height: $navbar-height;
           line-height: $navbar-height;
+          color: #ffffff !important;
         }
 
         // 父菜单激活状态 - 水平布局专用

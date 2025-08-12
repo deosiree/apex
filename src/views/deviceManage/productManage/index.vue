@@ -13,7 +13,7 @@
         </el-form-item>
 
         <el-form-item class="search-buttons">
-          <el-button type="primary" icon="search" @click="handleQuery">搜索</el-button>
+          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
           <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
         </el-form-item>
       </el-form>
@@ -22,11 +22,11 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
-          <el-button type="success" icon="plus" @click="handleOpenDialog(undefined, false)">
+          <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
             新增
           </el-button>
           <el-button
-            type="danger"
+            type="default"
             :disabled="ids.length === 0"
             icon="delete"
             @click="handleDelete()"
@@ -117,14 +117,11 @@
         </div>
       </template>
     </el-dialog>
-
-    <!-- 用户导入 -->
-    <DeviceImport v-model="importDialogVisible" @import-success="handleQuery()" />
   </div>
 </template>
 <script setup lang="ts">
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
-import DeviceImport from "@/views/deviceManage/allDevice/components/deviceImport.vue";
+
 import router from "@/router";
 
 defineOptions({
@@ -138,8 +135,6 @@ const productFormRef = ref();
 const loading = ref(false);
 const ids = ref<number[]>([]);
 const total = ref(0);
-// 导入弹窗显示状态
-const importDialogVisible = ref(false);
 
 const queryParams = reactive<ProductPageQuery>({
   page: 1,
@@ -285,4 +280,9 @@ onMounted(() => {
 });
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.app-container {
+  display: flex;
+  flex-direction: column;
+}
+</style>

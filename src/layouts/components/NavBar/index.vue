@@ -6,10 +6,6 @@
       <!-- 面包屑导航 -->
       <Breadcrumb />
     </div>
-    <!-- 导航栏操作区域 -->
-    <div class="navbar__actions">
-      <NavbarActions />
-    </div>
   </div>
 </template>
 
@@ -17,7 +13,6 @@
 import { useAppStore } from "@/store";
 import Hamburger from "@/components/Hamburger/index.vue";
 import Breadcrumb from "@/components/Breadcrumb/index.vue";
-import NavbarActions from "./components/NavbarActions.vue";
 
 const appStore = useAppStore();
 
@@ -39,11 +34,5 @@ function toggleSideBar() {
   align-items: center;
   justify-content: space-between;
   height: $navbar-height;
-
-  &__actions {
-    display: flex;
-    align-items: center;
-    height: 100%;
-  }
 }
 </style>

@@ -1,6 +1,15 @@
 <template>
   <el-dropdown trigger="click" @command="handleLanguageChange">
-    <div class="i-svg:language" :class="size" />
+    <div
+      v-if="locale === 'zh-cn'"
+      class="i-svg:common-language-chinese w-24px h-24px"
+      :class="size"
+    />
+    <div
+      v-else-if="locale === 'en'"
+      class="i-svg:common-language-english w-24px h-24px"
+      :class="size"
+    />
     <template #dropdown>
       <el-dropdown-menu>
         <el-dropdown-item

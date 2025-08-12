@@ -1,255 +1,298 @@
 <template>
   <div class="app-container">
-    <div class="search-container flex-col">
-      <div class="font-600 text-32px mb-4">设备</div>
-      <div class="top-content flex mb-6">
-        <div style="width: 300px; border-right: 1px solid #e4e7ed">
-          <el-form ref="queryFormRef" :model="queryParams" :inline="true">
-            <el-form-item prop="keywords">
-              <el-select
-                v-model="queryParams.productId"
-                placeholder="全部产品"
-                filterable
-                clearable
-                style="width: 220px"
-                @change="handleQuery"
-              >
-                <el-option
-                  v-for="item in productList"
-                  :key="item.productKey"
-                  :label="item.productDesc"
-                  :value="item.id ?? ''"
-                />
-              </el-select>
-            </el-form-item>
-          </el-form>
-        </div>
+    <div class="flex flex-col">
+      <!--      <div class="font-600 text-32px mb-4">设备</div>-->
+      <div class="top-content flex gap-16px mb-16px">
+        <!--        <div style="width: 300px; border-right: 1px solid #e4e7ed">-->
+        <!--          <el-form ref="queryFormRef" :model="queryParams" :inline="true">-->
+        <!--            <el-form-item prop="keywords">-->
+        <!--              <el-select-->
+        <!--                v-model="queryParams.productId"-->
+        <!--                placeholder="全部产品"-->
+        <!--                filterable-->
+        <!--                clearable-->
+        <!--                style="width: 220px"-->
+        <!--                @change="handleQuery"-->
+        <!--              >-->
+        <!--                <el-option-->
+        <!--                  v-for="item in productList"-->
+        <!--                  :key="item.productKey"-->
+        <!--                  :label="item.productDesc"-->
+        <!--                  :value="item.id ?? ''"-->
+        <!--                />-->
+        <!--              </el-select>-->
+        <!--            </el-form-item>-->
+        <!--          </el-form>-->
+        <!--        </div>-->
 
-        <div class="color-[#a5a5a5] text-12px flex-1 pl-10" style="border-right: 1px solid #e4e7ed">
-          设备总数
-          <div class="text-32px font-500 color-[#3a3636]">{{ deviceOverView.Total }}</div>
-        </div>
-        <div
-          class="color-[#a5a5a5] text-12px flex-col items-center flex-1 pl-10"
-          style="border-right: 1px solid #e4e7ed"
-        >
-          <div class="flex items-center">
-            <span class="inline-block w-2 h-2 bg-[#67c23a] rounded-full mr-2"></span>
-            <div>激活设备</div>
+        <div class="color-[#a5a5a5] text-12px flex-1 flex item">
+          <div class="icon-wrapper flex-center p-12px">
+            <div class="i-svg:common-monitor w-full h-full"></div>
           </div>
-          <div class="text-32px font-500 color-[#3a3636]">{{ deviceOverView.Activated }}</div>
-        </div>
-        <div class="color-[#a5a5a5] text-12px flex-col items-center flex-1 pl-10">
-          <div class="flex items-center">
-            <span class="inline-block w-2 h-2 bg-[#409eff] rounded-full mr-2"></span>
-            <div>当前在线</div>
+
+          <div class="flex-col ml-32px">
+            <span class="text-color">设备总数</span>
+            <div class="text-32px font-700 color-[#3a3636] text-color">
+              {{ deviceOverView.Total }}
+            </div>
           </div>
-          <div class="font-500 text-32px color-[#3a3636]">{{ deviceOverView.Online }}</div>
+        </div>
+        <div class="color-[#a5a5a5] text-12px flex-1 flex item">
+          <div class="icon-wrapper flex-center p-12px">
+            <div class="i-svg:common-unlock w-full h-full"></div>
+          </div>
+
+          <div class="flex-col ml-32px">
+            <span class="text-color">激活设备</span>
+            <div class="text-32px font-700 color-[#3a3636] text-color">
+              {{ deviceOverView.Activated }}
+            </div>
+          </div>
+        </div>
+        <div class="color-[#a5a5a5] text-12px flex-1 flex item">
+          <div class="icon-wrapper icon-wrapper-2 flex-center p-12px">
+            <div class="i-svg:common-circle-check w-full h-full"></div>
+          </div>
+
+          <div class="flex-col ml-32px">
+            <span class="text-color">当前在线</span>
+            <div class="text-32px font-700 color-[#3a3636] text-color">
+              {{ deviceOverView.Online }}
+            </div>
+          </div>
         </div>
       </div>
-
-      <el-tabs type="border-card">
-        <el-tab-pane label="设备列表">
-          <el-card>
-            <div class="data-table__toolbar">
-              <div class="data-table__toolbar--actions">
-                <el-button type="success" icon="plus" @click="handleOpenDialog(undefined, false)">
-                  新增
-                </el-button>
-                <el-button
-                  type="danger"
-                  :disabled="ids.length === 0"
-                  icon="delete"
-                  class="mr-3"
-                  @click="handleDelete()"
-                >
-                  删除
-                </el-button>
-                <el-form-item prop="searchField">
-                  <el-select
-                    v-model="queryParams.searchField"
-                    placeholder="选择字段"
-                    style="width: 220px"
-                    @change="handleFieldChange"
-                  >
-                    <el-option
-                      v-for="col in tableColumns"
-                      :key="col.prop"
-                      :label="col.label"
-                      :value="col.prop"
-                    />
-                  </el-select>
-                </el-form-item>
-                <el-form-item>
-                  <el-input
-                    v-model="queryParams.keywords"
-                    suffix-icon="search"
-                    :placeholder="`请输入${getFieldLabel(queryParams.searchField ?? '')}`"
-                    style="width: 220px"
-                    clearable
-                    @keyup.enter="handleQuery"
-                  />
-                </el-form-item>
-                <el-form-item class="search-buttons">
-                  <el-button type="primary" icon="search" @click="handleQuery">搜索</el-button>
-                  <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-                </el-form-item>
-              </div>
-              <div class="data-table__toolbar--tools">
-                <el-button icon="download" @click="handleOpenImportDialog">批量导入</el-button>
-              </div>
-            </div>
-
-            <el-table
-              ref="dataTableRef"
-              v-loading="loading"
-              :data="deviceList"
-              highlight-current-row
-              stripe
-              border
-              class="data-table__content"
-              @selection-change="handleSelectionChange"
-            >
-              <el-table-column type="selection" width="55" align="center" />
-              <el-table-column label="设备名称" prop="deviceName" width="auto" />
-              <el-table-column label="设备描述" prop="deviceDesc" width="auto" />
-              <el-table-column label="设备密钥" prop="deviceSecret" width="auto">
-                <template #default="scope">
-                  <div class="secret-container flex items-center">
-                    <div v-if="!showSecretKeys[scope.row.id]" class="mr4">
-                      {{ maskSecretKey(scope.row.deviceSecret) }}
-                    </div>
-                    <div v-else class="mr4">{{ scope.row.deviceSecret }}</div>
-                    <el-icon @click="toggleSecret(scope.row.id)">
-                      <component :is="showSecretKeys[scope.row.id] ? 'View' : 'Hide'" />
-                    </el-icon>
-                  </div>
-                </template>
-              </el-table-column>
-              <el-table-column label="设备所属产品" prop="productDesc" width="auto" />
-              <el-table-column label="设备状态" prop="status" width="auto">
-                <template #default="{ row }">
-                  <span v-if="row.status === 0">
-                    <span class="inline-block w-2 h-2 bg-[#e6a23c] rounded-full mr-1"></span>
-                    未激活
-                  </span>
-                  <span v-else-if="row.status === 1">
-                    <span class="inline-block w-2 h-2 bg-[#c0c4cc] rounded-full mr-1"></span>
-                    离线
-                  </span>
-                  <span v-else-if="row.status === 2">
-                    <span class="inline-block w-2 h-2 bg-[#67c23a] rounded-full mr-1"></span>
-                    在线
-                  </span>
-                  <span v-else>
-                    <span class="inline-block w-2 h-2 bg-[red] rounded-full mr-1"></span>
-                    未知
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column label="最后上线时间" prop="lastOnlineTime" width="auto" sortable />
-              <el-table-column fixed="right" label="操作" width="auto">
-                <template #default="scope">
-                  <el-button
-                    type="primary"
-                    size="small"
-                    link
-                    icon="edit"
-                    @click="handleOpenDialog(scope.row, true)"
-                  >
-                    编辑
-                  </el-button>
-                  <el-button
-                    type="danger"
-                    size="small"
-                    link
-                    icon="delete"
-                    @click="handleDelete(scope.row.id)"
-                  >
-                    删除
-                  </el-button>
-                </template>
-              </el-table-column>
-            </el-table>
-
-            <pagination
-              v-if="total > 0"
-              v-model:total="total"
-              v-model:page="queryParams.page"
-              v-model:limit="queryParams.pageSize"
-              @pagination="fetchData"
-            />
-          </el-card>
-        </el-tab-pane>
-      </el-tabs>
-
-      <!-- 新增弹窗 -->
-      <el-dialog
-        v-model="dialog.visible"
-        :title="dialog.title"
-        width="500px"
-        draggable
-        @close="handleCloseDialog"
-        @closed="handleDialogClosed"
-      >
-        <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-          <el-form-item label="设备名称" prop="deviceName" label-width="120">
-            <el-input v-model="formData.deviceName" placeholder="请输入设备名称" clearable />
-          </el-form-item>
-
-          <el-form-item label="设备描述" prop="productDesc" label-width="120">
-            <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
-          </el-form-item>
-          <el-form-item label="设备密钥" prop="deviceSecret" label-width="120">
-            <el-input v-model="formData.deviceSecret" placeholder="请输入设备密钥" clearable />
-          </el-form-item>
-          <el-form-item
-            v-if="isEditTag === false"
-            label="设备所属产品"
-            prop="productId"
-            label-width="120"
-          >
+    </div>
+    <!--底下的设备管理列表-->
+    <!--    <div class="bottom-container bg-white">-->
+    <!--      <el-tabs type="border-card">-->
+    <!--        <el-tab-pane label="设备列表">-->
+    <el-card class="bg-white bottom-container data-table">
+      <div class="data-table__toolbar">
+        <div class="data-table__toolbar--actions">
+          <div class="deviceList">设备列表</div>
+        </div>
+        <div class="data-table__toolbar--tools">
+          <el-form-item prop="searchField">
             <el-select
-              v-model="formData.productId"
-              placeholder="请选择设备所属产品"
+              v-model="queryParams.searchField"
+              placeholder="选择字段"
+              style="width: 220px"
+              @change="handleFieldChange"
+            >
+              <el-option
+                v-for="col in tableColumns"
+                :key="col.prop"
+                :label="col.label"
+                :value="col.prop"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item class="mr-10px">
+            <el-select
+              v-if="queryParams.searchField === 'productId'"
+              v-model="queryParams.productId"
+              placeholder="全部产品"
               filterable
               clearable
-              style="width: 100%"
-              @change="handleQuery"
+              style="width: 220px"
             >
               <el-option
                 v-for="item in productList"
-                :key="item.productId"
+                :key="item.productKey"
                 :label="item.productDesc"
                 :value="item.id ?? ''"
               />
             </el-select>
+            <el-input
+              v-else
+              v-model="queryParams.keywords"
+              suffix-icon="search"
+              :placeholder="`请输入${getFieldLabel(queryParams.searchField ?? '')}`"
+              style="width: 220px"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
-          <el-form-item v-if="isEditTag === false" label="设备状态" prop="status" label-width="120">
-            <el-radio-group v-model="formData.status">
-              <el-radio :value="0">未激活</el-radio>
-              <el-radio :value="1">离线</el-radio>
-              <el-radio :value="2">在线</el-radio>
-            </el-radio-group>
-          </el-form-item>
-        </el-form>
 
-        <template #footer>
-          <div class="dialog-footer">
-            <el-button @click="handleCloseDialog">取 消</el-button>
-            <el-button type="primary" @click="handleSubmit">确 定</el-button>
-          </div>
-        </template>
-      </el-dialog>
-    </div>
-    <!-- 用户导入 -->
-    <DeviceImport
-      v-model="importDialogVisible"
-      :product-list="productList"
-      :product-id="queryParams.productId"
-      @import-success="handleQuery()"
-    />
+          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+          <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
+          <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
+            新建
+          </el-button>
+          <el-button
+            type="default"
+            :disabled="ids.length === 0"
+            icon="delete"
+            @click="handleDelete()"
+          >
+            删除
+          </el-button>
+          <el-button @click="handleOpenImportDialog">
+            <div class="i-svg:common-import" style="margin-right: 4px"></div>
+            导入
+          </el-button>
+
+          <!--          <el-button icon="download" @click="handleOpenImportDialog">-->
+          <!--            </el-button>-->
+        </div>
+      </div>
+
+      <el-table
+        ref="dataTableRef"
+        v-loading="loading"
+        :data="deviceList"
+        highlight-current-row
+        stripe
+        border
+        class="data-table__content"
+        @selection-change="handleSelectionChange"
+      >
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="设备名称" prop="deviceName" width="auto" />
+        <el-table-column label="设备描述" prop="deviceDesc" width="auto" />
+        <el-table-column label="设备密钥" prop="deviceSecret" width="auto">
+          <template #default="scope">
+            <div class="secret-container flex items-center">
+              <div v-if="!showSecretKeys[scope.row.id]" class="mr4">
+                {{ maskSecretKey(scope.row.deviceSecret) }}
+              </div>
+              <div v-else class="mr4">{{ scope.row.deviceSecret }}</div>
+              <el-icon style="cursor: pointer" @click="toggleSecret(scope.row.id)">
+                <component :is="showSecretKeys[scope.row.id] ? 'View' : 'Hide'" />
+              </el-icon>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="设备所属产品" prop="productDesc" width="auto" />
+        <el-table-column label="设备状态" prop="status" width="auto">
+          <template #default="{ row }">
+            <div
+              v-if="row.status === 0"
+              class="color-[#FEAE22] border border-solid border-1 border-[#FFDCA0] p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
+            >
+              <!--              <span class="inline-block w-2 h-2  rounded-full mr-1"></span>-->
+              未激活
+            </div>
+            <div
+              v-else-if="row.status === 1"
+              class="color-[#909399] border border-solid border-1 border-[#E4E7ED] p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
+            >
+              <!--              <span class="inline-block w-2 h-2  rounded-full mr-1"></span>-->
+              离线
+            </div>
+            <div
+              v-else-if="row.status === 2"
+              class="color-[#67C23A] border-[#B3E09C] border border-solid border-1 p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
+            >
+              <!--              <span class="inline-block w-2 h-2 rounded-full mr-1"></span>-->
+              在线
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="最后上线时间" prop="lastOnlineTime" width="auto" sortable />
+        <el-table-column fixed="right" label="操作" width="auto">
+          <template #default="scope">
+            <el-button
+              type="primary"
+              size="small"
+              link
+              icon="edit"
+              @click="handleOpenDialog(scope.row, true)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              type="danger"
+              size="small"
+              link
+              icon="delete"
+              @click="handleDelete(scope.row.id)"
+            >
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <pagination
+        v-if="total > 0"
+        v-model:total="total"
+        v-model:page="queryParams.page"
+        v-model:limit="queryParams.pageSize"
+        @pagination="fetchData"
+      />
+    </el-card>
+    <!--        </el-tab-pane>-->
+    <!--      </el-tabs>-->
+    <!--    </div>-->
+
+    <!-- 新增弹窗 -->
+    <el-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="500px"
+      draggable
+      @close="handleCloseDialog"
+      @closed="handleDialogClosed"
+    >
+      <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
+        <el-form-item label="设备名称" prop="deviceName" label-width="120">
+          <el-input v-model="formData.deviceName" placeholder="请输入设备名称" clearable />
+        </el-form-item>
+
+        <el-form-item label="设备描述" prop="productDesc" label-width="120">
+          <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
+        </el-form-item>
+        <el-form-item label="设备密钥" prop="deviceSecret" label-width="120">
+          <el-input v-model="formData.deviceSecret" placeholder="请输入设备密钥" clearable />
+        </el-form-item>
+        <el-form-item
+          v-if="isEditTag === false"
+          label="设备所属产品"
+          prop="productId"
+          label-width="120"
+        >
+          <el-select
+            v-model="formData.productId"
+            placeholder="请选择设备所属产品"
+            filterable
+            clearable
+            style="width: 100%"
+            @change="handleQuery"
+          >
+            <el-option
+              v-for="item in productList"
+              :key="item.productId"
+              :label="item.productDesc"
+              :value="item.id ?? ''"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="isEditTag === false" label="设备状态" prop="status" label-width="120">
+          <el-radio-group v-model="formData.status">
+            <el-radio :value="0">未激活</el-radio>
+            <el-radio :value="1">离线</el-radio>
+            <el-radio :value="2">在线</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="handleCloseDialog">取 消</el-button>
+          <el-button type="primary" @click="handleSubmit">确 定</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
+  <!-- 用户导入 -->
+  <DeviceImport
+    v-model="importDialogVisible"
+    :product-list="productList"
+    :product-id="queryParams.productId"
+    @import-success="handleQuery()"
+  />
 </template>
 <script setup lang="ts">
 import DeviceImport from "@/views/deviceManage/allDevice/components/deviceImport.vue";
@@ -332,6 +375,10 @@ const tableColumns = [
   { prop: "deviceName", label: "设备名称" },
   { prop: "deviceDesc", label: "设备描述" },
   { prop: "status", label: "设备状态" },
+  {
+    prop: "productId",
+    label: "所属产品",
+  },
 ];
 
 watch(
@@ -380,9 +427,9 @@ function fetchData() {
       loading.value = false;
       productList.value = res.list;
     });
-  deviceApi.overview().then((res) => {
-    Object.assign(deviceOverView, res);
-  });
+  // deviceApi.overview().then((res) => {
+  //   Object.assign(deviceOverView, res);
+  // });
 }
 
 // 查询（重置页码后获取数据）
@@ -496,4 +543,39 @@ onMounted(() => {
 });
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.app-container,
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.top-content {
+  .item {
+    display: flex;
+    align-items: center;
+    height: 94px;
+    padding-left: 16px;
+    background-color: var(--menu-background);
+  }
+}
+.bottom-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px;
+}
+.icon-wrapper {
+  width: 56px;
+  height: 56px;
+  background-color: var(--el-color-primary-light-9);
+  border-radius: 4px;
+}
+.icon-wrapper-2 {
+  background-color: var(--el-color-success-light-9);
+}
+.text-color {
+  color: var(--el-text-color-primary);
+}
+</style>
