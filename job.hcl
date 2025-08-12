@@ -48,7 +48,7 @@ job "apex" {
   #    }
       config {
         network_mode = "cloud_net"
-        image = "10.17.14.161:12888/apex::${IMAGE_VERSION}"
+        image = "10.17.14.161:12888/apex:${IMAGE_VERSION}"
         volumes = [
             "/home/shr/config/apex/config.yaml:/app/manifest/config/config.yaml"
         ]
