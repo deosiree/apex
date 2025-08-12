@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container flex flex-col">
     <!-- 搜索区域 -->
     <div class="search-container">
       <el-form ref="queryFormRef" :model="queryParams" :inline="true">
@@ -13,7 +13,7 @@
         </el-form-item>
 
         <el-form-item class="search-buttons">
-          <el-button type="primary" icon="search" @click="handleQuery">搜索</el-button>
+          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
           <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
         </el-form-item>
       </el-form>
@@ -24,7 +24,7 @@
         <div class="data-table__toolbar--actions">
           <el-button
             v-hasPerm="['sys:menu:add']"
-            type="success"
+            type="default"
             icon="plus"
             @click="handleOpenDialog('0')"
           >
@@ -117,7 +117,7 @@
       </el-table>
     </el-card>
 
-    <el-drawer
+    <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
       :size="drawerSize"
@@ -140,14 +140,14 @@
           <el-input v-model="formData.name" placeholder="请输入菜单名称" />
         </el-form-item>
 
-        <el-form-item label="菜单类型" prop="type">
-          <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">
-            <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>
-            <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>
-            <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>
-            <el-radio :value="MenuTypeEnum.EXTLINK">外链</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <!--        <el-form-item label="菜单类型" prop="type">-->
+        <!--          <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">-->
+        <!--            <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>-->
+        <!--            <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>-->
+        <!--            <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>-->
+        <!--            <el-radio :value="MenuTypeEnum.EXTLINK">外链</el-radio>-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
 
         <el-form-item v-if="formData.type == MenuTypeEnum.EXTLINK" label="外链地址" prop="path">
           <el-input v-model="formData.routePath" placeholder="请输入外链完整路径" />
@@ -179,8 +179,8 @@
               路由路径
               <el-tooltip placement="bottom" effect="light">
                 <template #content>
-                  定义应用中不同页面对应的 URL 路径，目录需以 / 开头，菜单项不用。例如：系统管理目录
-                  /system，系统管理下的用户管理菜单 user。
+                  定义应用中不同页面对应的 URL 路径，目录需以 / 开头，菜单项不用。例如：安全管理目录
+                  /system，安全管理下的用户管理菜单 user。
                 </template>
                 <el-icon class="ml-1 cursor-pointer">
                   <QuestionFilled />
@@ -265,46 +265,46 @@
           </div>
         </el-form-item>
 
-        <el-form-item v-if="formData.type !== MenuTypeEnum.BUTTON" prop="visible" label="显示状态">
-          <el-radio-group v-model="formData.visible">
-            <el-radio :value="1">显示</el-radio>
-            <el-radio :value="0">隐藏</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <!--        <el-form-item v-if="formData.type !== MenuTypeEnum.BUTTON" prop="visible" label="显示状态">-->
+        <!--          <el-radio-group v-model="formData.visible">-->
+        <!--            <el-radio :value="1">显示</el-radio>-->
+        <!--            <el-radio :value="0">隐藏</el-radio>-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
 
-        <el-form-item
-          v-if="formData.type === MenuTypeEnum.CATALOG || formData.type === MenuTypeEnum.MENU"
-        >
-          <template #label>
-            <div class="flex-y-center">
-              始终显示
-              <el-tooltip placement="bottom" effect="light">
-                <template #content>
-                  选择"是"，即使目录或菜单下只有一个子节点，也会显示父节点。
-                  <br />
-                  选择"否"，如果目录或菜单下只有一个子节点，则只显示该子节点，隐藏父节点。
-                  <br />
-                  如果是叶子节点，请选择"否"。
-                </template>
-                <el-icon class="ml-1 cursor-pointer">
-                  <QuestionFilled />
-                </el-icon>
-              </el-tooltip>
-            </div>
-          </template>
+        <!--        <el-form-item-->
+        <!--          v-if="formData.type === MenuTypeEnum.CATALOG || formData.type === MenuTypeEnum.MENU"-->
+        <!--        >-->
+        <!--          <template #label>-->
+        <!--            <div class="flex-y-center">-->
+        <!--              始终显示-->
+        <!--              <el-tooltip placement="bottom" effect="light">-->
+        <!--                <template #content>-->
+        <!--                  选择"是"，即使目录或菜单下只有一个子节点，也会显示父节点。-->
+        <!--                  <br />-->
+        <!--                  选择"否"，如果目录或菜单下只有一个子节点，则只显示该子节点，隐藏父节点。-->
+        <!--                  <br />-->
+        <!--                  如果是叶子节点，请选择"否"。-->
+        <!--                </template>-->
+        <!--                <el-icon class="ml-1 cursor-pointer">-->
+        <!--                  <QuestionFilled />-->
+        <!--                </el-icon>-->
+        <!--              </el-tooltip>-->
+        <!--            </div>-->
+        <!--          </template>-->
 
-          <el-radio-group v-model="formData.alwaysShow">
-            <el-radio :value="1">是</el-radio>
-            <el-radio :value="0">否</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <!--          <el-radio-group v-model="formData.alwaysShow">-->
+        <!--            <el-radio :value="1">是</el-radio>-->
+        <!--            <el-radio :value="0">否</el-radio>-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
 
-        <el-form-item v-if="formData.type === MenuTypeEnum.MENU" label="缓存页面">
-          <el-radio-group v-model="formData.keepAlive">
-            <el-radio :value="1">开启</el-radio>
-            <el-radio :value="0">关闭</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <!--        <el-form-item v-if="formData.type === MenuTypeEnum.MENU" label="缓存页面">-->
+        <!--          <el-radio-group v-model="formData.keepAlive">-->
+        <!--            <el-radio :value="1">开启</el-radio>-->
+        <!--            <el-radio :value="0">关闭</el-radio>-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
 
         <el-form-item label="排序" prop="sort">
           <el-input-number
@@ -336,7 +336,7 @@
           <el-button @click="handleCloseDialog">取 消</el-button>
         </div>
       </template>
-    </el-drawer>
+    </el-dialog>
   </div>
 </template>
 
@@ -381,7 +381,7 @@ const initialMenuFormData = ref<MenuForm>({
   visible: 1,
   sort: 1,
   type: MenuTypeEnum.MENU, // 默认菜单
-  alwaysShow: 0,
+  alwaysShow: 1,
   keepAlive: 1,
   params: [],
 });
@@ -455,21 +455,21 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
 }
 
 // 菜单类型切换
-function handleMenuTypeChange() {
-  // 如果菜单类型改变
-  if (formData.value.type !== initialMenuFormData.value.type) {
-    if (formData.value.type === MenuTypeEnum.MENU) {
-      // 目录切换到菜单时，清空组件路径
-      if (initialMenuFormData.value.type === MenuTypeEnum.CATALOG) {
-        formData.value.component = "";
-      } else {
-        // 其他情况，保留原有的组件路径
-        formData.value.routePath = initialMenuFormData.value.routePath;
-        formData.value.component = initialMenuFormData.value.component;
-      }
-    }
-  }
-}
+// function handleMenuTypeChange() {
+//   // 如果菜单类型改变
+//   if (formData.value.type !== initialMenuFormData.value.type) {
+//     if (formData.value.type === MenuTypeEnum.MENU) {
+//       // 目录切换到菜单时，清空组件路径
+//       if (initialMenuFormData.value.type === MenuTypeEnum.CATALOG) {
+//         formData.value.component = "";
+//       } else {
+//         // 其他情况，保留原有的组件路径
+//         formData.value.routePath = initialMenuFormData.value.routePath;
+//         formData.value.component = initialMenuFormData.value.component;
+//       }
+//     }
+//   }
+// }
 
 /**
  * 提交表单

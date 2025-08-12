@@ -269,6 +269,7 @@ export interface UserPageQuery extends PageQuery {
 
   /** 开始时间 */
   createTime?: [string, string];
+  talent?: string;
 }
 
 /** 用户分页对象 */
@@ -356,6 +357,7 @@ export interface UserProfileVO {
 
   /** 创建时间 */
   createTime?: Date;
+  roleIds?: any;
 }
 
 /** 个人中心用户信息表单 */
@@ -380,6 +382,7 @@ export interface UserProfileForm {
 
   /** 邮箱 */
   email?: string;
+  roleIds?: any;
 }
 
 /** 修改密码表单 */

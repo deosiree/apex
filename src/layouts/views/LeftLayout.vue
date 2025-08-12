@@ -1,10 +1,13 @@
 <template>
   <BaseLayout>
+    <!-- 导航栏操作区域 -->
+    <div class="layout__top_actions flex align--center">
+      <div class="color-white text-align-left flex-1 ml-2 font-600 text-18px">{{ logoName }}</div>
+      <div class="flex-0"><NavbarActions /></div>
+    </div>
     <!-- 左侧菜单栏 -->
     <div class="layout__sidebar" :class="{ 'layout__sidebar--collapsed': !isSidebarOpen }">
       <div :class="{ 'has-logo': isShowLogo }" class="layout-sidebar">
-        <!-- Logo -->
-        <AppLogo v-if="isShowLogo" :collapse="!isSidebarOpen" />
         <!-- 主菜单内容 -->
         <el-scrollbar>
           <BasicMenu :data="routes" base-path="" />
@@ -21,7 +24,7 @@
       class="layout__main"
     >
       <NavBar />
-      <TagsView v-if="isShowTagsView" />
+      <!--      <TagsView v-if="isShowTagsView" />-->
       <AppMain />
     </div>
   </BaseLayout>
@@ -31,11 +34,13 @@
 import { useLayout } from "../composables/useLayout";
 import { useLayoutMenu } from "../composables/useLayoutMenu";
 import BaseLayout from "./BaseLayout.vue";
-import AppLogo from "../components/AppLogo/index.vue";
+
 import NavBar from "../components/NavBar/index.vue";
-import TagsView from "../components/TagsView/index.vue";
+
 import AppMain from "../components/AppMain/index.vue";
 import BasicMenu from "../components/Menu/BasicMenu.vue";
+import NavbarActions from "@/layouts/components/NavBar/components/NavbarActions.vue";
+import { logoName } from "@/constants";
 
 // 布局相关参数
 const { isShowTagsView, isShowLogo, isSidebarOpen } = useLayout();
@@ -46,9 +51,15 @@ const { routes } = useLayoutMenu();
 
 <style lang="scss" scoped>
 .layout {
+  &__top_actions {
+    display: flex;
+    align-items: center;
+    height: $navbar-height;
+    background-color: var(--sidebar-background);
+  }
   &__sidebar {
     position: fixed;
-    top: 0;
+    top: $navbar-height;
     bottom: 0;
     left: 0;
     z-index: 999;
@@ -80,9 +91,9 @@ const { routes } = useLayoutMenu();
 
   &__main {
     position: relative;
-    height: 100%;
+    height: calc(100% - $navbar-height);
     margin-left: $sidebar-width;
-    overflow-y: auto;
+    overflow-y: hidden;
     transition: margin-left 0.28s;
 
     &--collapsed {
@@ -95,32 +106,6 @@ const { routes } = useLayoutMenu();
       z-index: 9;
       transition: width 0.28s;
     }
-  }
-}
-
-/* 移动端样式 */
-.mobile {
-  .layout__sidebar {
-    width: $sidebar-width !important;
-    transition:
-      transform 0.28s,
-      width 0s;
-  }
-
-  &.hideSidebar {
-    .layout__sidebar {
-      transform: translateX(-$sidebar-width);
-    }
-  }
-
-  &.openSidebar {
-    .layout__sidebar {
-      transform: translateX(0);
-    }
-  }
-
-  .layout__main {
-    margin-left: 0 !important;
   }
 }
 

@@ -6,7 +6,7 @@
 
 .app-container {
   height: 100%;
-  padding: 15px;
+  padding: 16px;
 }
 
 // 进度条颜色
@@ -93,6 +93,11 @@ html.sidebar-color-blue .layout-mix .layout__sidebar--left .el-menu {
 
 // 表格区域样式
 .data-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px;
   margin-bottom: 16px;
 
   // 表格工具栏区域
@@ -118,4 +123,14 @@ html.sidebar-color-blue .layout-mix .layout__sidebar--left .el-menu {
     justify-content: flex-end;
     margin-top: 16px;
   }
+}
+
+:root {
+  --el-color-primary: #369fff !important; /* 你的自定义主题色 */
+  --el-color-primary-light-3: #79bbff !important;
+  --el-color-primary-dark-2: #2585e9 !important;
+  --el-color-primary-light-8: #d9ecff !important;
+  --el-color-primary-light-7: #c6e2ff !important;
+  --el-color-primary-light-5: #9fceff !important;
+  --el-color-primary-light-9: #ecf5ff !important;
 }

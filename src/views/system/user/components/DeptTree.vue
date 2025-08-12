@@ -1,6 +1,6 @@
 <!-- 部门树 -->
 <template>
-  <el-card shadow="never">
+  <el-card shadow="never" class="h-full">
     <el-input v-model="deptName" placeholder="租户名称" clearable>
       <template #prefix>
         <el-icon><Search /></el-icon>
@@ -34,6 +34,9 @@ const deptList = ref([
     children: [
       {
         label: "租户一",
+      },
+      {
+        label: "租户二",
       },
     ],
   },

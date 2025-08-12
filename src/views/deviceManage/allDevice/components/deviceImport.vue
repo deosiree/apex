@@ -114,13 +114,15 @@ const visible = defineModel("modelValue", {
   default: false,
 });
 const props = defineProps<{
-  productList: Array<{
-    id?: string | number;
-    productKey?: string;
-    productDesc?: string;
-    [key: string]: any;
-  }>;
-  productId: number;
+  productList:
+    | Array<{
+        id?: string | number;
+        productKey?: string;
+        productDesc?: string;
+        [key: string]: any;
+      }>
+    | undefined;
+  productId: number | undefined;
 }>();
 watch([visible, () => props.productId], ([newVisible, newProductId]) => {
   if (newVisible) {

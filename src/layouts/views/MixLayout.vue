@@ -258,9 +258,9 @@ watch(
     .layout__main {
       flex: 1;
       min-width: 0;
-      height: 100%;
+      height: calc(100% - $navbar-height);
       margin-left: 0;
-      overflow-y: auto;
+      overflow-y: hidden;
     }
   }
 }

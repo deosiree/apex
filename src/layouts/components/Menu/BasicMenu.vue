@@ -176,53 +176,53 @@ watch(
 function updateParentMenuStyles() {
   if (!menuRef.value?.$el) return;
 
-  nextTick(() => {
-    try {
-      const menuEl = menuRef.value?.$el as HTMLElement;
-      if (!menuEl) return;
-
-      // 移除所有现有的 has-active-child 类
-      const allSubMenus = menuEl.querySelectorAll(".el-sub-menu");
-      allSubMenus.forEach((subMenu) => {
-        subMenu.classList.remove("has-active-child");
-      });
-
-      // 查找当前激活的菜单项
-      const activeMenuItem = menuEl.querySelector(".el-menu-item.is-active");
-
-      if (activeMenuItem) {
-        // 向上查找父级 el-sub-menu 元素
-        let parent = activeMenuItem.parentElement;
-        while (parent && parent !== menuEl) {
-          if (parent.classList.contains("el-sub-menu")) {
-            parent.classList.add("has-active-child");
-          }
-          parent = parent.parentElement;
-        }
-      } else {
-        // 水平模式下可能需要特殊处理
-        if (props.menuMode === "horizontal") {
-          // 对于水平菜单，使用路径匹配来找到父菜单
-          const currentPath = activeMenuPath.value;
-
-          // 查找所有父菜单项，检查哪个包含当前路径
-          allSubMenus.forEach((subMenu) => {
-            const subMenuEl = subMenu as HTMLElement;
-            const subMenuPath =
-              subMenuEl.getAttribute("data-path") ||
-              subMenuEl.querySelector(".el-sub-menu__title")?.getAttribute("data-path");
-
-            // 如果找到包含当前路径的父菜单，则添加激活类
-            if (subMenuPath && currentPath.startsWith(subMenuPath)) {
-              subMenuEl.classList.add("has-active-child");
-            }
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Error updating parent menu styles:", error);
-    }
-  });
+  // nextTick(() => {
+  //   try {
+  //     const menuEl = menuRef.value?.$el as HTMLElement;
+  //     if (!menuEl) return;
+  //
+  //     // 移除所有现有的 has-active-child 类
+  //     const allSubMenus = menuEl.querySelectorAll(".el-sub-menu");
+  //     allSubMenus.forEach((subMenu) => {
+  //       subMenu.classList.remove("has-active-child");
+  //     });
+  //
+  //     // 查找当前激活的菜单项
+  //     const activeMenuItem = menuEl.querySelector(".el-menu-item.is-active");
+  //
+  //     if (activeMenuItem) {
+  //       // 向上查找父级 el-sub-menu 元素
+  //       let parent = activeMenuItem.parentElement;
+  //       while (parent && parent !== menuEl) {
+  //         if (parent.classList.contains("el-sub-menu")) {
+  //           parent.classList.add("has-active-child");
+  //         }
+  //         parent = parent.parentElement;
+  //       }
+  //     } else {
+  //       // 水平模式下可能需要特殊处理
+  //       if (props.menuMode === "horizontal") {
+  //         // 对于水平菜单，使用路径匹配来找到父菜单
+  //         const currentPath = activeMenuPath.value;
+  //
+  //         // 查找所有父菜单项，检查哪个包含当前路径
+  //         allSubMenus.forEach((subMenu) => {
+  //           const subMenuEl = subMenu as HTMLElement;
+  //           const subMenuPath =
+  //             subMenuEl.getAttribute("data-path") ||
+  //             subMenuEl.querySelector(".el-sub-menu__title")?.getAttribute("data-path");
+  //
+  //           // 如果找到包含当前路径的父菜单，则添加激活类
+  //           if (subMenuPath && currentPath.startsWith(subMenuPath)) {
+  //             subMenuEl.classList.add("has-active-child");
+  //           }
+  //         });
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.error("Error updating parent menu styles:", error);
+  //   }
+  // });
 }
 
 /**
