@@ -114,13 +114,15 @@ const visible = defineModel("modelValue", {
   default: false,
 });
 const props = defineProps<{
-  productList: Array<{
-    id?: string | number;
-    productKey?: string;
-    productDesc?: string;
-    [key: string]: any;
-  }>;
-  productId: number;
+  productList:
+    | Array<{
+        id?: string | number;
+        productKey?: string;
+        productDesc?: string;
+        [key: string]: any;
+      }>
+    | undefined;
+  productId: number | undefined;
 }>();
 watch([visible, () => props.productId], ([newVisible, newProductId]) => {
   if (newVisible) {
@@ -214,11 +216,6 @@ const handleUpload = async () => {
 const handleShowResult = () => {
   resultVisible.value = true;
 };
-
-// 关闭错误信息弹窗
-// const handleCloseResult = () => {
-//   resultVisible.value = false;
-// };
 
 // 关闭弹窗
 const handleClose = () => {

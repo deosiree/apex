@@ -1,295 +1,425 @@
 <!-- 系统配置 -->
 <template>
-  <div class="app-container">
-    <!-- 搜索区域 -->
-    <div class="search-container">
-      <el-form ref="queryFormRef" :model="queryParams" :inline="true">
-        <el-form-item label="关键字" prop="keywords">
-          <el-input
-            v-model="queryParams.keywords"
-            placeholder="请输入配置键\配置名称"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-
-        <el-form-item class="search-buttons">
-          <el-button type="primary" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <el-card shadow="hover" class="data-table">
-      <div class="data-table__toolbar">
-        <div class="data-table__toolbar--actions">
-          <el-button
-            v-hasPerm="['sys:config:add']"
-            type="success"
-            icon="plus"
-            @click="handleOpenDialog()"
+  <div class="app-container-1">
+    <el-card shadow="hover" class="h-full">
+      <el-tabs v-model="activeName" class="security-tabs" @tab-click="handleTabClick">
+        <el-tab-pane label="登录策略" name="LoginMethod">
+          <el-form
+            ref="loginFormRef"
+            :model="loginForm"
+            :rules="loginRules"
+            label-width="140px"
+            class="login-form"
           >
-            新增
-          </el-button>
-          <el-button
-            v-hasPerm="['sys:config:refresh']"
-            color="#626aef"
-            icon="RefreshLeft"
-            @click="handleRefreshCache"
+            <el-form-item label="登录方式" prop="loginMethod" required>
+              <el-select
+                v-model="loginForm.loginMethod"
+                placeholder="请选择登录方式"
+                style="width: 100%"
+              >
+                <el-option label="同时登录" value="simultaneous" />
+                <el-option label="单点登录" value="single" />
+                <el-option label="限制登录" value="limited" />
+              </el-select>
+            </el-form-item>
+
+            <el-form-item label="超时登出(min)" prop="timeoutLogout" required>
+              <el-input-number
+                v-model="loginForm.timeoutLogout"
+                :min="1"
+                :max="1440"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
+
+            <el-form-item label="密码错误次数" prop="passwordErrorCount" required>
+              <el-input-number
+                v-model="loginForm.passwordErrorCount"
+                :min="1"
+                :max="10"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
+
+            <el-form-item label="验证码" prop="enableCaptcha">
+              <el-switch
+                v-model="loginForm.enableCaptcha"
+                active-text="启用"
+                inactive-text="禁用"
+              />
+            </el-form-item>
+
+            <el-form-item
+              v-if="loginForm.enableCaptcha"
+              label="验证码位数"
+              prop="captchaDigits"
+              required
+            >
+              <el-input-number
+                v-model="loginForm.captchaDigits"
+                :min="4"
+                :max="8"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
+
+            <el-form-item label="登录提示" prop="enableLoginPrompt">
+              <el-switch
+                v-model="loginForm.enableLoginPrompt"
+                active-text="启用"
+                inactive-text="禁用"
+              />
+            </el-form-item>
+
+            <el-form-item label="双因子校验" prop="enableTwoFactor">
+              <el-switch
+                v-model="loginForm.enableTwoFactor"
+                active-text="启用"
+                inactive-text="禁用"
+              />
+            </el-form-item>
+
+            <el-form-item
+              v-if="loginForm.enableTwoFactor"
+              label="双因子校验方式"
+              prop="twoFactorMethod"
+              required
+            >
+              <el-radio-group v-model="loginForm.twoFactorMethod">
+                <el-radio label="email">邮箱验证</el-radio>
+                <el-radio label="sms">短信验证</el-radio>
+              </el-radio-group>
+            </el-form-item>
+
+            <el-form-item>
+              <el-button type="primary" @click="saveLoginConfig">保存配置</el-button>
+              <el-button @click="resetLoginForm">重置</el-button>
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
+        <el-tab-pane label="密码策略" name="PasswordMethod">
+          <el-form
+            ref="passwordFormRef"
+            :model="passwordForm"
+            :rules="passwordRules"
+            label-width="140px"
+            class="password-form"
           >
-            刷新缓存
-          </el-button>
-        </div>
-      </div>
+            <el-form-item label="定期更新" prop="enableRegularUpdate">
+              <el-switch
+                v-model="passwordForm.enableRegularUpdate"
+                active-text="启用"
+                inactive-text="禁用"
+              />
+            </el-form-item>
 
-      <el-table
-        ref="dataTableRef"
-        v-loading="loading"
-        :data="pageData"
-        highlight-current-row
-        class="data-table__content"
-        border
-        @selection-change="handleSelectionChange"
-      >
-        <el-table-column type="index" label="序号" width="60" />
-        <el-table-column key="configName" label="配置名称" prop="configName" min-width="100" />
-        <el-table-column key="configKey" label="配置键" prop="configKey" min-width="100" />
-        <el-table-column key="configValue" label="配置值" prop="configValue" min-width="100" />
-        <el-table-column key="remark" label="描述" prop="remark" min-width="100" />
-        <el-table-column fixed="right" label="操作" width="220">
-          <template #default="scope">
-            <el-button
-              v-hasPerm="['sys:config:update']"
-              type="primary"
-              size="small"
-              link
-              icon="edit"
-              @click="handleOpenDialog(scope.row.id)"
+            <el-form-item
+              v-if="passwordForm.enableRegularUpdate"
+              label="更新周期(day)"
+              prop="updatePeriod"
+              required
             >
-              编辑
-            </el-button>
-            <el-button
-              v-hasPerm="['sys:config:delete']"
-              type="danger"
-              size="small"
-              link
-              icon="delete"
-              @click="handleDelete(scope.row.id)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+              <el-input-number
+                v-model="passwordForm.updatePeriod"
+                :min="1"
+                :max="365"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
 
-      <pagination
-        v-if="total > 0"
-        v-model:total="total"
-        v-model:page="queryParams.page"
-        v-model:limit="queryParams.pageSize"
-        @pagination="fetchData"
-      />
+            <el-form-item
+              v-if="passwordForm.enableRegularUpdate"
+              label="提前提醒(day)"
+              prop="advanceReminder"
+              required
+            >
+              <el-input-number
+                v-model="passwordForm.advanceReminder"
+                :min="1"
+                :max="30"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
+
+            <el-form-item label="密码强度" prop="enablePasswordStrength">
+              <el-switch
+                v-model="passwordForm.enablePasswordStrength"
+                active-text="启用"
+                inactive-text="禁用"
+              />
+            </el-form-item>
+
+            <el-form-item
+              v-if="passwordForm.enablePasswordStrength"
+              label="包含字符"
+              prop="includeCharacters"
+            >
+              <el-checkbox-group v-model="passwordForm.includeCharacters">
+                <el-checkbox value="uppercase">大写字母</el-checkbox>
+                <el-checkbox value="lowercase">小写字母</el-checkbox>
+                <el-checkbox value="numbers">数字</el-checkbox>
+                <el-checkbox value="special">特殊字符</el-checkbox>
+              </el-checkbox-group>
+            </el-form-item>
+
+            <el-form-item
+              v-if="passwordForm.enablePasswordStrength"
+              label="最小长度"
+              prop="minLength"
+              required
+            >
+              <el-input-number
+                v-model="passwordForm.minLength"
+                :min="6"
+                :max="20"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </el-form-item>
+
+            <el-form-item label="禁用旧密码" prop="disableOldPasswords">
+              <el-switch
+                v-model="passwordForm.disableOldPasswords"
+                active-text="启用"
+                inactive-text="禁用"
+              />
+            </el-form-item>
+
+            <el-form-item label="新用户默认密码" prop="defaultPassword" required>
+              <el-input
+                v-model="passwordForm.defaultPassword"
+                placeholder="请输入新用户默认密码"
+                show-password
+                style="width: 100%"
+              />
+            </el-form-item>
+
+            <el-form-item>
+              <el-button type="primary" @click="savePasswordConfig">保存配置</el-button>
+              <el-button @click="resetPasswordForm">重置</el-button>
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
+      </el-tabs>
     </el-card>
-
-    <!-- 系统配置表单弹窗 -->
-    <el-dialog
-      v-model="dialog.visible"
-      :title="dialog.title"
-      width="500px"
-      @close="handleCloseDialog"
-    >
-      <el-form
-        ref="dataFormRef"
-        :model="formData"
-        :rules="rules"
-        label-suffix=":"
-        label-width="100px"
-      >
-        <el-form-item label="配置名称" prop="configName">
-          <el-input v-model="formData.configName" placeholder="请输入配置名称" :maxlength="50" />
-        </el-form-item>
-        <el-form-item label="配置键" prop="configKey">
-          <el-input v-model="formData.configKey" placeholder="请输入配置键" :maxlength="50" />
-        </el-form-item>
-        <el-form-item label="配置值" prop="configValue">
-          <el-input v-model="formData.configValue" placeholder="请输入配置值" :maxlength="100" />
-        </el-form-item>
-        <el-form-item label="描述" prop="remark">
-          <el-input
-            v-model="formData.remark"
-            :rows="4"
-            :maxlength="100"
-            show-word-limit
-            type="textarea"
-            placeholder="请输入描述"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmit">确定</el-button>
-          <el-button @click="handleCloseDialog">取消</el-button>
-        </div>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import type { FormInstance, FormRules } from "element-plus";
+
 defineOptions({
-  name: "Config",
+  name: "安全配置",
   inheritAttrs: false,
 });
 
-import ConfigAPI, { ConfigPageVO, ConfigForm, ConfigPageQuery } from "@/api/system/config.api";
-import { ElMessage, ElMessageBox } from "element-plus";
-import { useDebounceFn } from "@vueuse/core";
-
-const queryFormRef = ref();
-const dataFormRef = ref();
-
-const loading = ref(false);
-const selectIds = ref<number[]>([]);
-const total = ref(0);
-
-const queryParams = reactive<ConfigPageQuery>({
-  page: 1,
-  pageSize: 10,
-  keywords: "",
-});
-
-// 系统配置表格数据
-const pageData = ref<ConfigPageVO[]>([]);
-
-const dialog = reactive({
-  title: "",
-  visible: false,
-});
-
-const formData = reactive<ConfigForm>({
-  id: undefined,
-  configName: "",
-  configKey: "",
-  configValue: "",
-  remark: "",
-});
-
-const rules = reactive({
-  configName: [{ required: true, message: "请输入系统配置名称", trigger: "blur" }],
-  configKey: [{ required: true, message: "请输入系统配置编码", trigger: "blur" }],
-  configValue: [{ required: true, message: "请输入系统配置值", trigger: "blur" }],
-});
-
-// 获取数据
-function fetchData() {
-  loading.value = true;
-  ConfigAPI.getPage(queryParams)
-    .then((data) => {
-      pageData.value = data.list;
-      total.value = data.total;
-    })
-    .finally(() => {
-      loading.value = false;
-    });
+// 类型定义
+interface LoginForm {
+  loginMethod: string;
+  timeoutLogout: number;
+  passwordErrorCount: number;
+  enableCaptcha: boolean;
+  captchaDigits: number;
+  enableLoginPrompt: boolean;
+  enableTwoFactor: boolean;
+  twoFactorMethod: string;
+  enableWhitelist: boolean;
+  whitelistSettings: string;
 }
 
-// 查询（重置页码后获取数据）
-function handleQuery() {
-  queryParams.page = 1;
-  fetchData();
+interface PasswordForm {
+  enableRegularUpdate: boolean;
+  updatePeriod: number;
+  advanceReminder: number;
+  enablePasswordStrength: boolean;
+  includeCharacters: string[];
+  minLength: number;
+  disableOldPasswords: boolean;
+  defaultPassword: string;
 }
 
-// 重置查询
-function handleResetQuery() {
-  queryFormRef.value.resetFields();
-  queryParams.page = 1;
-  fetchData();
-}
+const activeName = ref<string>("LoginMethod");
+const loginFormRef = ref<FormInstance>();
+const passwordFormRef = ref<FormInstance>();
 
-// 行复选框选中项变化
-function handleSelectionChange(selection: any) {
-  selectIds.value = selection.map((item: any) => item.id);
-}
+// 登录策略表单数据
+const loginForm = ref<LoginForm>({
+  loginMethod: "simultaneous", // 登录方式
+  timeoutLogout: 10, // 超时登出时间
+  passwordErrorCount: 3, // 密码错误次数
+  enableCaptcha: true, // 是否启用验证码
+  captchaDigits: 6, // 验证码位数
+  enableLoginPrompt: true, // 是否启用登录提示
+  enableTwoFactor: false, // 是否启用双因子校验
+  twoFactorMethod: "email", // 双因子校验方式
+  enableWhitelist: true, // 是否启用白名单验证
+  whitelistSettings: "111111111", // 白名单设置
+});
 
-// 打开系统配置弹窗
-function handleOpenDialog(id?: string) {
-  dialog.visible = true;
-  if (id) {
-    dialog.title = "修改系统配置";
-    ConfigAPI.getFormData(id).then((data) => {
-      Object.assign(formData, data);
-    });
-  } else {
-    dialog.title = "新增系统配置";
-    formData.id = undefined;
+// 表单验证规则
+const loginRules: FormRules = {
+  loginMethod: [{ required: true, message: "请选择登录方式", trigger: "change" }],
+  timeoutLogout: [
+    { required: true, message: "请输入超时登出时间", trigger: "blur" },
+    { type: "number", min: 1, max: 1440, message: "超时时间必须在1-1440分钟之间", trigger: "blur" },
+  ],
+  passwordErrorCount: [
+    { required: true, message: "请输入密码错误次数", trigger: "blur" },
+    { type: "number", min: 1, max: 10, message: "密码错误次数必须在1-10次之间", trigger: "blur" },
+  ],
+  captchaDigits: [
+    { required: true, message: "请输入验证码位数", trigger: "blur" },
+    { type: "number", min: 4, max: 8, message: "验证码位数必须在4-8位之间", trigger: "blur" },
+  ],
+  twoFactorMethod: [{ required: true, message: "请选择双因子校验方式", trigger: "change" }],
+};
+
+// 密码策略表单数据
+const passwordForm = ref<PasswordForm>({
+  enableRegularUpdate: true, // 是否启用定期更新
+  updatePeriod: 30, // 更新周期(天)
+  advanceReminder: 3, // 提前提醒(天)
+  enablePasswordStrength: true, // 是否启用密码强度
+  includeCharacters: ["uppercase", "lowercase", "numbers"], // 包含字符类型
+  minLength: 8, // 最小长度
+  disableOldPasswords: true, // 是否禁用旧密码
+  defaultPassword: "111111111", // 新用户默认密码
+});
+
+// 密码策略表单验证规则
+const passwordRules: FormRules = {
+  updatePeriod: [
+    { required: true, message: "请输入更新周期", trigger: "blur" },
+    { type: "number", min: 1, max: 365, message: "更新周期必须在1-365天之间", trigger: "blur" },
+  ],
+  advanceReminder: [
+    { required: true, message: "请输入提前提醒天数", trigger: "blur" },
+    { type: "number", min: 1, max: 30, message: "提前提醒天数必须在1-30天之间", trigger: "blur" },
+  ],
+  minLength: [
+    { required: true, message: "请输入最小长度", trigger: "blur" },
+    { type: "number", min: 6, max: 20, message: "最小长度必须在6-20位之间", trigger: "blur" },
+  ],
+  defaultPassword: [
+    { required: true, message: "请输入新用户默认密码", trigger: "blur" },
+    { min: 6, max: 20, message: "密码长度必须在6-20位之间", trigger: "blur" },
+  ],
+  includeCharacters: [
+    {
+      validator: (rule: any, value: string[], callback: any) => {
+        if (passwordForm.value.enablePasswordStrength && (!value || value.length === 0)) {
+          callback(new Error("请至少选择一种字符类型"));
+        } else {
+          callback();
+        }
+      },
+      trigger: "change",
+    },
+  ],
+};
+
+const handleTabClick = (tab: any) => {
+  console.log(tab, "tab");
+};
+
+// 保存登录配置
+const saveLoginConfig = async () => {
+  try {
+    await loginFormRef.value?.validate();
+    // TODO: 调用API保存配置
+    ElMessage.success("配置保存成功");
+    console.log("登录配置:", loginForm.value);
+  } catch (error) {
+    console.error("表单验证失败:", error);
   }
-}
-
-// 刷新缓存(防抖)
-const handleRefreshCache = useDebounceFn(() => {
-  ConfigAPI.refreshCache().then(() => {
-    ElMessage.success("刷新成功");
-  });
-}, 1000);
-
-// 系统配置表单提交
-function handleSubmit() {
-  dataFormRef.value.validate((valid: any) => {
-    if (valid) {
-      loading.value = true;
-      const id = formData.id;
-      if (id) {
-        ConfigAPI.update(id, formData)
-          .then(() => {
-            ElMessage.success("修改成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
-      } else {
-        ConfigAPI.create(formData)
-          .then(() => {
-            ElMessage.success("新增成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
-      }
-    }
-  });
-}
+};
 
 // 重置表单
-function resetForm() {
-  dataFormRef.value.resetFields();
-  dataFormRef.value.clearValidate();
-  formData.id = undefined;
-}
+const resetLoginForm = () => {
+  loginFormRef.value?.resetFields();
+};
 
-// 关闭系统配置弹窗
-function handleCloseDialog() {
-  dialog.visible = false;
-  resetForm();
-}
+// 加载配置数据
+const loadLoginConfig = async () => {
+  try {
+    // TODO: 调用API获取配置
+    // const response = await getLoginConfig();
+    // loginForm.value = response.data;
+  } catch (error) {
+    console.error("加载配置失败:", error);
+  }
+};
 
-// 删除系统配置
-function handleDelete(id: string) {
-  ElMessageBox.confirm("确认删除该项配置?", "警告", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(() => {
-    loading.value = true;
-    ConfigAPI.deleteById(id)
-      .then(() => {
-        ElMessage.success("删除成功");
-        handleResetQuery();
-      })
-      .finally(() => (loading.value = false));
-  });
-}
+// 保存密码配置
+const savePasswordConfig = async () => {
+  try {
+    await passwordFormRef.value?.validate();
+    // TODO: 调用API保存配置
+    ElMessage.success("密码策略配置保存成功");
+    console.log("密码策略配置:", passwordForm.value);
+  } catch (error) {
+    console.error("表单验证失败:", error);
+  }
+};
+
+// 重置密码表单
+const resetPasswordForm = () => {
+  passwordFormRef.value?.resetFields();
+};
+
+// 加载密码配置数据
+const loadPasswordConfig = async () => {
+  try {
+    // TODO: 调用API获取配置
+    // const response = await getPasswordConfig();
+    // passwordForm.value = response.data;
+  } catch (error) {
+    console.error("加载密码配置失败:", error);
+  }
+};
 
 onMounted(() => {
-  handleQuery();
+  loadLoginConfig();
+  loadPasswordConfig();
 });
 </script>
+
+<style scoped>
+.app-container-1 {
+  height: calc(100% - 16px);
+  padding: 16px;
+}
+.login-form,
+.password-form {
+  max-width: 600px;
+  margin-top: 20px;
+}
+
+.security-tabs {
+  min-height: 400px;
+}
+
+:deep(.el-form-item__label) {
+  font-weight: 500;
+}
+
+:deep(.el-switch) {
+  margin-right: 8px;
+}
+
+:deep(.el-checkbox-group) {
+  display: flex;
+  gap: 8px;
+}
+
+:deep(.el-checkbox) {
+  margin-right: 0;
+}
+</style>

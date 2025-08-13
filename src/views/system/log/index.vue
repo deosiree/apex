@@ -68,7 +68,7 @@ defineOptions({
   inheritAttrs: false,
 });
 
-import LogAPI, { LogPageVO, LogPageQuery } from "@/api/system/log.api";
+import { LogPageVO, LogPageQuery } from "@/api/system/log.api";
 
 const queryFormRef = ref();
 
@@ -88,14 +88,14 @@ const pageData = ref<LogPageVO[]>();
 /** 获取数据 */
 function fetchData() {
   loading.value = true;
-  LogAPI.getPage(queryParams)
-    .then((data) => {
-      pageData.value = data.list;
-      total.value = data.total;
-    })
-    .finally(() => {
-      loading.value = false;
-    });
+  // LogAPI.getPage(queryParams)
+  //   .then((data) => {
+  //     pageData.value = data.list;
+  //     total.value = data.total;
+  //   })
+  //   .finally(() => {
+  //     loading.value = false;
+  //   });
 }
 
 /** 查询（重置页码后获取数据） */

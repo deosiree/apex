@@ -631,14 +631,6 @@ function handleNextClick() {
 /** 查询 */
 function handleQuery() {
   loading.value = true;
-  GeneratorAPI.getTablePage(queryParams)
-    .then((data) => {
-      pageData.value = data.list;
-      total.value = data.total;
-    })
-    .finally(() => {
-      loading.value = false;
-    });
 }
 
 /** 重置查询 */

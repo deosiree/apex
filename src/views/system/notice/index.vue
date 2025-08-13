@@ -325,14 +325,14 @@ const currentNotice = ref<NoticeDetailVO>({});
 function handleQuery() {
   loading.value = true;
   queryParams.page = 1;
-  NoticeAPI.getPage(queryParams)
-    .then((data) => {
-      pageData.value = data.list;
-      total.value = data.total;
-    })
-    .finally(() => {
-      loading.value = false;
-    });
+  // NoticeAPI.getPage(queryParams)
+  //   .then((data) => {
+  //     pageData.value = data.list;
+  //     total.value = data.total;
+  //   })
+  //   .finally(() => {
+  //     loading.value = false;
+  //   });
 }
 
 // 重置查询

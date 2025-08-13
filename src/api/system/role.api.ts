@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 
-const ROLE_BASE_URL = process.env.NODE_ENV === "development" ? "/role" : "api/role";
+const ROLE_BASE_URL = process.env.NODE_ENV === "development" ? "gtw/role" : "gtw/role";
 const RoleAPI = {
   /** 获取角色分页数据 */
   getPage(queryParams?: RolePageQuery) {
@@ -92,11 +92,10 @@ const RoleAPI = {
    * @param ids 角色ID字符串，多个以英文逗号(,)分割
    */
   deleteByIds(ids: any) {
-    console.log(ids, "ids");
     return request({
       url: `${ROLE_BASE_URL}/delete`,
       method: "post",
-      data: { roleIds: ids },
+      data: ids,
     });
   },
 };

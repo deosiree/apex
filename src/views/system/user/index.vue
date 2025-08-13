@@ -1,176 +1,161 @@
 <!-- 用户管理 -->
 <template>
   <div class="app-container">
-    <el-row :gutter="20">
-      <!-- 部门树 -->
-      <el-col :lg="4" :xs="24" class="mb-[12px]">
+    <el-row :gutter="16" class="h-full">
+      <el-col :lg="4" :xs="24" class="mb-[16px]">
         <DeptTree v-model="queryParams.deptId" @node-click="handleQuery" />
       </el-col>
 
       <!-- 用户列表 -->
-      <el-col :lg="20" :xs="24">
-        <!-- 搜索区域 -->
-        <div class="search-container">
-          <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
-            <el-form-item label="关键字" prop="keywords">
-              <el-input
-                v-model="queryParams.keywords"
-                placeholder="用户名/手机号"
-                clearable
-                @keyup.enter="handleQuery"
-              />
-            </el-form-item>
+      <el-col :lg="20" :xs="24" class="h-full">
+        <div class="flex flex-col h-full">
+          <div class="search-container">
+            <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
+              <el-form-item label="用户名称" prop="userName">
+                <el-input
+                  v-model="queryParams.userName"
+                  placeholder="请输入用户名称"
+                  clearable
+                  @keyup.enter="handleQuery"
+                />
+              </el-form-item>
 
-            <el-form-item label="状态" prop="status">
-              <el-select
-                v-model="queryParams.status"
-                placeholder="全部"
-                clearable
-                style="width: 100px"
-              >
-                <el-option label="正常" :value="1" />
-                <el-option label="禁用" :value="0" />
-              </el-select>
-            </el-form-item>
+              <el-form-item label="角色名称" prop="roleId">
+                <el-select
+                  v-model="queryParams.roleId"
+                  placeholder="请选择角色"
+                  clearable
+                  style="width: 150px"
+                >
+                  <el-option
+                    v-for="item in roleOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </el-form-item>
 
-            <el-form-item label="创建时间">
-              <el-date-picker
-                v-model="queryParams.createTime"
-                :editable="false"
-                type="daterange"
-                range-separator="~"
-                start-placeholder="开始时间"
-                end-placeholder="截止时间"
-                value-format="YYYY-MM-DD"
-              />
-            </el-form-item>
+              <el-form-item label="状态" prop="status">
+                <el-select
+                  v-model="queryParams.status"
+                  placeholder="全部"
+                  clearable
+                  style="width: 100px"
+                >
+                  <el-option label="正常" :value="1" />
+                  <el-option label="禁用" :value="0" />
+                </el-select>
+              </el-form-item>
 
-            <el-form-item class="search-buttons">
-              <el-button type="primary" icon="search" @click="handleQuery">搜索</el-button>
-              <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-            </el-form-item>
-          </el-form>
-        </div>
-
-        <el-card shadow="hover" class="data-table">
-          <div class="data-table__toolbar">
-            <div class="data-table__toolbar--actions">
-              <el-button
-                v-hasPerm="['sys:user:add']"
-                type="success"
-                icon="plus"
-                @click="handleOpenDialog()"
-              >
-                新增
-              </el-button>
-              <el-button
-                v-hasPerm="'sys:user:delete'"
-                type="danger"
-                icon="delete"
-                :disabled="selectIds.length === 0"
-                @click="handleDelete()"
-              >
-                删除
-              </el-button>
-            </div>
-            <div class="data-table__toolbar--tools">
-              <el-button
-                v-hasPerm="'sys:user:import'"
-                icon="upload"
-                @click="handleOpenImportDialog"
-              >
-                导入
-              </el-button>
-
-              <el-button v-hasPerm="'sys:user:export'" icon="download" @click="handleExport">
-                导出
-              </el-button>
-            </div>
+              <el-form-item class="search-buttons">
+                <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+                <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
+              </el-form-item>
+            </el-form>
           </div>
-
-          <el-table
-            v-loading="loading"
-            :data="pageData"
-            border
-            stripe
-            highlight-current-row
-            class="data-table__content"
-            @selection-change="handleSelectionChange"
-          >
-            <el-table-column type="selection" width="50" align="center" />
-            <el-table-column label="用户名" prop="userName" />
-            <!--            <el-table-column label="昵称" width="150" align="center" prop="nickname" />-->
-            <!--            <el-table-column label="性别" width="100" align="center">-->
-            <!--              <template #default="scope">-->
-            <!--                <DictLabel v-model="scope.row.gender" code="gender" />-->
-            <!--              </template>-->
-            <!--            </el-table-column>-->
-            <!--            <el-table-column label="部门" width="120" align="center" prop="deptName" />-->
-            <el-table-column label="手机号码" align="center" prop="phone" width="120" />
-            <el-table-column label="邮箱" align="center" prop="email" width="160" />
-            <el-table-column label="状态" align="center" prop="status" width="80">
-              <template #default="scope">
-                <el-tag :type="scope.row.status == 1 ? 'success' : 'info'">
-                  {{ scope.row.status == 1 ? "正常" : "禁用" }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column label="创建时间" align="center" prop="createTime" width="150" />
-            <el-table-column label="操作" fixed="right" width="220">
-              <template #default="scope">
+          <el-card shadow="hover" class="data-table">
+            <div class="data-table__toolbar">
+              <div class="data-table__toolbar--actions">用户列表</div>
+              <div class="data-table__toolbar--tools">
                 <el-button
-                  v-hasPerm="'sys:user:lock'"
-                  type="primary"
-                  size="small"
-                  link
-                  @click="handleRockUser(scope.row)"
+                  v-hasPerm="['sys:user:add']"
+                  type="default"
+                  icon="plus"
+                  @click="handleOpenDialog()"
                 >
-                  <el-tooltip effect="dark" content="锁定用户" placement="top">
-                    <span>锁定用户</span>
-                  </el-tooltip>
-                </el-button>
-                <!--                <el-button-->
-                <!--                  v-hasPerm="'sys:user:reset-password'"-->
-                <!--                  type="primary"-->
-                <!--                  icon="RefreshLeft"-->
-                <!--                  size="small"-->
-                <!--                  link-->
-                <!--                  @click="hancleResetPassword(scope.row)"-->
-                <!--                >-->
-                <!--                  重置密码-->
-                <!--                </el-button>-->
-                <el-button
-                  v-hasPerm="'sys:user:edit'"
-                  type="primary"
-                  icon="edit"
-                  link
-                  size="small"
-                  @click="handleOpenDialog(scope.row)"
-                >
-                  编辑
+                  新增
                 </el-button>
                 <el-button
                   v-hasPerm="'sys:user:delete'"
-                  type="danger"
+                  type="default"
                   icon="delete"
-                  link
-                  size="small"
-                  @click="handleDelete(scope.row.id)"
+                  :disabled="selectIds.length === 0"
+                  @click="handleDelete()"
                 >
                   删除
                 </el-button>
-              </template>
-            </el-table-column>
-          </el-table>
 
-          <pagination
-            v-if="total > 0"
-            v-model:total="total"
-            v-model:page="queryParams.page"
-            v-model:limit="queryParams.pageSize"
-            @pagination="fetchData"
-          />
-        </el-card>
+                <el-button v-hasPerm="'sys:user:import'" @click="handleOpenImportDialog">
+                  <div class="i-svg:common-import" style="margin-right: 4px"></div>
+                  导入
+                </el-button>
+
+                <el-button v-hasPerm="'sys:user:export'" @click="handleExport">
+                  <div class="i-svg:common-export" style="margin-right: 4px"></div>
+                  导出
+                </el-button>
+              </div>
+            </div>
+            <el-table
+              v-loading="loading"
+              :data="pageData"
+              border
+              stripe
+              highlight-current-row
+              class="data-table__content"
+              @selection-change="handleSelectionChange"
+            >
+              <el-table-column type="selection" width="50" align="center" />
+              <el-table-column label="用户名" prop="userName" />
+              <el-table-column label="角色" prop="roleName" />
+              <el-table-column label="所属租户" prop="tenantName" />
+              <el-table-column label="手机号码" align="center" prop="phone" width="120" />
+              <el-table-column label="邮箱" align="center" prop="email" width="160" />
+              <el-table-column label="状态" align="center" prop="enable" width="80">
+                <template #default="scope">
+                  <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
+                    {{ scope.row.enable == 1 ? "正常" : "禁用" }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="创建时间" align="center" prop="createdAt" width="150" />
+              <el-table-column label="操作" fixed="right" width="220">
+                <template #default="scope">
+                  <el-button
+                    v-hasPerm="'sys:user:lock'"
+                    type="primary"
+                    size="small"
+                    link
+                    @click="handleRockUser(scope.row)"
+                  >
+                    <el-tooltip effect="dark" content="锁定用户" placement="top">
+                      <span>锁定用户</span>
+                    </el-tooltip>
+                  </el-button>
+                  <el-button
+                    v-hasPerm="'sys:user:edit'"
+                    type="primary"
+                    icon="edit"
+                    link
+                    size="small"
+                    @click="handleOpenDialog(scope.row)"
+                  >
+                    编辑
+                  </el-button>
+                  <el-button
+                    v-hasPerm="'sys:user:delete'"
+                    type="danger"
+                    icon="delete"
+                    link
+                    size="small"
+                    @click="handleDelete(scope.row.id)"
+                  >
+                    删除
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+
+            <pagination
+              v-if="total > 0"
+              v-model:total="total"
+              v-model:page="queryParams.page"
+              v-model:limit="queryParams.pageSize"
+              @pagination="fetchData"
+            />
+          </el-card>
+        </div>
       </el-col>
     </el-row>
 
@@ -185,11 +170,7 @@
     >
       <el-form ref="userFormRef" :model="formData" :rules="rules" label-width="80px">
         <el-form-item label="用户名" prop="userName">
-          <el-input
-            v-model="formData.userName"
-            :readonly="!!formData.id"
-            placeholder="请输入用户名"
-          />
+          <el-input v-model="formData.userName" placeholder="请输入用户名" />
         </el-form-item>
 
         <el-form-item label="密码" prop="password">
@@ -201,23 +182,23 @@
           />
         </el-form-item>
 
-        <!--        <el-form-item label="所属租户" prop="deptId">-->
-        <!--          <el-tree-select-->
-        <!--            v-model="formData.deptId"-->
-        <!--            placeholder="所属租户"-->
-        <!--            :data="deptOptions"-->
-        <!--            filterable-->
-        <!--            check-strictly-->
-        <!--            :render-after-expand="false"-->
-        <!--          />-->
-        <!--        </el-form-item>-->
+        <el-form-item label="所属租户" prop="tenantId">
+          <el-select v-model="formData.tenantId" placeholder="请选择所属租户">
+            <el-option
+              v-for="item in tenantOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
 
         <!--        <el-form-item label="性别" prop="gender">-->
         <!--          <Dict v-model="formData.gender" code="gender" />-->
         <!--        </el-form-item>-->
 
-        <el-form-item label="角色" prop="roleIds">
-          <el-select v-model="formData.roleIds" multiple placeholder="请选择">
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="formData.roleId" placeholder="请选择">
             <el-option
               v-for="item in roleOptions"
               :key="item.value"
@@ -235,9 +216,9 @@
           <el-input v-model="formData.email" placeholder="请输入邮箱" maxlength="50" />
         </el-form-item>
 
-        <el-form-item label="状态" prop="status">
+        <el-form-item label="状态" prop="enable">
           <el-switch
-            v-model="formData.status"
+            v-model="formData.enable"
             inline-prompt
             active-text="正常"
             inactive-text="禁用"
@@ -264,29 +245,30 @@
 import { useAppStore } from "@/store/modules/app.store";
 import { DeviceEnum } from "@/enums/settings/device.enum";
 
-import UserAPI, { UserForm, UserInfo, UserPageQuery, UserPageVO } from "@/api/system/user.api";
+import UserAPI, { UserForm, UserPageQuery, UserPageVO } from "@/api/system/user.api";
+import { formRules, requiredRule } from "@/utils/formRules";
 
 import RoleAPI from "@/api/system/role.api";
 
 import DeptTree from "./components/DeptTree.vue";
 import UserImport from "./components/UserImport.vue";
-import JSEncrypt from "jsencrypt";
+import { encryptPasswordOrThrow } from "@/utils/encrypt";
+
 defineOptions({
   name: "User",
   inheritAttrs: false,
 });
-import { config } from "@/../public/config";
 import userApi from "@/api/system/user.api";
 import { ElMessage } from "element-plus";
-const encryptor = new JSEncrypt();
-encryptor.setPublicKey(config.publicKey);
-
+import { useI18n } from "vue-i18n";
+import TenantApi from "@/api/system/tenant.api";
+const { t } = useI18n();
 const appStore = useAppStore();
 
 const queryFormRef = ref();
 const userFormRef = ref();
 
-const queryParams = reactive<UserPageQuery>({
+const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
   page: 1,
   pageSize: 10,
 });
@@ -301,37 +283,31 @@ const dialog = reactive({
 });
 const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 
-const formData = reactive<UserForm>({
-  status: 1,
+const formData = reactive<UserForm & { roleId?: string | number }>({
+  enable: 1,
+  tenantId: undefined,
+  roleId: undefined,
 });
 
 const rules = reactive({
-  username: [{ required: true, message: "用户名不能为空", trigger: "blur" }],
-  nickname: [{ required: true, message: "用户昵称不能为空", trigger: "blur" }],
-  deptId: [{ required: true, message: "所属部门不能为空", trigger: "blur" }],
-  roleIds: [{ required: true, message: "用户角色不能为空", trigger: "blur" }],
-  password: [{ required: true, message: "密码不能为空", trigger: "blur" }],
-  email: [
-    {
-      pattern: /\w[-\w.+]*@([A-Za-z0-9][-A-Za-z0-9]+\.)+[A-Za-z]{2,14}/,
-      message: "请输入正确的邮箱地址",
-      trigger: "blur",
-    },
-  ],
-  phone: [
-    {
-      pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/,
-      message: "请输入正确的手机号码",
-      trigger: "blur",
-    },
-  ],
+  userName: formRules.userName,
+  roleIds: formRules.roleIds,
+  password: formRules.password,
+  email: [...formRules.email, requiredRule("邮箱不能为空")],
+  phone: [...formRules.phone, requiredRule("手机号不能为空")],
+  roleId: requiredRule("角色必选"),
+  tenantId: requiredRule("租户必选"),
 });
 
 // 选中的用户ID
 const selectIds = ref<number[]>([]);
 // 角色下拉数据源
-// const roleOptions = ref<OptionType[] | undefined>();
+
 const roleOptions = ref<{ label: string; value: string }[]>();
+
+//租户下拉数据
+const tenantOptions = ref<{ label: string; value: string }[]>();
+
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
 
@@ -340,9 +316,8 @@ async function fetchData() {
   loading.value = true;
   try {
     const data = await UserAPI.getPage(queryParams);
-    console.log(data, "data");
-    pageData.value = data.list;
-    total.value = data.total;
+    pageData.value = data?.result;
+    total.value = data?.totalCount ?? 0;
   } finally {
     loading.value = false;
   }
@@ -360,6 +335,9 @@ function handleResetQuery() {
   queryParams.page = 1;
   queryParams.deptId = undefined;
   queryParams.createTime = undefined;
+  queryParams.userName = undefined;
+  queryParams.roleId = undefined;
+  queryParams.status = undefined;
   fetchData();
 }
 
@@ -400,28 +378,37 @@ function handleRockUser(row: UserPageVO) {
  *
  * @param id 用户ID
  */
-async function handleOpenDialog(row?: UserInfo) {
+async function handleOpenDialog(row?: UserForm) {
   dialog.visible = true;
 
-  // 加载角色下拉数据源
-  const res = await RoleAPI.getPage();
-  if (res) {
-    roleOptions.value = res.list.map((item) => {
-      return {
-        label: item.roleName ?? "",
-        value: item.roleId?.toString() ?? "",
-      };
+  console.log(row);
+  if (row && row.id) {
+    dialog.title = t("user.editUser");
+    // 编辑时回填数据
+    Object.assign(formData, {
+      id: row.id,
+      userName: row.userName,
+      phone: row.phone,
+      email: row.email,
+      enable: row.enable,
+      roleId: row.roleId?.toString(), // 转换为字符串以匹配下拉框的value类型
+      tenantId: row.tenantId?.toString(), // tenantId 已经是字符串类型
+      // 编辑时不回填密码
+      password: row.password,
     });
-  }
-  if (row && row.ID) {
-    dialog.title = "修改用户";
-    if (row.userId) {
-      UserAPI.getFormData(row.userId).then((data) => {
-        Object.assign(formData, { ...data });
-      });
-    }
   } else {
-    dialog.title = "新增用户";
+    dialog.title = t("user.addUser");
+    // 新增时重置表单
+    Object.assign(formData, {
+      id: undefined,
+      userName: undefined,
+      phone: undefined,
+      email: undefined,
+      enable: 1,
+      roleId: undefined,
+      tenantId: undefined,
+      password: undefined,
+    });
   }
 }
 
@@ -432,7 +419,7 @@ function handleCloseDialog() {
   userFormRef.value.clearValidate();
 
   formData.id = undefined;
-  formData.status = 1;
+  formData.enable = 1;
 }
 
 // 提交用户表单（防抖）
@@ -441,31 +428,35 @@ const handleSubmit = useDebounceFn(() => {
     if (valid) {
       const userId = formData.id;
       loading.value = true;
-      if (userId) {
-        UserAPI.update(formData)
-          .then(() => {
-            ElMessage.success("修改用户成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
-      } else {
-        if (formData.password) {
-          const encrypted = encryptor.encrypt(formData.password);
-          if (!encrypted) {
-            ElMessage.error("密码加密失败，请重试");
-            loading.value = false;
-            return;
+      try {
+        if (userId) {
+          // 编辑用户
+          if (formData.password) {
+            formData.password = encryptPasswordOrThrow(formData.password);
           }
-          formData.password = encrypted;
-          UserAPI.create(formData)
+          UserAPI.update(formData)
             .then(() => {
-              ElMessage.success("新增用户成功");
+              ElMessage.success("修改用户成功");
               handleCloseDialog();
               handleResetQuery();
             })
             .finally(() => (loading.value = false));
+        } else {
+          // 新增用户
+          if (formData.password) {
+            formData.password = encryptPasswordOrThrow(formData.password);
+            UserAPI.create(formData)
+              .then(() => {
+                ElMessage.success("新增用户成功");
+                handleCloseDialog();
+                handleResetQuery();
+              })
+              .finally(() => (loading.value = false));
+          }
         }
+      } catch (error) {
+        ElMessage.error(error instanceof Error ? error.message : "密码加密失败，请重试");
+        loading.value = false;
       }
     }
   });
@@ -477,12 +468,11 @@ const handleSubmit = useDebounceFn(() => {
  * @param id  用户ID
  */
 function handleDelete(id?: number) {
-  const userIds = [id || selectIds.value].join(",");
+  const userIds = id !== undefined ? [id] : selectIds.value;
   if (!userIds) {
     ElMessage.warning("请勾选删除项");
     return;
   }
-
   ElMessageBox.confirm("确认删除用户?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -490,7 +480,7 @@ function handleDelete(id?: number) {
   }).then(
     function () {
       loading.value = true;
-      UserAPI.deleteByIds(userIds)
+      UserAPI.deleteByIds({ ids: userIds })
         .then(() => {
           ElMessage.success("删除成功");
           handleResetQuery();
@@ -531,7 +521,29 @@ function handleExport() {
   });
 }
 
-onMounted(() => {
+onMounted(async () => {
+  // 加载角色下拉数据源
+  const res = await RoleAPI.getPage();
+  if (res) {
+    roleOptions.value = res.result?.map((item) => {
+      return {
+        label: item.roleName ?? "",
+        value: item.id?.toString() ?? "",
+      };
+    });
+  }
+
+  // 加载租户下拉数据源
+  const { result } = await TenantApi.getPage({ page: 1, pageSize: 200 });
+  if (Array.isArray(result)) {
+    tenantOptions.value = Array.isArray(result)
+      ? result.map((item) => ({
+          label: item.tenantName ?? "",
+          value: item.id?.toString() ?? "",
+        }))
+      : [];
+  }
+
   handleQuery();
 });
 </script>

@@ -1,30 +1,37 @@
 <template>
   <div :class="['navbar-actions', navbarActionsClass]">
-    <!-- 桌面端工具项 -->
     <template v-if="isDesktop">
-      <!-- 搜索 -->
-      <div class="navbar-actions__item">
-        <MenuSearch />
-      </div>
-
       <!-- 全屏 -->
       <div class="navbar-actions__item">
         <Fullscreen />
       </div>
-
-      <!-- 布局大小 -->
-      <div class="navbar-actions__item">
-        <SizeSelect />
-      </div>
-
       <!-- 语言选择 -->
       <div class="navbar-actions__item">
         <LangSelect />
       </div>
-
-      <!-- 通知 -->
-      <div class="navbar-actions__item">
-        <Notification />
+      <!-- 主题切换-->
+      <div class="flex align--center">
+        <button
+          class="icon-btn cursor-pointer relative inline-flex h-7 w-40px items-center rounded-full border-2 border-transparent bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          @click="handleToggle"
+        >
+          <span
+            class="transform rounded-full shadow-lg ring-0 transition-transform duration-300 ease-in-out"
+            :style="{
+              display: 'block',
+              transition: 'transform 0.3s',
+              transform:
+                settingsStore.theme === ThemeMode.DARK ? 'translateX(14px)' : 'translateX(0)',
+            }"
+          >
+            <div class="flex h-full w-full items-center justify-items-start">
+              <el-icon v-if="settingsStore.theme === ThemeMode.DARK" color="#ffffff">
+                <Moon />
+              </el-icon>
+              <el-icon v-else color="#ffffff"><Sunny /></el-icon>
+            </div>
+          </span>
+        </button>
       </div>
     </template>
 
@@ -52,32 +59,33 @@
     </div>
 
     <!-- 系统设置 -->
-    <div
-      v-if="defaultSettings.showSettings"
-      class="navbar-actions__item"
-      @click="handleSettingsClick"
-    >
-      <div class="i-svg:setting" />
-    </div>
+    <!--    <div-->
+    <!--      v-if="defaultSettings.showSettings"-->
+    <!--      class="navbar-actions__item"-->
+    <!--      @click="handleSettingsClick"-->
+    <!--    >-->
+    <!--      <div class="i-svg:setting" />-->
+    <!--    </div>-->
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { defaultSettings } from "@/settings";
+
 import { DeviceEnum } from "@/enums/settings/device.enum";
 import { useAppStore, useSettingsStore, useUserStore } from "@/store";
 import { SidebarColor, ThemeMode } from "@/enums/settings/theme.enum";
 import { LayoutMode } from "@/enums";
-
-// 导入子组件
-import MenuSearch from "@/components/MenuSearch/index.vue";
 import Fullscreen from "@/components/Fullscreen/index.vue";
-import SizeSelect from "@/components/SizeSelect/index.vue";
+
 import LangSelect from "@/components/LangSelect/index.vue";
-import Notification from "@/components/Notification/index.vue";
+
 import userIcon from "@/assets/icons/user.png";
+
+const settingsStore = useSettingsStore();
+// 导入子组件
+
 const { t } = useI18n();
 const appStore = useAppStore();
 const settingStore = useSettingsStore();
@@ -88,6 +96,17 @@ const router = useRouter();
 
 // 是否为桌面设备
 const isDesktop = computed(() => appStore.device === DeviceEnum.DESKTOP);
+
+/*
+ * 切换模式
+ * */
+const handleToggle = () => {
+  if (settingsStore.theme === ThemeMode.DARK) {
+    settingsStore.updateTheme(ThemeMode.LIGHT);
+  } else {
+    settingsStore.updateTheme(ThemeMode.DARK);
+  }
+};
 
 /**
  * 打开个人中心页面
@@ -141,9 +160,6 @@ function logout() {
 /**
  * 打开系统设置页面
  */
-function handleSettingsClick() {
-  settingStore.settingsVisible = true;
-}
 </script>
 
 <style lang="scss" scoped>
@@ -186,16 +202,8 @@ function handleSettingsClick() {
     :deep([class^="i-svg:"]) {
       font-size: 18px;
       line-height: 1;
-      color: var(--el-text-color-regular);
+      color: $nav-color;
       transition: color 0.3s;
-    }
-
-    &:hover {
-      background: rgba(0, 0, 0, 0.04);
-
-      :deep([class^="i-svg:"]) {
-        color: var(--el-color-primary);
-      }
     }
   }
 
@@ -226,41 +234,25 @@ function handleSettingsClick() {
 .navbar-actions--white-text {
   .navbar-actions__item {
     :deep([class^="i-svg:"]) {
-      color: rgba(255, 255, 255, 0.85);
-    }
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-
-      :deep([class^="i-svg:"]) {
-        color: #fff;
-      }
+      color: rgba(255, 255, 255, 1);
     }
   }
 
   .user-profile__name {
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 1);
   }
+}
+.icon-btn {
+  width: 40px;
+  height: 24px;
+  background: var(--sidebar-background);
+  border: 1px solid white;
 }
 
 // 深色文字样式（用于浅色背景：明亮主题下的左侧布局）
 .navbar-actions--dark-text {
-  .navbar-actions__item {
-    :deep([class^="i-svg:"]) {
-      color: var(--el-text-color-regular) !important;
-    }
-
-    &:hover {
-      background: rgba(0, 0, 0, 0.04);
-
-      :deep([class^="i-svg:"]) {
-        color: var(--el-color-primary) !important;
-      }
-    }
-  }
-
   .user-profile__name {
-    color: var(--el-text-color-regular) !important;
+    color: $nav-color !important;
   }
 }
 

@@ -94,4 +94,12 @@ export default {
     copyConfigDescription: "生成当前设置的代码并复制到剪贴板，然后覆盖 src/settings.ts 文件",
     resetConfigDescription: "恢复所有设置为系统默认值",
   },
+  tenant: {
+    editTenant: "修改租户",
+    addTenant: "新增租户",
+  },
+  user: {
+    editUser: "编辑用户",
+    addUser: "新增用户",
+  },
 };
