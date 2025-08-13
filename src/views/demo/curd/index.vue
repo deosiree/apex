@@ -116,6 +116,7 @@
 import UserAPI from "@/api/system/user.api";
 import type { IObject, IOperateData, PageModalInstance } from "@/components/CURD/types";
 import usePage from "@/components/CURD/usePage";
+import { encryptPasswordOrThrow } from "@/utils/encrypt";
 import addModalConfig from "./config/add";
 import contentConfig from "./config/content";
 import editModalConfig from "./config/edit";
@@ -175,9 +176,16 @@ const handleOperateClick = (data: IObject) => {
           ElMessage.warning("密码至少需要6位字符，请重新输入");
           return false;
         }
-        UserAPI.resetPassword(data.row.id, value).then(() => {
-          ElMessage.success("密码重置成功，新密码是：" + value);
-        });
+
+        try {
+          const encryptedPassword = encryptPasswordOrThrow(value);
+          UserAPI.resetPassword(data.row.id, encryptedPassword).then(() => {
+            ElMessage.success("密码重置成功，新密码是：" + value);
+          });
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        } catch (error) {
+          ElMessage.error("密码加密失败，请重试");
+        }
       })
       .catch(() => {});
   }

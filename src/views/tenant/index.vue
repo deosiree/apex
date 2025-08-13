@@ -4,35 +4,28 @@
     <div class="flex flex-col h-full">
       <div class="search-container">
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
-          <el-form-item label="关键字" prop="keywords">
+          <el-form-item label="联系人" prop="contactName">
             <el-input
-              v-model="queryParams.keywords"
-              placeholder="用户名/手机号"
+              v-model="queryParams.contactName"
+              placeholder="联系人"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-
-          <el-form-item label="状态" prop="status">
-            <el-select
-              v-model="queryParams.status"
-              placeholder="全部"
+          <el-form-item label="邮箱" prop="contantEmail">
+            <el-input
+              v-model="queryParams.contantEmail"
+              placeholder="请输入邮箱"
               clearable
-              style="width: 100px"
-            >
-              <el-option label="正常" :value="1" />
-              <el-option label="禁用" :value="0" />
-            </el-select>
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
-          <el-form-item label="创建时间">
-            <el-date-picker
-              v-model="queryParams.createTime"
-              :editable="false"
-              type="daterange"
-              range-separator="~"
-              start-placeholder="开始时间"
-              end-placeholder="截止时间"
-              value-format="YYYY-MM-DD"
+          <el-form-item label="手机号" prop="contactPhone">
+            <el-input
+              v-model="queryParams.contactPhone"
+              placeholder="请输入手机号"
+              clearable
+              @keyup.enter="handleQuery"
             />
           </el-form-item>
 
@@ -64,15 +57,15 @@
               删除
             </el-button>
           </div>
-          <div class="data-table__toolbar--tools">
-            <el-button v-hasPerm="'sys:user:import'" icon="upload" @click="handleOpenImportDialog">
-              导入
-            </el-button>
+          <!--          <div class="data-table__toolbar&#45;&#45;tools">-->
+          <!--            <el-button v-hasPerm="'sys:user:import'" icon="upload" @click="handleOpenImportDialog">-->
+          <!--              导入-->
+          <!--            </el-button>-->
 
-            <el-button v-hasPerm="'sys:user:export'" icon="download" @click="handleExport">
-              导出
-            </el-button>
-          </div>
+          <!--            <el-button v-hasPerm="'sys:user:export'" icon="download" @click="handleExport">-->
+          <!--              导出-->
+          <!--            </el-button>-->
+          <!--          </div>-->
         </div>
         <el-table
           v-loading="loading"
@@ -84,30 +77,20 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
-          <el-table-column label="用户名" prop="userName" />
-          <el-table-column label="手机号码" align="center" prop="phone" width="120" />
-          <el-table-column label="邮箱" align="center" prop="email" width="160" />
-          <el-table-column label="状态" align="center" prop="status" width="80">
+          <el-table-column label="租户名" prop="tenantName" />
+          <el-table-column label="联系人" prop="contactName" />
+          <el-table-column label="手机号码" align="center" prop="contactPhone" />
+          <el-table-column label="邮箱" align="center" prop="contactEmail" />
+          <el-table-column label="状态" align="center" prop="enable">
             <template #default="scope">
-              <el-tag :type="scope.row.status == 1 ? 'success' : 'info'">
-                {{ scope.row.status == 1 ? "正常" : "禁用" }}
+              <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
+                {{ scope.row.enable == 1 ? "开启" : "关闭" }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" width="150" />
+          <el-table-column label="创建时间" align="center" prop="createdAt" />
           <el-table-column label="操作" fixed="right" width="220">
             <template #default="scope">
-              <el-button
-                v-hasPerm="'sys:user:lock'"
-                type="primary"
-                size="small"
-                link
-                @click="handleRockUser(scope.row)"
-              >
-                <el-tooltip effect="dark" content="锁定用户" placement="top">
-                  <span>锁定用户</span>
-                </el-tooltip>
-              </el-button>
               <el-button
                 v-hasPerm="'sys:user:edit'"
                 type="primary"
@@ -150,65 +133,30 @@
       :size="drawerSize"
       draggable
       @close="handleCloseDialog"
+      @closed="handleDialogClosed"
     >
-      <el-form ref="userFormRef" :model="formData" :rules="rules" label-width="80px">
-        <el-form-item label="用户名" prop="userName">
-          <el-input
-            v-model="formData.userName"
-            :readonly="!!formData.id"
-            placeholder="请输入用户名"
-          />
+      <el-form ref="userFormRef" :model="formData" :rules="rules as any" label-width="80px">
+        <el-form-item label="租户名" prop="tenantName">
+          <el-input v-model="formData.tenantName" placeholder="请输入租户名" />
+        </el-form-item>
+        <el-form-item label="联系人" prop="contactName">
+          <el-input v-model="formData.contactName" placeholder="请输入联系人姓名" />
         </el-form-item>
 
-        <el-form-item label="密码" prop="password">
-          <el-input
-            v-model="formData.password"
-            placeholder="请输入用户密码"
-            type="password"
-            show-password
-          />
+        <el-form-item label="手机号码" prop="contactPhone">
+          <el-input v-model="formData.contactPhone" placeholder="请输入手机号码" maxlength="11" />
         </el-form-item>
 
-        <!--        <el-form-item label="所属租户" prop="deptId">-->
-        <!--          <el-tree-select-->
-        <!--            v-model="formData.deptId"-->
-        <!--            placeholder="所属租户"-->
-        <!--            :data="deptOptions"-->
-        <!--            filterable-->
-        <!--            check-strictly-->
-        <!--            :render-after-expand="false"-->
-        <!--          />-->
-        <!--        </el-form-item>-->
-
-        <!--        <el-form-item label="性别" prop="gender">-->
-        <!--          <Dict v-model="formData.gender" code="gender" />-->
-        <!--        </el-form-item>-->
-
-        <el-form-item label="角色" prop="roleIds">
-          <el-select v-model="formData.roleIds" multiple placeholder="请选择">
-            <el-option
-              v-for="item in roleOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
+        <el-form-item label="邮箱" prop="contactEmail">
+          <el-input v-model="formData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
         </el-form-item>
 
-        <el-form-item label="手机号码" prop="phone">
-          <el-input v-model="formData.phone" placeholder="请输入手机号码" maxlength="11" />
-        </el-form-item>
-
-        <el-form-item label="邮箱" prop="email">
-          <el-input v-model="formData.email" placeholder="请输入邮箱" maxlength="50" />
-        </el-form-item>
-
-        <el-form-item label="状态" prop="status">
+        <el-form-item label="状态" prop="enable">
           <el-switch
-            v-model="formData.status"
+            v-model="formData.enable"
             inline-prompt
-            active-text="正常"
-            inactive-text="禁用"
+            active-text="开启"
+            inactive-text="关闭"
             :active-value="1"
             :inactive-value="0"
           />
@@ -229,84 +177,78 @@
 import { useAppStore } from "@/store/modules/app.store";
 import { DeviceEnum } from "@/enums/settings/device.enum";
 
-import UserAPI, { UserForm, UserInfo, UserPageQuery, UserPageVO } from "@/api/system/user.api";
+import TenantAPI, { TenantForm, TenantPageQuery, TenantPageVO } from "@/api/system/tenant.api";
+import { formRules } from "@/utils/formRules";
 
-import RoleAPI from "@/api/system/role.api";
-
-import JSEncrypt from "jsencrypt";
+import { useI18n } from "vue-i18n";
+const { t } = useI18n();
 
 defineOptions({
-  name: "User",
+  name: "Tenant",
   inheritAttrs: false,
 });
-import { config } from "../../../public/config";
-import userApi from "@/api/system/user.api";
+
 import { ElMessage } from "element-plus";
-const encryptor = new JSEncrypt();
-encryptor.setPublicKey(config.publicKey);
 
 const appStore = useAppStore();
 
 const queryFormRef = ref();
 const userFormRef = ref();
 
-const queryParams = reactive<UserPageQuery>({
+const queryParams = reactive<TenantPageQuery>({
   page: 1,
   pageSize: 10,
+  contactName: "",
+  tenantName: "",
+  contantEmail: "",
+  contactPhone: "",
 });
 
-const pageData = ref<UserPageVO[]>();
+const pageData = ref<TenantPageVO[]>();
 const total = ref(0);
 const loading = ref(false);
 
 const dialog = reactive({
   visible: false,
-  title: "新增用户",
+  title: "新增租户",
 });
 const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 
-const formData = reactive<UserForm>({
-  status: 1,
+const formData = reactive<TenantForm>({
+  tenantName: "",
+  contactName: "",
+  contactPhone: "",
+  contactEmail: "",
+  enable: 1,
 });
 
 const rules = reactive({
-  username: [{ required: true, message: "用户名不能为空", trigger: "blur" }],
-  nickname: [{ required: true, message: "用户昵称不能为空", trigger: "blur" }],
-  deptId: [{ required: true, message: "所属部门不能为空", trigger: "blur" }],
-  roleIds: [{ required: true, message: "用户角色不能为空", trigger: "blur" }],
-  password: [{ required: true, message: "密码不能为空", trigger: "blur" }],
-  email: [
-    {
-      pattern: /\w[-\w.+]*@([A-Za-z0-9][-A-Za-z0-9]+\.)+[A-Za-z]{2,14}/,
-      message: "请输入正确的邮箱地址",
-      trigger: "blur",
-    },
+  tenantName: [
+    { required: true, message: "租户名不能为空", trigger: "blur" },
+    { min: 2, max: 30, message: "长度在 2 到 30 个字符", trigger: "blur" },
   ],
-  phone: [
-    {
-      pattern: /^1[3|4|5|6|7|8|9][0-9]\d{8}$/,
-      message: "请输入正确的手机号码",
-      trigger: "blur",
-    },
+  contactName: [
+    { required: true, message: "联系人不能为空", trigger: "blur" },
+    { min: 2, max: 30, message: "长度在 2 到 30 个字符", trigger: "blur" },
   ],
+  contactPhone: [
+    { required: true, message: "手机号码不能为空", trigger: "blur" },
+    ...formRules.phone,
+  ],
+  contactEmail: [{ required: true, message: "邮箱不能为空", trigger: "blur" }, ...formRules.email],
+  enable: formRules.enable,
 });
 
 // 选中的用户ID
 const selectIds = ref<number[]>([]);
-// 角色下拉数据源
-// const roleOptions = ref<OptionType[] | undefined>();
-const roleOptions = ref<{ label: string; value: string }[]>();
-// 导入弹窗显示状态
-const importDialogVisible = ref(false);
 
 // 获取数据
 async function fetchData() {
   loading.value = true;
   try {
-    const data = await UserAPI.getPage(queryParams);
-    console.log(data, "data");
-    pageData.value = data.list;
-    total.value = data.total;
+    const data = await TenantAPI.getPage(queryParams);
+    pageData.value = data.result;
+    total.value = data.totalCount ?? 0;
   } finally {
     loading.value = false;
   }
@@ -322,8 +264,6 @@ function handleQuery() {
 function handleResetQuery() {
   queryFormRef.value.resetFields();
   queryParams.page = 1;
-  queryParams.deptId = undefined;
-  queryParams.createTime = undefined;
   fetchData();
 }
 
@@ -331,72 +271,40 @@ function handleResetQuery() {
 function handleSelectionChange(selection: any[]) {
   selectIds.value = selection.map((item) => item.id);
 }
-//锁定用户
-function handleRockUser(row: UserPageVO) {
-  userApi.lockUser({ userId: row.userId }).then(() => {
-    ElMessage.success("锁定成功");
-  });
-}
-
-// 重置密码
-// function handleResetPassword(row: UserPageVO) {
-//   ElMessageBox.prompt("请输入用户【" + row.userName + "】的新密码", "重置密码", {
-//     confirmButtonText: "确定",
-//     cancelButtonText: "取消",
-//   }).then(
-//     ({ value }) => {
-//       if (!value || value.length < 6) {
-//         ElMessage.warning("密码至少需要6位字符，请重新输入");
-//         return false;
-//       }
-//       UserAPI.resetPassword(row.id, value).then(() => {
-//         ElMessage.success("密码重置成功，新密码是：" + value);
-//       });
-//     },
-//     () => {
-//       ElMessage.info("已取消重置密码");
-//     }
-//   );
-// }
 
 /**
  * 打开弹窗
  *
- * @param id 用户ID
+ * @param row
  */
-async function handleOpenDialog(row?: UserInfo) {
+async function handleOpenDialog(row?: TenantForm) {
   dialog.visible = true;
-
-  // 加载角色下拉数据源
-  const res = await RoleAPI.getPage();
-  if (res) {
-    roleOptions.value = res.list.map((item) => {
-      return {
-        label: item.roleName ?? "",
-        value: item.roleId?.toString() ?? "",
-      };
-    });
-  }
-  if (row && row.ID) {
-    dialog.title = "修改用户";
-    if (row.userId) {
-      UserAPI.getFormData(row.userId).then((data) => {
-        Object.assign(formData, { ...data });
-      });
-    }
+  if (row?.id) {
+    dialog.title = t("tenant.editTenant");
+    // 回填数据
+    Object.assign(formData, row);
+    // 如果有需要异步获取的字段（如角色等），可在此补充
   } else {
-    dialog.title = "新增用户";
+    dialog.title = t("tenant.addTenant");
+    // 清空表单
+    Object.keys(formData).forEach((key) => {
+      // @ts-ignore
+      formData[key] = undefined;
+    });
   }
 }
 
 // 关闭弹窗
 function handleCloseDialog() {
   dialog.visible = false;
+}
+
+// 弹窗完全关闭后的回调
+function handleDialogClosed() {
   userFormRef.value.resetFields();
   userFormRef.value.clearValidate();
 
   formData.id = undefined;
-  formData.status = 1;
 }
 
 // 提交用户表单（防抖）
@@ -406,30 +314,21 @@ const handleSubmit = useDebounceFn(() => {
       const userId = formData.id;
       loading.value = true;
       if (userId) {
-        UserAPI.update(formData)
+        TenantAPI.update(formData)
           .then(() => {
-            ElMessage.success("修改用户成功");
+            ElMessage.success("修改租户成功");
             handleCloseDialog();
             handleResetQuery();
           })
           .finally(() => (loading.value = false));
       } else {
-        if (formData.password) {
-          const encrypted = encryptor.encrypt(formData.password);
-          if (!encrypted) {
-            ElMessage.error("密码加密失败，请重试");
-            loading.value = false;
-            return;
-          }
-          formData.password = encrypted;
-          UserAPI.create(formData)
-            .then(() => {
-              ElMessage.success("新增用户成功");
-              handleCloseDialog();
-              handleResetQuery();
-            })
-            .finally(() => (loading.value = false));
-        }
+        TenantAPI.create(formData)
+          .then(() => {
+            ElMessage.success("新增租户成功");
+            handleCloseDialog();
+            handleResetQuery();
+          })
+          .finally(() => (loading.value = false));
       }
     }
   });
@@ -441,7 +340,7 @@ const handleSubmit = useDebounceFn(() => {
  * @param id  用户ID
  */
 function handleDelete(id?: number) {
-  const userIds = [id || selectIds.value].join(",");
+  const userIds = id !== undefined ? [id] : selectIds.value;
   if (!userIds) {
     ElMessage.warning("请勾选删除项");
     return;
@@ -454,7 +353,7 @@ function handleDelete(id?: number) {
   }).then(
     function () {
       loading.value = true;
-      UserAPI.deleteByIds(userIds)
+      TenantAPI.deleteByIds({ ids: userIds })
         .then(() => {
           ElMessage.success("删除成功");
           handleResetQuery();
@@ -465,34 +364,6 @@ function handleDelete(id?: number) {
       ElMessage.info("已取消删除");
     }
   );
-}
-
-// 打开导入弹窗
-function handleOpenImportDialog() {
-  importDialogVisible.value = true;
-}
-
-// 导出用户
-function handleExport() {
-  UserAPI.export(queryParams).then((response: any) => {
-    const fileData = response.data;
-    const fileName = decodeURI(response.headers["content-disposition"].split(";")[1].split("=")[1]);
-    const fileType =
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
-
-    const blob = new Blob([fileData], { type: fileType });
-    const downloadUrl = window.URL.createObjectURL(blob);
-
-    const downloadLink = document.createElement("a");
-    downloadLink.href = downloadUrl;
-    downloadLink.download = fileName;
-
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-
-    document.body.removeChild(downloadLink);
-    window.URL.revokeObjectURL(downloadUrl);
-  });
 }
 
 onMounted(() => {

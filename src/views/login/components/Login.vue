@@ -87,10 +87,7 @@ import AuthAPI, { type LoginFormData } from "@/api/auth.api";
 import router from "@/router";
 import { useUserStore } from "@/store";
 import { Auth } from "@/utils/auth";
-import JSEncrypt from "jsencrypt";
-import { config } from "@/../public/config";
-const encryptor = new JSEncrypt();
-encryptor.setPublicKey(config.publicKey);
+import { encryptPasswordOrThrow } from "@/utils/encrypt";
 
 const { t } = useI18n();
 const userStore = useUserStore();
@@ -169,10 +166,18 @@ async function handleLoginSubmit() {
     if (!valid) return;
 
     loading.value = true;
-    //密码加密
-    // loginFormData.value.password = encryptor.encrypt(loginFormData.value.password) || "";
-    // console.log(loginFormData.value, "loginFormData.value");
-    // 2. 执行登录
+
+    // 2. 密码加密
+    try {
+      loginFormData.value.password = encryptPasswordOrThrow(loginFormData.value.password);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      ElMessage.error("密码加密失败，请重试");
+      loading.value = false;
+      return;
+    }
+
+    // 3. 执行登录
     await userStore.login(loginFormData.value);
 
     // 3. 获取用户信息（包含用户角色，用于路由生成）
