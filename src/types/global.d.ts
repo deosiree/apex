@@ -18,6 +18,7 @@ declare global {
   interface PageQuery {
     page: number;
     pageSize: number;
+    total?: number;
   }
 
   /**
@@ -25,9 +26,11 @@ declare global {
    */
   interface PageResult<T> {
     /** 数据列表 */
-    list: T;
+    list?: T;
     /** 总数 */
-    total: number;
+    total?: number;
+    result?: T;
+    totalCount?: number;
   }
 
   /**

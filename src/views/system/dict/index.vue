@@ -173,14 +173,14 @@ const computedRules = computed(() => {
 // 获取数据
 function fetchData() {
   loading.value = true;
-  DictAPI.getPage(queryParams)
-    .then((data) => {
-      tableData.value = data.list;
-      total.value = data.total;
-    })
-    .finally(() => {
-      loading.value = false;
-    });
+  // DictAPI.getPage(queryParams)
+  //   .then((data) => {
+  //     tableData.value = data.list;
+  //     total.value = data.total;
+  //   })
+  //   .finally(() => {
+  //     loading.value = false;
+  //   });
 }
 
 // 查询（重置页码后获取数据）

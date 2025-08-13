@@ -22,6 +22,9 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
+          <div class="roleList">角色列表</div>
+        </div>
+        <div class="data-table__toolbar--actions">
           <el-button type="default" icon="plus" @click="handleOpenDialog">新增</el-button>
           <el-button
             type="default"
@@ -41,34 +44,22 @@
         highlight-current-row
         border
         stripe
-        :editable="true"
         class="data-table__content"
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="角色名称" prop="roleName">
+        <el-table-column label="角色名称" prop="roleName"></el-table-column>
+        <el-table-column label="角色描述" prop="description"></el-table-column>
+        <el-table-column label="权限数量" prop="authorityNum" align="center"></el-table-column>
+        <el-table-column label="用户数量" prop="userNum" align="center"></el-table-column>
+        <el-table-column label="角色状态" align="center">
           <template #default="scope">
-            <el-input v-model="scope.row.roleName" type="text" />
-          </template>
-        </el-table-column>
-        <el-table-column label="描述" prop="description">
-          <template #default="scope">
-            <el-input v-model="scope.row.description" type="text" />
+            <el-tag :type="scope.row.status == 1 ? 'success' : 'warning'">
+              {{ scope.row.status == 1 ? "启用" : "禁用" }}
+            </el-tag>
           </template>
         </el-table-column>
 
-        <el-table-column label="状态" align="center">
-          <template #default="scope">
-            <!--            <el-tag v-if="scope.row.status === 1" type="success">正常</el-tag>-->
-            <!--            <el-tag v-else type="info">禁用</el-tag>-->
-            <el-switch
-              v-model="scope.row.status"
-              inline-prompt
-              active-text="正常"
-              inactive-text="禁用"
-            />
-          </template>
-        </el-table-column>
         <el-table-column fixed="right" label="操作" width="220">
           <template #default="scope">
             <el-button
@@ -80,15 +71,15 @@
             >
               分配权限
             </el-button>
-            <!--            <el-button-->
-            <!--              type="primary"-->
-            <!--              size="small"-->
-            <!--              link-->
-            <!--              icon="edit"-->
-            <!--              @click="handleOpenDialog(scope.row)"-->
-            <!--            >-->
-            <!--              编辑-->
-            <!--            </el-button>-->
+            <el-button
+              type="primary"
+              size="small"
+              link
+              icon="edit"
+              @click="handleOpenDialog(scope.row)"
+            >
+              编辑
+            </el-button>
             <el-button
               type="danger"
               size="small"
@@ -115,34 +106,30 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
-      width="500px"
+      :size="drawerSize"
       draggable
       @close="handleCloseDialog"
+      @closed="handleClosedDialog"
     >
       <el-form ref="roleFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="角色名称" prop="roleName">
           <el-input v-model="formData.roleName" placeholder="请输入角色名称" />
         </el-form-item>
 
+        <el-form-item label="状态" prop="status">
+          <el-switch
+            v-model="formData.status"
+            inline-prompt
+            active-text="启用"
+            inactive-text="禁用"
+            :active-value="1"
+            :inactive-value="0"
+          />
+        </el-form-item>
+
         <el-form-item label="描述" prop="description">
           <el-input v-model="formData.description" placeholder="请输入角色描述" />
         </el-form-item>
-
-        <!--        <el-form-item label="数据权限" prop="dataScope">-->
-        <!--          <el-select v-model="formData.dataScope">-->
-        <!--            <el-option :key="1" label="全部数据" :value="1" />-->
-        <!--            <el-option :key="2" label="部门及子部门数据" :value="2" />-->
-        <!--            <el-option :key="3" label="本部门数据" :value="3" />-->
-        <!--            <el-option :key="4" label="本人数据" :value="4" />-->
-        <!--          </el-select>-->
-        <!--        </el-form-item>-->
-
-        <!--        <el-form-item label="状态" prop="status">-->
-        <!--          <el-radio-group v-model="formData.status">-->
-        <!--            <el-radio :value="1">正常</el-radio>-->
-        <!--            <el-radio :value="0">停用</el-radio>-->
-        <!--          </el-radio-group>-->
-        <!--        </el-form-item>-->
       </el-form>
 
       <template #footer>
@@ -173,22 +160,6 @@
             </template>
             {{ isExpanded ? "收缩" : "展开" }}
           </el-button>
-          <!--          <el-checkbox-->
-          <!--            v-model="parentChildLinked"-->
-          <!--            class="ml-5"-->
-          <!--            @change="handleparentChildLinkedChange"-->
-          <!--          >-->
-          <!--            父子联动-->
-          <!--          </el-checkbox>-->
-
-          <!--          <el-tooltip placement="bottom">-->
-          <!--            <template #content>-->
-          <!--              如果只需勾选菜单权限，不需要勾选子菜单或者按钮权限，请关闭父子联动-->
-          <!--            </template>-->
-          <!--            <el-icon class="ml-1 color-[&#45;&#45;el-color-primary] inline-block cursor-pointer">-->
-          <!--              <QuestionFilled />-->
-          <!--            </el-icon>-->
-          <!--          </el-tooltip>-->
         </div>
       </div>
 
@@ -259,6 +230,7 @@ const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600
 // 角色表单
 const formData = reactive({
   roleName: "",
+  status: 1,
   description: "",
 });
 
@@ -282,8 +254,8 @@ function fetchData() {
   loading.value = true;
   RoleAPI.getPage(queryParams)
     .then((data) => {
-      roleList.value = data.list;
-      total.value = data.total;
+      roleList.value = data.result ?? [];
+      total.value = data.totalCount ?? 0;
     })
     .finally(() => {
       loading.value = false;
@@ -311,12 +283,17 @@ function handleSelectionChange(selection: any) {
 // 打开角色弹窗
 function handleOpenDialog(row?: any) {
   dialog.visible = true;
-  if (row.roleId) {
+  if (row.id) {
     dialog.title = "修改角色";
     formData.roleName = row.roleName;
-    formData.description = row.description;
+    formData.status = row.status || 1;
+    formData.description = row.description || "";
   } else {
     dialog.title = "新增角色";
+    // 重置表单数据
+    formData.roleName = "";
+    formData.status = 1;
+    formData.description = "";
   }
 }
 
@@ -349,14 +326,15 @@ function handleSubmit() {
 // 关闭弹窗
 function handleCloseDialog() {
   dialog.visible = false;
-
+}
+function handleClosedDialog() {
   roleFormRef.value.resetFields();
   roleFormRef.value.clearValidate();
 }
 
 // 删除角色
 function handleDelete(roleId?: number) {
-  const roleIds = roleId || ids.value;
+  const roleIds = roleId !== undefined ? [roleId] : ids.value;
   if (!roleIds) {
     ElMessage.warning("请勾选删除项");
     return;
@@ -369,7 +347,7 @@ function handleDelete(roleId?: number) {
   }).then(
     () => {
       loading.value = true;
-      RoleAPI.deleteByIds(roleIds)
+      RoleAPI.deleteByIds({ ids: roleIds })
         .then(() => {
           ElMessage.success("删除成功");
           handleResetQuery();

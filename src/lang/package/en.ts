@@ -93,4 +93,12 @@ export default {
       "Generate current settings code and copy to clipboard, then overwrite src/settings.ts file",
     resetConfigDescription: "Restore all settings to system default values",
   },
+  tenant: {
+    editTitle: "Modify Tenant",
+    addTenant: "Add Tenant",
+  },
+  user: {
+    editUser: "Edit User",
+    addUser: "Add User",
+  },
 };

@@ -197,14 +197,14 @@ const computedRules = computed(() => {
 // 获取数据
 function fetchData() {
   loading.value = true;
-  DictAPI.getDictItemPage(dictCode.value, queryParams)
-    .then((data) => {
-      tableData.value = data.list;
-      total.value = data.total;
-    })
-    .finally(() => {
-      loading.value = false;
-    });
+  // DictAPI.getDictItemPage(dictCode.value, queryParams)
+  //   .then((data) => {
+  //     tableData.value = data.list;
+  //     total.value = data.total;
+  //   })
+  //   .finally(() => {
+  //     loading.value = false;
+  //   });
 }
 
 // 查询（重置页码后获取数据）

@@ -217,11 +217,6 @@ const handleShowResult = () => {
   resultVisible.value = true;
 };
 
-// 关闭错误信息弹窗
-// const handleCloseResult = () => {
-//   resultVisible.value = false;
-// };
-
 // 关闭弹窗
 const handleClose = () => {
   importFormData.files.length = 0;

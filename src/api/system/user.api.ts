@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 
-const USER_BASE_URL = process.env.NODE_ENV === "development" ? "/user" : "api/user";
+const USER_BASE_URL = process.env.NODE_ENV === "development" ? "gtw/user" : "gtw/user";
 const UserAPI = {
   /**
    * 获取当前登录用户信息
@@ -22,8 +22,8 @@ const UserAPI = {
   getPage(queryParams: UserPageQuery) {
     return request<any, PageResult<UserPageVO[]>>({
       url: `${USER_BASE_URL}/list`,
-      method: "get",
-      params: queryParams,
+      method: "post",
+      data: queryParams,
     });
   },
 
@@ -96,10 +96,11 @@ const UserAPI = {
    *
    * @param ids 用户ID字符串，多个以英文逗号(,)分割
    */
-  deleteByIds(ids: string) {
+  deleteByIds(ids: any) {
     return request({
-      url: `${USER_BASE_URL}/${ids}`,
-      method: "delete",
+      url: `${USER_BASE_URL}/delete`,
+      method: "post",
+      data: ids,
     });
   },
 
@@ -223,6 +224,7 @@ export default UserAPI;
 
 /** 登录用户信息 */
 export interface UserInfo {
+  id?: string;
   ID?: string;
   /** 用户ID */
   userId?: string;
@@ -297,6 +299,8 @@ export interface UserPageVO {
   /** 用户名 */
   userName?: string;
   userId?: string;
+  roleId?: number;
+  tenantId?: string;
 }
 
 /** 用户表单类型 */
@@ -306,8 +310,6 @@ export interface UserForm {
   id?: string;
   /** 用户头像 */
   avatar?: string;
-  /** 部门ID */
-  deptId?: string;
   /** 邮箱 */
   email?: string;
   /** 性别 */
@@ -320,10 +322,12 @@ export interface UserForm {
   roleIds?: number[];
   /** 用户状态(1:正常;0:禁用) */
   status?: number;
+  enable?: number;
   /** 用户名 */
   userName?: string;
   password?: string; //密码
   tenantId?: string;
+  roleId?: number | undefined;
 }
 
 /** 个人中心用户信息 */
