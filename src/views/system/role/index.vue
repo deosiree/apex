@@ -143,40 +143,65 @@
     <!-- 分配权限弹窗 -->
     <el-dialog
       v-model="assignPermDialogVisible"
-      :title="'【' + checkedRole.roleName + '】权限分配'"
+      :title="'【' + checkedRole.roleName + '】权限配置'"
       :size="drawerSize"
     >
-      <div class="flex-x-between">
-        <el-input v-model="permKeywords" clearable class="w-[150px]" placeholder="菜单权限名称">
-          <template #prefix>
-            <Search />
-          </template>
-        </el-input>
-
-        <div class="flex-center ml-5">
-          <el-button type="primary" size="small" plain @click="togglePermTree">
-            <template #icon>
-              <Switch />
-            </template>
-            {{ isExpanded ? "收缩" : "展开" }}
+      <div class="mb-3 color-#909399">
+        超级管理员拥有系统所有权限
+        <div class="float-right">
+          <el-button size="small" type="default" @click="handleSelectAllInActiveTab">
+            全选
           </el-button>
+          <el-button size="small" type="default" @click="handleClearInActiveTab">清空</el-button>
         </div>
       </div>
 
-      <el-tree
-        ref="permTreeRef"
-        show-checkbox
-        :data="menuPermOptions"
-        :filter-node-method="handlePermFilter"
-        :check-strictly="false"
-        class="mt-5"
-        default-expand-all
-        node-key="ID"
-      >
-        <template #default="{ data }">
-          {{ data.meta.title }}
-        </template>
-      </el-tree>
+      <el-tabs v-model="activePermTab" type="border-card">
+        <el-tab-pane
+          v-for="tab in menuPermOptions"
+          :key="tab.ID || tab.id"
+          :label="getNodeTitle(tab)"
+          :name="String(tab.ID || tab.id)"
+        >
+          <div v-for="group in tab.children || []" :key="group.ID || group.id" class="mb-4">
+            <el-checkbox
+              :indeterminate="
+                collectIds([group]).some((id) => selectedMenuIds.includes(id)) &&
+                !collectIds([group]).every((id) => selectedMenuIds.includes(id))
+              "
+              :checked="
+                collectIds([group]).every((id) => selectedMenuIds.includes(id)) &&
+                collectIds([group]).length > 0
+              "
+              @change="
+                (checked) => {
+                  const ids = collectIds([group]);
+                  if (checked) {
+                    selectedMenuIds = Array.from(new Set([...selectedMenuIds, ...ids]));
+                  } else {
+                    selectedMenuIds = selectedMenuIds.filter((id) => !ids.includes(id));
+                  }
+                }
+              "
+            >
+              {{ getNodeTitle(group) }}
+            </el-checkbox>
+            <el-checkbox-group v-model="selectedMenuIds" class="pl-15px mt-10px">
+              <div class="flex flex-wrap gap-4">
+                <el-checkbox
+                  v-for="item in group.children || []"
+                  :key="item.ID || item.id"
+                  :label="item.ID || item.id"
+                >
+                  {{ getNodeTitle(item) }}
+                </el-checkbox>
+              </div>
+            </el-checkbox-group>
+            <el-divider class="mt-3" />
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+
       <template #footer>
         <div class="dialog-footer">
           <el-button type="primary" @click="handleAssignPermSubmit">确 定</el-button>
@@ -203,7 +228,6 @@ const appStore = useAppStore();
 
 const queryFormRef = ref();
 const roleFormRef = ref();
-const permTreeRef = ref();
 
 const loading = ref(false);
 const ids = ref<number[]>([]);
@@ -216,8 +240,78 @@ const queryParams = reactive<RolePageQuery>({
 
 // 角色表格数据
 const roleList = ref<RolePageVO[]>();
-// 菜单权限下拉
-const menuPermOptions = ref([]);
+// 菜单权限树（用于权限分配）
+type PermNode = {
+  id?: number | string;
+  ID?: number | string;
+  name?: string;
+  meta?: { title?: string };
+  children?: PermNode[];
+};
+const menuPermOptions = ref<PermNode[]>([
+  {
+    id: "1",
+    name: "安全管理",
+    meta: {
+      title: "安全管理",
+    },
+    children: [
+      {
+        id: "2",
+        name: "用户管理",
+        meta: {
+          title: "用户管理",
+        },
+        children: [
+          {
+            id: "3",
+            name: "查看用户",
+            meta: {
+              title: "查看用户",
+            },
+          },
+          {
+            id: "4",
+            name: "新增用户",
+            meta: {
+              title: "新增用户",
+            },
+          },
+        ],
+      },
+      {
+        id: "3",
+        name: "编辑用户",
+        meta: {
+          title: "编辑用户",
+        },
+      },
+    ],
+  },
+  {
+    id: "4",
+    name: "系统设置",
+    meta: {
+      title: "系统设置",
+    },
+    children: [
+      {
+        id: "5",
+        name: "查看设置",
+        meta: {
+          title: "查看设置",
+        },
+      },
+      {
+        id: "6",
+        name: "修改设置",
+        meta: {
+          title: "修改设置",
+        },
+      },
+    ],
+  },
+]);
 
 // 弹窗
 const dialog = reactive({
@@ -246,8 +340,54 @@ interface CheckedRole {
 const checkedRole = ref<CheckedRole>({});
 const assignPermDialogVisible = ref(false);
 
-const permKeywords = ref("");
-const isExpanded = ref(true);
+// 分配权限 - 选中ID集合
+const selectedMenuIds = ref<number[]>([]);
+// 当前标签
+const activePermTab = ref<string>("");
+
+function getNodeTitle(node: any) {
+  return node.meta?.title || node.name || "";
+}
+
+function getNodeId(node: PermNode): number | null {
+  const raw = node.ID ?? node.id;
+  if (raw === undefined || raw === null) return null;
+  const num = Number(raw);
+  return Number.isNaN(num) ? null : num;
+}
+
+function collectIds(nodes: PermNode[] | undefined): number[] {
+  if (!Array.isArray(nodes)) return [];
+  const ids: number[] = [];
+  const walk = (n: PermNode) => {
+    const id = getNodeId(n);
+    if (id !== null) ids.push(id);
+    if (Array.isArray(n.children)) n.children.forEach(walk);
+  };
+  nodes.forEach(walk);
+  return ids;
+}
+
+function findActiveTabNode(): PermNode | undefined {
+  return menuPermOptions.value.find(
+    (n) => String(n.ID ?? n.id ?? "") === String(activePermTab.value)
+  );
+}
+
+function handleSelectAllInActiveTab() {
+  const tab = findActiveTabNode();
+  if (!tab) return;
+  const ids = collectIds(tab.children);
+  const set = new Set<number>([...selectedMenuIds.value, ...ids]);
+  selectedMenuIds.value = Array.from(set);
+}
+
+function handleClearInActiveTab() {
+  const tab = findActiveTabNode();
+  if (!tab) return;
+  const ids = new Set(collectIds(tab.children));
+  selectedMenuIds.value = selectedMenuIds.value.filter((id) => !ids.has(id));
+}
 
 // 获取数据
 function fetchData() {
@@ -362,7 +502,7 @@ function handleDelete(roleId?: number) {
 
 // 打开分配菜单权限弹窗
 async function handleOpenAssignPermDialog(row: RolePageVO) {
-  const roleId = row.roleId;
+  const roleId = row.id;
   if (roleId) {
     assignPermDialogVisible.value = true;
     loading.value = true;
@@ -374,13 +514,19 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
     const res = await MenuAPI.getOptions();
     if (Array.isArray(res.list)) {
       menuPermOptions.value = res.list;
+      // 默认激活第一个标签
+      if (res.list.length > 0) {
+        const first = res.list[0];
+        activePermTab.value = String(first.ID || first.id);
+      }
     }
 
     // 回显角色已拥有的菜单
     RoleAPI.getRoleMenuIds(roleId)
       .then((res) => {
         const { data } = res;
-        data.forEach((menuId: number) => permTreeRef.value!.setChecked(menuId, true, false));
+        // 直接使用勾选ID集合
+        selectedMenuIds.value = Array.isArray(data) ? data : [];
       })
       .finally(() => {
         loading.value = false;
@@ -393,9 +539,7 @@ function handleAssignPermSubmit() {
   console.log(checkedRole.value, "role");
   const roleId = checkedRole.value.roleId;
   if (roleId) {
-    const checkedMenuIds: number[] = permTreeRef
-      .value!.getCheckedNodes(false, true)
-      .map((node: any) => node.ID);
+    const checkedMenuIds: number[] = selectedMenuIds.value;
 
     loading.value = true;
     RoleAPI.update({
@@ -411,35 +555,6 @@ function handleAssignPermSubmit() {
         loading.value = false;
       });
   }
-}
-
-// 展开/收缩 菜单权限树
-function togglePermTree() {
-  isExpanded.value = !isExpanded.value;
-  if (permTreeRef.value) {
-    Object.values(permTreeRef.value.store.nodesMap).forEach((node: any) => {
-      if (isExpanded.value) {
-        node.expand();
-      } else {
-        node.collapse();
-      }
-    });
-  }
-}
-
-// 权限筛选
-watch(permKeywords, (val) => {
-  permTreeRef.value!.filter(val);
-});
-
-function handlePermFilter(
-  value: string,
-  data: {
-    [key: string]: any;
-  }
-) {
-  if (!value) return true;
-  return data.label.includes(value);
 }
 
 onMounted(() => {

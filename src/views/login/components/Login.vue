@@ -87,7 +87,7 @@ import AuthAPI, { type LoginFormData } from "@/api/auth.api";
 import router from "@/router";
 import { useUserStore } from "@/store";
 import { Auth } from "@/utils/auth";
-import { encryptPasswordOrThrow } from "@/utils/encrypt";
+// import { encryptPasswordOrThrow } from "@/utils/encrypt";
 
 const { t } = useI18n();
 const userStore = useUserStore();
@@ -169,7 +169,7 @@ async function handleLoginSubmit() {
 
     // 2. 密码加密
     try {
-      loginFormData.value.password = encryptPasswordOrThrow(loginFormData.value.password);
+      // loginFormData.value.password = encryptPasswordOrThrow(loginFormData.value.password);
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error) {
       ElMessage.error("密码加密失败，请重试");
