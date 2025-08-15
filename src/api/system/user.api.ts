@@ -7,10 +7,10 @@ const UserAPI = {
    *
    * @returns 登录用户昵称、头像信息，包括角色和权限
    */
-  getInfo() {
+  getInfo(userId: any) {
     return request<any, UserInfo>({
-      url: `${USER_BASE_URL}/me`,
-      method: "get",
+      url: `${USER_BASE_URL}/detail?userId=${userId}`,
+      method: "post",
     });
   },
 

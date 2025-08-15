@@ -87,7 +87,7 @@ import AuthAPI, { type LoginFormData } from "@/api/auth.api";
 import router from "@/router";
 import { useUserStore } from "@/store";
 import { Auth } from "@/utils/auth";
-// import { encryptPasswordOrThrow } from "@/utils/encrypt";
+import { encryptPasswordOrThrow } from "@/utils/encrypt";
 
 const { t } = useI18n();
 const userStore = useUserStore();
@@ -110,6 +110,7 @@ const loginFormData = ref<LoginFormData>({
   captchaKey: "",
   captchaCode: "",
   rememberMe,
+  loginType: 0, // 登录类型 0是用户名，1是手机号，2是邮箱
 });
 
 const loginRules = computed(() => {
@@ -149,12 +150,47 @@ function getCaptcha() {
   codeLoading.value = true;
   AuthAPI.getCaptcha()
     .then((data) => {
-      console.log(data, "data");
       loginFormData.value.captchaKey = data.captchaKey;
       captchaBase64.value = data.captchaCode;
     })
     .finally(() => (codeLoading.value = false));
 }
+
+/**
+ * 检测登录类型
+ * @param username 用户名
+ * @returns 登录类型：0-用户名，1-手机号，2-邮箱
+ */
+function detectLoginType(username: string): number {
+  if (!username) return 0;
+
+  // 手机号正则：1开头的11位数字
+  const phoneRegex = /^1[3-9]\d{9}$/;
+  if (phoneRegex.test(username)) {
+    return 1; // 手机号
+  }
+
+  // 邮箱正则：包含@符号的标准邮箱格式
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  if (emailRegex.test(username)) {
+    return 2; // 邮箱
+  }
+
+  return 0; // 用户名
+}
+
+/**
+ * 监听用户名变化，自动检测登录类型
+ */
+watch(
+  () => loginFormData.value.username,
+  (newUsername) => {
+    if (newUsername) {
+      loginFormData.value.loginType = detectLoginType(newUsername);
+    }
+  },
+  { immediate: true }
+);
 
 /**
  * 登录提交
@@ -167,18 +203,22 @@ async function handleLoginSubmit() {
 
     loading.value = true;
 
-    // 2. 密码加密
+    let loginData: LoginFormData;
+    let detectedLoginType: number;
     try {
-      // loginFormData.value.password = encryptPasswordOrThrow(loginFormData.value.password);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
+      detectedLoginType = detectLoginType(loginFormData.value.username);
+      loginData = {
+        ...loginFormData.value,
+        password: encryptPasswordOrThrow(loginFormData.value.password),
+        loginType: detectedLoginType,
+      };
+    } catch {
       ElMessage.error("密码加密失败，请重试");
       loading.value = false;
       return;
     }
-
     // 3. 执行登录
-    await userStore.login(loginFormData.value);
+    await userStore.login(loginData);
 
     // 3. 获取用户信息（包含用户角色，用于路由生成）
     // await userStore.getUserInfo();

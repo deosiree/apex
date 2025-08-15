@@ -38,9 +38,8 @@ const MenuAPI = {
    */
   getOptions(onlyParent?: boolean) {
     return request<any, any>({
-      url: `${MENU_BASE_URL}/getBaseMenuTree`,
-      method: "get",
-      params: { onlyParent },
+      url: `${MENU_BASE_URL}/options`,
+      method: "post",
     });
   },
 

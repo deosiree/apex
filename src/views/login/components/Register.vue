@@ -124,6 +124,7 @@ const model = ref<Model>({
   captchaKey: "",
   captchaCode: "",
   rememberMe: false,
+  loginType: 0,
 });
 
 const rules = computed(() => {
