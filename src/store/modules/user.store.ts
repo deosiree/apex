@@ -26,11 +26,14 @@ export const useUserStore = defineStore("user", () => {
     return new Promise<void>((resolve, reject) => {
       AuthAPI.login(LoginFormData)
         .then((data) => {
-          const { accessToken, refreshToken, userInfo } = data;
+          console.log(data, "data");
+          const { accessToken, refreshToken, result } = data;
           // 保存记住我状态和token
           rememberMe.value = LoginFormData.rememberMe;
           Auth.setTokens(accessToken, refreshToken, rememberMe.value);
-          Storage.set("userInfo", userInfo);
+          // 更新用户信息到响应式变量和存储
+          userInfo.value = result;
+          Storage.set("userInfo", result);
           resolve();
         })
         .catch((error) => {
@@ -46,7 +49,7 @@ export const useUserStore = defineStore("user", () => {
    */
   function getUserInfo() {
     return new Promise<UserInfo>((resolve, reject) => {
-      UserAPI.getInfo()
+      UserAPI.getInfo(userInfo.value.userId)
         .then((data) => {
           if (!data) {
             reject("Verification failed, please Login again.");

@@ -150,6 +150,9 @@
         <el-form-item label="邮箱" prop="contactEmail">
           <el-input v-model="formData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
         </el-form-item>
+        <el-form-item label="设备密钥" prop="contactEmail">
+          <el-input v-model="formData.contactEmail" placeholder="请输入设备密钥" maxlength="50" />
+        </el-form-item>
 
         <el-form-item label="状态" prop="enable">
           <el-switch
@@ -165,8 +168,8 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmit">确 定</el-button>
           <el-button @click="handleCloseDialog">取 消</el-button>
+          <el-button type="primary" @click="handleSubmit">确 定</el-button>
         </div>
       </template>
     </el-dialog>

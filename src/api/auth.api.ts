@@ -1,28 +1,16 @@
 import request from "@/utils/request";
 
-const AUTH_BASE_URL = process.env.NODE_ENV === "development" ? "/auth" : "api/auth";
+const AUTH_BASE_URL = process.env.NODE_ENV === "development" ? "gtw/auth" : "gtw/auth";
 
 const AuthAPI = {
   /** 登录接口*/
   login(data: LoginFormData) {
-    // const formData = new FormData();
-    // formData.append("username", data.username);
-    // formData.append("password", data.password);
-    // formData.append("captchaKey", data.captchaKey);
-    // formData.append("captchaCode", data.captchaCode);
-    // return request<any, LoginResult>({
-    //   url: `${AUTH_BASE_URL}/login`,
-    //   method: "post",
-    //   data: formData,
-    //   headers: {
-    //     "Content-Type": "multipart/form-data",
-    //   },
-    // });
     const payload = {
       username: data.username,
       password: data.password,
       captchaKey: data.captchaKey,
       captchaCode: data.captchaCode,
+      loginType: data.loginType,
     };
     return request<any, LoginResult>({
       url: `${AUTH_BASE_URL}/login`,
@@ -77,6 +65,7 @@ export interface LoginFormData {
   captchaCode: string;
   /** 记住我 */
   rememberMe: boolean;
+  loginType: number; //登录类型
 }
 
 /** 登录响应 */
@@ -90,7 +79,8 @@ export interface LoginResult {
   /** 过期时间(秒) */
   expiresIn: number;
   //用户信息
-  userInfo: any;
+  userInfo?: any;
+  result?: any;
 }
 
 /** 验证码信息 */

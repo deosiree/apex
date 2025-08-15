@@ -69,7 +69,7 @@
               icon="position"
               @click="handleOpenAssignPermDialog(scope.row)"
             >
-              分配权限
+              权限配置
             </el-button>
             <el-button
               type="primary"
@@ -141,74 +141,14 @@
     </el-dialog>
 
     <!-- 分配权限弹窗 -->
-    <el-dialog
-      v-model="assignPermDialogVisible"
-      :title="'【' + checkedRole.roleName + '】权限配置'"
-      :size="drawerSize"
-    >
-      <div class="mb-3 color-#909399">
-        超级管理员拥有系统所有权限
-        <div class="float-right">
-          <el-button size="small" type="default" @click="handleSelectAllInActiveTab">
-            全选
-          </el-button>
-          <el-button size="small" type="default" @click="handleClearInActiveTab">清空</el-button>
-        </div>
-      </div>
-
-      <el-tabs v-model="activePermTab" type="border-card">
-        <el-tab-pane
-          v-for="tab in menuPermOptions"
-          :key="tab.ID || tab.id"
-          :label="getNodeTitle(tab)"
-          :name="String(tab.ID || tab.id)"
-        >
-          <div v-for="group in tab.children || []" :key="group.ID || group.id" class="mb-4">
-            <el-checkbox
-              :indeterminate="
-                collectIds([group]).some((id) => selectedMenuIds.includes(id)) &&
-                !collectIds([group]).every((id) => selectedMenuIds.includes(id))
-              "
-              :checked="
-                collectIds([group]).every((id) => selectedMenuIds.includes(id)) &&
-                collectIds([group]).length > 0
-              "
-              @change="
-                (checked) => {
-                  const ids = collectIds([group]);
-                  if (checked) {
-                    selectedMenuIds = Array.from(new Set([...selectedMenuIds, ...ids]));
-                  } else {
-                    selectedMenuIds = selectedMenuIds.filter((id) => !ids.includes(id));
-                  }
-                }
-              "
-            >
-              {{ getNodeTitle(group) }}
-            </el-checkbox>
-            <el-checkbox-group v-model="selectedMenuIds" class="pl-15px mt-10px">
-              <div class="flex flex-wrap gap-4">
-                <el-checkbox
-                  v-for="item in group.children || []"
-                  :key="item.ID || item.id"
-                  :label="item.ID || item.id"
-                >
-                  {{ getNodeTitle(item) }}
-                </el-checkbox>
-              </div>
-            </el-checkbox-group>
-            <el-divider class="mt-3" />
-          </div>
-        </el-tab-pane>
-      </el-tabs>
-
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="handleAssignPermSubmit">确 定</el-button>
-          <el-button @click="assignPermDialogVisible = false">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <PermissionDialog
+      v-model:visible="assignPermDialogVisible"
+      v-model:selected-ids="selectedMenuIds"
+      :role-name="checkedRole.roleName || ''"
+      :role-id="checkedRole.roleId"
+      :menu-options="menuPermOptions"
+      @submit="handlePermissionSubmit"
+    />
   </div>
 </template>
 
@@ -218,6 +158,8 @@ import { DeviceEnum } from "@/enums/settings/device.enum";
 
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import MenuAPI from "@/api/system/menu.api";
+import PermissionDialog from "./components/PermissionDialog.vue";
+import type { PermNode, PermissionSubmitData } from "./components/types";
 
 defineOptions({
   name: "Role",
@@ -241,73 +183,132 @@ const queryParams = reactive<RolePageQuery>({
 // 角色表格数据
 const roleList = ref<RolePageVO[]>();
 // 菜单权限树（用于权限分配）
-type PermNode = {
-  id?: number | string;
-  ID?: number | string;
-  name?: string;
-  meta?: { title?: string };
-  children?: PermNode[];
-};
 const menuPermOptions = ref<PermNode[]>([
   {
     id: "1",
     name: "安全管理",
-    meta: {
-      title: "安全管理",
-    },
     children: [
       {
         id: "2",
         name: "用户管理",
-        meta: {
-          title: "用户管理",
-        },
         children: [
           {
             id: "3",
             name: "查看用户",
-            meta: {
-              title: "查看用户",
-            },
           },
           {
             id: "4",
             name: "新增用户",
-            meta: {
-              title: "新增用户",
-            },
+          },
+          {
+            id: "5",
+            name: "编辑用户",
+          },
+          {
+            id: "6",
+            name: "删除用户",
+          },
+          {
+            id: "7",
+            name: "重置密码",
+          },
+          {
+            id: "8",
+            name: "导入用户",
+          },
+          {
+            id: "9",
+            name: "导出用户",
           },
         ],
       },
       {
-        id: "3",
-        name: "编辑用户",
-        meta: {
-          title: "编辑用户",
-        },
+        id: "10",
+        name: "角色管理",
+        children: [
+          {
+            id: "11",
+            name: "查看角色",
+          },
+          {
+            id: "12",
+            name: "新增角色",
+          },
+          {
+            id: "13",
+            name: "编辑角色",
+          },
+          {
+            id: "14",
+            name: "删除角色",
+          },
+          {
+            id: "15",
+            name: "权限设置",
+          },
+        ],
+      },
+      {
+        id: "16",
+        name: "菜单管理",
+        children: [
+          {
+            id: "17",
+            name: "查看菜单",
+          },
+          {
+            id: "18",
+            name: "新增菜单",
+          },
+          {
+            id: "19",
+            name: "编辑菜单",
+          },
+          {
+            id: "20",
+            name: "删除菜单",
+          },
+        ],
       },
     ],
   },
   {
-    id: "4",
-    name: "系统设置",
-    meta: {
-      title: "系统设置",
-    },
+    id: "21",
+    name: "设备管理",
     children: [
       {
-        id: "5",
-        name: "查看设置",
-        meta: {
-          title: "查看设置",
-        },
+        id: "22",
+        name: "设备监控",
+        children: [
+          {
+            id: "23",
+            name: "查看设备",
+          },
+          {
+            id: "24",
+            name: "设备配置",
+          },
+        ],
       },
+    ],
+  },
+  {
+    id: "25",
+    name: "系统监控",
+    children: [
       {
-        id: "6",
-        name: "修改设置",
-        meta: {
-          title: "修改设置",
-        },
+        id: "26",
+        name: "日志管理",
+        children: [
+          {
+            id: "27",
+            name: "查看日志",
+          },
+          {
+            id: "28",
+            name: "日志导出",
+          },
+        ],
       },
     ],
   },
@@ -341,53 +342,7 @@ const checkedRole = ref<CheckedRole>({});
 const assignPermDialogVisible = ref(false);
 
 // 分配权限 - 选中ID集合
-const selectedMenuIds = ref<number[]>([]);
-// 当前标签
-const activePermTab = ref<string>("");
-
-function getNodeTitle(node: any) {
-  return node.meta?.title || node.name || "";
-}
-
-function getNodeId(node: PermNode): number | null {
-  const raw = node.ID ?? node.id;
-  if (raw === undefined || raw === null) return null;
-  const num = Number(raw);
-  return Number.isNaN(num) ? null : num;
-}
-
-function collectIds(nodes: PermNode[] | undefined): number[] {
-  if (!Array.isArray(nodes)) return [];
-  const ids: number[] = [];
-  const walk = (n: PermNode) => {
-    const id = getNodeId(n);
-    if (id !== null) ids.push(id);
-    if (Array.isArray(n.children)) n.children.forEach(walk);
-  };
-  nodes.forEach(walk);
-  return ids;
-}
-
-function findActiveTabNode(): PermNode | undefined {
-  return menuPermOptions.value.find(
-    (n) => String(n.ID ?? n.id ?? "") === String(activePermTab.value)
-  );
-}
-
-function handleSelectAllInActiveTab() {
-  const tab = findActiveTabNode();
-  if (!tab) return;
-  const ids = collectIds(tab.children);
-  const set = new Set<number>([...selectedMenuIds.value, ...ids]);
-  selectedMenuIds.value = Array.from(set);
-}
-
-function handleClearInActiveTab() {
-  const tab = findActiveTabNode();
-  if (!tab) return;
-  const ids = new Set(collectIds(tab.children));
-  selectedMenuIds.value = selectedMenuIds.value.filter((id) => !ids.has(id));
-}
+const selectedMenuIds = ref<string[]>([]);
 
 // 获取数据
 function fetchData() {
@@ -512,21 +467,16 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
 
     // 获取所有的菜单
     const res = await MenuAPI.getOptions();
-    if (Array.isArray(res.list)) {
-      menuPermOptions.value = res.list;
-      // 默认激活第一个标签
-      if (res.list.length > 0) {
-        const first = res.list[0];
-        activePermTab.value = String(first.ID || first.id);
-      }
+    if (Array.isArray(res.result)) {
+      menuPermOptions.value = res.result;
     }
 
     // 回显角色已拥有的菜单
     RoleAPI.getRoleMenuIds(roleId)
       .then((res) => {
         const { data } = res;
-        // 直接使用勾选ID集合
-        selectedMenuIds.value = Array.isArray(data) ? data : [];
+        // 直接使用勾选ID集合，转换为string类型
+        selectedMenuIds.value = Array.isArray(data) ? data.map((id) => String(id)) : [];
       })
       .finally(() => {
         loading.value = false;
@@ -535,26 +485,20 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
 }
 
 // 分配菜单权限提交
-function handleAssignPermSubmit() {
-  console.log(checkedRole.value, "role");
-  const roleId = checkedRole.value.roleId;
-  if (roleId) {
-    const checkedMenuIds: number[] = selectedMenuIds.value;
-
-    loading.value = true;
-    RoleAPI.update({
-      roleId,
-      menuIds: checkedMenuIds,
+function handlePermissionSubmit(data: PermissionSubmitData) {
+  loading.value = true;
+  RoleAPI.update({
+    roleId: data.roleId,
+    menuIds: data.menuIds,
+  })
+    .then(() => {
+      ElMessage.success("分配权限成功");
+      assignPermDialogVisible.value = false;
+      handleResetQuery();
     })
-      .then(() => {
-        ElMessage.success("分配权限成功");
-        assignPermDialogVisible.value = false;
-        handleResetQuery();
-      })
-      .finally(() => {
-        loading.value = false;
-      });
-  }
+    .finally(() => {
+      loading.value = false;
+    });
 }
 
 onMounted(() => {
