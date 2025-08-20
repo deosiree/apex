@@ -288,7 +288,7 @@ watch(
 
 :deep(.hasTagsView) {
   .app-main {
-    height: calc(100vh - $navbar-height - $tags-view-height) !important;
+    height: calc(100vh - $navbar-height) !important;
   }
 }
 </style>

@@ -26,7 +26,6 @@ export const useUserStore = defineStore("user", () => {
     return new Promise<void>((resolve, reject) => {
       AuthAPI.login(LoginFormData)
         .then((data) => {
-          console.log(data, "data");
           const { accessToken, refreshToken, result } = data;
           // 保存记住我状态和token
           rememberMe.value = LoginFormData.rememberMe;

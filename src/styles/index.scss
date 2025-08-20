@@ -134,3 +134,20 @@ html.sidebar-color-blue .layout-mix .layout__sidebar--left .el-menu {
   --el-color-primary-light-5: #9fceff !important;
   --el-color-primary-light-9: #ecf5ff !important;
 }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #9e9e9e;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9e9e9e;
+}

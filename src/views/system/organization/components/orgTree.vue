@@ -4,7 +4,7 @@
       <h3>组织架构树</h3>
       <el-button type="default" @click="addNode()">
         <el-icon><Plus /></el-icon>
-        新建公司
+        新建组织
       </el-button>
     </div>
 
@@ -38,13 +38,13 @@
         <el-form-item label="名称">
           <el-input v-model="formData.label" placeholder="请输入名称" @keyup.enter="saveNode" />
         </el-form-item>
-        <el-form-item label="类型">
-          <el-select v-model="formData.type" disabled>
-            <el-option label="公司" value="company" />
-            <el-option label="部门" value="department" />
-            <el-option label="团队" value="team" />
-          </el-select>
-        </el-form-item>
+        <!--        <el-form-item label="类型">-->
+        <!--          <el-select v-model="formData.type" disabled>-->
+        <!--            <el-option label="公司" value="company" />-->
+        <!--            <el-option label="部门" value="department" />-->
+        <!--            <el-option label="团队" value="team" />-->
+        <!--          </el-select>-->
+        <!--        </el-form-item>-->
       </el-form>
       <template #footer>
         <span class="dialog-footer">
@@ -208,7 +208,7 @@ const addNode = (parentNode?: OrgNode) => {
   selectedParentNode.value = parentNode || null;
   if (parentNode) {
     const nextType = getNextType(parentNode.type);
-    dialogTitle.value = `添加${getTypeName(nextType)}`;
+    dialogTitle.value = `添加`;
     formData.type = nextType;
   } else {
     dialogTitle.value = "新建公司";
@@ -340,7 +340,7 @@ const cancelEdit = () => {
   padding-top: 16px;
   padding-right: 10px;
   padding-left: 14px;
-  background: #fff;
+  background: var(--menu-background);
   border-radius: 8px;
   box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
   .tree-header {
@@ -355,7 +355,6 @@ const cancelEdit = () => {
       margin: 0;
       font-size: 18px;
       font-weight: 600;
-      color: #303133;
     }
   }
 

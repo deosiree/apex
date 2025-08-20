@@ -77,7 +77,7 @@ import OrgTree from "./components/orgTree.vue";
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fff;
+    background: var(--menu-background);
     border-radius: 8px;
     box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 
@@ -109,7 +109,6 @@ import OrgTree from "./components/orgTree.vue";
           margin: 0 0 12px 0;
           font-size: 24px;
           font-weight: 600;
-          color: #303133;
         }
 
         p {
@@ -135,7 +134,7 @@ import OrgTree from "./components/orgTree.vue";
       align-items: center;
       padding: 16px;
       margin-right: 16px;
-      background: #fff;
+      background: var(--menu-background);
       border-radius: 8px;
       box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
       &:last-child {

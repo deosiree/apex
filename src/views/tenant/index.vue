@@ -130,7 +130,7 @@
       v-model="dialog.visible"
       :title="dialog.title"
       append-to-body
-      :size="drawerSize"
+      width="30%"
       draggable
       @close="handleCloseDialog"
       @closed="handleDialogClosed"
@@ -149,9 +149,6 @@
 
         <el-form-item label="邮箱" prop="contactEmail">
           <el-input v-model="formData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
-        </el-form-item>
-        <el-form-item label="设备密钥" prop="contactEmail">
-          <el-input v-model="formData.contactEmail" placeholder="请输入设备密钥" maxlength="50" />
         </el-form-item>
 
         <el-form-item label="状态" prop="enable">
@@ -177,9 +174,6 @@
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "@/store/modules/app.store";
-import { DeviceEnum } from "@/enums/settings/device.enum";
-
 import TenantAPI, { TenantForm, TenantPageQuery, TenantPageVO } from "@/api/system/tenant.api";
 import { formRules } from "@/utils/formRules";
 
@@ -192,8 +186,6 @@ defineOptions({
 });
 
 import { ElMessage } from "element-plus";
-
-const appStore = useAppStore();
 
 const queryFormRef = ref();
 const userFormRef = ref();
@@ -215,7 +207,6 @@ const dialog = reactive({
   visible: false,
   title: "新增租户",
 });
-const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 
 const formData = reactive<TenantForm>({
   tenantName: "",

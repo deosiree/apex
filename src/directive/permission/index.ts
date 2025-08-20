@@ -17,23 +17,52 @@ export const hasPerm: Directive = {
     }
 
     const { roles, perms, authorityId } = useUserStore().userInfo;
-    console.log(roles, "roles");
+    console.log(roles, "roles", perms, authorityId);
 
-    // 超级管理员拥有所有权限，如果是"*:*:*"权限标识，则不需要进行权限校验
+    //超级管理员拥有所有权限，如果是"*:*:*"权限标识，则不需要进行权限校验
     // if (roles.includes(ROLE_ROOT) || requiredPerms.includes("*:*:*")) {
     //   return;
     // }
-    if (authorityId === 1) {
-      return;
-    }
-    // 检查权限
-    const hasAuth = Array.isArray(requiredPerms)
-      ? requiredPerms.some((perm) => perms.includes(perm))
-      : perms.includes(requiredPerms);
 
-    // 如果没有权限，移除该元素
-    if (!hasAuth && el.parentNode) {
-      el.parentNode.removeChild(el);
+    // 检查权限
+    if (perms) {
+      const hasAuth = Array.isArray(requiredPerms)
+        ? requiredPerms.some((perm) => perms.includes(perm))
+        : perms.includes(requiredPerms);
+
+      // 如果没有权限，移除该元素
+      if (!hasAuth && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    } else {
+      const perms = [
+        "sys:user:query",
+        "sys:user:add",
+        "sys:user:edit",
+        "sys:user:delete",
+        "sys:user:import",
+        "sys:user:export",
+        "sys:user:reset-password",
+
+        "sys:role:query",
+        "sys:role:add",
+        "sys:role:edit",
+        "sys:role:delete",
+
+        "sys:config:query",
+        "sys:config:add",
+        "sys:config:update",
+        "sys:config:delete",
+        "sys:config:refresh",
+      ];
+      const hasAuth = Array.isArray(requiredPerms)
+        ? requiredPerms.some((perm) => perms.includes(perm))
+        : perms.includes(requiredPerms);
+
+      // 如果没有权限，移除该元素
+      if (!hasAuth && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
     }
   },
 };

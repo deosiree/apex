@@ -1,163 +1,154 @@
 <!-- 用户管理 -->
 <template>
   <div class="app-container">
-    <el-row :gutter="16" class="h-full">
-      <el-col :lg="4" :xs="24" class="mb-[16px]">
-        <DeptTree v-model="queryParams.deptId" @node-click="handleQuery" />
-      </el-col>
-
-      <!-- 用户列表 -->
-      <el-col :lg="20" :xs="24" class="h-full">
-        <div class="flex flex-col h-full">
-          <div class="search-container">
-            <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
-              <el-form-item label="用户名称" prop="userName">
-                <el-input
-                  v-model="queryParams.userName"
-                  placeholder="请输入用户名称"
-                  clearable
-                  @keyup.enter="handleQuery"
-                />
-              </el-form-item>
-
-              <el-form-item label="角色名称" prop="roleId">
-                <el-select
-                  v-model="queryParams.roleId"
-                  placeholder="请选择角色"
-                  clearable
-                  style="width: 150px"
-                >
-                  <el-option
-                    v-for="item in roleOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-              </el-form-item>
-
-              <el-form-item label="状态" prop="status">
-                <el-select
-                  v-model="queryParams.status"
-                  placeholder="全部"
-                  clearable
-                  style="width: 100px"
-                >
-                  <el-option label="正常" :value="1" />
-                  <el-option label="禁用" :value="0" />
-                </el-select>
-              </el-form-item>
-
-              <el-form-item class="search-buttons">
-                <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-                <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-              </el-form-item>
-            </el-form>
-          </div>
-          <el-card shadow="hover" class="data-table">
-            <div class="data-table__toolbar">
-              <div class="data-table__toolbar--actions">用户列表</div>
-              <div class="data-table__toolbar--tools">
-                <el-button
-                  v-hasPerm="['sys:user:add']"
-                  type="default"
-                  icon="plus"
-                  @click="handleOpenDialog()"
-                >
-                  新增
-                </el-button>
-                <el-button
-                  v-hasPerm="'sys:user:delete'"
-                  type="default"
-                  icon="delete"
-                  :disabled="selectIds.length === 0"
-                  @click="handleDelete()"
-                >
-                  删除
-                </el-button>
-
-                <el-button v-hasPerm="'sys:user:import'" @click="handleOpenImportDialog">
-                  <div class="i-svg:common-import" style="margin-right: 4px"></div>
-                  导入
-                </el-button>
-
-                <el-button v-hasPerm="'sys:user:export'" @click="handleExport">
-                  <div class="i-svg:common-export" style="margin-right: 4px"></div>
-                  导出
-                </el-button>
-              </div>
-            </div>
-            <el-table
-              v-loading="loading"
-              :data="pageData"
-              border
-              stripe
-              highlight-current-row
-              class="data-table__content"
-              @selection-change="handleSelectionChange"
-            >
-              <el-table-column type="selection" width="50" align="center" />
-              <el-table-column label="用户名" prop="userName" />
-              <el-table-column label="角色" prop="roleName" />
-              <el-table-column label="所属租户" prop="tenantName" />
-              <el-table-column label="手机号码" align="center" prop="phone" width="120" />
-              <el-table-column label="邮箱" align="center" prop="email" width="160" />
-              <el-table-column label="状态" align="center" prop="enable" width="80">
-                <template #default="scope">
-                  <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
-                    {{ scope.row.enable == 1 ? "正常" : "禁用" }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="创建时间" align="center" prop="createdAt" width="150" />
-              <el-table-column label="操作" fixed="right" width="220">
-                <template #default="scope">
-                  <el-button
-                    v-hasPerm="'sys:user:lock'"
-                    type="primary"
-                    size="small"
-                    link
-                    @click="handleRockUser(scope.row)"
-                  >
-                    <el-tooltip effect="dark" content="锁定用户" placement="top">
-                      <span>锁定用户</span>
-                    </el-tooltip>
-                  </el-button>
-                  <el-button
-                    v-hasPerm="'sys:user:edit'"
-                    type="primary"
-                    icon="edit"
-                    link
-                    size="small"
-                    @click="handleOpenDialog(scope.row)"
-                  >
-                    编辑
-                  </el-button>
-                  <el-button
-                    v-hasPerm="'sys:user:delete'"
-                    type="danger"
-                    icon="delete"
-                    link
-                    size="small"
-                    @click="handleDelete(scope.row.id)"
-                  >
-                    删除
-                  </el-button>
-                </template>
-              </el-table-column>
-            </el-table>
-
-            <pagination
-              v-if="total > 0"
-              v-model:total="total"
-              v-model:page="queryParams.page"
-              v-model:limit="queryParams.pageSize"
-              @pagination="fetchData"
+    <div class="flex flex-col h-full">
+      <div class="search-container">
+        <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
+          <el-form-item label="用户名称" prop="userName">
+            <el-input
+              v-model="queryParams.userName"
+              placeholder="请输入用户名称"
+              clearable
+              @keyup.enter="handleQuery"
             />
-          </el-card>
+          </el-form-item>
+
+          <el-form-item label="角色名称" prop="roleId">
+            <el-select
+              v-model="queryParams.roleId"
+              placeholder="请选择角色"
+              clearable
+              style="width: 150px"
+            >
+              <el-option
+                v-for="item in roleOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="状态" prop="status">
+            <el-select
+              v-model="queryParams.status"
+              placeholder="全部"
+              clearable
+              style="width: 100px"
+            >
+              <el-option label="正常" :value="1" />
+              <el-option label="禁用" :value="0" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item class="search-buttons">
+            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+            <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+      <el-card shadow="hover" class="data-table">
+        <div class="data-table__toolbar">
+          <div class="data-table__toolbar--actions">用户列表</div>
+          <div class="data-table__toolbar--tools">
+            <el-button
+              v-hasPerm="['sys:user:add']"
+              type="default"
+              icon="plus"
+              @click="handleOpenDialog()"
+            >
+              新增
+            </el-button>
+            <el-button
+              v-hasPerm="'sys:user:delete'"
+              type="default"
+              icon="delete"
+              :disabled="selectIds.length === 0"
+              @click="handleDelete()"
+            >
+              删除
+            </el-button>
+
+            <el-button v-hasPerm="'sys:user:import'" @click="handleOpenImportDialog">
+              <div class="i-svg:common-import" style="margin-right: 4px"></div>
+              导入
+            </el-button>
+
+            <el-button v-hasPerm="'sys:user:export'" @click="handleExport">
+              <div class="i-svg:common-export" style="margin-right: 4px"></div>
+              导出
+            </el-button>
+          </div>
         </div>
-      </el-col>
-    </el-row>
+        <el-table
+          v-loading="loading"
+          :data="pageData"
+          border
+          stripe
+          highlight-current-row
+          class="data-table__content"
+          @selection-change="handleSelectionChange"
+        >
+          <el-table-column type="selection" width="50" align="center" />
+          <el-table-column label="用户名" prop="userName" />
+          <el-table-column label="角色" prop="roleName" />
+          <el-table-column label="所属租户" prop="tenantName" />
+          <el-table-column label="手机号码" align="center" prop="phone" width="120" />
+          <el-table-column label="邮箱" align="center" prop="email" width="160" />
+          <el-table-column label="状态" align="center" prop="enable" width="80">
+            <template #default="scope">
+              <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
+                {{ scope.row.enable == 1 ? "正常" : "禁用" }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="创建时间" align="center" prop="createdAt" width="150" />
+          <el-table-column label="操作" fixed="right" width="220">
+            <template #default="scope">
+              <el-button
+                v-hasPerm="'sys:user:lock'"
+                type="primary"
+                size="small"
+                link
+                @click="handleRockUser(scope.row)"
+              >
+                <el-tooltip effect="dark" content="锁定用户" placement="top">
+                  <span>锁定用户</span>
+                </el-tooltip>
+              </el-button>
+              <el-button
+                v-hasPerm="'sys:user:edit'"
+                type="primary"
+                icon="edit"
+                link
+                size="small"
+                @click="handleOpenDialog(scope.row)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPerm="'sys:user:delete'"
+                type="danger"
+                icon="delete"
+                link
+                size="small"
+                @click="handleDelete(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <pagination
+          v-if="total > 0"
+          v-model:total="total"
+          v-model:page="queryParams.page"
+          v-model:limit="queryParams.pageSize"
+          @pagination="fetchData"
+        />
+      </el-card>
+    </div>
 
     <!-- 用户表单 -->
     <el-dialog
@@ -250,7 +241,6 @@ import { formRules, requiredRule } from "@/utils/formRules";
 
 import RoleAPI from "@/api/system/role.api";
 
-import DeptTree from "./components/DeptTree.vue";
 import UserImport from "./components/UserImport.vue";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
 
