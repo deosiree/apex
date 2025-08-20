@@ -1,6 +1,7 @@
 // 自定义 Vxe Table 样式
 
 .vxe-grid {
+  overflow: unset;
   // 表单
   &--form-wrapper {
     .vxe-form {
@@ -36,4 +37,8 @@
       }
     }
   }
+}
+
+.vxe-table--layout-wrapper {
+  background-color: var(--menu-background);
 }

@@ -40,7 +40,7 @@ export default defineMock([
           redirect: "/system/user",
           name: "/system",
           meta: {
-            title: "系统管理",
+            title: "安全管理",
             icon: "system",
             hidden: false,
             alwaysShow: false,
@@ -148,6 +148,34 @@ export default defineMock([
               meta: {
                 title: "产品列表",
                 icon: "el-icon-VideoCamera",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
+          ],
+        },
+        {
+          path: "/source",
+          component: "Layout",
+          name: "/source",
+          meta: {
+            title: "资源工具",
+            icon: "menu",
+            hidden: false,
+            alwaysShow: false,
+            params: null,
+          },
+
+          children: [
+            {
+              path: "source",
+              component: "source/index",
+              name: "source",
+              meta: {
+                title: "资源管理",
+                icon: "menu",
                 hidden: false,
                 keepAlive: true,
                 alwaysShow: false,

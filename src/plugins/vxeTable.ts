@@ -1,5 +1,6 @@
 import type { App } from "vue";
 import VXETable from "vxe-table"; // https://vxetable.cn/v4.6/#/table/start/install
+import "vxe-table/lib/style.css";
 
 // 全局默认参数
 VXETable.setConfig({
@@ -10,11 +11,7 @@ VXETable.setConfig({
   // 版本号，对于某些带数据缓存的功能有用到，上升版本号可以用于重置数据
   version: 0,
   // 全局 loading 提示内容，如果为 null 则不显示文本
-  loadingText: null,
   table: {
-    showHeader: true,
-    showOverflow: "tooltip",
-    showHeaderOverflow: "tooltip",
     autoResize: true,
     // stripe: false,
     border: "inner",
