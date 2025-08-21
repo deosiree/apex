@@ -149,7 +149,7 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="设备名称" prop="deviceName" width="auto" />
+        <!--        <el-table-column label="设备名称" prop="deviceName" width="auto" />-->
         <el-table-column label="设备描述" prop="deviceDesc" width="auto" />
         <el-table-column label="设备密钥" prop="deviceSecret" width="auto">
           <template #default="scope">
@@ -198,6 +198,15 @@
               size="small"
               link
               icon="edit"
+              @click="handleOpenDeviceDetail(scope.row)"
+            >
+              查看
+            </el-button>
+            <el-button
+              type="primary"
+              size="small"
+              link
+              icon="edit"
               @click="handleOpenDialog(scope.row, true)"
             >
               编辑
@@ -237,15 +246,18 @@
       @closed="handleDialogClosed"
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-        <el-form-item label="设备名称" prop="deviceName" label-width="120">
-          <el-input v-model="formData.deviceName" placeholder="请输入设备名称" clearable />
-        </el-form-item>
+        <!--        <el-form-item label="设备名称" prop="deviceName" label-width="120">-->
+        <!--          <el-input v-model="formData.deviceName" placeholder="请输入设备名称" clearable />-->
+        <!--        </el-form-item>-->
 
-        <el-form-item label="设备描述" prop="productDesc" label-width="120">
+        <el-form-item label="设备描述" prop="deviceDesc" label-width="120">
           <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
         </el-form-item>
         <el-form-item label="设备密钥" prop="deviceSecret" label-width="120">
           <el-input v-model="formData.deviceSecret" placeholder="请输入设备密钥" clearable />
+        </el-form-item>
+        <el-form-item label="机器码" prop="machineCode" label-width="120">
+          <el-input v-model="formData.machineCode" placeholder="请输入设备机器码" clearable />
         </el-form-item>
         <el-form-item
           v-if="isEditTag === false"
@@ -269,13 +281,13 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="isEditTag === false" label="设备状态" prop="status" label-width="120">
-          <el-radio-group v-model="formData.status">
-            <el-radio :value="0">未激活</el-radio>
-            <el-radio :value="1">离线</el-radio>
-            <el-radio :value="2">在线</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <!--        <el-form-item v-if="isEditTag === false" label="设备状态" prop="status" label-width="120">-->
+        <!--          <el-radio-group v-model="formData.status">-->
+        <!--            <el-radio :value="0">未激活</el-radio>-->
+        <!--            <el-radio :value="1">离线</el-radio>-->
+        <!--            <el-radio :value="2">在线</el-radio>-->
+        <!--          </el-radio-group>-->
+        <!--        </el-form-item>-->
       </el-form>
 
       <template #footer>
@@ -293,11 +305,16 @@
     :product-id="queryParams.productId"
     @import-success="handleQuery()"
   />
+
+  <!-- 设备详情弹窗 -->
+  <DeviceDetail v-model:visible="deviceDetailVisible" :device-info="currentDeviceInfo" />
 </template>
 <script setup lang="ts">
 import DeviceImport from "@/views/deviceManage/allDevice/components/deviceImport.vue";
+import DeviceDetail from "@/views/deviceManage/allDevice/components/deviceDetail.vue";
 import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
 import productApi from "@/api/device/product.api";
+import { requiredRule } from "@/utils/formRules";
 
 defineOptions({
   name: "Device",
@@ -329,6 +346,8 @@ const ids = ref<number[]>([]);
 const total = ref(0);
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
+const deviceDetailVisible = ref(false);
+const currentDeviceInfo = ref<DeviceForm>({});
 
 const deviceList = ref<Array<DeviceForm>>();
 const productList = ref();
@@ -358,21 +377,24 @@ const formData = reactive<DeviceForm>({
 });
 
 const rules = reactive({
-  deviceName: [{ required: true, message: "请输入设备名称", trigger: "blur" }],
+  // deviceName: [{ required: true, message: "请输入设备名称", trigger: "blur" }],
   productId: [{ required: true, message: "请选择所属产品", trigger: "blur" }],
-  status: [{ required: true, message: "请选择设备状态", trigger: "blur" }],
+  // status: [{ required: true, message: "请选择设备状态", trigger: "blur" }],
+  deviceDesc: requiredRule("设备描述不能为空"),
+  deviceSecret: requiredRule("设备密钥不能为空"),
+  machineCode: requiredRule("机器码不能为空"),
 });
 
 const queryParams = reactive<DevicePageQuery & { searchField?: string }>({
   page: 1,
   pageSize: 10,
-  searchField: "deviceName",
+  searchField: "deviceDesc",
   keywords: "",
   productKeywords: undefined,
   productId: undefined,
 });
 const tableColumns = [
-  { prop: "deviceName", label: "设备名称" },
+  // { prop: "deviceName", label: "设备名称" },
   { prop: "deviceDesc", label: "设备描述" },
   { prop: "status", label: "设备状态" },
   {
@@ -427,9 +449,12 @@ function fetchData() {
       loading.value = false;
       productList.value = res.list;
     });
-  // deviceApi.overview().then((res) => {
-  //   Object.assign(deviceOverView, res);
-  // });
+}
+
+//查看设备详情弹窗
+function handleOpenDeviceDetail(row?: DeviceForm) {
+  deviceDetailVisible.value = true;
+  currentDeviceInfo.value = row || {};
 }
 
 // 查询（重置页码后获取数据）
@@ -489,11 +514,12 @@ function handleSubmit() {
       } else {
         deviceApi
           .create({
-            deviceName: formData.deviceName,
+            // deviceName: formData.deviceName,
             deviceDesc: formData.deviceDesc,
             productId: formData.productId,
-            status: formData.status,
+            // status: formData.status,
             deviceSecret: formData.deviceSecret,
+            machineCode: formData.machineCode,
           })
           .then(() => {
             ElMessage.success({ type: "success", message: "新增成功" });
