@@ -14,7 +14,7 @@ const DeviceAPI = {
   update(data: DeviceForm) {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/update`,
-      method: "put",
+      method: "post",
       data,
     });
   },
@@ -29,7 +29,7 @@ const DeviceAPI = {
   delete(data: DeviceForm) {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/delete`,
-      method: "delete",
+      method: "post",
       data,
     });
   },
@@ -39,7 +39,7 @@ const DeviceAPI = {
   overview() {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/overview`,
-      method: "get",
+      method: "post",
     });
   },
   /**
@@ -93,5 +93,6 @@ export interface DeviceForm {
   status?: any;
   ids?: any[];
   deviceSecret?: string;
+  machineCode?: string; //机器码
 }
 export default DeviceAPI;

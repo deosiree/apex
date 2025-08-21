@@ -20,6 +20,7 @@ export default defineMock([
             status: 0,
             lastOnlineTime: "2025/07/31 12:32:32",
             deleted: false,
+            machineCode: "cccc",
           },
           {
             id: 1,
@@ -33,6 +34,7 @@ export default defineMock([
             status: 1,
             lastOnlineTime: "2025/07/31 12:32:32",
             deleted: false,
+            machineCode: "cccc",
           },
           {
             id: 2,
@@ -46,6 +48,7 @@ export default defineMock([
             status: 2,
             lastOnlineTime: "2025/07/31 12:32:32",
             deleted: false,
+            machineCode: "cccc",
           },
         ],
         total: 2,

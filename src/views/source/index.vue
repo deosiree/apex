@@ -2116,8 +2116,7 @@ body {
   padding: 0 16px;
   font-size: 12px;
   color: #606266;
-  background-color: #f5f5f5;
-  border-top: 1px solid #e4e7ed;
+  background-color: var(--menu-background);
 
   .status-left {
     .sql-query {
