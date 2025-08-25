@@ -47,9 +47,9 @@ job "apex" {
   #      }
   #    }
       env {
-        "APP_NAME" = "apex"
-        "NACOS_GROUP" = "dev"
-        "NACOS_NAMESPACE" = "5ba9098b-517d-4031-b5aa-f0a84012fab4"
+        APP_NAME = "apex"
+        NACOS_GROUP = "dev"
+        NACOS_NAMESPACE = "5ba9098b-517d-4031-b5aa-f0a84012fab4"
       }
       config {
         network_mode = "cloud_net"
