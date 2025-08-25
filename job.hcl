@@ -46,6 +46,11 @@ job "apex" {
   #          }
   #      }
   #    }
+      env {
+        "APP_NAME" = "apex"
+        "NACOS_GROUP" = "dev"
+        "NACOS_NAMESPACE" = "5ba9098b-517d-4031-b5aa-f0a84012fab4"
+      }
       config {
         network_mode = "cloud_net"
         image = "10.17.14.161:12888/apex:${IMAGE_VERSION}"
