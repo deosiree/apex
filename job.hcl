@@ -46,10 +46,16 @@ job "apex" {
   #          }
   #      }
   #    }
-      env {
-        APP_NAME = "apex"
-        NACOS_GROUP = "dev"
-        NACOS_NAMESPACE = "5ba9098b-517d-4031-b5aa-f0a84012fab4"
+      template {
+        data = <<EOF
+        {{- with nomadVar "nomad/jobs/apex/apex/apex" -}}
+          export APP_NAME="{{ .app_name }}"
+          export NACOS_GROUP="{{ .nacos_group }}"
+          export NACOS_NAMESPACE="{{ .nacos_namespace }}"
+        {{- end }}
+        EOF
+        destination = "secrets/env"
+        env = true
       }
       config {
         network_mode = "cloud_net"
