@@ -174,7 +174,7 @@ export default defineMock([
               component: "source/index",
               name: "source",
               meta: {
-                title: "资源管理",
+                title: "数据管理",
                 icon: "menu",
                 hidden: false,
                 keepAlive: true,

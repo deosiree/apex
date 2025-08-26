@@ -54,9 +54,9 @@ httpRequest.interceptors.response.use(
     if (data) {
       return data;
     }
-    // if (Number(code) === Number(ResultEnum.SUCCESS)) {
-    //   return data;
-    // }
+    if (Number(code) === Number(ResultEnum.SUCCESS)) {
+      return;
+    }
 
     // 业务错误
     ElMessage.error(msg || "系统出错");

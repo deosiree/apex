@@ -105,7 +105,7 @@ const captchaBase64 = ref();
 const rememberMe = Auth.getRememberMe();
 
 const loginFormData = ref<LoginFormData>({
-  username: "admin",
+  username: "",
   password: "123456",
   captchaKey: "",
   captchaCode: "",
