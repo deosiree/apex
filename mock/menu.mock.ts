@@ -154,6 +154,19 @@ export default defineMock([
                 params: null,
               },
             },
+            {
+              path: "otaUpgrade",
+              component: "deviceManage/ota/index",
+              name: "otaUpgrade",
+              meta: {
+                title: "OTA升级",
+                icon: "el-icon-VideoCamera",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
           ],
         },
         {

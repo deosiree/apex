@@ -1,0 +1,194 @@
+<template>
+  <el-dialog
+    :model-value="visible"
+    title="批量升级"
+    width="600px"
+    :close-on-click-modal="false"
+    @update:model-value="emit('update:visible', $event)"
+  >
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="180px">
+      <el-form-item label="升级范围" prop="upgradeScope" required>
+        <el-select v-model="formData.upgradeScope" placeholder="请选择" style="width: 100%">
+          <el-option label="全部设备" value="all" />
+          <el-option label="指定产品" value="product" />
+          <el-option label="指定分组" value="group" />
+          <el-option label="指定设备" value="device" />
+        </el-select>
+      </el-form-item>
+
+      <el-form-item label="用户确认升级" prop="userConfirmation">
+        <el-switch v-model="formData.userConfirmation" active-text="是" inactive-text="否" />
+      </el-form-item>
+
+      <el-form-item label="升级失败重试间隔(min)" prop="retryInterval" required>
+        <el-input-number
+          v-model="formData.retryInterval"
+          :min="0.1"
+          :max="60"
+          :step="0.1"
+          :precision="2"
+          style="width: 100%"
+        />
+      </el-form-item>
+
+      <el-form-item label="升级重试上限次数" prop="maxRetries" required>
+        <el-input-number
+          v-model="formData.maxRetries"
+          :min="0"
+          :max="10"
+          :step="1"
+          style="width: 100%"
+        />
+      </el-form-item>
+
+      <el-form-item label="覆盖之前的升级任务" prop="overwritePrevious">
+        <el-switch v-model="formData.overwritePrevious" active-text="是" inactive-text="否" />
+      </el-form-item>
+
+      <el-form-item label="升级策略" prop="upgradeStrategy" required>
+        <el-radio-group v-model="formData.upgradeStrategy">
+          <el-radio label="grayscale">灰度</el-radio>
+          <el-radio label="batch">批量升级</el-radio>
+        </el-radio-group>
+      </el-form-item>
+
+      <el-form-item
+        v-if="formData.upgradeStrategy === 'grayscale'"
+        label="灰度比例(%)"
+        prop="grayscaleRatio"
+        required
+      >
+        <el-input-number
+          v-model="formData.grayscaleRatio"
+          :min="1"
+          :max="100"
+          :step="1"
+          style="width: 100%"
+        />
+      </el-form-item>
+
+      <el-form-item
+        v-if="formData.upgradeStrategy === 'grayscale'"
+        label="灰度成功阈值(%)"
+        prop="grayscaleThreshold"
+        required
+      >
+        <el-input-number
+          v-model="formData.grayscaleThreshold"
+          :min="1"
+          :max="100"
+          :step="1"
+          style="width: 100%"
+        />
+      </el-form-item>
+    </el-form>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button @click="handleClose">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确认</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, watch } from "vue";
+
+// 定义组件属性
+interface Props {
+  visible: boolean;
+}
+
+// 定义组件事件
+interface Emits {
+  (e: "update:visible", value: boolean): void;
+  (e: "confirm", data: any): void;
+  (e: "cancel"): void;
+}
+
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
+
+// 响应式数据
+const submitting = ref(false);
+const formRef = ref();
+
+// 表单数据
+const formData = reactive({
+  upgradeScope: "",
+  userConfirmation: true,
+  retryInterval: 1.0,
+  maxRetries: 1,
+  overwritePrevious: true,
+  upgradeStrategy: "grayscale",
+  grayscaleRatio: 10,
+  grayscaleThreshold: 90,
+});
+
+// 表单验证规则
+const formRules = {
+  upgradeScope: [{ required: true, message: "请选择升级范围", trigger: "change" }],
+  retryInterval: [{ required: true, message: "请输入重试间隔", trigger: "blur" }],
+  maxRetries: [{ required: true, message: "请输入重试次数", trigger: "blur" }],
+  upgradeStrategy: [{ required: true, message: "请选择升级策略", trigger: "change" }],
+  grayscaleRatio: [{ required: true, message: "请输入灰度比例", trigger: "blur" }],
+  grayscaleThreshold: [{ required: true, message: "请输入灰度阈值", trigger: "blur" }],
+};
+
+// 监听弹窗显示状态
+watch(
+  () => props.visible,
+  (newVisible) => {
+    if (newVisible) {
+      resetForm();
+    }
+  }
+);
+
+// 方法
+const handleClose = () => {
+  emit("update:visible", false);
+  emit("cancel");
+};
+
+const handleSubmit = async () => {
+  try {
+    await formRef.value.validate();
+    submitting.value = true;
+
+    emit("confirm", { ...formData });
+  } catch (error) {
+    console.error("表单验证失败:", error);
+  } finally {
+    submitting.value = false;
+  }
+};
+
+const resetForm = () => {
+  Object.assign(formData, {
+    upgradeScope: "",
+    userConfirmation: true,
+    retryInterval: 1.0,
+    maxRetries: 1,
+    overwritePrevious: true,
+    upgradeStrategy: "grayscale",
+    grayscaleRatio: 10,
+    grayscaleThreshold: 90,
+  });
+  formRef.value?.clearValidate();
+};
+
+// 暴露方法给父组件
+defineExpose({
+  resetForm,
+});
+</script>
+
+<style lang="scss" scoped>
+.dialog-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+</style>

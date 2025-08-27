@@ -143,9 +143,16 @@
           <!-- 右侧调试记录区域 -->
           <div class="debug-right-panel">
             <div class="debug-section">
-              <h4>调试记录</h4>
+              <div class="title flex justify-between">
+                <h4>调试日志</h4>
+                <el-button type="default">
+                  <Refresh />
+                  刷新
+                </el-button>
+              </div>
+
               <el-table :data="debugHistory" style="width: 100%" max-height="400">
-                <el-table-column prop="result" label="调试结果" width="100">
+                <!-- <el-table-column prop="result" label="调试结果" width="100">
                   <template #default="{ row }">
                     <el-tag :type="row.result === '成功' ? 'success' : 'danger'" size="small">
                       {{ row.result }}
@@ -157,7 +164,7 @@
                       <span class="sub-status-text">{{ row.subStatus }}</span>
                     </div>
                   </template>
-                </el-table-column>
+                </el-table-column> -->
                 <el-table-column prop="time" label="消息时间" width="150" />
                 <el-table-column prop="content" label="内容" />
               </el-table>
@@ -166,20 +173,15 @@
         </div>
       </el-tab-pane>
     </el-tabs>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="handleClose">关闭</el-button>
-      </div>
-    </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { Warning } from "@element-plus/icons-vue";
+
 import deviceApi, { DeviceForm } from "@/api/device/device.api";
+import { Refresh } from "@element-plus/icons-vue";
 
 // Props
 interface Props {

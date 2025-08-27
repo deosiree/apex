@@ -54,12 +54,23 @@ interface Props {
   visible: boolean;
   node: any;
 }
+// interface editForm {
+//   name: string;
+//   description: string;
+//   instanceType?: string | number;
+//   type?: string;
+// }
 
 interface Emits {
   (e: "update:visible", value: boolean): void;
   (
     e: "confirm",
-    data: { name: string; description: string; instanceType: string; type: string }
+    data: {
+      name: string;
+      description: string;
+      instanceType?: string | number;
+      type?: string;
+    }
   ): void;
   (e: "cancel"): void;
 }
@@ -72,7 +83,7 @@ const emit = defineEmits<Emits>();
 
 // 表单与校验
 const formRef = ref<FormInstance>();
-const formModel = reactive<{ name: string; description: string; instanceType?: string }>({
+const formModel = reactive<{ name: string; description: string; instanceType?: string | number }>({
   name: "",
   description: "",
 });

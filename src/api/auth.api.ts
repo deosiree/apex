@@ -6,7 +6,7 @@ const AuthAPI = {
   /** 登录接口*/
   login(data: LoginFormData) {
     const payload = {
-      username: data.username,
+      userName: data.username,
       password: data.password,
       captchaKey: data.captchaKey,
       captchaCode: data.captchaCode,

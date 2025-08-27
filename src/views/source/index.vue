@@ -500,9 +500,12 @@ const gridOptions = computed(() => {
 
 /** 表格事件处理器集合 */
 const handleTableEvents = {
-  /** 选择变化事件处理 */
+  /**
+   * 表格多选勾选变更时同步选中行
+   * @param selection 当前选中行数组
+   */
   selectionChange: (selection: any[]) => {
-    console.log("Selection changed:", selection);
+    selectedRows.value = Array.isArray(selection) ? selection : [];
   },
 };
 
