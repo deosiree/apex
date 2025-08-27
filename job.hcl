@@ -47,15 +47,15 @@ job "apex" {
   #      }
   #    }
       template {
-        data = <<EOF
-        {{- with nomadVar "nomad/jobs/apex/apex/apex" -}}
-          export APP_NAME="{{ .app_name }}"
-          export NACOS_GROUP="{{ .nacos_group }}"
-          export NACOS_NAMESPACE="{{ .nacos_namespace }}"
-        {{- end }}
-        EOF
-        destination = "secrets/env"
-        env = true
+          data = <<EOF
+          {{- with nomadVar "nomad/jobs/apex/apex/apex" -}}
+              {{- range $k, $v := . }}
+                  {{ $k }}={{ $v }}
+              {{- end }}
+          {{- end }}
+          EOF
+          destination = "secrets/env"
+          env = true
       }
       config {
         network_mode = "cloud_net"
