@@ -4,6 +4,7 @@
     title="升级包详情"
     width="1200px"
     :close-on-click-modal="false"
+    draggable
     @update:model-value="emit('update:visible', $event)"
   >
     <el-tabs v-model="activeTab" type="border-card">
@@ -54,10 +55,10 @@
               />
             </el-form-item>
 
-            <el-form-item>
-              <el-button type="primary" @click="handleBatchSearch">搜索</el-button>
-              <el-button @click="handleBatchReset">重置</el-button>
-            </el-form-item>
+            <!--            <el-form-item>-->
+            <!--              <el-button type="primary" @click="handleBatchSearch">搜索</el-button>-->
+            <!--              <el-button @click="handleBatchReset">重置</el-button>-->
+            <!--            </el-form-item>-->
           </el-form>
         </div>
 
@@ -244,20 +245,20 @@ const loadBatchData = async () => {
   }
 };
 
-const handleBatchSearch = () => {
-  batchPagination.currentPage = 1;
-  loadBatchData();
-};
+// const handleBatchSearch = () => {
+//   batchPagination.currentPage = 1;
+//   loadBatchData();
+// };
 
-const handleBatchReset = () => {
-  Object.assign(batchQueryParams, {
-    status: "",
-    keyword: "",
-    timeRange: [],
-  });
-  batchPagination.currentPage = 1;
-  loadBatchData();
-};
+// const handleBatchReset = () => {
+//   Object.assign(batchQueryParams, {
+//     status: "",
+//     keyword: "",
+//     timeRange: [],
+//   });
+//   batchPagination.currentPage = 1;
+//   loadBatchData();
+// };
 
 const handleBatchSizeChange = (size: number) => {
   batchPagination.pageSize = size;
