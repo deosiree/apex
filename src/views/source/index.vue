@@ -132,19 +132,39 @@
                       <el-icon class="mr-5px"><Plus /></el-icon>
                       添加字段
                     </el-button>
-                    <el-button type="default" size="small" @click="handleInsertField">
+                    <el-button
+                      type="default"
+                      size="small"
+                      :disabled="!canInsertField"
+                      @click="handleInsertField"
+                    >
                       <el-icon class="mr-5px"><Plus /></el-icon>
                       插入字段
                     </el-button>
-                    <el-button type="default" size="small" @click="handleDeleteField">
+                    <el-button
+                      type="default"
+                      size="small"
+                      :disabled="!canDeleteField"
+                      @click="handleDeleteField"
+                    >
                       <el-icon class="mr-5px"><Delete /></el-icon>
                       删除字段
                     </el-button>
-                    <el-button type="default" size="small" @click="handleMoveUp">
+                    <el-button
+                      type="default"
+                      size="small"
+                      :disabled="!canMoveUp"
+                      @click="handleMoveUp"
+                    >
                       <el-icon class="mr-5px"><ArrowUp /></el-icon>
                       上移
                     </el-button>
-                    <el-button type="default" size="small" @click="handleMoveDown">
+                    <el-button
+                      type="default"
+                      size="small"
+                      :disabled="!canMoveDown"
+                      @click="handleMoveDown"
+                    >
                       <el-icon class="mr-5px"><ArrowDown /></el-icon>
                       下移
                     </el-button>
@@ -924,7 +944,7 @@ const handleEditTable = (node: TreeNode) => {
 const handleEditConfirm = async (data: {
   name: string;
   description: string;
-  instanceType?: string;
+  instanceType?: string | number;
   type?: string;
 }) => {
   if (!currentNodeForEdit.value) {
@@ -1355,6 +1375,8 @@ const handleAddField = () => {
   });
 
   tableFieldsMap.value[currentTable.value.id].push(newField as TableField);
+  // 立即更新表格数据，确保响应式
+  gridOptions.value.data = [...tableFieldsMap.value[currentTable.value.id]];
   ElMessage.success("已添加 1 个字段");
 };
 
@@ -1364,9 +1386,19 @@ const handleDeleteField = () => {
   const selectRecords = selectedRows.value;
   if (selectRecords && selectRecords.length > 0) {
     const ids = selectRecords.map((record: any) => record.id);
+    const deletedCount = selectRecords.length;
+
     tableFieldsMap.value[currentTable.value.id] = tableFieldsMap.value[
       currentTable.value.id
     ].filter((field) => !ids.includes(field.id));
+
+    // 立即更新表格数据，确保响应式
+    gridOptions.value.data = [...tableFieldsMap.value[currentTable.value.id]];
+
+    // 清空选择，避免操作已删除的字段
+    selectedRows.value = [];
+
+    ElMessage.success(`已删除 ${deletedCount} 个字段`);
   } else {
     ElMessage.warning("请先选择要删除的字段");
   }
@@ -1380,18 +1412,34 @@ const handleInsertField = () => {
     const currentFields = tableFieldsMap.value[currentTable.value.id] || [];
     const selectedIndex = currentFields.findIndex((field) => field.id === selectRecords[0].id);
     if (selectedIndex !== -1) {
-      const newField: TableField = {
-        id: Date.now(),
-        name: "",
-        type: "STRING",
-        length: 0,
-        isKey: false,
-        isNullable: true,
-        description: "",
-      };
+      // 根据当前表格的列配置动态生成新字段
+      const cols = (gridOptions.value?.columns || []) as any[];
+      const newField: any = { id: Date.now() };
+
+      cols.forEach((col) => {
+        const key = col.field;
+        if (!key || key === "id") return;
+        if (key === "type") {
+          newField[key] = "STRING";
+        } else if (key === "length") {
+          newField[key] = 0;
+        } else if (key.startsWith("is")) {
+          newField[key] = false;
+        } else {
+          newField[key] = "";
+        }
+      });
+
       currentFields.splice(selectedIndex, 0, newField);
       tableFieldsMap.value[currentTable.value.id] = [...currentFields];
-      ElMessage.success("字段插入成功");
+
+      // 立即更新表格数据，确保响应式
+      gridOptions.value.data = [...currentFields];
+
+      // 自动选中新插入的字段，方便连续操作
+      selectedRows.value = [newField];
+
+      ElMessage.success("字段插入成功，已自动选中新字段");
     }
   } else {
     ElMessage.warning("请先选择一个字段进行插入");
@@ -1409,6 +1457,13 @@ const handleMoveUp = () => {
       currentFields[selectedIndex] = currentFields[selectedIndex - 1];
       currentFields[selectedIndex - 1] = temp;
       tableFieldsMap.value[currentTable.value.id] = [...currentFields];
+
+      // 立即更新表格数据，确保响应式
+      gridOptions.value.data = [...currentFields];
+
+      // 保持选中状态，方便连续操作
+      selectedRows.value = [temp];
+
       ElMessage.success("字段上移成功");
     } else {
       ElMessage.warning("已经是第一个字段，无法上移");
@@ -1430,6 +1485,13 @@ const handleMoveDown = () => {
       currentFields[selectedIndex] = currentFields[selectedIndex + 1];
       currentFields[selectedIndex + 1] = temp;
       tableFieldsMap.value[currentTable.value.id] = [...currentFields];
+
+      // 立即更新表格数据，确保响应式
+      gridOptions.value.data = [...currentFields];
+
+      // 保持选中状态，方便连续操作
+      selectedRows.value = [temp];
+
       ElMessage.success("字段下移成功");
     } else {
       ElMessage.warning("已经是最后一个字段，无法下移");
@@ -1442,6 +1504,35 @@ const handleMoveDown = () => {
 // 选择变化处理
 const selectedRows = ref<any[]>([]);
 
+// 按钮状态控制的计算属性
+const canInsertField = computed(() => {
+  if (!currentTable.value) return false;
+  return selectedRows.value.length === 1;
+});
+
+const canDeleteField = computed(() => {
+  if (!currentTable.value) return false;
+  return selectedRows.value.length > 0;
+});
+
+const canMoveUp = computed(() => {
+  if (!currentTable.value || selectedRows.value.length !== 1) return false;
+  const currentFields = tableFieldsMap.value[currentTable.value.id] || [];
+  const selectedIndex = currentFields.findIndex(
+    (field: any) => field.id === selectedRows.value[0].id
+  );
+  return selectedIndex > 0;
+});
+
+const canMoveDown = computed(() => {
+  if (!currentTable.value || selectedRows.value.length !== 1) return false;
+  const currentFields = tableFieldsMap.value[currentTable.value.id] || [];
+  const selectedIndex = currentFields.findIndex(
+    (field: any) => field.id === selectedRows.value[0].id
+  );
+  return selectedIndex < currentFields.length - 1 && selectedIndex !== -1;
+});
+
 // 字段编辑处理
 const handleFieldEdit = (row: any, field: string, value: any) => {
   if (!currentTable.value) return;
@@ -1452,6 +1543,9 @@ const handleFieldEdit = (row: any, field: string, value: any) => {
   if (fieldIndex !== -1) {
     (currentFields[fieldIndex] as any)[field] = value;
     tableFieldsMap.value[currentTable.value.id] = [...currentFields];
+
+    // 立即更新表格数据，确保响应式
+    gridOptions.value.data = [...currentFields];
   }
 };
 

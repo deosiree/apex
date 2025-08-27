@@ -4,6 +4,7 @@
     title="批量升级"
     width="600px"
     :close-on-click-modal="false"
+    draggable
     @update:model-value="emit('update:visible', $event)"
   >
     <el-form ref="formRef" :model="formData" :rules="formRules" label-width="180px">

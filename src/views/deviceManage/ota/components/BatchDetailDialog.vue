@@ -4,6 +4,7 @@
     title="批次详情"
     width="1400px"
     :close-on-click-modal="false"
+    draggable
     @update:model-value="emit('update:visible', $event)"
   >
     <el-tabs v-model="activeTab" type="border-card">
@@ -62,7 +63,10 @@
             </el-form-item>
 
             <el-form-item>
-              <el-button type="default" @click="handleCancelBatchUpgrade">取消升级</el-button>
+              <el-button type="default" @click="handleCancelBatchUpgrade">
+                <div class="i-svg:common-remove mr-2px"></div>
+                取消升级
+              </el-button>
             </el-form-item>
           </el-form>
         </div>
