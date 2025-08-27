@@ -54,3 +54,27 @@ export const ALL_STORAGE_KEYS = {
   ...CACHE_KEYS,
   ...SETTINGS_KEYS,
 } as const;
+
+//自定义表格的字段对照
+export const DATA_TYPE_OPTIONS = [
+  { label: "UNKNOWN", value: 0 },
+  { label: "BOOL", value: 1 },
+  { label: "BYTE", value: 2 },
+  { label: "OCTET", value: 3 },
+  { label: "SHORT", value: 4 },
+  { label: "USHORT", value: 5 },
+  { label: "LONG", value: 6 },
+  { label: "ULONG", value: 7 },
+  { label: "LONGLONG", value: 8 },
+  { label: "ULONGLONG", value: 9 },
+  { label: "FLOAT", value: 10 },
+  { label: "DOUBLE", value: 11 },
+  { label: "STRING", value: 12 },
+  { label: "TIMESTAMP", value: 13 },
+  { label: "TIME", value: 14 },
+  { label: "RTIME", value: 15 },
+  { label: "STIME", value: 16 },
+  { label: "RSTIME", value: 17 },
+  { label: "DATE", value: 18 },
+  { label: "JSON", value: 19 },
+];

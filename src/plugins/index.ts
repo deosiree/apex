@@ -9,6 +9,7 @@ import { setupPermission } from "./permission";
 import { setupWebSocket } from "./websocket";
 import { InstallCodeMirror } from "codemirror-editor-vue3";
 import { setupVxeTable } from "./vxeTable";
+import { setupSplitPanel } from "@/plugins/splitPanel";
 
 export default {
   install(app: App<Element>) {
@@ -28,6 +29,7 @@ export default {
     setupWebSocket();
     // vxe-table
     setupVxeTable(app);
+    setupSplitPanel(app);
     // 注册 CodeMirror
     app.use(InstallCodeMirror);
   },

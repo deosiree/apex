@@ -33,7 +33,7 @@
           <div class="flex-col ml-32px">
             <span class="text-color">设备总数</span>
             <div class="text-32px font-700 color-[#3a3636] text-color">
-              {{ deviceOverView.Total }}
+              {{ deviceOverView.total }}
             </div>
           </div>
         </div>
@@ -45,7 +45,7 @@
           <div class="flex-col ml-32px">
             <span class="text-color">激活设备</span>
             <div class="text-32px font-700 color-[#3a3636] text-color">
-              {{ deviceOverView.Activated }}
+              {{ deviceOverView.activated }}
             </div>
           </div>
         </div>
@@ -57,7 +57,7 @@
           <div class="flex-col ml-32px">
             <span class="text-color">当前在线</span>
             <div class="text-32px font-700 color-[#3a3636] text-color">
-              {{ deviceOverView.Online }}
+              {{ deviceOverView.online }}
             </div>
           </div>
         </div>
@@ -358,9 +358,9 @@ const dialog = reactive({
   visible: false,
 });
 const deviceOverView = reactive({
-  Total: 0,
-  Online: 0,
-  Activated: 0,
+  online: 0,
+  total: 0,
+  activated: 0,
 });
 
 // 产品表单
@@ -441,6 +441,10 @@ function fetchData() {
     deviceList.value = res.list;
     total.value = res.total;
   });
+  deviceApi.overview().then((res) => {
+    console.log(res, "res");
+    Object.assign(deviceOverView, res);
+  });
   productApi
     .get({
       page: 1,
@@ -494,6 +498,7 @@ function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
     formData.productDesc = "";
     formData.status = 0;
     formData.lastOnlineTime = "";
+    formData.deviceSecret = "";
   }
   dialog.visible = true;
 }

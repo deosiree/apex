@@ -2,9 +2,10 @@
   <el-dialog
     v-model="dialogVisible"
     title="设备详情"
-    width="70%"
+    width="60%"
     :close-on-click-modal="false"
     :close-on-press-escape="false"
+    draggable
     @close="handleClose"
   >
     <el-tabs v-model="activeTab" type="border-card">
@@ -116,10 +117,12 @@
                     placeholder="请选择调试命令"
                     style="width: 100%"
                   >
-                    <el-option label="11111" value="11111" />
-                    <el-option label="getStatus" value="getStatus" />
-                    <el-option label="getConfig" value="getConfig" />
-                    <el-option label="restart" value="restart" />
+                    <el-option
+                      v-for="item in commandList"
+                      :key="item.value"
+                      :label="item.label"
+                      :value="item.value"
+                    />
                   </el-select>
                 </el-form-item>
                 <el-form-item label="命令参数:">
@@ -140,9 +143,16 @@
           <!-- 右侧调试记录区域 -->
           <div class="debug-right-panel">
             <div class="debug-section">
-              <h4>调试记录</h4>
+              <div class="title flex justify-between">
+                <h4>调试日志</h4>
+                <el-button type="default">
+                  <Refresh />
+                  刷新
+                </el-button>
+              </div>
+
               <el-table :data="debugHistory" style="width: 100%" max-height="400">
-                <el-table-column prop="result" label="调试结果" width="100">
+                <!-- <el-table-column prop="result" label="调试结果" width="100">
                   <template #default="{ row }">
                     <el-tag :type="row.result === '成功' ? 'success' : 'danger'" size="small">
                       {{ row.result }}
@@ -154,7 +164,7 @@
                       <span class="sub-status-text">{{ row.subStatus }}</span>
                     </div>
                   </template>
-                </el-table-column>
+                </el-table-column> -->
                 <el-table-column prop="time" label="消息时间" width="150" />
                 <el-table-column prop="content" label="内容" />
               </el-table>
@@ -163,20 +173,15 @@
         </div>
       </el-tab-pane>
     </el-tabs>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="handleClose">关闭</el-button>
-      </div>
-    </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { Warning } from "@element-plus/icons-vue";
-import { DeviceForm } from "@/api/device/device.api";
+
+import deviceApi, { DeviceForm } from "@/api/device/device.api";
+import { Refresh } from "@element-plus/icons-vue";
 
 // Props
 interface Props {
@@ -195,9 +200,17 @@ const emit = defineEmits<Emits>();
 // 响应式数据
 const activeTab = ref("deviceInfo");
 const debugForm = ref({
-  debugCommand: "11111",
+  debugCommand: "",
   commandParams: "",
 });
+
+// 调试命令列表类型
+interface DebugCommand {
+  label: string;
+  value: string;
+}
+
+const commandList = ref<DebugCommand[]>([]);
 const debugHistory = ref([
   {
     result: "成功",
@@ -283,41 +296,68 @@ const handleCopyMachineCode = () => {
 };
 
 // 调试命令
-const handleDebugCommand = () => {
-  if (!debugForm.value.debugCommand.trim()) {
+const handleDebugCommand = async () => {
+  console.log(debugForm.value.debugCommand);
+  if (typeof debugForm.value.debugCommand !== "number") {
     ElMessage.warning("请选择调试命令");
     return;
   }
 
-  // 模拟调试过程
-  const isSuccess = Math.random() > 0.3; // 70% 成功率
-
-  const newDebugRecord = {
-    result: isSuccess ? "成功" : "失败",
-    subStatus: isSuccess ? undefined : "超时",
-    time: new Date()
-      .toLocaleString("zh-CN", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      })
-      .replace(/\//g, "-"),
-    content: debugForm.value.commandParams || debugForm.value.debugCommand + "111111111111",
-  };
-
-  // 添加到调试历史
-  debugHistory.value.unshift(newDebugRecord);
-
-  ElMessage.success(isSuccess ? "调试命令执行成功" : "调试命令执行失败");
-  debugForm.value.commandParams = "";
+  try {
+    const response = await deviceApi.commandExecute({
+      deviceId: props.deviceInfo?.id || "",
+      commandId: Number(debugForm.value.debugCommand),
+      param: debugForm.value.commandParams,
+    });
+    console.log(response);
+    if (response && response?.executeID) {
+      ElMessage.success("执行调试命令成功");
+    }
+  } catch (error) {
+    console.error("执行调试命令失败:", error);
+    ElMessage.error("调试命令执行失败，请检查网络连接");
+  }
 };
+
+// 获取调试命令列表
+const fetchDebugCommands = async () => {
+  try {
+    const response = await deviceApi.queryDebugCommandsList({
+      deviceId: props.deviceInfo?.id || "",
+    });
+    if (response && response.list) {
+      commandList.value = response.list.map((item: any) => {
+        return {
+          label: `${item.commandDesc}(${item.commandName})`,
+          value: item.commandId,
+        };
+      });
+    }
+  } catch (error) {
+    console.error("获取调试命令列表失败:", error);
+    ElMessage.error("获取调试命令列表失败");
+  }
+};
+
+// 监听弹窗状态变化
+watch(dialogVisible, (newVisible) => {
+  if (newVisible) {
+    // 弹窗打开时获取调试命令列表
+    fetchDebugCommands();
+  } else {
+    // 弹窗关闭时清空调试命令和参数
+    debugForm.value.debugCommand = "";
+    debugForm.value.commandParams = "";
+  }
+});
 
 // 关闭弹窗
 const handleClose = () => {
   dialogVisible.value = false;
+  // 清空调试命令和参数
+  debugForm.value.debugCommand = "";
+  debugForm.value.commandParams = "";
+  activeTab.value = "deviceInfo";
 };
 </script>
 

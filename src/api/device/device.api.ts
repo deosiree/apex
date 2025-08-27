@@ -1,5 +1,5 @@
 import request from "@/utils/request";
-// 菜单基础URL
+
 const DEVICE_BASE_URL = "/gtw/device";
 
 const DeviceAPI = {
@@ -67,6 +67,26 @@ const DeviceAPI = {
       url: `${DEVICE_BASE_URL}/template`,
       method: "get",
       responseType: "blob",
+    });
+  },
+
+  /**
+   * 查询调试命令列表
+   *
+   */
+  queryDebugCommandsList(data: any) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/command/list`,
+      method: "post",
+      data,
+    });
+  },
+  //执行调试命令
+  commandExecute(data: any) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/command/execute`,
+      method: "post",
+      data,
     });
   },
 };

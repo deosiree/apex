@@ -47,7 +47,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
       },
     },
     server: {
-      host: "localhost",
+      host: "0.0.0.0",
       port: +env.VITE_APP_PORT,
       open: true,
       proxy: {
