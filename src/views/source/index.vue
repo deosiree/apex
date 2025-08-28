@@ -878,7 +878,7 @@ const handleNewSchemaConfirm = async (data: { name: string; description: string 
   try {
     // 先调用API创建模式
     const res = await dataManageApi.createSchema({
-      parentId: parentId,
+      parentId,
       name: data.name,
       description: data.name,
     });

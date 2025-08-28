@@ -16,7 +16,10 @@
         <!-- 左侧头像 -->
         <div class="avatar-section">
           <div class="avatar-wrapper">
-            <el-avatar :src="userProfile.avatar" :size="120" />
+            <img
+              class="user-profile__avatar"
+              :src="userStore.userInfo.headerImg ? userStore.userInfo.headerImg : userIcon"
+            />
             <input ref="fileInput" type="file" style="display: none" @change="handleFileChange" />
           </div>
           <el-button type="default" @click="triggerFileUpload">更换头像</el-button>
@@ -27,31 +30,31 @@
           <div class="info-grid">
             <div class="info-item">
               <div class="info-label">姓名</div>
-              <div class="info-value">{{ userProfile.nickname || "XXX" }}</div>
+              <div class="info-value">{{ userProfile.userName || "XXX" }}</div>
             </div>
-            <div class="info-item">
-              <div class="info-label">性别</div>
-              <div class="info-value">{{ userProfile.gender || "女" }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">工号</div>
-              <div class="info-value">{{ userProfile.username || "123456" }}</div>
-            </div>
+            <!--            <div class="info-item">-->
+            <!--              <div class="info-label">性别</div>-->
+            <!--              <div class="info-value">{{ userProfile.gender || "女" }}</div>-->
+            <!--            </div>-->
+            <!--            <div class="info-item">-->
+            <!--              <div class="info-label">工号</div>-->
+            <!--              <div class="info-value">{{ userProfile.username || "123456" }}</div>-->
+            <!--            </div>-->
             <div class="info-item">
               <div class="info-label">邮箱</div>
               <div class="info-value">{{ userProfile.email || "xxx123456@sieyuan.com" }}</div>
             </div>
             <div class="info-item">
               <div class="info-label">手机号</div>
-              <div class="info-value">{{ userProfile.mobile || "+86 1234567890" }}</div>
+              <div class="info-value">{{ userProfile.phone || "+86 1234567890" }}</div>
             </div>
             <div class="info-item">
               <div class="info-label">角色</div>
-              <div class="info-value">{{ userProfile.roleNames || "管理员" }}</div>
+              <div class="info-value">{{ userProfile.roleName || "管理员" }}</div>
             </div>
             <div class="info-item">
               <div class="info-label">所属租户</div>
-              <div class="info-value">{{ userProfile.deptName || "AAAAA" }}</div>
+              <div class="info-value">{{ userProfile.tenantName || "AAAAA" }}</div>
             </div>
             <div class="info-item">
               <div class="info-label">状态</div>
@@ -90,7 +93,7 @@
           <div class="security-info">
             <div class="security-title">手机号绑定</div>
             <div class="security-desc">
-              {{ userProfile.mobile ? `已绑定手机号: ${userProfile.mobile}` : "未绑定手机号" }}
+              {{ userProfile.phone ? `已绑定手机号: ${userProfile.phone}` : "未绑定手机号" }}
             </div>
           </div>
           <el-button type="default" @click="() => handleOpenDialog(DialogType.MOBILE)">
@@ -246,6 +249,8 @@ import UserAPI, {
 import FileAPI from "@/api/file.api";
 
 import { Edit } from "@element-plus/icons-vue";
+import { useUserStoreHook } from "@/store";
+import userIcon from "@/assets/icons/user.png";
 
 // 类型定义
 interface RoleOption {
@@ -253,10 +258,10 @@ interface RoleOption {
   name: string;
 }
 
-const userProfile = ref<UserProfileVO>({});
+const userProfile = ref<UserProfileVO>({ result: {} } as UserProfileVO);
 const twoFactorEnabled = ref<boolean>(true);
 const roleOptions = ref<RoleOption[]>([]);
-
+const userStore = useUserStoreHook();
 const enum DialogType {
   ACCOUNT = "account",
   PASSWORD = "password",
@@ -362,7 +367,6 @@ const handleOpenDialog = (type: DialogType) => {
       dialog.title = "编辑基本信息";
       // 回填表单数据
       userProfileForm.id = userProfile.value.id;
-      userProfileForm.nickname = userProfile.value.nickname || "";
       userProfileForm.gender = userProfile.value.gender || 1;
       userProfileForm.email = userProfile.value.email || "";
       userProfileForm.mobile = userProfile.value.mobile || "";
@@ -540,8 +544,8 @@ const loadRoleOptions = async () => {
 
 /** 加载用户信息 */
 const loadUserProfile = async () => {
-  const data = await UserAPI.getProfile();
-  userProfile.value = data;
+  const res = await UserAPI.getProfile({ id: Number(userStore.userInfo.id) });
+  userProfile.value = res.result;
 };
 
 onMounted(async () => {

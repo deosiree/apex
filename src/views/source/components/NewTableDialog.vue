@@ -99,7 +99,7 @@ const handleConfirm = () => {
     }
     emit("confirm", {
       name: formModel.tableName.trim(),
-      description: formModel.description.trim()
+      description: formModel.description.trim(),
     });
     handleCancel();
   });

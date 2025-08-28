@@ -1,4 +1,5 @@
 import request from "@/utils/request";
+import { UnwrapRef } from "vue";
 
 const USER_BASE_URL = process.env.NODE_ENV === "development" ? "gtw/user" : "gtw/user";
 const UserAPI = {
@@ -148,10 +149,11 @@ const UserAPI = {
   },
 
   /** 获取个人中心用户信息 */
-  getProfile() {
+  getProfile(data: any) {
     return request<any, UserProfileVO>({
-      url: `${USER_BASE_URL}/profile`,
-      method: "get",
+      url: `${USER_BASE_URL}/detail`,
+      method: "post",
+      data,
     });
   },
 
@@ -332,14 +334,16 @@ export interface UserForm {
 
 /** 个人中心用户信息 */
 export interface UserProfileVO {
+  result: UnwrapRef<UserProfileVO> | UserProfileVO;
   /** 用户ID */
   id?: string;
-
+  phone?: string;
   /** 用户名 */
   username?: string;
-
+  userName?: string; //后台用的大写
+  tenantName?: string;
   /** 昵称 */
-  nickname?: string;
+  roleName?: string;
 
   /** 头像URL */
   avatar?: string;

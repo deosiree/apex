@@ -58,9 +58,9 @@ async function handleAuthenticatedUser(
 
   try {
     // 检查用户信息是否存在
-    // if (!userStore.userInfo.username) {
-    //   // await userStore.getUserInfo();
-    // }
+    if (!userStore.userInfo.userName) {
+      await userStore.getUserInfo();
+    }
 
     // 检查路由是否已生成
     if (!permissionStore.routesLoaded) {
@@ -107,6 +107,7 @@ async function generateAndAddRoutes(permissionStore: any) {
 
   try {
     const dynamicRoutes = await permissionStore.generateRoutes();
+    console.log(dynamicRoutes, "dynamicRoutes");
 
     // 添加路由到路由器
     dynamicRoutes.forEach((route: RouteRecordRaw) => {

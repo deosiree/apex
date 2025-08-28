@@ -109,16 +109,16 @@ const DataManageAPI = {
       data,
     });
   },
-    /**
+  /**
    * 更新his表
    */
-    updateHisTable(data: any) {
-      return request<any, any>({
-        url: `${DATA_MANAGE_BASE_URL}/hisdb-table/update`,
-        method: "post",
-        data,
-      });
-    },
+  updateHisTable(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/hisdb-table/update`,
+      method: "post",
+      data,
+    });
+  },
   /**
    * 删除资源
    */
