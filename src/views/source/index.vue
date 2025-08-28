@@ -2,8 +2,8 @@
   <div class="database-manager app-container">
     <!-- 主内容区域 -->
     <div class="main-content">
-      <Split style="width: 100%" :gutter-size="0" class="flex">
-        <SplitArea :size="25" :min-size="280">
+      <Split style="width: 100%" class="flex">
+        <SplitArea :size="25" :min-size="280" min-w="280px">
           <!-- 左侧连接树 -->
           <div class="sidebar h-full">
             <div class="connection-tree">
@@ -39,6 +39,9 @@
                     >
                       <div class="i-svg:fold"></div>
                     </el-button>
+                    <el-button type="default" size="small" title="刷新" @click="getTreeData">
+                      <el-icon><Refresh /></el-icon>
+                    </el-button>
                   </div>
                 </div>
               </div>
@@ -61,6 +64,15 @@
                         style="width: 18px; height: 18px"
                       />
                       <span class="node-label">{{ data.name }}</span>
+                      <!-- 数据库类型标签 - 只在 instance 类型时显示 -->
+                      <el-tag
+                        v-if="data.type === 'instance'"
+                        type="primary"
+                        size="small"
+                        class="ml-8px"
+                      >
+                        {{ data.instanceType === "HISDB" ? "历史库" : "关系库" }}
+                      </el-tag>
                     </div>
                     <div class="node-actions">
                       <!-- 使用配置对象动态渲染按钮 -->
@@ -100,7 +112,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="view-switch-right">
+                <div class="view-switch-right" style="display: none">
                   <el-button-group>
                     <el-button
                       :type="!isDataView ? 'primary' : 'default'"
@@ -358,8 +370,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ref, onMounted, computed } from "vue";
+import { ElMessage, ElMessageBox, ElNotification } from "element-plus";
 import {
   Check,
   Plus,
@@ -482,21 +494,12 @@ const tableFieldsMap = ref<Record<string, TableField[]>>({});
 const tableDataMap = ref<Record<string, any[]>>({});
 
 /** 连接树数据 */
-const connectionData = ref<TreeNode[]>([
-  {
-    id: "uuid-000",
-    name: "数据库",
-    type: "connections",
-    instanceType: "connect",
-    description: "连接",
-    children: [],
-  },
-]);
+const connectionData = ref<TreeNode[]>([]);
 
 /** 初始数据库类型选项 */
 const initialDatabaseOptions = [
   { label: "关系库", value: "1" },
-  { label: "时序库", value: "2" },
+  { label: "历史库", value: "2" },
 ];
 
 /** 树形组件的属性配置 */
@@ -667,21 +670,36 @@ const switchToDataView = () => {
  * @param data 被点击的树节点
  */
 const handleNodeClick = async (data: TreeNode) => {
-  selectedNode.value = data;
+  try {
+    selectedNode.value = data;
 
-  if (data.type === "table") {
-    // 左键点击表格节点查看数据
-    currentTable.value = data;
-    isDataView.value = false; // 默认切换到字段设计模式
-    try {
-      const res = await DataManageAPI.getFieldsById({ id: data.id });
-      if (res && res.fields && res.fields.length > 0) {
-        tableFieldsMap.value[data.id] = res.fields;
-        tableDataMap.value[data.id] = res.fields;
+    if (data.type === "table") {
+      // 左键点击表格节点查看数据
+      currentTable.value = data;
+      isDataView.value = false;
+
+      try {
+        const res = await DataManageAPI.getFieldsById({ id: data.id });
+        if (res && res.fields?.fields && res.fields.fields.length > 0) {
+          tableFieldsMap.value[data.id] = res.fields.fields;
+          tableDataMap.value[data.id] = res.fields.fields;
+        }
+      } catch (error) {
+        console.error("获取字段数据失败:", error);
+        // 初始化空数据
+        tableFieldsMap.value[data.id] = [];
+        tableDataMap.value[data.id] = [];
       }
-    } catch (error) {
-      console.error("获取字段数据失败:", error);
+    } else {
+      ElNotification({
+        title: "提示",
+        message: `请点击 "${data.name}" 下的表节点来查看和编辑表结构`,
+        type: "info",
+      });
     }
+  } catch (error) {
+    console.error("处理树节点点击事件失败:", error);
+    ElMessage.error("操作失败，请重试");
   }
 };
 
@@ -716,8 +734,6 @@ const handleDeleteTable = (node: TreeNode) => {
           delete tableFieldsMap.value[node.id];
           delete tableDataMap.value[node.id];
           ElMessage.success("表删除成功");
-          // 全量刷新一次树数据，确保一致
-          await getTreeData();
         } catch {
           ElMessage.error("表删除失败，请重试");
         }
@@ -737,24 +753,31 @@ const handleNewDatabaseConfirm = async (data: { databaseName: string; descriptio
     ElMessage.error("实例信息丢失，请重新操作");
     return;
   }
+  const parentId = currentInstanceForDatabase.value.id;
 
-  // 创建新的数据库节点
-  // const newDatabase: TreeNode = {
-  //   id: `db_${Date.now()}`,
-  //   name: data.databaseName,
-  //   type: "database",
-  //   description: data.description,
-  //   children: [],
-  // };
-  await dataManageApi.createDatabase({
-    name: data.databaseName,
-    description: data.description,
-    parentId: currentInstanceForDatabase.value.id,
-  });
-  newDatabaseDialogVisible.value = false;
-  await getTreeData();
-  currentInstanceForDatabase.value = null;
-  ElMessage.success("新建数据库成功");
+  try {
+    const res = await dataManageApi.createDatabase({
+      name: data.databaseName,
+      description: data.description,
+      parentId: currentInstanceForDatabase.value.id,
+    });
+    // 创建新的数据库节点
+    const newDatabase: TreeNode = {
+      id: res.id,
+      name: data.databaseName,
+      type: "database",
+      description: data.description,
+      children: [],
+    };
+    // 在树结构中查找并添加
+    findAndAddToParentNode(connectionData.value, parentId, newDatabase);
+    ElMessage.success("新建数据库成功");
+    currentInstanceForDatabase.value = null;
+    newDatabaseDialogVisible.value = false;
+  } catch (error) {
+    console.error("创建数据库失败:", error);
+    ElMessage.error("新建数据库失败，请重试");
+  }
 };
 
 /**
@@ -798,11 +821,10 @@ const handleAddToDatabaseNode = (node: TreeNode) => {
 
     const parentInstance = findParentInstance();
 
-    if (parentInstance && parentInstance.instanceType === "hisdb") {
+    if (parentInstance && parentInstance.instanceType === "HISDB") {
       // 时序数据库：直接添加表
       handleAddTableToDatabase(node);
-    } else if (parentInstance && parentInstance.instanceType === "rdb") {
-      // 关系型数据库：添加模式
+    } else if (parentInstance && parentInstance.instanceType === "RDB") {
       handleAddSchemaToDatabase(node);
     } else {
       // 默认按关系型数据库处理
@@ -852,27 +874,39 @@ const handleNewSchemaConfirm = async (data: { name: string; description: string 
     ElMessage.error("数据库信息丢失，请重新操作");
     return;
   }
+  const parentId = currentDatabaseForSchema.value.id;
+  try {
+    // 先调用API创建模式
+    const res = await dataManageApi.createSchema({
+      parentId: parentId,
+      name: data.name,
+      description: data.name,
+    });
 
-  // 创建新的模式节点
-  const newSchema: TreeNode = {
-    id: `schema_${Date.now()}`,
-    name: data.name,
-    type: "schema",
-    description: data.description,
-    children: [],
-  };
-  const res = await dataManageApi.createSchema({
-    parentId: currentDatabaseForSchema.value.id,
-    name: data.name,
-    description: data.name,
-  });
-  if (!currentDatabaseForSchema.value.children) {
-    currentDatabaseForSchema.value.children = [];
+    if (!res) {
+      ElMessage.error("创建模式失败，请重试");
+      return;
+    }
+
+    // 创建新的模式节点
+    const newSchema: TreeNode = {
+      id: res.id,
+      name: data.name,
+      type: "schema",
+      description: data.description,
+      children: [],
+    };
+
+    // 在树结构中查找并添加
+    findAndAddToParentNode(connectionData.value, parentId, newSchema);
+
+    ElMessage.success("新建模式成功");
+    currentDatabaseForSchema.value = null;
+    newSchemaDialogVisible.value = false;
+  } catch (error) {
+    console.error("创建模式失败:", error);
+    ElMessage.error("新建模式失败，请重试");
   }
-  const newObj = Object.assign(newSchema, { id: res.id });
-  currentDatabaseForSchema.value.children.push(newObj);
-  ElMessage.success("新建模式成功");
-  currentDatabaseForSchema.value = null;
 };
 
 /**
@@ -883,35 +917,91 @@ const handleNewSchemaCancel = () => {
   currentDatabaseForSchema.value = null;
 };
 
-// 新建表相关函数
-const handleNewTableConfirm = (name: string) => {
+// 新建表相关函数 - 新建表要区分关系库和历史库，两者的字段是不一样的
+const handleNewTableConfirm = async (data: { name: string; description: string }) => {
   if (!currentDatabaseForTable.value) {
     ElMessage.error("父节点信息丢失，请重新操作");
     return;
   }
-  const newTableId = `table_${Date.now()}`;
-  const newTable: TreeNode = {
-    id: newTableId,
-    name,
-    type: "table",
-    description: "",
-  };
-  // 将新表添加到父节点下面
-  if (!currentDatabaseForTable.value.children) {
-    currentDatabaseForTable.value.children = [];
+
+  try {
+    let newTable: TreeNode | null = null;
+    const parentNode = currentDatabaseForTable.value;
+
+    // 根据父节点类型选择对应的API创建表
+    if (parentNode.type === "schema") {
+      // 在模式下创建关系库表
+      const res = await dataManageApi.createRDBTable({
+        parentId: parentNode.id,
+        name: data.name,
+        description: data.description,
+      });
+
+      if (!res || !res.id) {
+        ElMessage.error("创建关系库表失败，请重试");
+        return;
+      }
+
+      newTable = {
+        id: res.id,
+        name: data.name,
+        type: "table",
+        description: data.description,
+      };
+    } else if (parentNode.type === "database") {
+      // 在数据库下创建历史库表
+      const res = await dataManageApi.createHisTable({
+        parentId: parentNode.id,
+        name: data.name,
+        description: data.description,
+      });
+
+      if (!res || !res.id) {
+        ElMessage.error("创建历史库表失败，请重试");
+        return;
+      }
+
+      newTable = {
+        id: res.id,
+        name: data.name,
+        type: "table",
+        description: data.description,
+      };
+    } else {
+      ElMessage.error("不支持的父节点类型，无法创建表");
+      return;
+    }
+
+    // 确保newTable已成功创建
+    if (!newTable) {
+      ElMessage.error("创建表节点失败，请重试");
+      return;
+    }
+
+    // 在树结构中查找并添加新表节点
+    const addResult = findAndAddToParentNode(connectionData.value, parentNode.id, newTable);
+
+    if (!addResult) {
+      ElMessage.warning("表创建成功，但添加到树结构失败，请刷新页面查看");
+    }
+
+    // 设置当前表格为新建的表
+    currentTable.value = newTable;
+    isDataView.value = false;
+
+    // 初始化新表的字段数据
+    tableFieldsMap.value[newTable.id] = [];
+    tableDataMap.value[newTable.id] = [];
+
+    ElMessage.success("新建表成功，请设计表结构");
+
+    // 清理状态并关闭对话框
+    currentDatabaseForTable.value = null;
+    newTableDialogVisible.value = false;
+  } catch (error) {
+    console.error("创建表失败:", error);
+    ElMessage.error("新建表失败，请重试");
   }
-  currentDatabaseForTable.value.children.push(newTable);
-
-  // 设置当前表格
-  currentTable.value = newTable;
-  isDataView.value = false;
-
-  // 初始化新表的字段数据
-  tableFieldsMap.value[newTableId] = [];
-  tableDataMap.value[newTableId] = [];
-
-  ElMessage.success("新建表成功，请设计表结构");
-  currentDatabaseForTable.value = null;
 };
 
 const handleNewTableCancel = () => {
@@ -953,31 +1043,61 @@ const handleEditConfirm = async (data: {
   }
 
   // 统一更新入口：根据类型路由到对应接口
-  const updateApiMap: Record<string, (payload: any) => Promise<any>> = {
-    instance: dataManageApi.updateInstance,
-    database: dataManageApi.updateDatabase,
-    schema: dataManageApi.updateSchema,
-  };
+  let updater: ((payload: any) => Promise<any>) | null = null;
+  console.log(data);
+  if (data.type === "instance") {
+    updater = dataManageApi.updateInstance;
+  } else if (data.type === "database") {
+    updater = dataManageApi.updateDatabase;
+  } else if (data.type === "schema") {
+    updater = dataManageApi.updateSchema;
+  } else if (data.type === "table") {
+    // 表需要类型选择不同的更新方法
+    if (currentNodeForEdit.value.id.startsWith("HISDB")) {
+      updater = dataManageApi.updateHisTable; // 历史库表
+    } else if (currentNodeForEdit.value.id.startsWith("RDB")) {
+      updater = dataManageApi.updateRDBTable; // 关系库表
+    }
+  }
 
-  const updater = updateApiMap[data.type || ""];
-  if (!updater) return;
-
+  if (!updater) {
+    ElMessage.error("不支持的节点类型");
+    return;
+  }
+  const nodeId = currentNodeForEdit.value.id;
   const basePayload: any = {
     name: data.name,
     description: data.description,
-    id: currentNodeForEdit.value.id,
+    id: nodeId,
   };
 
   // 实例需要携带数值化的 type
   if (data.type === "instance") {
-    basePayload.type = data.instanceType === "hisdb" ? 2 : 1;
+    basePayload.type = data.instanceType === "HISDB" ? 2 : 1;
   }
 
   try {
     await updater(basePayload);
+    // 前端直接更新树结构中的节点
+    if (nodeId) {
+      const updates: Partial<TreeNode> = {
+        name: data.name,
+        description: data.description,
+      };
+
+      // 如果是实例，还需要更新实例类型
+      if (data.type === "instance" && data.instanceType) {
+        updates.instanceType = data.instanceType === "HISDB" ? "HISDB" : "RDB";
+      }
+      const updateResult = findAndUpdateNode(connectionData.value, nodeId, updates);
+
+      if (!updateResult) {
+        console.warn("未找到要更新的节点，可能的原因：节点ID不匹配或树结构已变化");
+      }
+    }
+
     currentNodeForEdit.value = null;
     ElMessage.success("编辑成功");
-    getTreeData();
   } catch (error) {
     console.error("更新失败:", error);
     ElMessage.error("编辑失败，请重试");
@@ -1011,7 +1131,6 @@ const handleDeleteSchema = (node: TreeNode) => {
           await dataManageApi.deleteResource({ id: node.id });
           removeNodeFromTree(node);
           ElMessage.success("模式删除成功");
-          await getTreeData();
         } catch {
           ElMessage.error("模式删除失败，请重试");
         }
@@ -1049,7 +1168,6 @@ const handleDeleteInstance = (node: TreeNode) => {
             treeRef.value.filter(treeSearchKeyword.value);
           }
           ElMessage.success("实例删除成功");
-          await getTreeData();
         } catch {
           ElMessage.error("实例删除失败，请重试");
         }
@@ -1072,7 +1190,6 @@ const handleDeleteDatabase = (node: TreeNode) => {
           await dataManageApi.deleteResource({ id: node.id });
           removeNodeFromTree(node);
           ElMessage.success("数据库删除成功");
-          await getTreeData();
         } catch {
           ElMessage.error("数据库删除失败，请重试");
         }
@@ -1082,6 +1199,101 @@ const handleDeleteDatabase = (node: TreeNode) => {
       });
   }
 };
+
+/**
+ * 在树结构中查找指定ID的父节点，并将新节点添加到其children中
+ * @param nodes 要搜索的节点数组
+ * @param parentId 父节点的ID
+ * @param newNode 要添加的新节点
+ * @returns 是否成功添加
+ */
+const findAndAddToParentNode = (
+  nodes: TreeNode[],
+  parentId: string,
+  newNode: TreeNode
+): boolean => {
+  for (let i = 0; i < nodes.length; i++) {
+    if (nodes[i].id === parentId) {
+      // 找到父节点，添加新节点
+      if (!nodes[i].children) {
+        nodes[i].children = [];
+      }
+      (nodes[i].children as TreeNode[]).push(newNode);
+      return true;
+    }
+    // 递归查找子节点
+    if (nodes[i].children && Array.isArray(nodes[i].children)) {
+      if (findAndAddToParentNode(nodes[i].children as TreeNode[], parentId, newNode)) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+/**
+ * 在树结构中查找并更新指定ID的节点
+ * @param nodes 要搜索的节点数组
+ * @param nodeId 要更新的节点ID
+ * @param updates 要更新的属性
+ * @returns 是否成功更新
+ */
+const findAndUpdateNode = (
+  nodes: TreeNode[],
+  nodeId: string,
+  updates: Partial<TreeNode>
+): boolean => {
+  for (let i = 0; i < nodes.length; i++) {
+    if (nodes[i].id === nodeId) {
+      // 找到节点，更新属性
+      Object.assign(nodes[i], updates);
+      return true;
+    }
+
+    // 递归查找子节点
+    if (nodes[i].children && Array.isArray(nodes[i].children)) {
+      const children = nodes[i].children as TreeNode[];
+      console.log(`递归查找子节点，节点 ${i} 有 ${children.length} 个子节点`);
+      if (findAndUpdateNode(children, nodeId, updates)) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+/**
+ * 查找指定节点的父级实例节点
+ * @param node 要查找父级实例的节点
+ * @returns 父级实例节点，如果没找到返回null
+ */
+// const findParentInstance = (node: TreeNode | null): TreeNode | null => {
+//   if (!node) return null;
+//
+//   // 递归查找父级实例
+//   const findInTree = (nodes: TreeNode[], targetId: string): TreeNode | null => {
+//     for (const nodeItem of nodes) {
+//       if (nodeItem.type === "instance") {
+//         // 检查这个实例是否包含目标节点
+//         if (nodeItem.children) {
+//           const hasTarget = nodeItem.children.some(
+//             (child) =>
+//               child.id === targetId || (child.children && findInTree(child.children, targetId))
+//           );
+//           if (hasTarget) return nodeItem;
+//         }
+//       }
+//       // 递归查找子节点
+//       if (nodeItem.children) {
+//         const result = findInTree(nodeItem.children, targetId);
+//         if (result) return result;
+//       }
+//     }
+//     return null;
+//   };
+//
+//   return findInTree(connectionData.value, node.id);
+// };
 
 // 辅助函数
 const removeTableFromTree = (tableNode: TreeNode) => {
@@ -1220,71 +1432,43 @@ const handleNewConnectionConfirm = async (data: {
   database: string;
   description: string;
 }) => {
-  const newConnection: TreeNode = {
-    id: "",
-    name: data.name,
-    type: "instance",
-    description: "实例",
-    children: [],
-    instanceType: data.database === "1" ? "rdb" : "hisdb",
-  };
+  try {
+    // 先调用API创建实例
+    const res = await dataManageApi.createInstance({
+      name: data.name,
+      type: Number(data.database),
+      description: data.description,
+    });
 
-  // 添加到连接文件夹下
-  const connectionsFolder = connectionData.value.find((node) => node.name === "数据库");
-  const res = await dataManageApi.createInstance({
-    name: data.name,
-    type: Number(data.database),
-    description: data.description,
-  });
-  if (res && connectionsFolder && connectionsFolder.children) {
-    const newObj = Object.assign(newConnection, { id: res.id });
-    connectionsFolder.children.push(newObj);
-    ElMessage.success("新建实例成功");
-    newInstanceDialogVisible.value = false;
+    if (!res) {
+      ElMessage.error("创建实例失败，请重试");
+      return;
+    }
+
+    // 创建新实例节点
+    const newInstance: TreeNode = {
+      id: res.id,
+      name: data.name,
+      type: "instance",
+      description: data.description,
+      children: [],
+      instanceType: data.database === "1" ? "RDB" : "HISDB",
+    };
+
+    // 找到根节点（数据库节点）并添加新实例
+    const rootNode = connectionData.value.find((node) => node.name === "数据库");
+    if (rootNode) {
+      findAndAddToParentNode(connectionData.value, rootNode.id, newInstance);
+      newInstanceDialogVisible.value = false;
+      ElMessage.success("新建实例成功");
+    } else {
+      ElMessage.error("根节点未找到，请刷新页面重试");
+    }
+  } catch (error) {
+    console.error("创建实例失败:", error);
+    ElMessage.error("新建实例失败，请重试");
   }
 };
-
-// // 重置新建实例表单
-// const resetNewInstanceForm = () => {
-//   newInstanceForm.value = {
-//     name: "",
-//     type: "rdb",
-//     description: "",
-//   };
-//   newInstanceFormRef.value?.clearValidate();
-// };
-//
-// // 新建实例确认
-// const handleNewInstanceConfirm = (data: { name: string; type: string; description: string }) => {
-//   // 创建新的实例节点
-//   const newInstance: TreeNode = {
-//     id: `instance_${Date.now()}`,
-//     name: data.name,
-//     type: "instance",
-//     instanceType: data.type,
-//     description: data.description || "实例",
-//     children: [],
-//   };
-//
-//   if (
-//     currentConnectionForInstance.value &&
-//     currentConnectionForInstance.value.type === "connection"
-//   ) {
-//     if (!currentConnectionForInstance.value.children) {
-//       currentConnectionForInstance.value.children = [];
-//     }
-//     currentConnectionForInstance.value.children.push(newInstance);
-//     ElMessage.success(`新建实例成功，已添加到连接 "${currentConnectionForInstance.value.name}" 下`);
-//     currentConnectionForInstance.value = null;
-//   } else {
-//     // 否则添加到根连接节点下
-//     const connectionsFolder = connectionData.value.find((node) => node.type === "connections");
-//     if (connectionsFolder && connectionsFolder.children) {
-//       connectionsFolder.children.push(newInstance);
-//     }
-//     ElMessage.success("新建实例成功");
-//   }
-// };
 
 const handleNewConnectionCancel = () => {
   newInstanceDialogVisible.value = false;
@@ -1335,19 +1519,31 @@ const handleDeleteRow = () => {
 };
 
 const handleSaveData = () => {
-  // 这里可以添加保存到数据库的逻辑
   ElMessage.success("数据保存成功");
 };
 
 /**
  * 保存表格结构
  */
-const handleSave = () => {
-  if (currentTable.value && currentTable.value.id.startsWith("new_table_")) {
-    // 新建表的保存逻辑
+const handleSave = async () => {
+  if (!currentTable.value) return;
+  console.log(currentTable.value);
+  if (currentTable.value.id.startsWith("HISDB")) {
     ElMessage.success("新建表保存成功");
-  } else {
+    const result = await dataManageApi.updateHisTable({
+      id: currentTable.value.id,
+      hisdbFields: gridOptions.value.data,
+      name: currentTable.value.name,
+    });
+    console.log(result, "result");
+  } else if (currentTable.value.id.startsWith("RDB")) {
     ElMessage.success("表格结构保存成功");
+    const result = await dataManageApi.updateRDBTable({
+      id: currentTable.value.id,
+      rdbFields: gridOptions.value.data,
+      name: currentTable.value.name,
+    });
+    console.log(result, "result");
   }
 };
 
@@ -1359,7 +1555,7 @@ const handleAddField = () => {
     tableFieldsMap.value[currentTable.value.id] = [];
   }
 
-  const newField: any = { id: Date.now() };
+  const newField: any = {};
   cols.forEach((col) => {
     const key = col.field;
     if (!key || key === "id") return;
@@ -1414,7 +1610,7 @@ const handleInsertField = () => {
     if (selectedIndex !== -1) {
       // 根据当前表格的列配置动态生成新字段
       const cols = (gridOptions.value?.columns || []) as any[];
-      const newField: any = { id: Date.now() };
+      const newField: any = {};
 
       cols.forEach((col) => {
         const key = col.field;
@@ -1581,7 +1777,7 @@ const getNodeIcon = (data: any) => {
     instance: "influxDB",
   };
   if (data.type === "instance") {
-    return data.instanceType === "rdb" ? "datatype" : "influxDB";
+    return data.instanceType === "RDB" ? "datatype" : "influxDB";
   }
   return iconMap[data.type];
 };
@@ -1711,7 +1907,8 @@ const handlePasteRow = () => {
  */
 async function getTreeData() {
   try {
-    const res = await dataManageApi.getResourceTree();
+    const res = await dataManageApi.getHisResourceTree();
+    const res2 = await dataManageApi.getRelationResourceTree();
     if (res && Array.isArray(res.instances)) {
       const rootNode: TreeNode = {
         id: "uuid-000",
@@ -1719,7 +1916,7 @@ async function getTreeData() {
         type: "connections",
         instanceType: "connect",
         description: "",
-        children: res.instances,
+        children: [...res.instances, ...res2.instances],
       };
       // 更新连接数据
       connectionData.value = [rootNode];
@@ -1740,6 +1937,59 @@ async function getTreeData() {
     console.error("获取树形数据失败:", error);
   }
 }
+
+/**
+ * 更新指定实例节点及其子节点
+ * @param instanceId 实例ID
+ */
+// async function updateInstanceNode(instanceId: string) {
+//   try {
+//     // 获取历史库和关系库的树结构数据
+//     const res = await dataManageApi.getHisResourceTree();
+//     const res2 = await dataManageApi.getRelationResourceTree();
+//
+//     if (res && Array.isArray(res.instances) && res2 && Array.isArray(res2.instances)) {
+//       // 合并所有实例
+//       const allInstances = [...res.instances, ...res2.instances];
+//
+//       // 查找要更新的实例
+//       const targetInstance = allInstances.find((instance) => instance.id === instanceId);
+//
+//       if (targetInstance) {
+//         // 在现有树结构中查找并更新该实例
+//         const updateInstanceInTree = (nodes: TreeNode[]): boolean => {
+//           for (let i = 0; i < nodes.length; i++) {
+//             if (nodes[i].id === instanceId) {
+//               // 更新实例节点，保持原有的子节点引用
+//               const originalInstance = nodes[i];
+//               nodes[i] = {
+//                 ...targetInstance,
+//                 // 保持原有的子节点引用，避免丢失用户展开状态
+//                 children: originalInstance.children,
+//               };
+//               return true;
+//             }
+//             if (
+//               nodes[i].children &&
+//               Array.isArray(nodes[i].children) &&
+//               updateInstanceInTree(nodes[i].children as TreeNode[])
+//             ) {
+//               return true;
+//             }
+//           }
+//           return false;
+//         };
+//
+//         // 更新树结构中的实例节点
+//         updateInstanceInTree(connectionData.value);
+//       }
+//     }
+//   } catch (error) {
+//     console.error("更新实例节点失败:", error);
+//     // 如果更新失败，回退到全量更新
+//     await getTreeData();
+//   }
+// }
 
 // 监听数据变化，同步到表格
 onMounted(() => {

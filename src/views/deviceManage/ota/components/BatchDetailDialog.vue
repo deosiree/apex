@@ -17,7 +17,7 @@
             :key="filter.status"
             :type="activeStatusFilter === filter.status ? 'primary' : 'default'"
             size="small"
-            @click="handleStatusFilterChange(filter.status)"
+            @click.prevent="handleStatusFilterChange(filter.status)"
           >
             {{ filter.label }} ({{ filter.count }})
           </el-button>
@@ -63,7 +63,7 @@
             </el-form-item>
 
             <el-form-item>
-              <el-button type="default" @click="handleCancelBatchUpgrade">
+                <el-button type="default" @click.prevent="handleCancelBatchUpgrade">
                 <div class="i-svg:common-remove mr-2px"></div>
                 取消升级
               </el-button>
@@ -104,26 +104,25 @@
 
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" @click="handleViewDeviceLog(row)">查看日志</el-button>
-              <el-button link type="danger" @click="handleCancelDeviceUpgrade(row)">
+                             <el-button link type="primary" @click.prevent="handleViewDeviceLog(row)">查看日志</el-button>
+               <el-button link type="danger" @click.prevent="handleCancelDeviceUpgrade(row)">
                 取消升级
               </el-button>
             </template>
           </el-table-column>
         </el-table>
 
-        <!-- 分页 -->
-        <div class="pagination-wrapper">
-          <el-pagination
-            v-model:current-page="devicePagination.currentPage"
-            v-model:page-size="devicePagination.pageSize"
-            :page-sizes="[10, 20, 50, 100]"
-            :total="devicePagination.total"
-            layout="total, sizes, prev, pager, next, jumper"
-            @size-change="handleDeviceSizeChange"
-            @current-change="handleDeviceCurrentChange"
-          />
-        </div>
+        <pagination
+          v-if="devicePagination.total > 0"
+          v-model:total="devicePagination.total"
+          v-model:page="devicePagination.currentPage"
+          v-model:limit="devicePagination.pageSize"
+          @pagination="(pagination) => {
+            devicePagination.currentPage = pagination.page;
+            devicePagination.pageSize = pagination.limit;
+            loadDeviceData();
+          }"
+        />
       </el-tab-pane>
 
       <!-- 批次信息标签页 -->
@@ -131,7 +130,7 @@
         <el-descriptions :column="2" border>
           <el-descriptions-item label="批次ID">
             {{ batchDetailData.batchId }}
-            <el-button link type="primary" @click="handleCopyBatchId">复制</el-button>
+                         <el-button link type="primary" @click.prevent="handleCopyBatchId">复制</el-button>
           </el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag type="success" size="small">在线</el-tag>
@@ -363,14 +362,10 @@ const handleCancelBatchUpgrade = () => {
     });
 };
 
-const handleDeviceSizeChange = (size: number) => {
-  devicePagination.pageSize = size;
-  devicePagination.currentPage = 1;
-  loadDeviceData();
-};
-
-const handleDeviceCurrentChange = (page: number) => {
-  devicePagination.currentPage = page;
+// 分页处理
+const handleDevicePagination = (pagination: { page: number; limit: number }) => {
+  devicePagination.currentPage = pagination.page;
+  devicePagination.pageSize = pagination.limit;
   loadDeviceData();
 };
 
@@ -408,6 +403,18 @@ const getDeviceStatusText = (status: string) => {
   };
   return statusMap[status] || "未知";
 };
+
+// 暴露方法给父组件
+defineExpose({
+  handleDevicePagination,
+  loadDeviceData,
+  handleStatusFilterChange,
+  handleDeviceSelectionChange,
+  handleViewDeviceLog,
+  handleCancelDeviceUpgrade,
+  handleCancelBatchUpgrade,
+  handleCopyBatchId,
+});
 </script>
 
 <style lang="scss" scoped>
@@ -431,11 +438,5 @@ const getDeviceStatusText = (status: string) => {
 .filter-section {
   padding: 16px;
   border-radius: 8px;
-}
-
-.pagination-wrapper {
-  display: flex;
-  justify-content: center;
-  margin-top: 20px;
 }
 </style>

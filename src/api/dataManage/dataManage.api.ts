@@ -11,10 +11,16 @@ const DataManageAPI = {
       data,
     });
   },
-  //获取左侧树结构
-  getResourceTree() {
+  //获取历史库树结构
+  getHisResourceTree() {
     return request<any, any>({
-      url: `${DATA_MANAGE_BASE_URL}/tree`,
+      url: `${DATA_MANAGE_BASE_URL}/hisdbtree`,
+      method: "post",
+    });
+  },
+  getRelationResourceTree() {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/rdbtree`,
       method: "post",
     });
   },
@@ -79,6 +85,40 @@ const DataManageAPI = {
       data,
     });
   },
+  createRDBTable(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/rdb-table/create`,
+      method: "post",
+      data,
+    });
+  },
+  createHisTable(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/hisdb-table/create`,
+      method: "post",
+      data,
+    });
+  },
+  /**
+   * 更新rdb表
+   */
+  updateRDBTable(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/rdb-table/update`,
+      method: "post",
+      data,
+    });
+  },
+    /**
+   * 更新his表
+   */
+    updateHisTable(data: any) {
+      return request<any, any>({
+        url: `${DATA_MANAGE_BASE_URL}/hisdb-table/update`,
+        method: "post",
+        data,
+      });
+    },
   /**
    * 删除资源
    */
@@ -89,6 +129,9 @@ const DataManageAPI = {
       data,
     });
   },
+  /**
+   * 关系库chun
+   */
 };
 
 export default DataManageAPI;
