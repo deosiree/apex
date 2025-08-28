@@ -22,6 +22,14 @@
         <el-form-item :label="parentType === 'database' ? '所属数据库' : '所属模式'">
           <el-input :model-value="databaseName" disabled readonly />
         </el-form-item>
+        <el-form-item label="描述:" prop="description">
+          <el-input
+            v-model="formModel.description"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入描述"
+          />
+        </el-form-item>
       </el-form>
     </div>
     <template #footer>
@@ -46,7 +54,7 @@ interface Props {
 
 interface Emits {
   (e: "update:visible", value: boolean): void;
-  (e: "confirm", name: string): void;
+  (e: "confirm", data: { name: string; description: string }): void;
   (e: "cancel"): void;
 }
 
@@ -59,7 +67,7 @@ const emit = defineEmits<Emits>();
 
 // 表单与校验
 const formRef = ref<FormInstance>();
-const formModel = reactive({ tableName: "" });
+const formModel = reactive({ tableName: "", description: "" });
 const rules = reactive<FormRules>({
   tableName: [
     { required: true, message: "请输入表名称", trigger: ["blur", "change"] },
@@ -89,13 +97,17 @@ const handleConfirm = () => {
       ElMessage.warning("请输入表名称");
       return;
     }
-    emit("confirm", formModel.tableName.trim());
+    emit("confirm", {
+      name: formModel.tableName.trim(),
+      description: formModel.description.trim()
+    });
     handleCancel();
   });
 };
 
 const handleCancel = () => {
   formModel.tableName = "";
+  formModel.description = "";
   emit("cancel");
   emit("update:visible", false);
 };

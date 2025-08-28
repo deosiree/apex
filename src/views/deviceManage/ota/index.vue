@@ -43,10 +43,6 @@
           >
             删除
           </el-button>
-          <el-button @click="handleOpenImportDialog">
-            <div class="i-svg:common-import" style="margin-right: 4px"></div>
-            导入
-          </el-button>
         </div>
       </div>
 
@@ -175,8 +171,6 @@ const queryParams = reactive<OTAPageQuery>({
   packageDesc: "",
   packageVersion: "",
 });
-//导入弹窗
-const importDialogVisible = ref(false);
 
 const otaPackageList = ref<[]>();
 
@@ -297,10 +291,6 @@ const versionOptions = ref([
 
 // 文件列表
 const fileList = ref([]);
-
-function handleOpenImportDialog() {
-  importDialogVisible.value = true;
-}
 
 // 获取数据
 async function fetchData() {

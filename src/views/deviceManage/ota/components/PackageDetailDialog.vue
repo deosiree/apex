@@ -89,17 +89,13 @@
         </el-table>
 
         <!-- 分页 -->
-        <div class="pagination-wrapper">
-          <el-pagination
-            v-model:current-page="batchPagination.currentPage"
-            v-model:page-size="batchPagination.pageSize"
-            :page-sizes="[10, 20, 50, 100]"
-            :total="batchPagination.total"
-            layout="total, sizes, prev, pager, next, jumper"
-            @size-change="handleBatchSizeChange"
-            @current-change="handleBatchCurrentChange"
-          />
-        </div>
+        <pagination
+          v-if="batchPagination.total > 0"
+          v-model:total="batchPagination.total"
+          v-model:page="batchPagination.currentPage"
+          v-model:limit="batchPagination.pageSize"
+          @pagination="handleBatchPagination"
+        />
       </el-tab-pane>
 
       <!-- 升级包信息标签页 -->
@@ -260,14 +256,9 @@ const loadBatchData = async () => {
 //   loadBatchData();
 // };
 
-const handleBatchSizeChange = (size: number) => {
-  batchPagination.pageSize = size;
-  batchPagination.currentPage = 1;
-  loadBatchData();
-};
-
-const handleBatchCurrentChange = (page: number) => {
-  batchPagination.currentPage = page;
+const handleBatchPagination = (pagination: { page: number; limit: number }) => {
+  batchPagination.currentPage = pagination.page;
+  batchPagination.pageSize = pagination.limit;
   loadBatchData();
 };
 
@@ -304,11 +295,5 @@ const getStatusText = (status: string) => {
 .filter-section {
   padding: 16px;
   border-radius: 8px;
-}
-
-.pagination-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 20px;
 }
 </style>

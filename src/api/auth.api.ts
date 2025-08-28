@@ -46,7 +46,7 @@ const AuthAPI = {
   getCaptcha() {
     return request<any, CaptchaInfo>({
       url: `${AUTH_BASE_URL}/captcha`,
-      method: "get",
+      method: "post",
     });
   },
 };
