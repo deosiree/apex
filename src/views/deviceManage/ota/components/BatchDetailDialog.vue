@@ -63,7 +63,7 @@
             </el-form-item>
 
             <el-form-item>
-                <el-button type="default" @click.prevent="handleCancelBatchUpgrade">
+              <el-button type="default" @click.prevent="handleCancelBatchUpgrade">
                 <div class="i-svg:common-remove mr-2px"></div>
                 取消升级
               </el-button>
@@ -104,8 +104,10 @@
 
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
-                             <el-button link type="primary" @click.prevent="handleViewDeviceLog(row)">查看日志</el-button>
-               <el-button link type="danger" @click.prevent="handleCancelDeviceUpgrade(row)">
+              <el-button link type="primary" @click.prevent="handleViewDeviceLog(row)">
+                查看日志
+              </el-button>
+              <el-button link type="danger" @click.prevent="handleCancelDeviceUpgrade(row)">
                 取消升级
               </el-button>
             </template>
@@ -117,11 +119,13 @@
           v-model:total="devicePagination.total"
           v-model:page="devicePagination.currentPage"
           v-model:limit="devicePagination.pageSize"
-          @pagination="(pagination) => {
-            devicePagination.currentPage = pagination.page;
-            devicePagination.pageSize = pagination.limit;
-            loadDeviceData();
-          }"
+          @pagination="
+            (pagination) => {
+              devicePagination.currentPage = pagination.page;
+              devicePagination.pageSize = pagination.limit;
+              loadDeviceData();
+            }
+          "
         />
       </el-tab-pane>
 
@@ -130,7 +134,7 @@
         <el-descriptions :column="2" border>
           <el-descriptions-item label="批次ID">
             {{ batchDetailData.batchId }}
-                         <el-button link type="primary" @click.prevent="handleCopyBatchId">复制</el-button>
+            <el-button link type="primary" @click.prevent="handleCopyBatchId">复制</el-button>
           </el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag type="success" size="small">在线</el-tag>

@@ -74,7 +74,7 @@ export default defineMock([
               },
             },
             {
-              path: "organization",
+              path: "/organization",
               component: "system/organization/index",
               name: "Organization",
               meta: {

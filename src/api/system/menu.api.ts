@@ -1,6 +1,6 @@
 import request from "@/utils/request";
 // 菜单基础URL
-const MENU_BASE_URL = process.env.NODE_ENV === "development" ? "/menus" : "api/menus";
+const MENU_BASE_URL = process.env.NODE_ENV === "development" ? "gtw/menu" : "gtw/menu";
 
 const MenuAPI = {
   /**
@@ -10,10 +10,11 @@ const MenuAPI = {
    *
    * @returns 路由列表
    */
-  getRoutes() {
+  getRoutes(data: any) {
     return request<any, RouteVO[]>({
-      url: `${MENU_BASE_URL}/routes`,
-      method: "get",
+      url: `${MENU_BASE_URL}/list`,
+      method: "post",
+      data,
     });
   },
 

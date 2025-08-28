@@ -116,7 +116,7 @@
 
           <div v-if="uploadStatus === 'error'" class="upload-error">
             <el-alert :title="uploadError" type="error" :closable="false" show-icon />
-            <el-button size="small" type="primary" @click="retryUpload" class="mt-2">
+            <el-button size="small" type="primary" class="mt-2" @click="retryUpload">
               重试
             </el-button>
           </div>
@@ -679,31 +679,31 @@ defineExpose({
 
 // 上传进度容器样式
 .upload-progress-container {
-  margin-top: 16px;
   padding: 16px;
+  margin-top: 16px;
   background-color: var(--el-fill-color-light);
-  border-radius: 8px;
   border: 1px solid var(--el-border-color-light);
+  border-radius: 8px;
 
   .upload-info {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     margin-bottom: 12px;
 
     .filename {
-      font-weight: 500;
-      color: var(--el-text-color-primary);
       flex: 1;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-weight: 500;
+      color: var(--el-text-color-primary);
       white-space: nowrap;
     }
 
     .file-size {
-      color: var(--el-text-color-secondary);
-      font-size: 12px;
       margin-left: 12px;
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
     }
   }
 
@@ -712,15 +712,15 @@ defineExpose({
 
     .progress-details {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       margin-top: 8px;
       font-size: 12px;
       color: var(--el-text-color-secondary);
 
       .upload-speed {
-        color: var(--el-color-success);
         font-weight: 500;
+        color: var(--el-color-success);
       }
     }
   }
