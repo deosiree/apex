@@ -122,7 +122,7 @@ export const usePermissionStore = defineStore("permission", () => {
   function generateRoutes() {
     return new Promise<RouteRecordRaw[]>((resolve, reject) => {
       MenuAPI.getRoutes({
-        type: 1,
+        types: [0, 1],
       })
         .then((menus: any) => {
           //({ menus }: any)

@@ -1,29 +1,41 @@
 <template>
   <div class="app-container flex flex-col">
     <!-- 搜索区域 -->
-    <div class="search-container">
-      <el-form ref="queryFormRef" :model="queryParams" :inline="true">
-        <el-form-item label="关键字" prop="keywords">
-          <el-input
-            v-model="queryParams.keywords"
-            placeholder="菜单名称"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
+    <!--    <div class="search-container">-->
+    <!--      <el-form ref="queryFormRef" :model="queryParams" :inline="true">-->
+    <!--        <el-form-item label="关键字" prop="keywords">-->
+    <!--          <el-input-->
+    <!--            v-model="queryParams.keywords"-->
+    <!--            placeholder="菜单名称"-->
+    <!--            clearable-->
+    <!--            @keyup.enter="handleQuery"-->
+    <!--          />-->
+    <!--        </el-form-item>-->
 
-        <el-form-item class="search-buttons">
-          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+    <!--        <el-form-item class="search-buttons">-->
+    <!--          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>-->
+    <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
+    <!--        </el-form-item>-->
+    <!--      </el-form>-->
+    <!--    </div>-->
 
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
-        <div class="data-table__toolbar--actions">
-          <!--            v-hasPerm="['sys:menu:add']"-->
+        <!--        <div class="data-table__toolbar&#45;&#45;actions">-->
+        <!--          &lt;!&ndash;            v-hasPerm="['sys:menu:add']"&ndash;&gt;-->
+        <!--          <el-button type="default" icon="plus" @click="handleOpenDialog('0')">新增</el-button>-->
+        <!--        </div>-->
+        <div class="data-table__toolbar--actions">菜单列表</div>
+        <div class="data-table__toolbar--tools">
+          <el-input
+            v-model="queryParams.keywords"
+            placeholder="请输入关键字搜索"
+            clearable
+            @keyup.enter="handleQuery"
+          />
+          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
           <el-button type="default" icon="plus" @click="handleOpenDialog('0')">新增</el-button>
+          <!--          <el-button type="default" icon="delete">删除</el-button>-->
         </div>
       </div>
 
@@ -32,6 +44,7 @@
         v-loading="loading"
         row-key="id"
         :data="menuTableData"
+        default-expand-all
         :tree-props="{
           children: 'children',
           hasChildren: 'hasChildren',
@@ -73,22 +86,9 @@
           </template>
         </el-table-column>
         <el-table-column label="排序" align="center" width="80" prop="sort" />
-        <el-table-column fixed="right" align="center" label="操作" width="220">
+        <el-table-column fixed="right" align="center" label="操作" width="260">
           <template #default="scope">
             <el-button
-              v-if="scope.row.type == MenuTypeEnum.CATALOG || scope.row.type == MenuTypeEnum.MENU"
-              v-hasPerm="['sys:menu:add']"
-              type="primary"
-              link
-              size="small"
-              icon="plus"
-              @click.stop="handleOpenDialog(scope.row.id)"
-            >
-              新增
-            </el-button>
-
-            <el-button
-              v-hasPerm="['sys:menu:edit']"
               type="primary"
               link
               size="small"
@@ -98,7 +98,16 @@
               编辑
             </el-button>
             <el-button
-              v-hasPerm="['sys:menu:delete']"
+              v-if="scope.row.type == MenuTypeEnum.CATALOG || scope.row.type == MenuTypeEnum.MENU"
+              type="primary"
+              link
+              size="small"
+              icon="plus"
+              @click.stop="handleOpenDialog(scope.row.id)"
+            >
+              添加子菜单
+            </el-button>
+            <el-button
               type="danger"
               link
               size="small"
@@ -343,7 +352,7 @@ defineOptions({
 
 const appStore = useAppStore();
 
-const queryFormRef = ref();
+// const queryFormRef = ref();
 const menuFormRef = ref();
 const props = {
   label: "name",
@@ -359,7 +368,7 @@ const dialog = reactive({
 const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 // 查询参数
 const queryParams = reactive<MenuQuery>({
-  type: 1,
+  types: [0, 1, 2] as any,
 });
 // 菜单表格数据
 const menuTableData = ref<MenuVO[]>([]);
@@ -405,10 +414,10 @@ function handleQuery() {
 }
 
 // 重置查询
-function handleResetQuery() {
-  queryFormRef.value.resetFields();
-  handleQuery();
-}
+// function handleResetQuery() {
+//   queryFormRef.value.resetFields();
+//   handleQuery();
+// }
 
 // 行点击事件
 function handleRowClick(row: MenuVO) {
@@ -458,7 +467,7 @@ const processMenuData = (result: any) => {
  */
 function handleOpenDialog(parentId?: string, menuId?: string) {
   dialog.visible = true;
-  MenuAPI.getRoutes({ type: 1 })
+  MenuAPI.getRoutes({ types: [0, 1] })
     .then((result) => {
       const list = processMenuData(result);
       if (list.length > 0) {
@@ -485,10 +494,57 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
       dialog.visible = true;
       if (menuId) {
         dialog.title = "编辑菜单";
-        MenuAPI.getFormData(menuId).then((data) => {
-          initialMenuFormData.value = { ...data };
-          formData.value = data;
-        });
+        /**
+         * 递归在树结构中查找指定 id 的菜单节点
+         * @param {any[]} nodes 树形菜单列表
+         * @param {string} id 目标菜单ID
+         * @returns {any | null} 命中的菜单节点或 null
+         */
+        const findMenuById = (nodes: any[], id: string): any | null => {
+          if (!Array.isArray(nodes)) return null;
+          for (const node of nodes) {
+            if (node?.id?.toString() === id.toString()) return node;
+            if (node?.children?.length) {
+              const hit = findMenuById(node.children, id);
+              if (hit) return hit;
+            }
+          }
+          return null;
+        };
+
+        /**
+         * 将后端菜单节点映射为表单模型并回填
+         * @param {any} node 菜单节点（后端字段）
+         */
+        const backfillFormFromNode = (node: any) => {
+          if (!node) return;
+          formData.value = {
+            id: node.id?.toString(),
+            parentId: (node.parentId ?? "0")?.toString(),
+            name: node.menuName ?? node.name ?? "",
+            type: node.type,
+            routeName: node.routeName ?? "",
+            routePath: node.routePath ?? "",
+            component: node.component ?? "",
+            perm: node.perm ?? node.perm ?? "",
+            icon: node.icon ?? "",
+            visible: Number(node.enable ?? node.visible ?? 1),
+            sort: node.sort ?? 1,
+            redirect: node.redirect ?? "",
+            keepAlive: typeof node.keepAlive === "number" ? node.keepAlive : node.keepAlive ? 1 : 0,
+            alwaysShow:
+              typeof node.alwaysShow === "number" ? node.alwaysShow : node.alwaysShow ? 1 : 0,
+            params: Array.isArray(node.params) ? node.params : [],
+          };
+        };
+
+        const currentTree = menuTableData.value as any[];
+        const target = findMenuById(currentTree, menuId);
+        if (target) {
+          backfillFormFromNode(target);
+        } else {
+          console.warn("在当前菜单树中未找到要编辑的节点: ", menuId);
+        }
       } else {
         dialog.title = "新增菜单";
         formData.value.parentId = parentId?.toString();
@@ -525,7 +581,20 @@ function handleSubmit() {
           ElMessage.error("父级菜单不能为当前菜单");
           return;
         }
-        MenuAPI.update(menuId, formData.value).then(() => {
+        MenuAPI.update({
+          id: menuId,
+          parent_id: Number(formData.value.parentId),
+          menuName: formData.value.name,
+          sort: formData.value.sort,
+          route_path: formData.value.routePath,
+          type: formData.value.type,
+          icon: formData.value.icon,
+          redirect: formData.value.redirect,
+          component: formData.value.component,
+          route_name: formData.value.routeName,
+          enable: Number(formData.value.visible),
+          perm: formData.value.perm,
+        }).then(() => {
           ElMessage.success("修改成功");
           handleCloseDialog();
           handleQuery();
@@ -568,7 +637,7 @@ function handleDelete(menuId: string) {
   }).then(
     () => {
       loading.value = true;
-      MenuAPI.deleteById(menuId)
+      MenuAPI.deleteById({ ids: [menuId] })
         .then(() => {
           ElMessage.success("删除成功");
           handleQuery();
