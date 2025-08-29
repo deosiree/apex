@@ -22,14 +22,8 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
-          <el-button
-            v-hasPerm="['sys:menu:add']"
-            type="default"
-            icon="plus"
-            @click="handleOpenDialog('0')"
-          >
-            新增
-          </el-button>
+          <!--            v-hasPerm="['sys:menu:add']"-->
+          <el-button type="default" icon="plus" @click="handleOpenDialog('0')">新增</el-button>
         </div>
       </div>
 
@@ -43,6 +37,8 @@
           hasChildren: 'hasChildren',
         }"
         class="data-table__content"
+        stripe
+        border
         @row-click="handleRowClick"
       >
         <el-table-column label="菜单名称" min-width="200">
@@ -55,7 +51,7 @@
             <template v-else-if="scope.row.icon">
               <div :class="`i-svg:${scope.row.icon}`" />
             </template>
-            {{ scope.row.name }}
+            {{ scope.row.menuName }}
           </template>
         </el-table-column>
 
@@ -64,7 +60,6 @@
             <el-tag v-if="scope.row.type === MenuTypeEnum.CATALOG" type="warning">目录</el-tag>
             <el-tag v-if="scope.row.type === MenuTypeEnum.MENU" type="success">菜单</el-tag>
             <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="danger">按钮</el-tag>
-            <el-tag v-if="scope.row.type === MenuTypeEnum.EXTLINK" type="info">外链</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="路由名称" align="left" width="150" prop="routeName" />
@@ -140,19 +135,13 @@
           <el-input v-model="formData.name" placeholder="请输入菜单名称" />
         </el-form-item>
 
-        <!--        <el-form-item label="菜单类型" prop="type">-->
-        <!--          <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">-->
-        <!--            <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>-->
-        <!--            <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>-->
-        <!--            <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>-->
-        <!--            <el-radio :value="MenuTypeEnum.EXTLINK">外链</el-radio>-->
-        <!--          </el-radio-group>-->
-        <!--        </el-form-item>-->
-
-        <el-form-item v-if="formData.type == MenuTypeEnum.EXTLINK" label="外链地址" prop="path">
-          <el-input v-model="formData.routePath" placeholder="请输入外链完整路径" />
+        <el-form-item label="菜单类型" prop="type">
+          <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">
+            <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>
+            <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>
+            <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>
+          </el-radio-group>
         </el-form-item>
-
         <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="routeName">
           <template #label>
             <div class="flex-y-center">
@@ -265,12 +254,12 @@
           </div>
         </el-form-item>
 
-        <!--        <el-form-item v-if="formData.type !== MenuTypeEnum.BUTTON" prop="visible" label="显示状态">-->
-        <!--          <el-radio-group v-model="formData.visible">-->
-        <!--            <el-radio :value="1">显示</el-radio>-->
-        <!--            <el-radio :value="0">隐藏</el-radio>-->
-        <!--          </el-radio-group>-->
-        <!--        </el-form-item>-->
+        <el-form-item prop="visible" label="显示状态">
+          <el-radio-group v-model="formData.visible">
+            <el-radio :value="1">显示</el-radio>
+            <el-radio :value="0">隐藏</el-radio>
+          </el-radio-group>
+        </el-form-item>
 
         <!--        <el-form-item-->
         <!--          v-if="formData.type === MenuTypeEnum.CATALOG || formData.type === MenuTypeEnum.MENU"-->
@@ -369,7 +358,9 @@ const dialog = reactive({
 
 const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 // 查询参数
-const queryParams = reactive<MenuQuery>({});
+const queryParams = reactive<MenuQuery>({
+  type: 1,
+});
 // 菜单表格数据
 const menuTableData = ref<MenuVO[]>([]);
 // 顶级菜单下拉选项
@@ -404,10 +395,9 @@ const selectedMenuId = ref<string | undefined>();
 // 查询菜单
 function handleQuery() {
   loading.value = true;
-  MenuAPI.getList(queryParams)
+  MenuAPI.getRoutes(queryParams)
     .then((data) => {
-      console.log(data, "menu");
-      menuTableData.value = data;
+      menuTableData.value = data.result;
     })
     .finally(() => {
       loading.value = false;
@@ -424,7 +414,42 @@ function handleResetQuery() {
 function handleRowClick(row: MenuVO) {
   selectedMenuId.value = row.id;
 }
+const processMenuData = (result: any) => {
+  if (!result?.result || !Array.isArray(result.result)) {
+    console.warn("菜单数据格式不正确或为空");
+    return [];
+  }
 
+  try {
+    const list = result.result
+      .map((item: any) => {
+        // 基础数据校验
+        if (!item?.id || !item?.menuName) {
+          console.warn("菜单项数据不完整:", item);
+          return null;
+        }
+
+        return {
+          id: item.id,
+          name: item.menuName,
+          children: Array.isArray(item.children)
+            ? item.children
+                .filter((child: any) => child?.id && child?.menuName) // 过滤无效子项
+                .map((child: any) => ({
+                  id: child.id,
+                  name: child.menuName,
+                }))
+            : [],
+        };
+      })
+      .filter(Boolean); // 过滤掉 null 项
+
+    return list;
+  } catch (error) {
+    console.error("处理菜单数据时发生错误:", error);
+    return [];
+  }
+};
 /**
  * 打开表单弹窗
  *
@@ -432,11 +457,28 @@ function handleRowClick(row: MenuVO) {
  * @param menuId 菜单ID
  */
 function handleOpenDialog(parentId?: string, menuId?: string) {
-  MenuAPI.getOptions(true)
+  dialog.visible = true;
+  MenuAPI.getRoutes({ type: 1 })
     .then((result) => {
-      const list = result?.list;
-      if (list) {
-        menuOptions.value = [{ id: "0", name: "顶级菜单", children: list }];
+      const list = processMenuData(result);
+      if (list.length > 0) {
+        menuOptions.value = [
+          {
+            id: "0",
+            name: "顶级菜单",
+            children: list,
+          },
+        ];
+      } else {
+        // 如果没有有效数据，设置默认值
+        menuOptions.value = [
+          {
+            id: "0",
+            name: "顶级菜单",
+            children: [],
+          },
+        ];
+        console.warn("未获取到有效的菜单数据");
       }
     })
     .then(() => {
@@ -455,21 +497,20 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
 }
 
 // 菜单类型切换
-// function handleMenuTypeChange() {
-//   // 如果菜单类型改变
-//   if (formData.value.type !== initialMenuFormData.value.type) {
-//     if (formData.value.type === MenuTypeEnum.MENU) {
-//       // 目录切换到菜单时，清空组件路径
-//       if (initialMenuFormData.value.type === MenuTypeEnum.CATALOG) {
-//         formData.value.component = "";
-//       } else {
-//         // 其他情况，保留原有的组件路径
-//         formData.value.routePath = initialMenuFormData.value.routePath;
-//         formData.value.component = initialMenuFormData.value.component;
-//       }
-//     }
-//   }
-// }
+function handleMenuTypeChange() {
+  if (formData.value.type !== initialMenuFormData.value.type) {
+    if (formData.value.type === MenuTypeEnum.MENU) {
+      // 目录切换到菜单时，清空组件路径
+      if (initialMenuFormData.value.type === MenuTypeEnum.CATALOG) {
+        formData.value.component = "";
+      } else {
+        // 其他情况，保留原有的组件路径
+        formData.value.routePath = initialMenuFormData.value.routePath;
+        formData.value.component = initialMenuFormData.value.component;
+      }
+    }
+  }
+}
 
 /**
  * 提交表单
@@ -490,7 +531,20 @@ function handleSubmit() {
           handleQuery();
         });
       } else {
-        MenuAPI.create(formData.value).then(() => {
+        console.log(formData.value, "formData.value");
+        const requestData = {
+          parent_id: Number(formData.value.parentId),
+          menuName: formData.value.name,
+          sort: formData.value.sort,
+          route_path: formData.value.routePath,
+          type: formData.value.type,
+          icon: formData.value.icon,
+          redirect: formData.value.redirect,
+          component: formData.value.component,
+          route_name: formData.value.routeName,
+          enable: Number(formData.value.visible),
+        };
+        MenuAPI.create(requestData).then(() => {
           ElMessage.success("新增成功");
           handleCloseDialog();
           handleQuery();

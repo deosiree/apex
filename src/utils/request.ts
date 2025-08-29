@@ -45,7 +45,7 @@ httpRequest.interceptors.response.use(
       return response;
     }
 
-    const { code, data, result, message: msg } = response.data;
+    const { code, data, result, message } = response.data;
     if (result) {
       return result;
     }
@@ -57,8 +57,8 @@ httpRequest.interceptors.response.use(
     }
 
     // 业务错误
-    ElMessage.error(msg || "系统出错");
-    return Promise.reject(new Error(msg || "Business Error"));
+    ElMessage.error(message || "系统出错");
+    return Promise.reject(new Error(message || "Business Error"));
   },
   async (error) => {
     console.error("Response interceptor error:", error);
@@ -70,8 +70,9 @@ httpRequest.interceptors.response.use(
       ElMessage.error("网络连接失败，请检查网络设置");
       return Promise.reject(error);
     }
+    console.log(response.data, "response.data");
 
-    const { code, msg } = response.data as ApiResponse;
+    const { code, message, data } = response.data as ApiResponse;
 
     switch (code) {
       case ResultEnum.ACCESS_TOKEN_INVALID:
@@ -81,11 +82,11 @@ httpRequest.interceptors.response.use(
       case ResultEnum.REFRESH_TOKEN_INVALID:
         // Refresh Token 过期，跳转登录页
         await redirectToLogin("登录已过期，请重新登录");
-        return Promise.reject(new Error(msg || "Refresh Token Invalid"));
+        return Promise.reject(new Error(message || "Refresh Token Invalid"));
 
       default:
-        ElMessage.error(msg || "请求失败");
-        return Promise.reject(new Error(msg || "Request Error"));
+        ElMessage.error(data?.message || "请求失败");
+        return Promise.reject(new Error(message || "Request Error"));
     }
   }
 );

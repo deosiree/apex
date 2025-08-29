@@ -12,9 +12,9 @@
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="邮箱" prop="contantEmail">
+          <el-form-item label="邮箱" prop="contactEmail">
             <el-input
-              v-model="queryParams.contantEmail"
+              v-model="queryParams.contactEmail"
               placeholder="请输入邮箱"
               clearable
               @keyup.enter="handleQuery"
@@ -195,7 +195,7 @@ const queryParams = reactive<TenantPageQuery>({
   pageSize: 10,
   contactName: "",
   tenantName: "",
-  contantEmail: "",
+  contactEmail: "",
   contactPhone: "",
 });
 

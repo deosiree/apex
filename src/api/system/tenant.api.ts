@@ -79,7 +79,7 @@ export interface TenantForm {
 export interface TenantPageQuery extends PageQuery {
   /** 搜索关键字 */
   contactName?: string;
-  contantEmail?: string;
+  contactEmail?: string;
   contactPhone?: string;
   createdAt?: string;
   tenantName?: string;
