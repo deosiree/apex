@@ -198,6 +198,7 @@
                 </div>
                 <el-table
                   ref="xGrid"
+                  :key="tableKey"
                   :data="gridOptions.data"
                   :height="400"
                   style="flex: 1"
@@ -552,67 +553,64 @@ const generateDataTypeOptions = () => {
 };
 
 // 生成字段设计模式的列配置
-const generateFieldColumns = (fields: TableField[] = []) => {
-  const columns = [];
-  columns.push({
-    field: "name",
-    title: "名称",
-    width: 200,
-    editRender: { name: "input" },
-  });
-
-  columns.push({
-    field: "type",
-    title: "类型",
-    width: 150,
-    editRender: {
-      name: "select",
-      options: generateDataTypeOptions(),
-      immediate: true,
-      autofocus: true,
-    },
-  });
-  // 检查是否有字段包含 length 属性
-  const hasLength = fields.some((field) => field.length !== undefined);
-  if (hasLength) {
-    columns.push({
-      field: "length",
-      title: "长度",
-      width: 100,
+const generateFieldColumns = () => {
+  // 基础列配置
+  const baseColumns = [
+    {
+      field: "name",
+      title: "名称",
+      width: 200,
       editRender: { name: "input" },
-    });
-  }
-
-  // 检查是否有字段包含 isNullable 属性
-  const hasIsNullable = fields.some((field) => field.isNullable !== undefined);
-  if (hasIsNullable) {
-    columns.push({
-      field: "isNullable",
-      title: "是否为空",
-      width: 100,
-    });
-  }
-
-  // 检查是否有字段包含 isKey 属性
-  const hasIsKey = fields.some((field) => field.isKey !== undefined);
-  if (hasIsKey) {
-    columns.push({
-      field: "isKey",
-      title: "是否主键",
-      width: 100,
-    });
-  }
-
-  // 检查是否有字段包含 description 属性
-  const hasDescription = fields.some((field) => field.description !== undefined);
-  if (hasDescription) {
-    columns.push({
+    },
+    {
+      field: "type",
+      title: "类型",
+      width: 150,
+      editRender: {
+        name: "select",
+        options: generateDataTypeOptions(),
+        immediate: true,
+        autofocus: true,
+      },
+    },
+    {
       field: "description",
       title: "字段描述",
       width: 200,
       editRender: { name: "input" },
-    });
+    },
+  ];
+
+  // 关系库表特有的列配置
+  const rdbSpecificColumns = [
+    {
+      field: "length",
+      title: "长度",
+      width: 100,
+      editRender: { name: "input" },
+    },
+    {
+      field: "isNullable",
+      title: "是否为空",
+      width: 100,
+    },
+    {
+      field: "isKey",
+      title: "是否主键",
+      width: 100,
+    },
+  ];
+
+  // 检查是否为关系库表
+  const isRDBTable = currentTable.value?.id?.startsWith("RDB");
+
+  // 构建最终列配置
+  const columns: any = [...baseColumns];
+
+  if (isRDBTable) {
+    columns.push(...rdbSpecificColumns);
   }
+
   return columns;
 };
 
@@ -1527,26 +1525,79 @@ const handleSaveData = () => {
  */
 const handleSave = async () => {
   if (!currentTable.value) return;
+
+  // 获取表格数据
+  const tableData = gridOptions.value.data;
+
+  // 校验规则
+  const validationErrors: string[] = [];
+
+  // 遍历每个字段进行校验
+  tableData.forEach((field, index) => {
+    const rowNumber = index + 1;
+
+    // 名称必填校验
+    if (!field.name || field.name.trim() === "") {
+      validationErrors.push(`第${rowNumber}行：字段名称不能为空`);
+    }
+
+    // 长度字段校验（只对关系库表）
+    if (currentTable.value?.id.startsWith("RDB")) {
+      if (field.length !== undefined && field.length !== null) {
+        const length = Number(field.length);
+        if (isNaN(length) || length <= 0) {
+          validationErrors.push(`第${rowNumber}行：字段长度必须大于0`);
+        }
+      }
+    }
+
+    // 描述字段长度校验（可选）
+    if (field.description && field.description.length > 200) {
+      validationErrors.push(`第${rowNumber}行：字段描述不能超过200个字符`);
+    }
+
+    // 名称格式校验（可选）
+    if (field.name && !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(field.name.trim())) {
+      validationErrors.push(
+        `第${rowNumber}行：字段名称只能包含字母、数字和下划线，且必须以字母或下划线开头`
+      );
+    }
+  });
+
+  // 如果有校验错误，显示错误信息并阻止保存
+  if (validationErrors.length > 0) {
+    ElMessageBox.alert(`请修正以下错误：\n\n${validationErrors.join("\n")}`, "校验失败", {
+      confirmButtonText: "确定",
+      type: "warning",
+      dangerouslyUseHTMLString: false,
+    });
+    return;
+  }
+
   console.log(currentTable.value);
+  const fieldsWithoutId = gridOptions.value.data.map((field) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { id, ...fieldWithoutId } = field;
+    return fieldWithoutId;
+  });
   if (currentTable.value.id.startsWith("HISDB")) {
-    ElMessage.success("新建表保存成功");
-    const result = await dataManageApi.updateHisTable({
+    await dataManageApi.updateHisTable({
       id: currentTable.value.id,
-      hisdbFields: gridOptions.value.data,
+      hisdbFields: fieldsWithoutId,
       name: currentTable.value.name,
     });
-    console.log(result, "result");
-  } else if (currentTable.value.id.startsWith("RDB")) {
     ElMessage.success("表格结构保存成功");
-    const result = await dataManageApi.updateRDBTable({
+  } else if (currentTable.value.id.startsWith("RDB")) {
+    await dataManageApi.updateRDBTable({
       id: currentTable.value.id,
-      rdbFields: gridOptions.value.data,
+      rdbFields: fieldsWithoutId,
       name: currentTable.value.name,
     });
-    console.log(result, "result");
+    ElMessage.success("表格结构保存成功");
   }
 };
-
+// 添加表格刷新key
+const tableKey = ref(0);
 const handleAddField = () => {
   if (!currentTable.value) return;
 
@@ -1555,24 +1606,53 @@ const handleAddField = () => {
     tableFieldsMap.value[currentTable.value.id] = [];
   }
 
-  const newField: any = {};
+  // 创建全新的对象，避免引用问题
+  const newField: any = {
+    id: Date.now() + Math.random(), // 确保唯一ID，避免时间戳重复 不加这个数据加两行之后后面一行的数据会影响前面
+  };
+
+  // 为每个字段创建独立的默认值
   cols.forEach((col) => {
     const key = col.field;
     if (!key || key === "id") return;
+
+    // 根据字段类型设置默认值，确保每个值都是独立的
     if (key === "type") {
       newField[key] = "STRING";
     } else if (key === "length") {
-      newField[key] = 0;
+      newField[key] = 8;
     } else if (key.startsWith("is")) {
       newField[key] = false;
+    } else if (key === "description") {
+      newField[key] = "";
+    } else if (key === "name") {
+      newField[key] = "";
     } else {
       newField[key] = "";
     }
   });
 
-  tableFieldsMap.value[currentTable.value.id].push(newField as TableField);
-  // 立即更新表格数据，确保响应式
-  gridOptions.value.data = [...tableFieldsMap.value[currentTable.value.id]];
+  // 保存当前表格ID的引用
+  const currentTableId = currentTable.value.id;
+
+  // 使用深拷贝确保数据独立性
+  const newFieldCopy = JSON.parse(JSON.stringify(newField));
+
+  // 添加到字段映射表
+  tableFieldsMap.value[currentTableId].push(newFieldCopy as TableField);
+
+  // 关键：同时更新 tableDataMap，这样 computed 才能检测到变化
+  if (!tableDataMap.value[currentTableId]) {
+    tableDataMap.value[currentTableId] = [];
+  }
+  tableDataMap.value[currentTableId] = [...tableFieldsMap.value[currentTableId]];
+
+  // 强制刷新表格 - 使用key属性
+  tableKey.value += 1;
+
+  console.log("新字段:", newFieldCopy, tableKey);
+  console.log("所有字段:", tableFieldsMap.value[currentTableId]);
+
   ElMessage.success("已添加 1 个字段");
 };
 
@@ -1618,7 +1698,7 @@ const handleInsertField = () => {
         if (key === "type") {
           newField[key] = "STRING";
         } else if (key === "length") {
-          newField[key] = 0;
+          newField[key] = 8;
         } else if (key.startsWith("is")) {
           newField[key] = false;
         } else {

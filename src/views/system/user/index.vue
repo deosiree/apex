@@ -102,7 +102,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createdAt" width="150" />
+          <el-table-column label="创建时间" align="center" prop="createdAt" width="auto" />
           <el-table-column label="操作" fixed="right" width="220">
             <template #default="scope">
               <el-button

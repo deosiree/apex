@@ -331,6 +331,7 @@ onMounted(() => {
   padding-top: 0 !important;
 }
 .dialog-footer {
+  margin-top: 16px;
   text-align: right;
 }
 </style>

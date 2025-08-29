@@ -11,7 +11,7 @@ const MenuAPI = {
    * @returns 路由列表
    */
   getRoutes(data: any) {
-    return request<any, RouteVO[]>({
+    return request<any, any>({
       url: `${MENU_BASE_URL}/list`,
       method: "post",
       data,
@@ -39,7 +39,7 @@ const MenuAPI = {
    */
   getOptions(onlyParent?: boolean) {
     return request<any, any>({
-      url: `${MENU_BASE_URL}/options`,
+      url: `${MENU_BASE_URL}/menu/list`,
       method: "post",
     });
   },
@@ -62,9 +62,9 @@ const MenuAPI = {
    * @param data 菜单表单数据
    * @returns 请求结果
    */
-  create(data: MenuForm) {
+  create(data: any) {
     return request({
-      url: `${MENU_BASE_URL}/create`,
+      url: `${MENU_BASE_URL}/add`,
       method: "post",
       data,
     });
@@ -107,6 +107,7 @@ import type { MenuTypeEnum } from "@/enums/system/menu.enum";
 export interface MenuQuery {
   /** 搜索关键字 */
   keywords?: string;
+  type?: string;
 }
 
 /** 菜单视图对象 */
