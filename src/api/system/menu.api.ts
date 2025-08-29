@@ -77,10 +77,10 @@ const MenuAPI = {
    * @param data 菜单表单数据
    * @returns 请求结果
    */
-  update(id: string, data: MenuForm) {
+  update(data: any) {
     return request({
-      url: `${MENU_BASE_URL}/${id}`,
-      method: "put",
+      url: `${MENU_BASE_URL}/update`,
+      method: "post",
       data,
     });
   },
@@ -91,10 +91,11 @@ const MenuAPI = {
    * @param id 菜单ID
    * @returns 请求结果
    */
-  deleteById(id: string) {
+  deleteById(data: any) {
     return request({
-      url: `${MENU_BASE_URL}/${id}`,
-      method: "delete",
+      url: `${MENU_BASE_URL}/delete`,
+      method: "post",
+      data,
     });
   },
 };
@@ -107,7 +108,8 @@ import type { MenuTypeEnum } from "@/enums/system/menu.enum";
 export interface MenuQuery {
   /** 搜索关键字 */
   keywords?: string;
-  type?: string;
+  /** 菜单类型集合：0-目录 1-菜单 2-按钮 */
+  types?: number[] | string;
 }
 
 /** 菜单视图对象 */

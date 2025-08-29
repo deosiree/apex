@@ -499,6 +499,7 @@ function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
     formData.status = 0;
     formData.lastOnlineTime = "";
     formData.deviceSecret = "";
+    formData.machineCode = "";
   }
   dialog.visible = true;
 }
