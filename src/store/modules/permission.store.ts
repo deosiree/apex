@@ -1,9 +1,10 @@
 import type { RouteRecordRaw } from "vue-router";
 import { constantRoutes } from "@/router";
-import { store } from "@/store";
+import { store, useUserStoreHook } from "@/store";
 import router from "@/router";
 
 import MenuAPI, { type RouteVO } from "@/api/system/menu.api";
+import roleApi from "@/api/system/role.api";
 const modules = import.meta.glob("../../views/**/**.vue");
 const Layout = () => import("@/layouts/index.vue");
 const viewModules = {
@@ -121,18 +122,18 @@ export const usePermissionStore = defineStore("permission", () => {
 
   function generateRoutes() {
     return new Promise<RouteRecordRaw[]>((resolve, reject) => {
-      MenuAPI.getRoutes({
-        types: [0, 1],
-      })
+      console.log(useUserStoreHook().userInfo.roleId, "useUserStoreHook().userInfo.roleId");
+      roleApi
+        .getRoleMenuList({
+          id: <string>useUserStoreHook().userInfo.roleId,
+          types: [0, 1],
+        })
         .then((menus: any) => {
-          //({ menus }: any)
-          console.log(menus.result, "menus");
           // const dynamicRoutes = parseDynamicRoutes(menus.result);
           const dynamicRoutes = buildRoutesFromMenus(menus.result);
           const rootRoutes = flattenRoutesBySlashRule(dynamicRoutes);
           routes.value = [...constantRoutes, ...rootRoutes];
           routesLoaded.value = true;
-          console.log(dynamicRoutes, "dynamicRoutes");
           resolve(dynamicRoutes);
         })
         .catch((error) => {
@@ -196,7 +197,6 @@ export const usePermissionStore = defineStore("permission", () => {
  */
 const parseDynamicRoutes = (rawRoutes: RouteVO[]): RouteRecordRaw[] => {
   const parsedRoutes: RouteRecordRaw[] = [];
-  console.log(rawRoutes, "rawRoutes");
   rawRoutes.forEach((route) => {
     const normalizedRoute = { ...route } as RouteRecordRaw;
 
@@ -211,8 +211,6 @@ const parseDynamicRoutes = (rawRoutes: RouteVO[]): RouteRecordRaw[] => {
     if (normalizedRoute.children) {
       normalizedRoute.children = parseDynamicRoutes(route.children);
     }
-    console.log(normalizedRoute, "normalizedRoute");
-
     parsedRoutes.push(normalizedRoute);
   });
 

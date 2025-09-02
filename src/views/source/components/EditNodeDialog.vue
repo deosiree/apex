@@ -52,7 +52,7 @@ import type { FormInstance, FormRules } from "element-plus";
 
 interface Props {
   visible: boolean;
-  node: any;
+  node?: any;
 }
 // interface editForm {
 //   name: string;
@@ -155,10 +155,6 @@ const handleClosed = () => {
 </script>
 
 <style scoped>
-.form-item {
-  margin-bottom: 16px;
-}
-
 .form-item label {
   display: block;
   margin-bottom: 8px;

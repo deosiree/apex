@@ -514,11 +514,8 @@ const gridOptions = computed(() => {
   if (!currentTable.value) {
     return { columns: [], data: [] };
   }
-
-  const fields = tableFieldsMap.value[currentTable.value.id] || [];
-  const columns = generateFieldColumns(fields);
+  const columns = generateFieldColumns();
   const data = tableDataMap.value[currentTable.value.id] || [];
-
   return { columns, data };
 });
 
@@ -2017,63 +2014,7 @@ async function getTreeData() {
     console.error("获取树形数据失败:", error);
   }
 }
-
-/**
- * 更新指定实例节点及其子节点
- * @param instanceId 实例ID
- */
-// async function updateInstanceNode(instanceId: string) {
-//   try {
-//     // 获取历史库和关系库的树结构数据
-//     const res = await dataManageApi.getHisResourceTree();
-//     const res2 = await dataManageApi.getRelationResourceTree();
-//
-//     if (res && Array.isArray(res.instances) && res2 && Array.isArray(res2.instances)) {
-//       // 合并所有实例
-//       const allInstances = [...res.instances, ...res2.instances];
-//
-//       // 查找要更新的实例
-//       const targetInstance = allInstances.find((instance) => instance.id === instanceId);
-//
-//       if (targetInstance) {
-//         // 在现有树结构中查找并更新该实例
-//         const updateInstanceInTree = (nodes: TreeNode[]): boolean => {
-//           for (let i = 0; i < nodes.length; i++) {
-//             if (nodes[i].id === instanceId) {
-//               // 更新实例节点，保持原有的子节点引用
-//               const originalInstance = nodes[i];
-//               nodes[i] = {
-//                 ...targetInstance,
-//                 // 保持原有的子节点引用，避免丢失用户展开状态
-//                 children: originalInstance.children,
-//               };
-//               return true;
-//             }
-//             if (
-//               nodes[i].children &&
-//               Array.isArray(nodes[i].children) &&
-//               updateInstanceInTree(nodes[i].children as TreeNode[])
-//             ) {
-//               return true;
-//             }
-//           }
-//           return false;
-//         };
-//
-//         // 更新树结构中的实例节点
-//         updateInstanceInTree(connectionData.value);
-//       }
-//     }
-//   } catch (error) {
-//     console.error("更新实例节点失败:", error);
-//     // 如果更新失败，回退到全量更新
-//     await getTreeData();
-//   }
-// }
-
-// 监听数据变化，同步到表格
 onMounted(() => {
-  // 添加全局点击事件监听，关闭右键菜单
   document.addEventListener("click", () => {
     tableContextMenuVisible.value = false;
   });
@@ -2095,7 +2036,7 @@ body {
   display: flex;
   flex-direction: column;
   height: calc(100% - 16px);
-  padding: 16px; // 覆盖全局的 padding
+  padding: 16px;
   overflow: hidden;
   background-color: var(--el-bg-color-page);
   .el-input__wrapper {

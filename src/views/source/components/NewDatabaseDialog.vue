@@ -110,26 +110,10 @@ const handleCancel = () => {
 </script>
 
 <style scoped>
-.form-item {
-  margin-bottom: 16px;
-}
-
 .form-item label {
   display: block;
   margin-bottom: 8px;
   font-weight: 500;
-  color: var(--el-text-color-primary);
-}
-
-.connection-info {
-  padding: 8px 12px;
-  background-color: var(--el-fill-color-light);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 4px;
-}
-
-.connection-name {
-  font-size: 14px;
   color: var(--el-text-color-primary);
 }
 

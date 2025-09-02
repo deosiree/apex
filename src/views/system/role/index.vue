@@ -1,23 +1,23 @@
 <template>
   <div class="app-container flex flex-col">
     <!-- 搜索区域 -->
-    <div class="search-container">
-      <el-form ref="queryFormRef" :model="queryParams" :inline="true">
-        <el-form-item prop="keywords" label="关键字">
-          <el-input
-            v-model="queryParams.keywords"
-            placeholder="角色名称"
-            clearable
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
+    <!--    <div class="search-container">-->
+    <!--      <el-form ref="queryFormRef" :model="queryParams" :inline="true">-->
+    <!--        <el-form-item prop="keywords" label="关键字">-->
+    <!--          <el-input-->
+    <!--            v-model="queryParams.keywords"-->
+    <!--            placeholder="角色名称"-->
+    <!--            clearable-->
+    <!--            @keyup.enter="handleQuery"-->
+    <!--          />-->
+    <!--        </el-form-item>-->
 
-        <el-form-item class="search-buttons">
-          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+    <!--        <el-form-item class="search-buttons">-->
+    <!--          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>-->
+    <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
+    <!--        </el-form-item>-->
+    <!--      </el-form>-->
+    <!--    </div>-->
 
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
@@ -157,10 +157,11 @@ import { useAppStore } from "@/store/modules/app.store";
 import { DeviceEnum } from "@/enums/settings/device.enum";
 
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
-import MenuAPI from "@/api/system/menu.api";
+
 import PermissionDialog from "./components/PermissionDialog.vue";
 import type { PermNode, PermissionSubmitData } from "./components/types";
 
+import menuApi from "@/api/system/menu.api";
 defineOptions({
   name: "Role",
   inheritAttrs: false,
@@ -183,136 +184,7 @@ const queryParams = reactive<RolePageQuery>({
 // 角色表格数据
 const roleList = ref<RolePageVO[]>();
 // 菜单权限树（用于权限分配）
-const menuPermOptions = ref<PermNode[]>([
-  {
-    id: "1",
-    name: "安全管理",
-    children: [
-      {
-        id: "2",
-        name: "用户管理",
-        children: [
-          {
-            id: "3",
-            name: "查看用户",
-          },
-          {
-            id: "4",
-            name: "新增用户",
-          },
-          {
-            id: "5",
-            name: "编辑用户",
-          },
-          {
-            id: "6",
-            name: "删除用户",
-          },
-          {
-            id: "7",
-            name: "重置密码",
-          },
-          {
-            id: "8",
-            name: "导入用户",
-          },
-          {
-            id: "9",
-            name: "导出用户",
-          },
-        ],
-      },
-      {
-        id: "10",
-        name: "角色管理",
-        children: [
-          {
-            id: "11",
-            name: "查看角色",
-          },
-          {
-            id: "12",
-            name: "新增角色",
-          },
-          {
-            id: "13",
-            name: "编辑角色",
-          },
-          {
-            id: "14",
-            name: "删除角色",
-          },
-          {
-            id: "15",
-            name: "权限设置",
-          },
-        ],
-      },
-      {
-        id: "16",
-        name: "菜单管理",
-        children: [
-          {
-            id: "17",
-            name: "查看菜单",
-          },
-          {
-            id: "18",
-            name: "新增菜单",
-          },
-          {
-            id: "19",
-            name: "编辑菜单",
-          },
-          {
-            id: "20",
-            name: "删除菜单",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "21",
-    name: "设备管理",
-    children: [
-      {
-        id: "22",
-        name: "设备监控",
-        children: [
-          {
-            id: "23",
-            name: "查看设备",
-          },
-          {
-            id: "24",
-            name: "设备配置",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "25",
-    name: "系统监控",
-    children: [
-      {
-        id: "26",
-        name: "日志管理",
-        children: [
-          {
-            id: "27",
-            name: "查看日志",
-          },
-          {
-            id: "28",
-            name: "日志导出",
-          },
-        ],
-      },
-    ],
-  },
-]);
+const menuPermOptions = ref<PermNode[]>([]);
 
 // 弹窗
 const dialog = reactive({
@@ -345,16 +217,22 @@ const assignPermDialogVisible = ref(false);
 const selectedMenuIds = ref<string[]>([]);
 
 // 获取数据
-function fetchData() {
+async function fetchData() {
   loading.value = true;
   RoleAPI.getPage(queryParams)
     .then((data) => {
       roleList.value = data.result ?? [];
       total.value = data.totalCount ?? 0;
+      loading.value = false;
     })
     .finally(() => {
       loading.value = false;
     });
+  // 获取所有的菜单
+  const res = await menuApi.getRoutes({ types: [0, 1, 2] });
+  if (Array.isArray(res.result)) {
+    menuPermOptions.value = res.result;
+  }
 }
 
 // 查询（重置页码后获取数据）
@@ -396,23 +274,18 @@ function handleOpenDialog(row?: any) {
 function handleSubmit() {
   roleFormRef.value.validate((valid: any) => {
     if (valid) {
-      loading.value = true;
       if (dialog.title.includes("修改")) {
-        RoleAPI.update(formData)
-          .then(() => {
-            ElMessage.success("修改成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
+        RoleAPI.update(formData).then(() => {
+          ElMessage.success("修改成功");
+          handleCloseDialog();
+          handleResetQuery();
+        });
       } else {
-        RoleAPI.create(formData)
-          .then(() => {
-            ElMessage.success({ type: "success", message: "新增成功" });
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
+        RoleAPI.create(formData).then(() => {
+          ElMessage.success({ type: "success", message: "新增成功" });
+          handleCloseDialog();
+          handleResetQuery();
+        });
       }
     }
   });
@@ -441,13 +314,10 @@ function handleDelete(roleId?: number) {
     type: "warning",
   }).then(
     () => {
-      loading.value = true;
-      RoleAPI.deleteByIds({ ids: roleIds })
-        .then(() => {
-          ElMessage.success("删除成功");
-          handleResetQuery();
-        })
-        .finally(() => (loading.value = false));
+      RoleAPI.deleteByIds({ ids: roleIds }).then(() => {
+        ElMessage.success("删除成功");
+        handleResetQuery();
+      });
     },
     () => {
       ElMessage.info("已取消删除");
@@ -460,27 +330,19 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
   const roleId = row.id;
   if (roleId) {
     assignPermDialogVisible.value = true;
-    loading.value = true;
-
     checkedRole.value.roleId = roleId;
     checkedRole.value.roleName = row.roleName;
 
-    // 获取所有的菜单
-    const res = await MenuAPI.getOptions();
-    if (Array.isArray(res.result)) {
-      menuPermOptions.value = res.result;
-    }
-
     // 回显角色已拥有的菜单
-    RoleAPI.getRoleMenuIds(roleId)
-      .then((res) => {
-        const { data } = res;
-        // 直接使用勾选ID集合，转换为string类型
-        selectedMenuIds.value = Array.isArray(data) ? data.map((id) => String(id)) : [];
-      })
-      .finally(() => {
-        loading.value = false;
-      });
+    // RoleAPI.getRoleMenuIds(roleId)
+    //   .then((res) => {
+    //     const { data } = res;
+    //     // 直接使用勾选ID集合，转换为string类型
+    //     selectedMenuIds.value = Array.isArray(data) ? data.map((id) => String(id)) : [];
+    //   })
+    //   .finally(() => {
+    //     loading.value = false;
+    //   });
   }
 }
 
