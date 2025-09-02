@@ -1,30 +1,7 @@
 <template>
   <div class="app-container">
     <div class="flex flex-col">
-      <!--      <div class="font-600 text-32px mb-4">设备</div>-->
       <div class="top-content flex gap-16px mb-16px">
-        <!--        <div style="width: 300px; border-right: 1px solid #e4e7ed">-->
-        <!--          <el-form ref="queryFormRef" :model="queryParams" :inline="true">-->
-        <!--            <el-form-item prop="keywords">-->
-        <!--              <el-select-->
-        <!--                v-model="queryParams.productId"-->
-        <!--                placeholder="全部产品"-->
-        <!--                filterable-->
-        <!--                clearable-->
-        <!--                style="width: 220px"-->
-        <!--                @change="handleQuery"-->
-        <!--              >-->
-        <!--                <el-option-->
-        <!--                  v-for="item in productList"-->
-        <!--                  :key="item.productKey"-->
-        <!--                  :label="item.productDesc"-->
-        <!--                  :value="item.id ?? ''"-->
-        <!--                />-->
-        <!--              </el-select>-->
-        <!--            </el-form-item>-->
-        <!--          </el-form>-->
-        <!--        </div>-->
-
         <div class="color-[#a5a5a5] text-12px flex-1 flex item">
           <div class="icon-wrapper flex-center p-12px">
             <div class="i-svg:common-monitor w-full h-full"></div>
@@ -63,10 +40,7 @@
         </div>
       </div>
     </div>
-    <!--底下的设备管理列表-->
-    <!--    <div class="bottom-container bg-white">-->
-    <!--      <el-tabs type="border-card">-->
-    <!--        <el-tab-pane label="设备列表">-->
+
     <el-card class="bg-white bottom-container data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
@@ -232,10 +206,6 @@
         @pagination="fetchData"
       />
     </el-card>
-    <!--        </el-tab-pane>-->
-    <!--      </el-tabs>-->
-    <!--    </div>-->
-
     <!-- 新增弹窗 -->
     <el-dialog
       v-model="dialog.visible"
@@ -439,10 +409,9 @@ function fetchData() {
   deviceApi.get(data).then((res) => {
     loading.value = false;
     deviceList.value = res.list;
-    total.value = res.total;
+    total.value = Number(res.total);
   });
   deviceApi.overview().then((res) => {
-    console.log(res, "res");
     Object.assign(deviceOverView, res);
   });
   productApi

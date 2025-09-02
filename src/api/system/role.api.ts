@@ -24,15 +24,15 @@ const RoleAPI = {
    * @param roleId 角色ID
    * @returns 角色的菜单ID集合
    */
-  getRoleMenuIds(roleId: string) {
+  getRoleMenuList(roleId: string) {
     // return request<any, string[]>({
     //   url: `${ROLE_BASE_URL}/${roleId}/menuIds`,
     //   method: "get",
     // });
     return request<any, any>({
-      url: "/role/menuIds",
+      url: `${ROLE_BASE_URL}/menuList`,
       method: "post",
-      data: { roleId },
+      data: { id: roleId },
     });
   },
 

@@ -2,71 +2,116 @@
 <template>
   <div class="app-container">
     <div class="flex flex-col h-full">
-      <div class="search-container">
-        <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
-          <el-form-item label="联系人" prop="contactName">
-            <el-input
-              v-model="queryParams.contactName"
-              placeholder="联系人"
-              clearable
-              @keyup.enter="handleQuery"
-            />
-          </el-form-item>
-          <el-form-item label="邮箱" prop="contactEmail">
-            <el-input
-              v-model="queryParams.contactEmail"
-              placeholder="请输入邮箱"
-              clearable
-              @keyup.enter="handleQuery"
-            />
-          </el-form-item>
-          <el-form-item label="手机号" prop="contactPhone">
-            <el-input
-              v-model="queryParams.contactPhone"
-              placeholder="请输入手机号"
-              clearable
-              @keyup.enter="handleQuery"
-            />
-          </el-form-item>
+      <!--      <div class="search-container">-->
+      <!--        <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">-->
+      <!--          <el-form-item label="联系人" prop="contactName">-->
+      <!--            <el-input-->
+      <!--              v-model="queryParams.contactName"-->
+      <!--              placeholder="联系人"-->
+      <!--              clearable-->
+      <!--              @keyup.enter="handleQuery"-->
+      <!--            />-->
+      <!--          </el-form-item>-->
+      <!--          <el-form-item label="邮箱" prop="contactEmail">-->
+      <!--            <el-input-->
+      <!--              v-model="queryParams.contactEmail"-->
+      <!--              placeholder="请输入邮箱"-->
+      <!--              clearable-->
+      <!--              @keyup.enter="handleQuery"-->
+      <!--            />-->
+      <!--          </el-form-item>-->
+      <!--          <el-form-item label="手机号" prop="contactPhone">-->
+      <!--            <el-input-->
+      <!--              v-model="queryParams.contactPhone"-->
+      <!--              placeholder="请输入手机号"-->
+      <!--              clearable-->
+      <!--              @keyup.enter="handleQuery"-->
+      <!--            />-->
+      <!--          </el-form-item>-->
 
-          <el-form-item class="search-buttons">
-            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-            <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-          </el-form-item>
-        </el-form>
+      <!--          <el-form-item class="search-buttons">-->
+      <!--            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>-->
+      <!--            <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
+      <!--          </el-form-item>-->
+      <!--        </el-form>-->
+      <!--      </div>-->
+      <div class="flex flex-col">
+        <div class="top-content flex gap-16px mb-16px">
+          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
+            <div class="icon-wrapper flex-center p-12px">
+              <div class="i-svg:common-office-building w-full h-full"></div>
+            </div>
+            <div class="flex-col ml-32px">
+              <span class="text-color">租户总数</span>
+              <div class="text-32px font-700 color-[#3a3636] text-color">11</div>
+            </div>
+          </div>
+          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
+            <div class="icon-wrapper flex-center p-12px">
+              <div class="i-svg:common-unlock w-full h-full"></div>
+            </div>
+
+            <div class="flex-col ml-32px">
+              <span class="text-color">激活用户</span>
+              <div class="text-32px font-700 color-[#3a3636] text-color">223</div>
+            </div>
+          </div>
+          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
+            <div class="icon-wrapper flex-center p-12px">
+              <div class="i-svg:common-user-1 w-full h-full"></div>
+            </div>
+
+            <div class="flex-col ml-32px">
+              <span class="text-color">用户总数</span>
+              <div class="text-32px font-700 color-[#3a3636] text-color">334</div>
+            </div>
+          </div>
+          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
+            <div class="icon-wrapper flex-center p-12px">
+              <div class="i-svg:common-device-org w-full h-full"></div>
+            </div>
+            <div class="flex-col ml-32px">
+              <span class="text-color">租户总数</span>
+              <div class="text-32px font-700 color-[#3a3636] text-color">11</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <el-card shadow="hover" class="data-table">
         <div class="data-table__toolbar">
-          <div class="data-table__toolbar--actions">
+          <div class="data-table__toolbar--actions">租户列表</div>
+          <div class="data-table__toolbar--tools">
+            <el-input
+              v-model="queryParams.keywords"
+              suffix-icon="search"
+              placeholder="请输入关键字进行查询"
+              style="width: 220px"
+              clearable
+              class="mr-12px"
+              @keyup.enter="handleQuery"
+            />
+            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+            <el-button type="default" icon="plus" @click="() => handleOpenDialog()">新建</el-button>
             <el-button
-              v-hasPerm="['sys:user:add']"
               type="default"
-              icon="plus"
-              @click="handleOpenDialog()"
-            >
-              新增
-            </el-button>
-            <el-button
-              v-hasPerm="'sys:user:delete'"
-              type="default"
-              icon="delete"
               :disabled="selectIds.length === 0"
+              icon="delete"
               @click="handleDelete()"
             >
               删除
             </el-button>
+            <el-button>
+              <div class="i-svg:common-import" style="margin-right: 4px"></div>
+              导入
+            </el-button>
+            <el-button>
+              <div class="i-svg:common-export" style="margin-right: 4px"></div>
+              导出
+            </el-button>
           </div>
-          <!--          <div class="data-table__toolbar&#45;&#45;tools">-->
-          <!--            <el-button v-hasPerm="'sys:user:import'" icon="upload" @click="handleOpenImportDialog">-->
-          <!--              导入-->
-          <!--            </el-button>-->
-
-          <!--            <el-button v-hasPerm="'sys:user:export'" icon="download" @click="handleExport">-->
-          <!--              导出-->
-          <!--            </el-button>-->
-          <!--          </div>-->
         </div>
+
         <el-table
           v-loading="loading"
           :data="pageData"
@@ -80,19 +125,19 @@
           <el-table-column label="租户名" prop="tenantName" />
           <el-table-column label="联系人" prop="contactName" />
           <el-table-column label="手机号码" align="center" prop="contactPhone" />
-          <el-table-column label="邮箱" align="center" prop="contactEmail" />
-          <el-table-column label="状态" align="center" prop="enable">
+          <el-table-column label="邮箱" align="center" prop="contactEmail" min-width="170" />
+          <el-table-column label="状态" align="center" prop="enable" width="100">
             <template #default="scope">
               <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
                 {{ scope.row.enable == 1 ? "开启" : "关闭" }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createdAt" />
-          <el-table-column label="操作" fixed="right" width="220">
+          <el-table-column label="创建时间" align="center" prop="createdAt" min-width="170" />
+          <el-table-column label="操作" fixed="right" width="280">
             <template #default="scope">
+              <!--              v-hasPerm="'sys:user:edit'"-->
               <el-button
-                v-hasPerm="'sys:user:edit'"
                 type="primary"
                 icon="edit"
                 link
@@ -101,8 +146,8 @@
               >
                 编辑
               </el-button>
+              <!--              v-hasPerm="'sys:user:delete'"-->
               <el-button
-                v-hasPerm="'sys:user:delete'"
                 type="danger"
                 icon="delete"
                 link
@@ -123,53 +168,79 @@
           @pagination="fetchData"
         />
       </el-card>
+
+      <!-- 用户表单 -->
+      <el-dialog
+        v-model="dialog.visible"
+        :title="dialog.title"
+        append-to-body
+        width="30%"
+        draggable
+        @close="handleCloseDialog"
+        @closed="handleDialogClosed"
+      >
+        <el-form ref="userFormRef" :model="formData" :rules="rules as any" label-width="80px">
+          <el-form-item label="租户名" prop="tenantName">
+            <el-input v-model="formData.tenantName" placeholder="请输入租户名" />
+          </el-form-item>
+          <el-form-item label="联系人" prop="contactName">
+            <el-input v-model="formData.contactName" placeholder="请输入联系人姓名" />
+          </el-form-item>
+
+          <el-form-item label="手机号码" prop="contactPhone">
+            <el-input v-model="formData.contactPhone" placeholder="请输入手机号码" maxlength="11" />
+          </el-form-item>
+
+          <el-form-item label="邮箱" prop="contactEmail">
+            <el-input v-model="formData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
+          </el-form-item>
+
+          <el-form-item label="状态" prop="enable">
+            <el-switch
+              v-model="formData.enable"
+              inline-prompt
+              active-text="开启"
+              inactive-text="关闭"
+              :active-value="1"
+              :inactive-value="0"
+            />
+          </el-form-item>
+          <el-form-item label="关系库">
+            <el-tree-select
+              v-model="formData.tableId"
+              placeholder="选择绑定的表"
+              :data="treeDataFromRelation"
+              :props="props"
+              filterable
+              check-strictly
+              show-checkbox
+              default-expand-all
+              :render-after-expand="false"
+            />
+          </el-form-item>
+          <el-form-item label="时序库">
+            <el-tree-select
+              v-model="formData.tableId"
+              placeholder="选择绑定的表"
+              :data="treeDataFromHis"
+              :props="props"
+              filterable
+              check-strictly
+              show-checkbox
+              default-expand-all
+              :render-after-expand="false"
+            />
+          </el-form-item>
+        </el-form>
+
+        <template #footer>
+          <div class="dialog-footer">
+            <el-button @click="handleCloseDialog">取 消</el-button>
+            <el-button type="primary" @click="handleSubmit">确 定</el-button>
+          </div>
+        </template>
+      </el-dialog>
     </div>
-
-    <!-- 用户表单 -->
-    <el-dialog
-      v-model="dialog.visible"
-      :title="dialog.title"
-      append-to-body
-      width="30%"
-      draggable
-      @close="handleCloseDialog"
-      @closed="handleDialogClosed"
-    >
-      <el-form ref="userFormRef" :model="formData" :rules="rules as any" label-width="80px">
-        <el-form-item label="租户名" prop="tenantName">
-          <el-input v-model="formData.tenantName" placeholder="请输入租户名" />
-        </el-form-item>
-        <el-form-item label="联系人" prop="contactName">
-          <el-input v-model="formData.contactName" placeholder="请输入联系人姓名" />
-        </el-form-item>
-
-        <el-form-item label="手机号码" prop="contactPhone">
-          <el-input v-model="formData.contactPhone" placeholder="请输入手机号码" maxlength="11" />
-        </el-form-item>
-
-        <el-form-item label="邮箱" prop="contactEmail">
-          <el-input v-model="formData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
-        </el-form-item>
-
-        <el-form-item label="状态" prop="enable">
-          <el-switch
-            v-model="formData.enable"
-            inline-prompt
-            active-text="开启"
-            inactive-text="关闭"
-            :active-value="1"
-            :inactive-value="0"
-          />
-        </el-form-item>
-      </el-form>
-
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="handleCloseDialog">取 消</el-button>
-          <el-button type="primary" @click="handleSubmit">确 定</el-button>
-        </div>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -185,9 +256,15 @@ defineOptions({
   inheritAttrs: false,
 });
 
-import { ElMessage } from "element-plus";
+const props = {
+  label: "name",
+  children: "children",
+  value: "id",
+};
 
-const queryFormRef = ref();
+import { ElMessage } from "element-plus";
+// import dataManageApi from "@/api/dataManage/dataManage.api";
+
 const userFormRef = ref();
 
 const queryParams = reactive<TenantPageQuery>({
@@ -214,8 +291,11 @@ const formData = reactive<TenantForm>({
   contactPhone: "",
   contactEmail: "",
   enable: 1,
+  tableId: "",
 });
-
+//树的数据
+const treeDataFromRelation = ref();
+const treeDataFromHis = ref();
 const rules = reactive({
   tenantName: [
     { required: true, message: "租户名不能为空", trigger: "blur" },
@@ -243,6 +323,13 @@ async function fetchData() {
     const data = await TenantAPI.getPage(queryParams);
     pageData.value = data.result;
     total.value = data.totalCount ?? 0;
+    // const res = await dataManageApi.getHisResourceTree();
+    // const res2 = await dataManageApi.getRelationResourceTree();
+    // if (res && res2 && Array.isArray(res.instances) && Array.isArray(res2.instances)) {
+    //   // 更新连接数据
+    //   treeDataFromRelation.value = res.instances;
+    //   treeDataFromHis.value = res2.instances;
+    // }
   } finally {
     loading.value = false;
   }
@@ -256,7 +343,6 @@ function handleQuery() {
 
 // 重置查询
 function handleResetQuery() {
-  queryFormRef.value.resetFields();
   queryParams.page = 1;
   fetchData();
 }
@@ -275,16 +361,23 @@ async function handleOpenDialog(row?: TenantForm) {
   dialog.visible = true;
   if (row?.id) {
     dialog.title = t("tenant.editTenant");
+    formData.id = row.id;
     // 回填数据
-    Object.assign(formData, row);
-    // 如果有需要异步获取的字段（如角色等），可在此补充
+    Object.keys(formData).forEach((key) => {
+      if (row) {
+        // @ts-ignore
+        formData[key] = row[key];
+      }
+    });
   } else {
     dialog.title = t("tenant.addTenant");
     // 清空表单
-    Object.keys(formData).forEach((key) => {
-      // @ts-ignore
-      formData[key] = undefined;
-    });
+    formData.tenantName = "";
+    formData.contactName = "";
+    formData.contactPhone = "";
+    formData.contactEmail = "";
+    formData.enable = 1; // 默认启用
+    formData.id = undefined; // 确保ID为undefined
   }
 }
 
@@ -364,3 +457,26 @@ onMounted(() => {
   handleQuery();
 });
 </script>
+<style lang="scss">
+.top-content {
+  .item {
+    display: flex;
+    align-items: center;
+    height: 94px;
+    padding-left: 16px;
+    background-color: var(--menu-background);
+  }
+}
+.icon-wrapper {
+  width: 56px;
+  height: 56px;
+  background-color: var(--el-color-primary-light-9);
+  border-radius: 4px;
+}
+.icon-wrapper-2 {
+  background-color: var(--el-color-success-light-9);
+}
+.text-color {
+  color: var(--el-text-color-primary);
+}
+</style>

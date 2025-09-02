@@ -16,7 +16,7 @@ export const formRules = {
       trigger: "blur",
     },
   ],
-  enable: [{ required: true, message: "请选择状态", trigger: "change" }],
+  enable: [{ required: true, message: "请选择状态", trigger: "blur" }],
 };
 
 export const requiredRule = (message: string, trigger: string = "blur") => ({

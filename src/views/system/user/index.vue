@@ -51,16 +51,10 @@
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">用户列表</div>
           <div class="data-table__toolbar--tools">
+            <!--            v-hasPerm="['sys:user:add']"-->
+            <el-button type="default" icon="plus" @click="handleOpenDialog()">新增</el-button>
+            <!--            v-hasPerm="'sys:user:delete'"-->
             <el-button
-              v-hasPerm="['sys:user:add']"
-              type="default"
-              icon="plus"
-              @click="handleOpenDialog()"
-            >
-              新增
-            </el-button>
-            <el-button
-              v-hasPerm="'sys:user:delete'"
               type="default"
               icon="delete"
               :disabled="selectIds.length === 0"
@@ -94,7 +88,7 @@
           <el-table-column label="角色" prop="roleName" />
           <el-table-column label="所属租户" prop="tenantName" />
           <el-table-column label="手机号码" align="center" prop="phone" width="120" />
-          <el-table-column label="邮箱" align="center" prop="email" width="160" />
+          <el-table-column label="邮箱" align="center" prop="email" min-width="180" />
           <el-table-column label="状态" align="center" prop="enable" width="80">
             <template #default="scope">
               <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
@@ -102,7 +96,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createdAt" width="auto" />
+          <el-table-column label="创建时间" align="center" prop="createdAt" min-width="180" />
           <el-table-column label="操作" fixed="right" width="220">
             <template #default="scope">
               <el-button
@@ -183,11 +177,6 @@
             />
           </el-select>
         </el-form-item>
-
-        <!--        <el-form-item label="性别" prop="gender">-->
-        <!--          <Dict v-model="formData.gender" code="gender" />-->
-        <!--        </el-form-item>-->
-
         <el-form-item label="角色" prop="roleId">
           <el-select v-model="formData.roleId" placeholder="请选择">
             <el-option
@@ -370,8 +359,6 @@ function handleRockUser(row: UserPageVO) {
  */
 async function handleOpenDialog(row?: UserForm) {
   dialog.visible = true;
-
-  console.log(row);
   if (row && row.id) {
     dialog.title = t("user.editUser");
     // 编辑时回填数据
@@ -407,7 +394,6 @@ function handleCloseDialog() {
   dialog.visible = false;
   userFormRef.value.resetFields();
   userFormRef.value.clearValidate();
-
   formData.id = undefined;
   formData.enable = 1;
 }

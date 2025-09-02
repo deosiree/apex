@@ -2,7 +2,7 @@
 export interface PermNode {
   id?: number | string;
   ID?: number | string;
-  name?: string;
+  menuName?: string;
   children?: PermNode[];
 }
 

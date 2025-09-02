@@ -48,8 +48,8 @@
 
       <el-form-item label="升级策略" prop="upgradeStrategy" required>
         <el-radio-group v-model="formData.upgradeStrategy">
-          <el-radio label="grayscale">灰度</el-radio>
-          <el-radio label="batch">批量升级</el-radio>
+          <el-radio value="grayscale">灰度</el-radio>
+          <el-radio value="batch">批量升级</el-radio>
         </el-radio-group>
       </el-form-item>
 

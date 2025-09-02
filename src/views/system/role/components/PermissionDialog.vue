@@ -94,7 +94,7 @@ const selectedMenuIds = computed({
   set: (value) => emit("update:selectedIds", value),
 });
 
-const menuPermOptions = computed(() => props.menuOptions);
+const menuPermOptions = computed<PermNode[]>(() => props.menuOptions || []);
 
 const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 
@@ -106,7 +106,7 @@ const parentCheckboxStates = ref<Record<string, boolean>>({});
 
 // 设置默认激活第一个tab
 const setDefaultActiveTab = () => {
-  if (menuPermOptions.value.length > 0) {
+  if (Array.isArray(menuPermOptions.value) && menuPermOptions.value.length > 0) {
     const first = menuPermOptions.value[0];
     activePermTab.value = String(first.id);
   }
@@ -114,7 +114,7 @@ const setDefaultActiveTab = () => {
 
 // 工具函数
 function getNodeTitle(node: any) {
-  return node.name || "";
+  return node.menuName || "";
 }
 // 收集指定节点的所有权限ID（包括父级和子级）
 function collectAllIds(nodes: PermNode[] | undefined): string[] {
@@ -291,10 +291,9 @@ watch(
   () => props.visible,
   (newVal) => {
     if (newVal) {
-      nextTick(() => {
-        setDefaultActiveTab();
-        initializeParentCheckboxStates();
-      });
+      setDefaultActiveTab();
+      initializeParentCheckboxStates();
+      nextTick(() => {});
     }
   }
 );

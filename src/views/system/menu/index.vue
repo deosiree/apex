@@ -1,30 +1,7 @@
 <template>
-  <div class="app-container flex flex-col">
-    <!-- 搜索区域 -->
-    <!--    <div class="search-container">-->
-    <!--      <el-form ref="queryFormRef" :model="queryParams" :inline="true">-->
-    <!--        <el-form-item label="关键字" prop="keywords">-->
-    <!--          <el-input-->
-    <!--            v-model="queryParams.keywords"-->
-    <!--            placeholder="菜单名称"-->
-    <!--            clearable-->
-    <!--            @keyup.enter="handleQuery"-->
-    <!--          />-->
-    <!--        </el-form-item>-->
-
-    <!--        <el-form-item class="search-buttons">-->
-    <!--          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>-->
-    <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
-    <!--        </el-form-item>-->
-    <!--      </el-form>-->
-    <!--    </div>-->
-
-    <el-card shadow="hover" class="data-table">
+  <div class="app-container flex flex-col menu">
+    <el-card shadow="hover" class="data-table h-full">
       <div class="data-table__toolbar">
-        <!--        <div class="data-table__toolbar&#45;&#45;actions">-->
-        <!--          &lt;!&ndash;            v-hasPerm="['sys:menu:add']"&ndash;&gt;-->
-        <!--          <el-button type="default" icon="plus" @click="handleOpenDialog('0')">新增</el-button>-->
-        <!--        </div>-->
         <div class="data-table__toolbar--actions">菜单列表</div>
         <div class="data-table__toolbar--tools">
           <el-input
@@ -35,96 +12,99 @@
           />
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
           <el-button type="default" icon="plus" @click="handleOpenDialog('0')">新增</el-button>
-          <!--          <el-button type="default" icon="delete">删除</el-button>-->
         </div>
       </div>
 
-      <el-table
-        ref="dataTableRef"
-        v-loading="loading"
-        row-key="id"
-        :data="menuTableData"
-        default-expand-all
-        :tree-props="{
-          children: 'children',
-          hasChildren: 'hasChildren',
-        }"
-        class="data-table__content"
-        stripe
-        border
-        @row-click="handleRowClick"
-      >
-        <el-table-column label="菜单名称" min-width="200">
-          <template #default="scope">
-            <template v-if="scope.row.icon && scope.row.icon.startsWith('el-icon')">
-              <el-icon style="vertical-align: -0.15em">
-                <component :is="scope.row.icon.replace('el-icon-', '')" />
-              </el-icon>
+      <div class="h-94%">
+        <el-table
+          ref="dataTableRef"
+          v-loading="loading"
+          row-key="id"
+          :data="menuTableData"
+          default-expand-all
+          :tree-props="{
+            children: 'children',
+            hasChildren: 'hasChildren',
+          }"
+          height="100%"
+          class="data-table__content"
+          stripe
+          border
+          @row-click="handleRowClick"
+        >
+          <el-table-column label="菜单名称" min-width="200">
+            <template #default="scope">
+              <template v-if="scope.row.icon && scope.row.icon.startsWith('el-icon')">
+                <el-icon style="vertical-align: -0.15em">
+                  <component :is="scope.row.icon.replace('el-icon-', '')" />
+                </el-icon>
+              </template>
+              <template v-else-if="scope.row.icon">
+                <div :class="`i-svg:${scope.row.icon}`" />
+              </template>
+              {{ scope.row.menuName }}
             </template>
-            <template v-else-if="scope.row.icon">
-              <div :class="`i-svg:${scope.row.icon}`" />
-            </template>
-            {{ scope.row.menuName }}
-          </template>
-        </el-table-column>
+          </el-table-column>
 
-        <el-table-column label="类型" align="center" width="80">
-          <template #default="scope">
-            <el-tag v-if="scope.row.type === MenuTypeEnum.CATALOG" type="warning">目录</el-tag>
-            <el-tag v-if="scope.row.type === MenuTypeEnum.MENU" type="success">菜单</el-tag>
-            <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="danger">按钮</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="路由名称" align="left" width="150" prop="routeName" />
-        <el-table-column label="路由路径" align="left" width="150" prop="routePath" />
-        <el-table-column label="组件路径" align="left" width="250" prop="component" />
-        <el-table-column label="权限标识" align="center" width="200" prop="perm" />
-        <el-table-column label="状态" align="center" width="80">
-          <template #default="scope">
-            <el-tag v-if="scope.row.visible === 1" type="success">显示</el-tag>
-            <el-tag v-else type="info">隐藏</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="排序" align="center" width="80" prop="sort" />
-        <el-table-column fixed="right" align="center" label="操作" width="260">
-          <template #default="scope">
-            <el-button
-              type="primary"
-              link
-              size="small"
-              icon="edit"
-              @click.stop="handleOpenDialog(undefined, scope.row.id)"
-            >
-              编辑
-            </el-button>
-            <el-button
-              v-if="scope.row.type == MenuTypeEnum.CATALOG || scope.row.type == MenuTypeEnum.MENU"
-              type="primary"
-              link
-              size="small"
-              icon="plus"
-              @click.stop="handleOpenDialog(scope.row.id)"
-            >
-              添加子菜单
-            </el-button>
-            <el-button
-              type="danger"
-              link
-              size="small"
-              icon="delete"
-              @click.stop="handleDelete(scope.row.id)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          <el-table-column label="类型" align="center" width="80">
+            <template #default="scope">
+              <el-tag v-if="scope.row.type === MenuTypeEnum.CATALOG" type="warning">目录</el-tag>
+              <el-tag v-if="scope.row.type === MenuTypeEnum.MENU" type="success">菜单</el-tag>
+              <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="danger">按钮</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="路由名称" align="left" width="150" prop="routeName" />
+          <el-table-column label="路由路径" align="left" width="150" prop="routePath" />
+          <el-table-column label="组件路径" align="left" width="250" prop="component" />
+          <el-table-column label="权限标识" align="center" min-width="220" prop="perm" />
+          <!-- <el-table-column label="状态" align="center" width="80">
+            <template #default="scope">
+              <el-tag v-if="scope.row.visible === 1" type="success">显示</el-tag>
+              <el-tag v-else type="info">隐藏</el-tag>
+            </template>
+          </el-table-column> -->
+          <el-table-column label="排序" align="center" width="80" prop="sort" />
+          <el-table-column fixed="right" align="center" label="操作" width="260">
+            <template #default="scope">
+              <el-button
+                type="primary"
+                link
+                size="small"
+                icon="edit"
+                @click.stop="handleOpenDialog(undefined, scope.row.id)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-if="scope.row.type == MenuTypeEnum.CATALOG || scope.row.type == MenuTypeEnum.MENU"
+                type="primary"
+                link
+                size="small"
+                icon="plus"
+                @click.stop="handleOpenDialog(scope.row.id)"
+              >
+                添加子菜单
+              </el-button>
+              <el-button
+                type="danger"
+                link
+                size="small"
+                icon="delete"
+                @click.stop="handleDelete(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
     </el-card>
 
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
       :size="drawerSize"
+      draggable
       @close="handleCloseDialog"
     >
       <el-form ref="menuFormRef" :model="formData" :rules="rules" label-width="100px">
@@ -396,6 +376,7 @@ const rules = reactive({
   routePath: [{ required: true, message: "请输入路由路径", trigger: "blur" }],
   component: [{ required: true, message: "请输入组件路径", trigger: "blur" }],
   visible: [{ required: true, message: "请选择显示状态", trigger: "change" }],
+  perm: [{ required: true, message: "请输入权限码", trigger: "blur" }],
 });
 
 // 选择表格的行菜单ID
@@ -612,6 +593,7 @@ function handleSubmit() {
           component: formData.value.component,
           route_name: formData.value.routeName,
           enable: Number(formData.value.visible),
+          perm: formData.value.perm,
         };
         MenuAPI.create(requestData).then(() => {
           ElMessage.success("新增成功");
@@ -677,3 +659,11 @@ onMounted(() => {
   handleQuery();
 });
 </script>
+
+<style lang="scss">
+.menu {
+  .el-card__body {
+    height: 100% !important;
+  }
+}
+</style>

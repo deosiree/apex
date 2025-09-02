@@ -37,10 +37,11 @@ const MenuAPI = {
    *
    * @returns 菜单下拉数据源
    */
-  getOptions(onlyParent?: boolean) {
+  getOptions(data: any) {
     return request<any, any>({
-      url: `${MENU_BASE_URL}/menu/list`,
+      url: `${MENU_BASE_URL}/list`,
       method: "post",
+      data,
     });
   },
 

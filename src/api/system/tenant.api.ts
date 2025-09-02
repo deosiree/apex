@@ -22,7 +22,7 @@ const TenantAPI = {
    */
   create(data: TenantForm) {
     return request({
-      url: `${Tenant_BASE_URL}/create`,
+      url: `${Tenant_BASE_URL}/add`,
       method: "post",
       data,
     });
@@ -71,6 +71,7 @@ export interface TenantForm {
   resourceBase?: number;
   resourceTable?: number;
   enable?: number;
+  tableId?: number | string;
 }
 
 /**
@@ -83,6 +84,7 @@ export interface TenantPageQuery extends PageQuery {
   contactPhone?: string;
   createdAt?: string;
   tenantName?: string;
+  keywords?: string;
 }
 
 export interface TenantPageVO extends PageQuery {

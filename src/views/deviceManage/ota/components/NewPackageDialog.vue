@@ -147,6 +147,7 @@
 import { ref, reactive, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Upload } from "@element-plus/icons-vue";
+import { calculateFileMD5Base64, calculateChunkMD5Base64 } from "@/utils/md5";
 
 // 定义组件属性
 interface Props {
@@ -357,6 +358,10 @@ const startUpload = async (file: File) => {
 // 初始化上传
 const initUpload = async (file: File) => {
   try {
+    // 计算文件的MD5值（Base64编码）
+    const fileMD5 = await calculateFileMD5Base64(file);
+    console.log("fileMD5", fileMD5);
+
     // 这里调用后端接口初始化分片上传
     const response = await fetch("/api/upload/init", {
       method: "POST",
@@ -367,6 +372,7 @@ const initUpload = async (file: File) => {
         filename: file.name,
         size: file.size,
         contentType: file.type || "application/octet-stream",
+        fileMD5, // 添加文件MD5值
       }),
     });
 
@@ -463,16 +469,24 @@ const uploadChunk = async (chunk: any, file: File) => {
 
     const signData = await signResponse.json();
 
-    // 上传分片到对象存储
+    // 计算分片的MD5值（Base64编码）
+    const chunkMD5 = await calculateChunkMD5Base64(chunk.blob);
+
+    // 上传分片到对象存储，添加Content-MD5头进行校验
     const uploadResponse = await fetch(signData.presignedUrl, {
       method: "PUT",
       body: chunk.blob,
       headers: {
         "Content-Type": file.type || "application/octet-stream",
+        "Content-MD5": chunkMD5, // 添加分片MD5值用于对象存储校验
       },
     });
 
     if (!uploadResponse.ok) {
+      // 检查是否是MD5校验失败
+      if (uploadResponse.status === 500) {
+        throw new Error(`分片 ${chunk.partNumber} MD5校验失败，请重试`);
+      }
       throw new Error(`上传分片 ${chunk.partNumber} 失败`);
     }
 

@@ -296,10 +296,10 @@ const fileList = ref([]);
 async function fetchData() {
   loading.value = true;
   const res = await otaUpgradeApi.get(queryParams);
-  console.log(res, "res");
   if (res.list && Array.isArray(res.list)) {
     otaPackageList.value = res.list;
     loading.value = false;
+    total.value = Number(res.total);
   }
 }
 

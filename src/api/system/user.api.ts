@@ -256,6 +256,7 @@ export interface UserInfo {
 
   /* 权限id*/
   authorityId?: number; //权限id
+  roleId?: string | number;
 }
 
 /**

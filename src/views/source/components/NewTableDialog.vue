@@ -121,18 +121,6 @@ const handleCancel = () => {
   color: var(--el-text-color-primary);
 }
 
-.database-info {
-  padding: 8px 12px;
-  background-color: var(--el-fill-color-light);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 4px;
-}
-
-.database-name {
-  font-size: 14px;
-  color: var(--el-text-color-regular);
-}
-
 .dialog-footer {
   text-align: right;
 }

@@ -169,7 +169,7 @@ function fetchData() {
     .then((res) => {
       loading.value = false;
       productList.value = res.list;
-      total.value = res.total;
+      total.value = Number(res.total);
     });
 }
 
