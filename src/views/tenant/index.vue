@@ -83,7 +83,7 @@
           <div class="data-table__toolbar--actions">租户列表</div>
           <div class="data-table__toolbar--tools">
             <el-input
-              v-model="queryParams.keywords"
+              v-model="queryParams.keyWord"
               suffix-icon="search"
               placeholder="请输入关键字进行查询"
               style="width: 220px"

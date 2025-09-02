@@ -85,6 +85,7 @@ export interface TenantPageQuery extends PageQuery {
   createdAt?: string;
   tenantName?: string;
   keywords?: string;
+  keyWord?: string;
 }
 
 export interface TenantPageVO extends PageQuery {
