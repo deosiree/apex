@@ -92,8 +92,16 @@
               @keyup.enter="handleQuery"
             />
             <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-            <el-button type="default" icon="plus" @click="() => handleOpenDialog()">新建</el-button>
             <el-button
+              v-hasPerm="'sys:tenant:add'"
+              type="default"
+              icon="plus"
+              @click="() => handleOpenDialog()"
+            >
+              新建
+            </el-button>
+            <el-button
+              v-hasPerm="'sys:tenant:delete'"
               type="default"
               :disabled="selectIds.length === 0"
               icon="delete"
@@ -136,8 +144,8 @@
           <el-table-column label="创建时间" align="center" prop="createdAt" min-width="170" />
           <el-table-column label="操作" fixed="right" width="280">
             <template #default="scope">
-              <!--              v-hasPerm="'sys:user:edit'"-->
               <el-button
+                v-hasPerm="'security:tenant:edit'"
                 type="primary"
                 icon="edit"
                 link
@@ -146,8 +154,8 @@
               >
                 编辑
               </el-button>
-              <!--              v-hasPerm="'sys:user:delete'"-->
               <el-button
+                v-hasPerm="'security:tenant:delete'"
                 type="danger"
                 icon="delete"
                 link

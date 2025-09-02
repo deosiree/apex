@@ -266,7 +266,7 @@ function handleParentCheckboxChange(group: PermNode, checked: any) {
 }
 
 function handleChildCheckboxChange(group: PermNode) {
-  const groupId = String(group.id || group.ID || "");
+  const groupId = String(group.id);
   if (groupId !== "") {
     const isAllChildrenSelected = getGroupChecked(group);
     parentCheckboxStates.value[groupId] = isAllChildrenSelected;

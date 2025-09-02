@@ -1,24 +1,5 @@
 <template>
   <div class="app-container flex flex-col">
-    <!-- 搜索区域 -->
-    <!--    <div class="search-container">-->
-    <!--      <el-form ref="queryFormRef" :model="queryParams" :inline="true">-->
-    <!--        <el-form-item prop="keywords" label="关键字">-->
-    <!--          <el-input-->
-    <!--            v-model="queryParams.keywords"-->
-    <!--            placeholder="角色名称"-->
-    <!--            clearable-->
-    <!--            @keyup.enter="handleQuery"-->
-    <!--          />-->
-    <!--        </el-form-item>-->
-
-    <!--        <el-form-item class="search-buttons">-->
-    <!--          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>-->
-    <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
-    <!--        </el-form-item>-->
-    <!--      </el-form>-->
-    <!--    </div>-->
-
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
@@ -52,17 +33,18 @@
         <el-table-column label="角色描述" prop="description"></el-table-column>
         <el-table-column label="权限数量" prop="authorityNum" align="center"></el-table-column>
         <el-table-column label="用户数量" prop="userNum" align="center"></el-table-column>
-        <el-table-column label="角色状态" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.status == 1 ? 'success' : 'warning'">
-              {{ scope.row.status == 1 ? "启用" : "禁用" }}
-            </el-tag>
-          </template>
-        </el-table-column>
+        <!--        <el-table-column label="角色状态" align="center">-->
+        <!--          <template #default="scope">-->
+        <!--            <el-tag :type="scope.row.status == 1 ? 'success' : 'warning'">-->
+        <!--              {{ scope.row.status == 1 ? "启用" : "禁用" }}-->
+        <!--            </el-tag>-->
+        <!--          </template>-->
+        <!--        </el-table-column>-->
 
         <el-table-column fixed="right" label="操作" width="220">
           <template #default="scope">
             <el-button
+              v-hasPerm="'sys:role:configPerm'"
               type="primary"
               size="small"
               link
@@ -169,7 +151,6 @@ defineOptions({
 
 const appStore = useAppStore();
 
-const queryFormRef = ref();
 const roleFormRef = ref();
 
 const loading = ref(false);
@@ -243,7 +224,6 @@ function handleQuery() {
 
 // 重置查询
 function handleResetQuery() {
-  queryFormRef.value.resetFields();
   queryParams.page = 1;
   fetchData();
 }
@@ -334,23 +314,26 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
     checkedRole.value.roleName = row.roleName;
 
     // 回显角色已拥有的菜单
-    // RoleAPI.getRoleMenuIds(roleId)
-    //   .then((res) => {
-    //     const { data } = res;
-    //     // 直接使用勾选ID集合，转换为string类型
-    //     selectedMenuIds.value = Array.isArray(data) ? data.map((id) => String(id)) : [];
-    //   })
-    //   .finally(() => {
-    //     loading.value = false;
-    //   });
+    RoleAPI.getCheckedMenuIds({ id: roleId })
+      .then((res) => {
+        console.log(res, "res");
+        const { checkMenuIds } = res;
+        selectedMenuIds.value = Array.isArray(checkMenuIds)
+          ? checkMenuIds.map((id) => String(id))
+          : [];
+      })
+      .finally(() => {
+        loading.value = false;
+      });
   }
 }
 
 // 分配菜单权限提交
 function handlePermissionSubmit(data: PermissionSubmitData) {
+  console.log(data, "data");
   loading.value = true;
   RoleAPI.update({
-    roleId: data.roleId,
+    id: data.roleId,
     menuIds: data.menuIds,
   })
     .then(() => {

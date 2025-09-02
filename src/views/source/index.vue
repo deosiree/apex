@@ -65,14 +65,14 @@
                       />
                       <span class="node-label">{{ data.name }}</span>
                       <!-- 数据库类型标签 - 只在 instance 类型时显示 -->
-                      <el-tag
-                        v-if="data.type === 'instance'"
-                        type="primary"
-                        size="small"
-                        class="ml-8px"
-                      >
-                        {{ data.instanceType === "HISDB" ? "历史库" : "关系库" }}
-                      </el-tag>
+                      <!--                      <el-tag-->
+                      <!--                        v-if="data.type === 'instance'"-->
+                      <!--                        type="primary"-->
+                      <!--                        size="small"-->
+                      <!--                        class="ml-8px"-->
+                      <!--                      >-->
+                      <!--                        {{ data.instanceType === 2 ? "历史库" : "关系库" }}-->
+                      <!--                      </el-tag>-->
                     </div>
                     <div class="node-actions">
                       <!-- 使用配置对象动态渲染按钮 -->
@@ -339,6 +339,7 @@
   <NewInstanceDialog
     v-model:visible="newInstanceDialogVisible"
     :database-options="initialDatabaseOptions"
+    :database="database"
     @confirm="handleNewConnectionConfirm"
     @cancel="handleNewConnectionCancel"
   />
@@ -421,7 +422,7 @@ interface TreeNode {
   id: string;
   name: string;
   type: string;
-  instanceType?: string;
+  instanceType?: number;
   description: string;
   children?: TreeNode[];
 }
@@ -816,10 +817,10 @@ const handleAddToDatabaseNode = (node: TreeNode) => {
 
     const parentInstance = findParentInstance();
 
-    if (parentInstance && parentInstance.instanceType === "HISDB") {
+    if (parentInstance && parentInstance.instanceType === 2) {
       // 时序数据库：直接添加表
       handleAddTableToDatabase(node);
-    } else if (parentInstance && parentInstance.instanceType === "RDB") {
+    } else if (parentInstance && parentInstance.instanceType === 1) {
       handleAddSchemaToDatabase(node);
     } else {
       // 默认按关系型数据库处理
@@ -1039,7 +1040,6 @@ const handleEditConfirm = async (data: {
 
   // 统一更新入口：根据类型路由到对应接口
   let updater: ((payload: any) => Promise<any>) | null = null;
-  console.log(data);
   if (data.type === "instance") {
     updater = dataManageApi.updateInstance;
   } else if (data.type === "database") {
@@ -1079,10 +1079,9 @@ const handleEditConfirm = async (data: {
         name: data.name,
         description: data.description,
       };
-
       // 如果是实例，还需要更新实例类型
       if (data.type === "instance" && data.instanceType) {
-        updates.instanceType = data.instanceType === "HISDB" ? "HISDB" : "RDB";
+        updates.instanceType = data.instanceType === "HISDB" ? 2 : 1;
       }
       const updateResult = findAndUpdateNode(connectionData.value, nodeId, updates);
 
@@ -1248,7 +1247,6 @@ const findAndUpdateNode = (
     // 递归查找子节点
     if (nodes[i].children && Array.isArray(nodes[i].children)) {
       const children = nodes[i].children as TreeNode[];
-      console.log(`递归查找子节点，节点 ${i} 有 ${children.length} 个子节点`);
       if (findAndUpdateNode(children, nodeId, updates)) {
         return true;
       }
@@ -1256,39 +1254,6 @@ const findAndUpdateNode = (
   }
   return false;
 };
-
-/**
- * 查找指定节点的父级实例节点
- * @param node 要查找父级实例的节点
- * @returns 父级实例节点，如果没找到返回null
- */
-// const findParentInstance = (node: TreeNode | null): TreeNode | null => {
-//   if (!node) return null;
-//
-//   // 递归查找父级实例
-//   const findInTree = (nodes: TreeNode[], targetId: string): TreeNode | null => {
-//     for (const nodeItem of nodes) {
-//       if (nodeItem.type === "instance") {
-//         // 检查这个实例是否包含目标节点
-//         if (nodeItem.children) {
-//           const hasTarget = nodeItem.children.some(
-//             (child) =>
-//               child.id === targetId || (child.children && findInTree(child.children, targetId))
-//           );
-//           if (hasTarget) return nodeItem;
-//         }
-//       }
-//       // 递归查找子节点
-//       if (nodeItem.children) {
-//         const result = findInTree(nodeItem.children, targetId);
-//         if (result) return result;
-//       }
-//     }
-//     return null;
-//   };
-//
-//   return findInTree(connectionData.value, node.id);
-// };
 
 // 辅助函数
 const removeTableFromTree = (tableNode: TreeNode) => {
@@ -1392,9 +1357,14 @@ const collapseAllNodes = (treeRef: any) => {
     });
   }
 };
-
-const handleAddConnection = () => {
+const database = ref("");
+const handleAddConnection = (data: any) => {
   newInstanceDialogVisible.value = true;
+  if (data.name === "模型库") {
+    database.value = "RDB";
+  } else {
+    database.value = "HISDB";
+  }
 };
 
 const handleDeleteConnections = () => {
@@ -1405,16 +1375,7 @@ const handleDeleteConnections = () => {
   })
     .then(() => {
       // 清空所有连接数据
-      connectionData.value = [
-        {
-          id: "uuid-000",
-          name: "数据库",
-          type: "connections",
-          instanceType: "connect",
-          description: "",
-          children: [],
-        },
-      ];
+      connectionData.value = [];
       ElMessage.success("所有实例已删除");
     })
     .catch(() => {
@@ -1428,7 +1389,6 @@ const handleNewConnectionConfirm = async (data: {
   description: string;
 }) => {
   try {
-    // 先调用API创建实例
     const res = await dataManageApi.createInstance({
       name: data.name,
       type: Number(data.database),
@@ -1447,11 +1407,17 @@ const handleNewConnectionConfirm = async (data: {
       type: "instance",
       description: data.description,
       children: [],
-      instanceType: data.database === "1" ? "RDB" : "HISDB",
+      instanceType: data.database === "1" ? 1 : 2,
     };
 
     // 找到根节点（数据库节点）并添加新实例
-    const rootNode = connectionData.value.find((node) => node.name === "数据库");
+    let rootNode;
+    if (data.database === "1") {
+      rootNode = connectionData.value.find((node) => node.name === "模型库");
+    } else {
+      rootNode = connectionData.value.find((node) => node.name === "时序库");
+    }
+
     if (rootNode) {
       findAndAddToParentNode(connectionData.value, rootNode.id, newInstance);
       newInstanceDialogVisible.value = false;
@@ -1563,7 +1529,7 @@ const handleSave = async () => {
 
   // 如果有校验错误，显示错误信息并阻止保存
   if (validationErrors.length > 0) {
-    ElMessageBox.alert(`请修正以下错误：\n\n${validationErrors.join("\n")}`, "校验失败", {
+    await ElMessageBox.alert(`请修正以下错误：\n\n${validationErrors.join("\n")}`, "校验失败", {
       confirmButtonText: "确定",
       type: "warning",
       dangerouslyUseHTMLString: false,
@@ -1643,13 +1609,7 @@ const handleAddField = () => {
     tableDataMap.value[currentTableId] = [];
   }
   tableDataMap.value[currentTableId] = [...tableFieldsMap.value[currentTableId]];
-
-  // 强制刷新表格 - 使用key属性
   tableKey.value += 1;
-
-  console.log("新字段:", newFieldCopy, tableKey);
-  console.log("所有字段:", tableFieldsMap.value[currentTableId]);
-
   ElMessage.success("已添加 1 个字段");
 };
 
@@ -1758,13 +1718,10 @@ const handleMoveDown = () => {
       currentFields[selectedIndex] = currentFields[selectedIndex + 1];
       currentFields[selectedIndex + 1] = temp;
       tableFieldsMap.value[currentTable.value.id] = [...currentFields];
-
       // 立即更新表格数据，确保响应式
       gridOptions.value.data = [...currentFields];
-
       // 保持选中状态，方便连续操作
       selectedRows.value = [temp];
-
       ElMessage.success("字段下移成功");
     } else {
       ElMessage.warning("已经是最后一个字段，无法下移");
@@ -1854,7 +1811,7 @@ const getNodeIcon = (data: any) => {
     instance: "influxDB",
   };
   if (data.type === "instance") {
-    return data.instanceType === "RDB" ? "datatype" : "influxDB";
+    return data.instanceType === 1 ? "datatype" : "influxDB";
   }
   return iconMap[data.type];
 };
@@ -1989,26 +1946,22 @@ async function getTreeData() {
     if (res && Array.isArray(res.instances)) {
       const rootNode: TreeNode = {
         id: "uuid-000",
-        name: "数据库",
+        name: "模型库",
         type: "connections",
-        instanceType: "connect",
         description: "",
-        children: [...res.instances, ...res2.instances],
+        children: res2.instances,
+      };
+      const rootNode2: TreeNode = {
+        id: "uuid-001",
+        name: "时序库",
+        type: "connections",
+        description: "",
+        children: res.instances,
       };
       // 更新连接数据
-      connectionData.value = [rootNode];
+      connectionData.value = [rootNode, rootNode2];
     } else {
       console.warn("接口返回数据格式不正确:", res);
-      // 使用默认数据
-      const defaultRootNode: TreeNode = {
-        id: "uuid-000",
-        name: "数据库",
-        type: "connections",
-        instanceType: "connect",
-        description: "",
-        children: [],
-      };
-      connectionData.value = [defaultRootNode];
     }
   } catch (error) {
     console.error("获取树形数据失败:", error);
@@ -2023,7 +1976,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
-// 全局样式，确保没有页面级滚动条
 html,
 body {
   height: 100%;

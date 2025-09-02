@@ -55,11 +55,11 @@
           <div class="info-row">
             <div class="info-item">
               <label>租户名称</label>
-              <span>111111</span>
+              <span>{{ deviceInfo?.tenantName || "111111" }}</span>
             </div>
             <div class="info-item">
               <label>租户ID</label>
-              <span>111111</span>
+              <span>{{ deviceInfo?.tenantId || "111111" }}</span>
             </div>
           </div>
 
@@ -75,25 +75,25 @@
             </div>
             <div class="info-item">
               <label>固件版本</label>
-              <span>111111</span>
+              <span>{{ deviceInfo?.version || "111111" }}</span>
             </div>
           </div>
 
           <div class="info-row">
             <div class="info-item">
               <label>创建时间</label>
-              <span>2025/08/18 10:00:22</span>
+              <span>{{ deviceInfo?.create_time || "2025/08/18 10:00:22" }}</span>
             </div>
             <div class="info-item">
               <label>激活时间</label>
-              <span>2025/08/18 10:00:22</span>
+              <span>{{ deviceInfo?.activate_time || "2025/08/18 10:00:22" }}</span>
             </div>
           </div>
 
           <div class="info-row">
             <div class="info-item">
               <label>地域</label>
-              <span>南京</span>
+              <span>{{ deviceInfo?.address || "南京" }}</span>
             </div>
             <div class="info-item">
               <label>最后上线时间</label>
