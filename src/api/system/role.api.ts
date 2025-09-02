@@ -10,6 +10,16 @@ const RoleAPI = {
       data: queryParams,
     });
   },
+  /**
+   * 获取角色已经分配的菜单ID
+   */
+  getCheckedMenuIds(data: any) {
+    return request<any, any>({
+      url: `${ROLE_BASE_URL}/checkedMenuIds`,
+      method: "post",
+      data,
+    });
+  },
 
   /** 获取角色下拉数据源 */
   getOptions() {
@@ -80,7 +90,7 @@ const RoleAPI = {
    */
   update(data: any) {
     return request({
-      url: `${ROLE_BASE_URL}/update`,
+      url: `${ROLE_BASE_URL}/menuAdd`,
       method: "POST",
       data,
     });

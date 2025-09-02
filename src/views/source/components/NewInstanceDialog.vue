@@ -18,7 +18,12 @@
         <el-input v-model="form.name" placeholder="请输入实例名称" maxlength="20" show-word-limit />
       </el-form-item>
       <el-form-item label="数据库:" prop="database">
-        <el-select v-model="form.database" placeholder="请选择数据库" style="width: 100%">
+        <el-select
+          v-model="form.database"
+          placeholder="请选择数据库"
+          style="width: 100%"
+          :disabled="!!props.database"
+        >
           <el-option
             v-for="db in databaseOptions"
             :key="db.value"
@@ -44,20 +49,33 @@
 import { ref, computed, reactive, watch } from "vue";
 import { ElMessage } from "element-plus";
 
+/**
+ * 表单数据结构
+ */
 interface ConnectionForm {
   name: string;
-  database: string;
+  database: string | number;
   description: string;
 }
 
+/**
+ * 下拉选项
+ */
 interface DatabaseOption {
   label: string;
   value: string | number;
 }
 
+/**
+ * 组件入参
+ * - database: 若传入则默认选中并禁用下拉。
+ *   - "RDB" => 默认选“关系库”
+ *   - "hisDb" => 默认选“历史库”
+ */
 interface Props {
   visible: boolean;
   databaseOptions?: DatabaseOption[];
+  database?: string; // RDB | hisDb | 其他值
 }
 
 interface Emits {
@@ -93,13 +111,39 @@ const dialogVisible = computed({
   set: (value) => emit("update:visible", value),
 });
 
+// 可用的数据库选项（兜底空数组）
+const databaseOptions = computed<DatabaseOption[]>(() => props.databaseOptions || []);
+
+/**
+ * 根据传入的 props.database 设置默认选择
+ */
+function setDefaultDatabaseIfProvided(): void {
+  if (!props.database) return;
+  if (props.database === "RDB") {
+    form.database = "1";
+  } else {
+    form.database = "2";
+  }
+}
+
 // 监听对话框显示状态，重置表单
 watch(dialogVisible, (visible) => {
   if (visible) {
-    // console.log("resetForm",visible, form);
     resetForm();
+    setDefaultDatabaseIfProvided();
   }
 });
+
+// 当外部 database 或 options 发生变化时，同步默认值（对话框已打开场景）
+watch(
+  () => [props.database, databaseOptions.value],
+  () => {
+    if (dialogVisible.value && !!props.database) {
+      setDefaultDatabaseIfProvided();
+    }
+  },
+  { deep: true }
+);
 
 // 重置表单
 const resetForm = () => {
