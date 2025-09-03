@@ -2,6 +2,7 @@
   <div class="permission-tree-container">
     <el-tree
       ref="treeRef"
+      :key="treeKey"
       :data="treeData"
       :props="treeProps"
       :default-expand-all="true"
@@ -46,15 +47,41 @@ const emit = defineEmits<Emits>();
 // 树组件引用
 const treeRef = ref();
 
+// 树组件key，用于强制重新渲染
+const treeKey = ref(0);
+
 // 树组件配置
 const treeProps = {
   children: "children",
   label: "menuName",
 };
 
+// 处理树形数据，确保每个节点都有唯一的ID
+const processedTreeData = computed(() => {
+  function processNodes(nodes: PermNode[]): PermNode[] {
+    return nodes.map((node, index) => {
+      const processedNode = { ...node };
+
+      // 确保每个节点都有唯一的ID
+      if (!processedNode.id && !processedNode.ID) {
+        processedNode.id = `temp_${Date.now()}_${index}`;
+      }
+
+      // 递归处理子节点
+      if (processedNode.children && processedNode.children.length > 0) {
+        processedNode.children = processNodes(processedNode.children);
+      }
+
+      return processedNode;
+    });
+  }
+
+  return processNodes(props.menuOptions || []);
+});
+
 // 计算属性 - 树形数据
 const treeData = computed(() => {
-  return props.menuOptions || [];
+  return processedTreeData.value;
 });
 
 // 计算属性 - 选中的权限ID列表
@@ -116,7 +143,7 @@ function clearAllStates(): void {
  */
 function selectAllNodes(): void {
   if (treeRef.value) {
-    const allKeys = getAllNodeKeys(treeData.value);
+    const allKeys = getAllNodeKeys(processedTreeData.value);
     treeRef.value.setCheckedKeys(allKeys);
   }
 }
@@ -135,7 +162,7 @@ function getAllNodeKeys(data: PermNode[]): (string | number)[] {
       if (nodeId) {
         keys.push(nodeId);
       }
-      if (node.children) {
+      if (node.children && node.children.length > 0) {
         traverse(node.children);
       }
     }
@@ -160,6 +187,8 @@ watch(
 watch(
   () => props.menuOptions,
   () => {
+    // 强制重新渲染树组件
+    treeKey.value++;
     nextTick(() => {
       setCheckedKeys(props.selectedIds);
     });
@@ -214,16 +243,16 @@ defineExpose({
 
 // 滚动条样式
 
-&::-webkit-scrollbar {
+::-webkit-scrollbar {
   width: 6px;
 }
 
-&::-webkit-scrollbar-track {
+::-webkit-scrollbar-track {
   background: #f1f1f1;
   border-radius: 3px;
 }
 
-&::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
   background: #c1c1c1;
   border-radius: 3px;
 

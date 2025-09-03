@@ -1385,7 +1385,7 @@ const handleDeleteConnections = () => {
 
 const handleNewConnectionConfirm = async (data: {
   name: string;
-  database: string;
+  database: string | number;
   description: string;
 }) => {
   try {
