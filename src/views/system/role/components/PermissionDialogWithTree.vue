@@ -120,6 +120,7 @@ function handleClose(): void {
  */
 function handleSubmit(): void {
   if (props.roleId) {
+    console.log(selectedMenuIds.value, "selectedMenuIds.value");
     emit("submit", {
       roleId: props.roleId,
       menuIds: selectedMenuIds.value.map((id) => parseInt(id, 10)),
