@@ -338,9 +338,8 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
 
 // 分配菜单权限提交
 function handlePermissionSubmit(data: PermissionSubmitData) {
-  console.log(data, "data");
   loading.value = true;
-  RoleAPI.update({
+  RoleAPI.updateRoleAuth({
     id: data.roleId,
     menuIds: data.menuIds,
   })

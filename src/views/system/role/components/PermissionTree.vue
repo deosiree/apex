@@ -101,14 +101,14 @@ function handleTreeCheck(data: PermNode, checked: { checkedNodes: PermNode[] }) 
 
   function collectLeafNodes(nodes: PermNode[]): void {
     nodes.forEach((node) => {
-      if (!node.children || node.children.length === 0) {
-        // 叶子节点
-        const nodeId = String(node.id || node.ID || "");
-        if (nodeId) {
-          leafNodeIds.push(nodeId);
-        }
-      } else {
-        // 有子节点，递归收集
+      // 收集当前节点（包括父节点和叶子节点）
+      const nodeId = String(node.id || node.ID || "");
+      if (nodeId) {
+        leafNodeIds.push(nodeId);
+      }
+
+      // 如果有子节点，递归收集
+      if (node.children && node.children.length > 0) {
         collectLeafNodes(node.children);
       }
     });
@@ -153,14 +153,14 @@ function selectAllNodes(): void {
 
     function collectLeafNodes(nodes: PermNode[]): void {
       nodes.forEach((node) => {
-        if (!node.children || node.children.length === 0) {
-          // 叶子节点
-          const nodeId = String(node.id || node.ID || "");
-          if (nodeId) {
-            leafNodeIds.push(nodeId);
-          }
-        } else {
-          // 有子节点，递归收集
+        // 收集当前节点（包括父节点和叶子节点）
+        const nodeId = String(node.id);
+        if (nodeId) {
+          leafNodeIds.push(nodeId);
+        }
+
+        // 如果有子节点，递归收集
+        if (node.children && node.children.length > 0) {
           collectLeafNodes(node.children);
         }
       });
