@@ -123,7 +123,15 @@
     </el-dialog>
 
     <!-- 分配权限弹窗 -->
-    <PermissionDialog
+    <!-- <PermissionDialog
+      v-model:visible="assignPermDialogVisible"
+      v-model:selected-ids="selectedMenuIds"
+      :role-name="checkedRole.roleName || ''"
+      :role-id="checkedRole.roleId"
+      :menu-options="menuPermOptions"
+      @submit="handlePermissionSubmit"
+    /> -->
+    <PermissionDialogWithTree
       v-model:visible="assignPermDialogVisible"
       v-model:selected-ids="selectedMenuIds"
       :role-name="checkedRole.roleName || ''"
@@ -140,7 +148,8 @@ import { DeviceEnum } from "@/enums/settings/device.enum";
 
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 
-import PermissionDialog from "./components/PermissionDialog.vue";
+// import PermissionDialog from "./components/PermissionDialog.vue";
+import PermissionDialogWithTree from "./components/PermissionDialogWithTree.vue";
 import type { PermNode, PermissionSubmitData } from "./components/types";
 
 import menuApi from "@/api/system/menu.api";
@@ -316,7 +325,6 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
     // 回显角色已拥有的菜单
     RoleAPI.getCheckedMenuIds({ id: roleId })
       .then((res) => {
-        console.log(res, "res");
         const { checkMenuIds } = res;
         selectedMenuIds.value = Array.isArray(checkMenuIds)
           ? checkMenuIds.map((id) => String(id))

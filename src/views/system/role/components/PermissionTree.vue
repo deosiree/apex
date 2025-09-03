@@ -1,0 +1,234 @@
+<template>
+  <div class="permission-tree-container">
+    <el-tree
+      ref="treeRef"
+      :data="treeData"
+      :props="treeProps"
+      :default-expand-all="true"
+      show-checkbox
+      node-key="id"
+      :check-strictly="false"
+      @check="handleTreeCheck"
+    >
+      <template #default="{ data }">
+        <span class="tree-node">
+          <span class="node-label">{{ data.menuName || data.label }}</span>
+        </span>
+      </template>
+    </el-tree>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch, nextTick } from "vue";
+import type { PermNode } from "./types";
+
+/**
+ * 权限树组件属性
+ */
+interface Props {
+  /** 菜单权限选项 */
+  menuOptions: PermNode[];
+  /** 已选中的权限ID列表 */
+  selectedIds: string[];
+}
+
+/**
+ * 权限树组件事件
+ */
+interface Emits {
+  (e: "update:selectedIds", value: string[]): void;
+}
+
+const props = defineProps<Props>();
+const emit = defineEmits<Emits>();
+
+// 树组件引用
+const treeRef = ref();
+
+// 树组件配置
+const treeProps = {
+  children: "children",
+  label: "menuName",
+};
+
+// 计算属性 - 树形数据
+const treeData = computed(() => {
+  return props.menuOptions || [];
+});
+
+// 计算属性 - 选中的权限ID列表
+const selectedMenuIds = computed({
+  get: () => props.selectedIds,
+  set: (value) => emit("update:selectedIds", value),
+});
+
+/**
+ * 处理树节点选择变化
+ * @param data 选中的节点数据
+ * @param checked 选中状态对象
+ */
+function handleTreeCheck(data: PermNode, checked: { checkedNodes: PermNode[] }) {
+  // 只收集叶子节点（没有children的节点）的ID
+  const leafNodeIds: string[] = [];
+
+  function collectLeafNodes(nodes: PermNode[]): void {
+    nodes.forEach((node) => {
+      if (!node.children || node.children.length === 0) {
+        // 叶子节点
+        const nodeId = String(node.id || node.ID || "");
+        if (nodeId) {
+          leafNodeIds.push(nodeId);
+        }
+      } else {
+        // 有子节点，递归收集
+        collectLeafNodes(node.children);
+      }
+    });
+  }
+
+  collectLeafNodes(checked.checkedNodes);
+  selectedMenuIds.value = leafNodeIds;
+}
+
+/**
+ * 设置选中的节点
+ * @param selectedIds 要选中的节点ID列表
+ */
+function setCheckedKeys(selectedIds: string[]): void {
+  if (treeRef.value) {
+    treeRef.value.setCheckedKeys(selectedIds);
+  }
+}
+
+/**
+ * 清空所有选中状态
+ */
+function clearAllStates(): void {
+  selectedMenuIds.value = [];
+  if (treeRef.value) {
+    treeRef.value.setCheckedKeys([]);
+  }
+}
+
+/**
+ * 全选所有节点
+ */
+function selectAllNodes(): void {
+  if (treeRef.value) {
+    const allKeys = getAllNodeKeys(treeData.value);
+    treeRef.value.setCheckedKeys(allKeys);
+  }
+}
+
+/**
+ * 获取所有节点的key
+ * @param data 树形数据
+ * @returns 所有节点的key数组
+ */
+function getAllNodeKeys(data: PermNode[]): (string | number)[] {
+  const keys: (string | number)[] = [];
+
+  function traverse(nodes: PermNode[]) {
+    for (const node of nodes) {
+      const nodeId = node.id || node.ID;
+      if (nodeId) {
+        keys.push(nodeId);
+      }
+      if (node.children) {
+        traverse(node.children);
+      }
+    }
+  }
+
+  traverse(data);
+  return keys;
+}
+
+// 监听选中ID变化（外部更新）
+watch(
+  () => props.selectedIds,
+  (newIds) => {
+    nextTick(() => {
+      setCheckedKeys(newIds);
+    });
+  },
+  { deep: true }
+);
+
+// 监听菜单选项变化
+watch(
+  () => props.menuOptions,
+  () => {
+    nextTick(() => {
+      setCheckedKeys(props.selectedIds);
+    });
+  },
+  { immediate: true, deep: true }
+);
+
+// 暴露方法给父组件
+defineExpose({
+  clearAllStates,
+  selectAllNodes,
+  setCheckedKeys,
+});
+</script>
+
+<style scoped lang="scss">
+.permission-tree-container {
+  max-height: 400px;
+  padding: 16px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+}
+
+// 树节点样式
+.tree-node {
+  display: flex;
+  align-items: center;
+
+  .node-label {
+    font-size: 14px;
+    color: #303133;
+  }
+}
+
+// 树组件样式调整
+:deep(.el-tree) {
+  .el-tree-node__content {
+    height: 32px;
+    line-height: 32px;
+  }
+
+  .el-tree-node__label {
+    font-size: 14px;
+  }
+
+  .el-checkbox {
+    margin-right: 8px;
+  }
+}
+
+// 滚动条样式
+
+&::-webkit-scrollbar {
+  width: 6px;
+}
+
+&::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+&::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+
+  &:hover {
+    background: #a8a8a8;
+  }
+}
+</style>

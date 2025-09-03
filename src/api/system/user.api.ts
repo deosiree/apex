@@ -48,7 +48,7 @@ const UserAPI = {
    */
   create(data: UserForm) {
     return request({
-      url: `${USER_BASE_URL}/create`,
+      url: `${USER_BASE_URL}/register`,
       method: "post",
       data,
     });
