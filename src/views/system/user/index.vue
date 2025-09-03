@@ -100,15 +100,24 @@
           <el-table-column label="操作" fixed="right" width="220">
             <template #default="scope">
               <el-button
+                v-if="scope.row.enable === 1"
                 v-hasPerm="'sys:user:lock'"
                 type="primary"
                 size="small"
                 link
                 @click="handleRockUser(scope.row)"
               >
-                <el-tooltip effect="dark" content="锁定用户" placement="top">
-                  <span>锁定用户</span>
-                </el-tooltip>
+                <span>锁定用户</span>
+              </el-button>
+              <el-button
+                v-if="scope.row.enable === 0"
+                v-hasPerm="'sys:user:unlock'"
+                type="primary"
+                size="small"
+                link
+                @click="handleUnRockUser(scope.row)"
+              >
+                <span>解锁用户</span>
               </el-button>
               <el-button
                 v-hasPerm="'sys:user:edit'"
@@ -158,10 +167,10 @@
           <el-input v-model="formData.userName" placeholder="请输入用户名" />
         </el-form-item>
 
-        <el-form-item label="密码" prop="password">
+        <el-form-item v-if="!formData.id" label="密码" prop="password">
           <el-input
             v-model="formData.password"
-            placeholder="请输入用户密码"
+            :placeholder="formData.id ? '编辑时不可修改密码' : '请输入用户密码'"
             type="password"
             show-password
           />
@@ -268,15 +277,16 @@ const formData = reactive<UserForm & { roleId?: string | number }>({
   roleId: undefined,
 });
 
-const rules = reactive({
+const rules = computed(() => ({
   userName: formRules.userName,
   roleIds: formRules.roleIds,
-  password: formRules.password,
+  // 编辑模式下密码不是必填的
+  password: formData.id ? [] : formRules.password,
   email: [...formRules.email, requiredRule("邮箱不能为空")],
   phone: [...formRules.phone, requiredRule("手机号不能为空")],
   roleId: requiredRule("角色必选"),
   tenantId: requiredRule("租户必选"),
-});
+}));
 
 // 选中的用户ID
 const selectIds = ref<number[]>([]);
@@ -326,8 +336,15 @@ function handleSelectionChange(selection: any[]) {
 }
 //锁定用户
 function handleRockUser(row: UserPageVO) {
-  userApi.lockUser({ userId: row.userId }).then(() => {
+  userApi.lockUser({ id: row.id }).then(() => {
     ElMessage.success("锁定成功");
+    handleQuery();
+  });
+}
+function handleUnRockUser(row: UserPageVO) {
+  userApi.unlockUser({ id: row.id }).then(() => {
+    ElMessage.success("解锁成功");
+    handleQuery();
   });
 }
 
