@@ -115,7 +115,8 @@ function handleTreeCheck(data: PermNode, checked: { checkedNodes: PermNode[] }) 
   }
 
   collectLeafNodes(checked.checkedNodes);
-  selectedMenuIds.value = leafNodeIds;
+  // 去重并更新选中ID列表
+  selectedMenuIds.value = [...new Set(leafNodeIds)];
 }
 
 /**
@@ -145,6 +146,29 @@ function selectAllNodes(): void {
   if (treeRef.value) {
     const allKeys = getAllNodeKeys(processedTreeData.value);
     treeRef.value.setCheckedKeys(allKeys);
+
+    // 手动触发选中状态更新
+    const checkedNodes = treeRef.value.getCheckedNodes();
+    const leafNodeIds: string[] = [];
+
+    function collectLeafNodes(nodes: PermNode[]): void {
+      nodes.forEach((node) => {
+        if (!node.children || node.children.length === 0) {
+          // 叶子节点
+          const nodeId = String(node.id || node.ID || "");
+          if (nodeId) {
+            leafNodeIds.push(nodeId);
+          }
+        } else {
+          // 有子节点，递归收集
+          collectLeafNodes(node.children);
+        }
+      });
+    }
+
+    collectLeafNodes(checkedNodes);
+    // 去重并更新选中ID列表
+    selectedMenuIds.value = [...new Set(leafNodeIds)];
   }
 }
 
