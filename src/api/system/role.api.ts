@@ -95,6 +95,16 @@ const RoleAPI = {
       data,
     });
   },
+  /**
+   * 更新角色分配的权限
+   */
+  updateRoleAuth(data: any) {
+    return request({
+      url: `${ROLE_BASE_URL}/menuAdd`,
+      method: "POST",
+      data,
+    });
+  },
 
   /**
    * 批量删除角色，多个以英文逗号(,)分割
