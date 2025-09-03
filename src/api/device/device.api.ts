@@ -98,7 +98,7 @@ export interface DevicePageQuery extends PageQuery {
   productId?: any;
   //设备名称
   deviceName?: string;
-  status?: string;
+  status?: string | number;
   //产品搜索词
   productKeywords?: number;
 }

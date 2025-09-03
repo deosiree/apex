@@ -189,6 +189,7 @@ const formData = reactive({
   roleName: "",
   status: 1,
   description: "",
+  id: "",
 });
 
 const rules = reactive({
@@ -250,12 +251,14 @@ function handleOpenDialog(row?: any) {
     formData.roleName = row.roleName;
     formData.status = row.status || 1;
     formData.description = row.description || "";
+    formData.id = row.id;
   } else {
     dialog.title = "新增角色";
     // 重置表单数据
     formData.roleName = "";
     formData.status = 1;
     formData.description = "";
+    formData.id = "";
   }
 }
 

@@ -115,3 +115,18 @@ export const DEFAULT_HIS_TABLE_COLUMNS = [
   },
   { field: "description", title: "字段描述", width: 200, editRender: { name: "input" } },
 ];
+
+export const Device_STATUS = [
+  {
+    label: "未激活",
+    value: 1,
+  },
+  {
+    label: "离线",
+    value: 2,
+  },
+  {
+    label: "在线",
+    value: 3,
+  },
+];
