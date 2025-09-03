@@ -76,7 +76,7 @@ const RoleAPI = {
   /** 添加角色 */
   create(data: any) {
     return request({
-      url: `${ROLE_BASE_URL}/create`,
+      url: `${ROLE_BASE_URL}/add`,
       method: "post",
       data,
     });
@@ -90,7 +90,7 @@ const RoleAPI = {
    */
   update(data: any) {
     return request({
-      url: `${ROLE_BASE_URL}/menuAdd`,
+      url: `${ROLE_BASE_URL}/update`,
       method: "POST",
       data,
     });

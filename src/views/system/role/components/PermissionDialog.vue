@@ -274,6 +274,10 @@ function handleChildCheckboxChange(group: PermNode) {
 }
 
 function handleClose() {
+  // 清空所有选中与状态
+  selectedMenuIds.value = [];
+  parentCheckboxStates.value = {};
+  activePermTab.value = "";
   dialogVisible.value = false;
 }
 
