@@ -72,7 +72,14 @@ const UserAPI = {
    */
   lockUser(data: UserForm) {
     return request({
-      url: "/user/lock",
+      url: `${USER_BASE_URL}/lock`,
+      method: "post",
+      data,
+    });
+  },
+  unlockUser(data: UserForm) {
+    return request({
+      url: `${USER_BASE_URL}/unlock`,
       method: "post",
       data,
     });

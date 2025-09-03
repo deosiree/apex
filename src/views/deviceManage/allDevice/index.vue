@@ -90,7 +90,6 @@
           </el-form-item>
 
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
           <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
             新建
           </el-button>
@@ -123,7 +122,7 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <!--        <el-table-column label="设备名称" prop="deviceName" width="auto" />-->
+        <el-table-column label="设备标识" prop="deviceKey" width="auto" />
         <el-table-column label="设备描述" prop="deviceDesc" width="auto" />
         <el-table-column label="设备密钥" prop="deviceSecret" width="auto">
           <template #default="scope">
@@ -142,24 +141,21 @@
         <el-table-column label="设备状态" prop="status" width="auto">
           <template #default="{ row }">
             <div
-              v-if="row.status === 0"
+              v-if="row.status === 1"
               class="color-[#FEAE22] border border-solid border-1 border-[#FFDCA0] p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
             >
-              <!--              <span class="inline-block w-2 h-2  rounded-full mr-1"></span>-->
               未激活
             </div>
             <div
-              v-else-if="row.status === 1"
+              v-else-if="row.status === 2"
               class="color-[#909399] border border-solid border-1 border-[#E4E7ED] p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
             >
-              <!--              <span class="inline-block w-2 h-2  rounded-full mr-1"></span>-->
               离线
             </div>
             <div
-              v-else-if="row.status === 2"
+              v-else-if="row.status === 3"
               class="color-[#67C23A] border-[#B3E09C] border border-solid border-1 p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
             >
-              <!--              <span class="inline-block w-2 h-2 rounded-full mr-1"></span>-->
               在线
             </div>
           </template>
@@ -216,9 +212,9 @@
       @closed="handleDialogClosed"
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-        <!--        <el-form-item label="设备名称" prop="deviceName" label-width="120">-->
-        <!--          <el-input v-model="formData.deviceName" placeholder="请输入设备名称" clearable />-->
-        <!--        </el-form-item>-->
+        <!--                <el-form-item label="设备名称" prop="deviceKey" label-width="120">-->
+        <!--                  <el-input v-model="formData.deviceKey" placeholder="请输入设备名称" clearable />-->
+        <!--                </el-form-item>-->
 
         <el-form-item label="设备描述" prop="deviceDesc" label-width="120">
           <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
