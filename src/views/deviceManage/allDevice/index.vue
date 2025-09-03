@@ -65,8 +65,8 @@
           <el-form-item class="mr-10px">
             <el-select
               v-if="queryParams.searchField === 'productId'"
-              v-model="queryParams.productId"
-              placeholder="全部产品"
+              v-model="queryParams.keywords"
+              placeholder="请选择产品"
               filterable
               clearable
               style="width: 220px"
@@ -78,8 +78,22 @@
                 :value="item.id ?? ''"
               />
             </el-select>
+            <el-select
+              v-if="queryParams.searchField === 'status'"
+              v-model="queryParams.keywords"
+              filterable
+              clearable
+              style="width: 220px"
+            >
+              <el-option
+                v-for="(item, index) in statusList"
+                :key="index"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
             <el-input
-              v-else
+              v-if="queryParams.searchField === 'deviceDesc'"
               v-model="queryParams.keywords"
               suffix-icon="search"
               :placeholder="`请输入${getFieldLabel(queryParams.searchField ?? '')}`"
@@ -281,6 +295,7 @@ import DeviceDetail from "@/views/deviceManage/allDevice/components/deviceDetail
 import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
 import productApi from "@/api/device/product.api";
 import { requiredRule } from "@/utils/formRules";
+import { Device_STATUS } from "@/constants";
 
 defineOptions({
   name: "Device",
@@ -329,6 +344,8 @@ const deviceOverView = reactive({
   activated: 0,
 });
 
+const statusList = ref(Device_STATUS);
+
 // 产品表单
 const formData = reactive<DeviceForm>({
   id: undefined,
@@ -360,7 +377,6 @@ const queryParams = reactive<DevicePageQuery & { searchField?: string }>({
   productId: undefined,
 });
 const tableColumns = [
-  // { prop: "deviceName", label: "设备名称" },
   { prop: "deviceDesc", label: "设备描述" },
   { prop: "status", label: "设备状态" },
   {
@@ -395,10 +411,14 @@ function fetchData() {
     productId: queryParams?.productId,
   };
 
+  // 清空可能的旧筛选字段后再赋值
+  data.deviceName = "";
+  data.status = 0;
+  data.deviceDesc = "";
   if (queryParams.searchField === "deviceName") {
     data.deviceName = queryParams.keywords?.trim() || "";
   } else if (queryParams.searchField === "status") {
-    data.status = queryParams.keywords?.trim() || "";
+    data.status = Number(queryParams.keywords) || 0;
   } else if (queryParams.searchField === "deviceDesc") {
     data.deviceDesc = queryParams.keywords?.trim() || "";
   }
@@ -410,14 +430,6 @@ function fetchData() {
   deviceApi.overview().then((res) => {
     Object.assign(deviceOverView, res);
   });
-  productApi
-    .get({
-      page: 1,
-    })
-    .then((res) => {
-      loading.value = false;
-      productList.value = res.list;
-    });
 }
 
 //查看设备详情弹窗
@@ -537,6 +549,14 @@ function handleDelete(id?: any) {
 
 onMounted(() => {
   handleQuery();
+  productApi
+    .get({
+      page: 1,
+    })
+    .then((res) => {
+      loading.value = false;
+      productList.value = res.list;
+    });
 });
 </script>
 
