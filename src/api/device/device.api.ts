@@ -89,6 +89,14 @@ const DeviceAPI = {
       data,
     });
   },
+  //查询执行日志
+  queryCommandLog(data: any) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/command/log`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export interface DevicePageQuery extends PageQuery {
@@ -120,5 +128,6 @@ export interface DeviceForm {
   activate_time?: string;
   version?: string;
   tenantName?: string;
+  deviceKey?: string;
 }
 export default DeviceAPI;
