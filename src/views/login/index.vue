@@ -20,7 +20,7 @@
       >
         <div w-full flex flex-col items-center>
           <!-- logo -->
-          <el-image :src="logo" style="width: 84px" />
+          <el-image :src="logo" style="width: 80px" />
 
           <!-- 标题 -->
           <h2>

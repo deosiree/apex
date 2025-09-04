@@ -4,7 +4,7 @@
       <div class="top-content flex gap-16px mb-16px">
         <div class="color-[#a5a5a5] text-12px flex-1 flex item">
           <div class="icon-wrapper flex-center p-12px">
-            <div class="i-svg:common-monitor w-full h-full"></div>
+            <div class="i-svg:common-monitor-blue w-full h-full"></div>
           </div>
 
           <div class="flex-col ml-32px">
@@ -175,7 +175,7 @@
           </template>
         </el-table-column>
         <el-table-column label="最后上线时间" prop="lastOnlineTime" width="auto" sortable />
-        <el-table-column fixed="right" label="操作" width="auto">
+        <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="scope">
             <el-button
               type="primary"

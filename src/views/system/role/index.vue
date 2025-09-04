@@ -8,6 +8,7 @@
         <div class="data-table__toolbar--actions">
           <el-button type="default" icon="plus" @click="handleOpenDialog">新增</el-button>
           <el-button
+            v-hasPerm="'sys:role:delete'"
             type="default"
             :disabled="ids.length === 0"
             icon="delete"
@@ -54,6 +55,7 @@
               权限配置
             </el-button>
             <el-button
+              v-hasPerm="'sys:role:edit'"
               type="primary"
               size="small"
               link
@@ -63,6 +65,7 @@
               编辑
             </el-button>
             <el-button
+              v-hasPerm="'sys:role:delete'"
               type="danger"
               size="small"
               link

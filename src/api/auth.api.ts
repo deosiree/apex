@@ -1,4 +1,5 @@
 import request from "@/utils/request";
+import { MobileUpdateForm } from "@/api/system/user.api";
 
 const AUTH_BASE_URL = process.env.NODE_ENV === "development" ? "gtw/auth" : "gtw/auth";
 
@@ -11,6 +12,7 @@ const AuthAPI = {
       captchaKey: data.captchaKey,
       captchaCode: data.captchaCode,
       loginType: data.loginType,
+      authCode: data.authCode,
     };
     return request<any, LoginResult>({
       url: `${AUTH_BASE_URL}/login`,
@@ -49,6 +51,14 @@ const AuthAPI = {
       method: "post",
     });
   },
+  /** 发送验证码*/
+  sendAuthCode(data: any) {
+    return request({
+      url: `${AUTH_BASE_URL}/code`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export default AuthAPI;
@@ -66,6 +76,7 @@ export interface LoginFormData {
   /** 记住我 */
   rememberMe: boolean;
   loginType: number; //登录类型
+  authCode?: string;
 }
 
 /** 登录响应 */

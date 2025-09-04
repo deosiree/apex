@@ -174,9 +174,9 @@
         <el-form-item label="新密码" prop="newPassword">
           <el-input v-model="passwordChangeForm.newPassword" type="password" show-password />
         </el-form-item>
-        <el-form-item label="确认密码" prop="confirmPassword">
-          <el-input v-model="passwordChangeForm.confirmPassword" type="password" show-password />
-        </el-form-item>
+        <!--        <el-form-item label="确认密码" prop="confirmPassword">-->
+        <!--          <el-input v-model="passwordChangeForm.confirmPassword" type="password" show-password />-->
+        <!--        </el-form-item>-->
       </el-form>
 
       <!-- 绑定手机 -->
@@ -251,7 +251,7 @@ import FileAPI from "@/api/file.api";
 import { Edit } from "@element-plus/icons-vue";
 import { useUserStoreHook } from "@/store";
 import userIcon from "@/assets/icons/user.png";
-
+import { encryptPasswordOrThrow } from "@/utils/encrypt";
 // 类型定义
 interface RoleOption {
   id: number;
@@ -327,7 +327,6 @@ const userProfileRules: FormRules = {
 const passwordChangeRules: FormRules = {
   oldPassword: [{ required: true, message: "请输入原密码", trigger: "blur" }],
   newPassword: [{ required: true, message: "请输入新密码", trigger: "blur" }],
-  confirmPassword: [{ required: true, message: "请再次输入新密码", trigger: "blur" }],
 };
 
 // 手机号校验规则
@@ -447,19 +446,23 @@ const handleSubmit = async () => {
       await UserAPI.updateProfile(userProfileForm);
       ElMessage.success("基本信息修改成功");
       dialog.visible = false;
-      loadUserProfile();
+      await loadUserProfile();
     } catch (error) {
       console.error("表单验证失败:", error);
     }
   } else if (dialog.type === DialogType.PASSWORD) {
-    if (passwordChangeForm.newPassword !== passwordChangeForm.confirmPassword) {
-      ElMessage.error("两次输入的密码不一致");
-      return;
+    await passwordChangeFormRef.value?.validate();
+    if (passwordChangeForm.newPassword && passwordChangeForm.oldPassword) {
+      const data = {
+        id: String(useUserStoreHook().userInfo.id),
+        newPassword: encryptPasswordOrThrow(passwordChangeForm.newPassword),
+        oldPassword: encryptPasswordOrThrow(passwordChangeForm.oldPassword),
+      };
+      UserAPI.changePassword(data).then(() => {
+        ElMessage.success("密码修改成功");
+        dialog.visible = false;
+      });
     }
-    UserAPI.changePassword(passwordChangeForm).then(() => {
-      ElMessage.success("密码修改成功");
-      dialog.visible = false;
-    });
   } else if (dialog.type === DialogType.MOBILE) {
     UserAPI.bindOrChangeMobile(mobileUpdateForm).then(() => {
       ElMessage.success("手机号绑定成功");

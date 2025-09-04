@@ -51,10 +51,16 @@
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">用户列表</div>
           <div class="data-table__toolbar--tools">
-            <!--            v-hasPerm="['sys:user:add']"-->
-            <el-button type="default" icon="plus" @click="handleOpenDialog()">新增</el-button>
-            <!--            v-hasPerm="'sys:user:delete'"-->
             <el-button
+              v-hasPerm="['sys:user:add']"
+              type="default"
+              icon="plus"
+              @click="handleOpenDialog()"
+            >
+              新增
+            </el-button>
+            <el-button
+              v-hasPerm="'sys:user:delete'"
               type="default"
               icon="delete"
               :disabled="selectIds.length === 0"
@@ -63,12 +69,12 @@
               删除
             </el-button>
 
-            <el-button v-hasPerm="'sys:user:import'" @click="handleOpenImportDialog">
+            <el-button v-hasPerm="'sys:user:batchImport'" @click="handleOpenImportDialog">
               <div class="i-svg:common-import" style="margin-right: 4px"></div>
               导入
             </el-button>
 
-            <el-button v-hasPerm="'sys:user:export'" @click="handleExport">
+            <el-button v-hasPerm="'sys:user:batchExport'" @click="handleExport">
               <div class="i-svg:common-export" style="margin-right: 4px"></div>
               导出
             </el-button>
