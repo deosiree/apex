@@ -152,6 +152,8 @@
           </template>
         </el-table-column>
         <el-table-column label="设备所属产品" prop="productDesc" width="auto" />
+        <el-table-column label="所属租户" prop="tenantName" width="auto" />
+        <el-table-column label="版本" prop="version" width="auto" />
         <el-table-column label="设备状态" prop="status" width="auto">
           <template #default="{ row }">
             <div
@@ -174,7 +176,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="最后上线时间" prop="lastOnlineTime" width="auto" sortable />
+        <el-table-column label="最后上线时间" prop="lastOnlineTime" min-width="150" sortable />
         <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="scope">
             <el-button

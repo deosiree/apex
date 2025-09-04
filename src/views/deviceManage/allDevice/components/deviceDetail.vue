@@ -15,11 +15,11 @@
           <div class="info-row">
             <div class="info-item">
               <label>设备描述</label>
-              <span>{{ deviceInfo?.deviceDesc || "111111" }}</span>
+              <span>{{ deviceInfo?.deviceDesc }}</span>
             </div>
             <div class="info-item">
               <label>设备标识</label>
-              <span>{{ deviceInfo?.deviceName || "111111" }}</span>
+              <span>{{ deviceInfo?.deviceKey }}</span>
             </div>
           </div>
 
@@ -27,7 +27,7 @@
             <div class="info-item">
               <label>设备密钥</label>
               <span>
-                {{ deviceInfo?.deviceSecret || "111111" }}
+                {{ deviceInfo?.deviceSecret }}
                 <el-button type="primary" link size="small" @click="handleCopySecret">
                   复制
                 </el-button>
@@ -44,22 +44,22 @@
           <div class="info-row">
             <div class="info-item">
               <label>产品描述</label>
-              <span>{{ deviceInfo?.productDesc || "111111" }}</span>
+              <span>{{ deviceInfo?.productDesc }}</span>
             </div>
             <div class="info-item">
               <label>产品标识</label>
-              <span>{{ deviceInfo?.productKey || "111111" }}</span>
+              <span>{{ deviceInfo?.productKey }}</span>
             </div>
           </div>
 
           <div class="info-row">
             <div class="info-item">
               <label>租户名称</label>
-              <span>{{ deviceInfo?.tenantName || "111111" }}</span>
+              <span>{{ deviceInfo?.tenantName }}</span>
             </div>
             <div class="info-item">
               <label>租户ID</label>
-              <span>{{ deviceInfo?.tenantId || "111111" }}</span>
+              <span>{{ deviceInfo?.tenantId }}</span>
             </div>
           </div>
 
@@ -67,7 +67,7 @@
             <div class="info-item">
               <label>机器码</label>
               <span>
-                {{ deviceInfo?.machineCode || "111111" }}
+                {{ deviceInfo?.machineCode }}
                 <el-button type="primary" link size="small" @click="handleCopyMachineCode">
                   复制
                 </el-button>
@@ -75,29 +75,29 @@
             </div>
             <div class="info-item">
               <label>固件版本</label>
-              <span>{{ deviceInfo?.version || "111111" }}</span>
+              <span>{{ deviceInfo?.version }}</span>
             </div>
           </div>
 
           <div class="info-row">
             <div class="info-item">
               <label>创建时间</label>
-              <span>{{ deviceInfo?.create_time || "2025/08/18 10:00:22" }}</span>
+              <span>{{ deviceInfo?.create_time }}</span>
             </div>
             <div class="info-item">
               <label>激活时间</label>
-              <span>{{ deviceInfo?.activate_time || "2025/08/18 10:00:22" }}</span>
+              <span>{{ deviceInfo?.activate_time }}</span>
             </div>
           </div>
 
           <div class="info-row">
             <div class="info-item">
               <label>地域</label>
-              <span>{{ deviceInfo?.address || "南京" }}</span>
+              <span>{{ deviceInfo?.address }}</span>
             </div>
             <div class="info-item">
               <label>最后上线时间</label>
-              <span>{{ deviceInfo?.lastOnlineTime || "2025/08/18 10:00:22" }}</span>
+              <span>{{ deviceInfo?.lastOnlineTime }}</span>
             </div>
           </div>
         </div>
@@ -143,31 +143,34 @@
           <!-- 右侧调试记录区域 -->
           <div class="debug-right-panel">
             <div class="debug-section">
-              <div class="title flex justify-between">
-                <h4>调试日志</h4>
-                <el-button type="default">
-                  <Refresh />
+              <div class="title flex justify-between items-center">
+                <div class="flex items-center gap-8px">
+                  <h4>调试输出</h4>
+                  <span
+                    v-if="executeStatus"
+                    class="exec-status"
+                    :class="getExecStatusClass(executeStatus)"
+                  >
+                    {{ getExecStatusText(executeStatus) }}
+                  </span>
+                </div>
+                <el-button type="default" @click="handleClickRefresh">
+                  <el-icon class="mr-4px"><RefreshRight /></el-icon>
                   刷新
                 </el-button>
               </div>
 
               <el-table :data="debugHistory" style="width: 100%" max-height="400">
-                <!-- <el-table-column prop="result" label="调试结果" width="100">
-                  <template #default="{ row }">
-                    <el-tag :type="row.result === '成功' ? 'success' : 'danger'" size="small">
-                      {{ row.result }}
-                    </el-tag>
-                    <div v-if="row.subStatus" class="sub-status">
-                      <el-icon color="#f56c6c" size="12">
-                        <Warning />
-                      </el-icon>
-                      <span class="sub-status-text">{{ row.subStatus }}</span>
-                    </div>
-                  </template>
-                </el-table-column> -->
-                <el-table-column prop="time" label="消息时间" width="150" />
+                <el-table-column prop="timestamp" label="消息时间" width="150" />
                 <el-table-column prop="content" label="内容" />
               </el-table>
+              <pagination
+                v-if="total > 0"
+                v-model:total="total"
+                v-model:page="queryParams.page"
+                v-model:limit="queryParams.pageSize"
+                @pagination="handleClickRefresh"
+              />
             </div>
           </div>
         </div>
@@ -177,11 +180,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, reactive } from "vue";
 import { ElMessage } from "element-plus";
 
 import deviceApi, { DeviceForm } from "@/api/device/device.api";
-import { Refresh } from "@element-plus/icons-vue";
 
 // Props
 interface Props {
@@ -209,31 +211,28 @@ interface DebugCommand {
   label: string;
   value: string;
 }
-
+const total = ref(0);
+const queryParams = reactive({
+  page: 1,
+  pageSize: 10,
+});
 const commandList = ref<DebugCommand[]>([]);
-const debugHistory = ref([
-  {
-    result: "成功",
-    time: "2025-08-05 10:00:00",
-    content: "11111111111111",
-  },
-  {
-    result: "成功",
-    time: "2025-08-05 12:00:00",
-    content: "1111111111",
-  },
-  {
-    result: "失败",
-    subStatus: "超时",
-    time: "2025-08-05 14:00:00",
-    content: "111111111111",
-  },
-  {
-    result: "成功",
-    time: "2025-08-05 16:00:00",
-    content: "111111111111111",
-  },
-]);
+const debugHistory = ref([]);
+// 刷新定时器
+const refreshTimer = ref<number | null>(null);
+function startRefreshTimer(intervalMs: number = 3000) {
+  stopRefreshTimer();
+  // 使用 window.setInterval 以获得 number 类型的句柄
+  refreshTimer.value = window.setInterval(() => {
+    handleClickRefresh();
+  }, intervalMs);
+}
+function stopRefreshTimer() {
+  if (refreshTimer.value !== null) {
+    clearInterval(refreshTimer.value);
+    refreshTimer.value = null;
+  }
+}
 
 // 计算属性
 const dialogVisible = computed({
@@ -294,10 +293,25 @@ const handleCopyMachineCode = () => {
       ElMessage.warning("复制失败");
     });
 };
+const executeId = ref();
+const executeStatus = ref();
+const handleClickRefresh = async () => {
+  if (executeId.value) {
+    const response = await deviceApi.queryCommandLog({
+      executeId: executeId.value,
+      page: queryParams.page,
+      pageSize: queryParams.pageSize,
+    });
+    if (response && Array.isArray(response.list)) {
+      debugHistory.value = response.list;
+      total.value = response.total;
+      executeStatus.value = response.status;
+    }
+  }
+};
 
 // 调试命令
 const handleDebugCommand = async () => {
-  console.log(debugForm.value.debugCommand);
   if (typeof debugForm.value.debugCommand !== "number") {
     ElMessage.warning("请选择调试命令");
     return;
@@ -309,15 +323,50 @@ const handleDebugCommand = async () => {
       commandId: Number(debugForm.value.debugCommand),
       param: debugForm.value.commandParams,
     });
-    console.log(response);
-    if (response && response?.executeID) {
+
+    if (response && response?.executeId) {
       ElMessage.success("执行调试命令成功");
+      executeId.value = response?.executeId;
+      // 启动定时刷新调试输出
+      startRefreshTimer();
     }
   } catch (error) {
     console.error("执行调试命令失败:", error);
     ElMessage.error("调试命令执行失败，请检查网络连接");
   }
 };
+
+// 执行状态 - 文本
+function getExecStatusText(status?: number) {
+  switch (status) {
+    case 1:
+      return "执行中";
+    case 2:
+      return "完成";
+    case 3:
+      return "失败";
+    case 4:
+      return "超时";
+    default:
+      return "-";
+  }
+}
+
+// 执行状态 - 样式
+function getExecStatusClass(status?: number) {
+  switch (status) {
+    case 1:
+      return "status-running";
+    case 2:
+      return "status-success";
+    case 3:
+      return "status-failed";
+    case 4:
+      return "status-timeout";
+    default:
+      return "";
+  }
+}
 
 // 获取调试命令列表
 const fetchDebugCommands = async () => {
@@ -345,9 +394,23 @@ watch(dialogVisible, (newVisible) => {
     // 弹窗打开时获取调试命令列表
     fetchDebugCommands();
   } else {
+    console.log("关闭弹窗");
     // 弹窗关闭时清空调试命令和参数
     debugForm.value.debugCommand = "";
     debugForm.value.commandParams = "";
+    // 关闭弹窗时停止定时器
+    stopRefreshTimer();
+    debugHistory.value = [];
+    total.value = 0;
+    executeStatus.value = undefined;
+    executeId.value = undefined;
+  }
+});
+
+// 切换标签页时，离开在线调试则暂停定时器
+watch(activeTab, (tab) => {
+  if (tab !== "onlineDebug") {
+    stopRefreshTimer();
   }
 });
 
@@ -358,6 +421,8 @@ const handleClose = () => {
   debugForm.value.debugCommand = "";
   debugForm.value.commandParams = "";
   activeTab.value = "deviceInfo";
+  // 关闭弹窗时停止定时器
+  stopRefreshTimer();
 };
 </script>
 
@@ -431,6 +496,14 @@ const handleClose = () => {
       font-weight: 500;
       border-bottom: 1px solid #e4e7ed;
     }
+
+    /* 标题行元素对齐 */
+    .title h4 {
+      padding: 0;
+      margin: 0;
+      line-height: 20px;
+      border: 0;
+    }
   }
 
   .sub-status {
@@ -444,6 +517,37 @@ const handleClose = () => {
       color: #f56c6c;
     }
   }
+}
+
+.exec-status {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 20px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 12px;
+}
+
+/* 刷新动画暂不启用 */
+.status-running {
+  color: #e6a23c;
+  background: #fdf6ec;
+  border-color: #f3d19e;
+}
+.status-success {
+  color: #67c23a;
+  background: #f0f9eb;
+  border-color: #c2e7b0;
+}
+.status-failed {
+  color: #f56c6c;
+  background: #fef0f0;
+  border-color: #fbc4c4;
+}
+.status-timeout {
+  color: #909399;
+  background: #f4f4f5;
+  border-color: #e4e7ed;
 }
 
 .dialog-footer {

@@ -78,33 +78,33 @@ export default defineMock([
       message: "OK",
     },
   },
-  {
-    url: "gtw/device/command/list",
-    method: ["POST"],
-    body: {
-      code: 0,
-      message: "OK",
-      result: {
-        total: 10,
-        list: [
-          {
-            commandId: 0,
-            commandName: "getStatus",
-            commandDesc: "获取设备状态",
-          },
-        ],
-      },
-    },
-  },
-  {
-    url: "gtw/device/command/execute",
-    method: ["POST"],
-    body: {
-      code: 0,
-      message: "OK",
-      result: {
-        executeID: 11,
-      },
-    },
-  },
+  // {
+  //   url: "gtw/device/command/list",
+  //   method: ["POST"],
+  //   body: {
+  //     code: 0,
+  //     message: "OK",
+  //     result: {
+  //       total: 10,
+  //       list: [
+  //         {
+  //           commandId: 0,
+  //           commandName: "getStatus",
+  //           commandDesc: "获取设备状态",
+  //         },
+  //       ],
+  //     },
+  //   },
+  // },
+  // {
+  //   url: "gtw/device/command/execute",
+  //   method: ["POST"],
+  //   body: {
+  //     code: 0,
+  //     message: "OK",
+  //     result: {
+  //       executeID: 11,
+  //     },
+  //   },
+  // },
 ]);
