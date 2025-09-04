@@ -65,6 +65,7 @@
         <el-table-column fixed="right" label="操作" width="250">
           <template #default="scope">
             <el-button
+              v-hasPerm="'deviceManage:ota:upgrade'"
               type="primary"
               size="small"
               link

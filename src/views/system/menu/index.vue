@@ -67,6 +67,7 @@
           <el-table-column fixed="right" align="center" label="操作" width="260">
             <template #default="scope">
               <el-button
+                v-hasPerm="'sys:menu:edit'"
                 type="primary"
                 link
                 size="small"
@@ -77,6 +78,7 @@
               </el-button>
               <el-button
                 v-if="scope.row.type == MenuTypeEnum.CATALOG || scope.row.type == MenuTypeEnum.MENU"
+                v-hasPerm="'sys:menu:add'"
                 type="primary"
                 link
                 size="small"
@@ -86,6 +88,7 @@
                 添加子菜单
               </el-button>
               <el-button
+                v-hasPerm="'sys:menu:delete'"
                 type="danger"
                 link
                 size="small"

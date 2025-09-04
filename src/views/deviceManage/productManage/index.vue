@@ -22,10 +22,16 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
-          <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
+          <el-button
+            v-hasPerm="'deviceManage:product:add'"
+            type="default"
+            icon="plus"
+            @click="handleOpenDialog(undefined, false)"
+          >
             新增
           </el-button>
           <el-button
+            v-hasPerm="'deviceManage:device:delete'"
             type="default"
             :disabled="ids.length === 0"
             icon="delete"
@@ -52,6 +58,7 @@
         <el-table-column fixed="right" label="操作" width="auto">
           <template #default="scope">
             <el-button
+              v-hasPerm="'deviceManage:product:edit'"
               type="primary"
               size="small"
               link
@@ -70,6 +77,7 @@
               查看设备
             </el-button>
             <el-button
+              v-hasPerm="'deviceManage:device:delete'"
               type="danger"
               size="small"
               link

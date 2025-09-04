@@ -49,7 +49,6 @@
           </el-input>
           <div cursor-pointer h="[40px]" w="[120px]" flex-center ml-10px @click="getCaptcha">
             <el-icon v-if="codeLoading" class="is-loading"><Loading /></el-icon>
-
             <img
               v-else
               object-cover
@@ -59,6 +58,41 @@
               :src="captchaBase64"
               alt="code"
             />
+          </div>
+        </div>
+      </el-form-item>
+
+      <!-- 手机或邮箱验证码 -->
+      <el-form-item v-if="showVerificationCode" prop="authCode">
+        <div flex>
+          <el-input
+            v-model.trim="loginFormData.authCode"
+            :placeholder="
+              verificationCodeType === 'mobile' ? '请输入手机验证码' : '请输入邮箱验证码'
+            "
+            @keyup.enter="handleLoginSubmit"
+          >
+            <template #prefix>
+              <el-icon><Message /></el-icon>
+            </template>
+          </el-input>
+          <div
+            cursor-pointer
+            h="[40px]"
+            w="[120px]"
+            flex-center
+            ml-10px
+            class="sendCode"
+            @click="sendVerificationCode"
+          >
+            <el-button
+              :disabled="!canSendCode || countdown > 0"
+              :loading="sendCodeLoading"
+              type="primary"
+              class="w-full h-full"
+            >
+              {{ countdown > 0 ? `${countdown}s后重发` : `发送验证码` }}
+            </el-button>
           </div>
         </div>
       </el-form-item>
@@ -76,6 +110,27 @@
           {{ t("login.login") }}
         </el-button>
       </el-form-item>
+      <div class="third-party-login">
+        <div class="divider-container">
+          <div class="divider-line"></div>
+          <span class="divider-text">双因素认证方式</span>
+          <div class="divider-line"></div>
+        </div>
+        <div class="flex-center gap-x-5 w-full text-[var(--el-text-color-secondary)]">
+          <CommonWrapper
+            :class="{ active: verificationCodeType === 'mobile' }"
+            @click="switchToMobile"
+          >
+            <el-icon><PhoneFilled /></el-icon>
+          </CommonWrapper>
+          <CommonWrapper
+            :class="{ active: verificationCodeType === 'email' }"
+            @click="switchToEmail"
+          >
+            <div text-20px class="i-svg:email" />
+          </CommonWrapper>
+        </div>
+      </div>
     </el-form>
   </div>
 </template>
@@ -84,10 +139,12 @@ import type { FormInstance } from "element-plus";
 import { LocationQuery, RouteLocationRaw, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import AuthAPI, { type LoginFormData } from "@/api/auth.api";
+
 import router from "@/router";
 import { useUserStore } from "@/store";
 import { Auth } from "@/utils/auth";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
+import CommonWrapper from "@/components/CommonWrapper/index.vue";
 
 const { t } = useI18n();
 const userStore = useUserStore();
@@ -103,18 +160,27 @@ const isCapsLock = ref(false);
 const captchaBase64 = ref();
 // 记住我
 const rememberMe = Auth.getRememberMe();
+// 发送验证码相关
+const sendCodeLoading = ref(false);
+const countdown = ref(0);
+const countdownTimer = ref<NodeJS.Timeout | null>(null);
+// 验证码类型：mobile-手机，email-邮箱
+const verificationCodeType = ref<"mobile" | "email" | "">("");
+// 是否显示验证码输入框
+const showVerificationCode = ref(false);
 
 const loginFormData = ref<LoginFormData>({
   username: "",
   password: "123456",
   captchaKey: "",
   captchaCode: "",
+  authCode: "",
   rememberMe,
   loginType: 0, // 登录类型 0是用户名，1是手机号，2是邮箱
 });
 
 const loginRules = computed(() => {
-  return {
+  const rules: any = {
     username: [
       {
         required: true,
@@ -142,6 +208,105 @@ const loginRules = computed(() => {
       },
     ],
   };
+
+  // 验证码验证规则（只有在显示验证码输入框时才验证）
+  if (showVerificationCode.value) {
+    rules.authCode = [
+      {
+        required: true,
+        trigger: "blur",
+        message: verificationCodeType.value === "mobile" ? "请输入手机验证码" : "请输入邮箱验证码",
+      },
+    ];
+  }
+
+  return rules;
+});
+
+// 计算是否可以发送验证码
+const canSendCode = computed(() => {
+  const username = loginFormData.value.username?.trim();
+  if (!username) return false;
+  return true;
+});
+
+// 发送验证码
+async function sendVerificationCode() {
+  if (!canSendCode.value) {
+    ElMessage.warning(`请输入正确的${verificationCodeType.value === "mobile" ? "手机号" : "邮箱"}`);
+    return;
+  }
+
+  try {
+    sendCodeLoading.value = true;
+    const username = loginFormData.value.username.trim();
+    if (verificationCodeType.value === "mobile") {
+      // 发送手机验证码
+      await AuthAPI.sendAuthCode({
+        userName: username,
+        type: detectLoginType(loginFormData.value.username),
+      });
+      ElMessage.success("手机验证码已发送");
+    } else if (verificationCodeType.value === "email") {
+      // 发送邮箱验证码
+      await AuthAPI.sendAuthCode({
+        userName: username,
+        type: detectLoginType(loginFormData.value.username),
+      });
+      ElMessage.success("邮箱验证码已发送");
+    }
+    // 开始倒计时
+    startCountdown();
+  } catch (error) {
+    console.error("发送验证码失败:", error);
+    ElMessage.error("发送验证码失败，请重试");
+  } finally {
+    sendCodeLoading.value = false;
+  }
+}
+
+// 开始倒计时
+function startCountdown() {
+  countdown.value = 60;
+  countdownTimer.value = setInterval(() => {
+    countdown.value--;
+    if (countdown.value <= 0) {
+      clearInterval(countdownTimer.value!);
+      countdownTimer.value = null;
+    }
+  }, 1000);
+}
+
+// 清理倒计时
+function clearCountdown() {
+  if (countdownTimer.value) {
+    clearInterval(countdownTimer.value);
+    countdownTimer.value = null;
+  }
+  countdown.value = 0;
+}
+
+// 切换到手机验证码
+function switchToMobile() {
+  verificationCodeType.value = "mobile";
+  showVerificationCode.value = true;
+  // 切换类型时清空验证码和倒计时
+  loginFormData.value.authCode = "";
+  clearCountdown();
+}
+
+// 切换到邮箱验证码
+function switchToEmail() {
+  verificationCodeType.value = "email";
+  showVerificationCode.value = true;
+  // 切换类型时清空验证码和倒计时
+  loginFormData.value.authCode = "";
+  clearCountdown();
+}
+
+// 组件卸载时清理倒计时
+onUnmounted(() => {
+  clearCountdown();
 });
 
 // 获取验证码
@@ -203,7 +368,7 @@ async function handleLoginSubmit() {
 
     loading.value = true;
 
-    let loginData: LoginFormData;
+    let loginData: LoginFormData & { authCode?: string };
     let detectedLoginType: number;
     try {
       detectedLoginType = detectLoginType(loginFormData.value.username);
@@ -211,7 +376,21 @@ async function handleLoginSubmit() {
         ...loginFormData.value,
         password: encryptPasswordOrThrow(loginFormData.value.password),
         loginType: detectedLoginType,
+        authCode: "",
       };
+
+      // 只有在显示验证码输入框时才需要验证码
+      if (showVerificationCode.value) {
+        if (!loginFormData.value.authCode?.trim()) {
+          ElMessage.error(
+            verificationCodeType.value === "mobile" ? "请输入手机验证码" : "请输入邮箱验证码"
+          );
+          loading.value = false;
+          return;
+        }
+        loginData.authCode = loginFormData.value.authCode.trim();
+        loginData.loginType = verificationCodeType.value === "mobile" ? 4 : 3;
+      }
     } catch {
       ElMessage.error("密码加密失败，请重试");
       loading.value = false;
@@ -283,7 +462,18 @@ function toOtherForm(type: "register" | "resetPwd") {
 </script>
 
 <style lang="scss" scoped>
+.sendCode .el-button--large {
+  padding: 12px 15px !important;
+}
+
 .third-party-login {
+  .flex-center {
+    .active {
+      color: white;
+      background-color: var(--el-color-primary);
+      border-color: var(--el-color-primary);
+    }
+  }
   .divider-container {
     display: flex;
     align-items: center;
