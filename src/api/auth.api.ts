@@ -27,10 +27,11 @@ const AuthAPI = {
   /** 刷新 token 接口*/
   refreshToken(refreshToken: string) {
     return request<any, LoginResult>({
-      url: `${AUTH_BASE_URL}/refresh-token`,
+      url: `${AUTH_BASE_URL}/refreshToken`,
       method: "post",
-      params: { refreshToken },
+      data: { refreshToken },
       headers: {
+        "Content-Type": "application/json",
         Authorization: "no-auth",
       },
     });

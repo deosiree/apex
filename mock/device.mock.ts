@@ -56,28 +56,28 @@ export default defineMock([
   //     message: "成功",
   //   },
   // },
-  {
-    url: "gtw/device/overview",
-    method: ["POST"],
-    body: {
-      code: "0",
-      data: {
-        total: 10,
-        online: 10,
-        activated: 10,
-      },
-      message: "成功",
-    },
-  },
-  {
-    url: "gtw/device/import",
-    method: ["POST"],
-    body: {
-      code: "0",
-      data: {},
-      message: "OK",
-    },
-  },
+  // {
+  //   url: "gtw/device/overview",
+  //   method: ["POST"],
+  //   body: {
+  //     code: "0",
+  //     data: {
+  //       total: 10,
+  //       online: 10,
+  //       activated: 10,
+  //     },
+  //     message: "成功",
+  //   },
+  // },
+  // {
+  //   url: "gtw/device/import",
+  //   method: ["POST"],
+  //   body: {
+  //     code: "0",
+  //     data: {},
+  //     message: "OK",
+  //   },
+  // },
   // {
   //   url: "gtw/device/command/list",
   //   method: ["POST"],

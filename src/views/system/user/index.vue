@@ -29,9 +29,9 @@
             </el-select>
           </el-form-item>
 
-          <el-form-item label="状态" prop="status">
+          <el-form-item label="状态" prop="enable">
             <el-select
-              v-model="queryParams.status"
+              v-model="queryParams.enable"
               placeholder="全部"
               clearable
               style="width: 100px"

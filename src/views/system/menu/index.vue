@@ -8,6 +8,7 @@
             v-model="queryParams.keywords"
             placeholder="请输入关键字搜索"
             clearable
+            class="mr-12px"
             @keyup.enter="handleQuery"
           />
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
