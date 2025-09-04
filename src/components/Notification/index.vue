@@ -94,7 +94,6 @@ watch(
   (connected) => {
     if (connected) {
       subscribe("/user/queue/message", (message) => {
-        console.log("收到通知消息：", message);
         const data = JSON.parse(message.body);
         const id = data.id;
         if (!noticeList.value.some((notice) => notice.id == id)) {

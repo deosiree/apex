@@ -1,27 +1,19 @@
 <template>
   <div class="app-container">
-    <!-- 搜索区域 -->
-    <div class="search-container">
-      <el-form ref="queryFormRef" :model="queryParams" :inline="true">
-        <el-form-item prop="keywords" label="关键字">
+    <el-card shadow="hover" class="data-table">
+      <div class="data-table__toolbar">
+        <div class="data-table__toolbar--actions">
+          <div class="deviceList">产品列表</div>
+        </div>
+        <div class="data-table__toolbar--actions">
           <el-input
             v-model="queryParams.keywords"
             placeholder="产品描述"
             clearable
+            class="mr-12px"
             @keyup.enter="handleQuery"
           />
-        </el-form-item>
-
-        <el-form-item class="search-buttons">
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <el-card shadow="hover" class="data-table">
-      <div class="data-table__toolbar">
-        <div class="data-table__toolbar--actions">
           <el-button
             v-hasPerm="'deviceManage:product:add'"
             type="default"
@@ -137,7 +129,6 @@ defineOptions({
   inheritAttrs: false,
 });
 
-const queryFormRef = ref();
 const productFormRef = ref();
 
 const loading = ref(false);
@@ -189,7 +180,6 @@ function handleQuery() {
 
 // 重置查询
 function handleResetQuery() {
-  queryFormRef.value.resetFields();
   queryParams.page = 1;
   fetchData();
 }

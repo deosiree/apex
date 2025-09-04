@@ -282,6 +282,7 @@ export interface UserPageQuery extends PageQuery {
   /** 开始时间 */
   createTime?: [string, string];
   talent?: string;
+  enable?: string | number;
 }
 
 /** 用户分页对象 */
