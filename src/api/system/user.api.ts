@@ -194,8 +194,8 @@ const UserAPI = {
   /** 绑定或更换手机号 */
   bindOrChangeMobile(data: MobileUpdateForm) {
     return request({
-      url: `${USER_BASE_URL}/mobile`,
-      method: "put",
+      url: `${USER_BASE_URL}/updatePhone`,
+      method: "post",
       data,
     });
   },
@@ -212,8 +212,8 @@ const UserAPI = {
   /** 绑定或更换邮箱 */
   bindOrChangeEmail(data: EmailUpdateForm) {
     return request({
-      url: `${USER_BASE_URL}/email`,
-      method: "put",
+      url: `${USER_BASE_URL}/updateEmail`,
+      method: "post",
       data,
     });
   },
