@@ -95,28 +95,35 @@ const selectedMenuIds = computed({
  * @param data 选中的节点数据
  * @param checked 选中状态对象
  */
-function handleTreeCheck(data: PermNode, checked: { checkedNodes: PermNode[] }) {
-  // 只收集叶子节点（没有children的节点）的ID
-  const leafNodeIds: string[] = [];
+function handleTreeCheck(
+  data: PermNode,
+  checked: { checkedNodes: PermNode[]; halfCheckedNodes: PermNode[] }
+) {
+  // 使用组件 API 精确获取：叶子完整选中的 keys + 半选中的父节点 keys
+  const checkedLeafKeys = (treeRef.value?.getCheckedKeys?.(true) || []) as (string | number)[];
+  const halfKeys = (treeRef.value?.getHalfCheckedKeys?.() || []) as (string | number)[];
 
-  function collectLeafNodes(nodes: PermNode[]): void {
-    nodes.forEach((node) => {
-      // 收集当前节点（包括父节点和叶子节点）
-      const nodeId = String(node.id || node.ID || "");
-      if (nodeId) {
-        leafNodeIds.push(nodeId);
-      }
+  // 回退（理论上用不到）
+  const fallbackHalfKeys = Array.isArray(checked.halfCheckedNodes)
+    ? checked.halfCheckedNodes.map((n) => String((n as any).id || (n as any).ID || ""))
+    : [];
 
-      // 如果有子节点，递归收集
-      if (node.children && node.children.length > 0) {
-        collectLeafNodes(node.children);
-      }
-    });
-  }
+  const result = new Set<string>(
+    [
+      ...checkedLeafKeys.map((k) => String(k)),
+      ...halfKeys.map((k) => String(k)),
+      ...fallbackHalfKeys,
+    ].filter(Boolean)
+  );
 
-  collectLeafNodes(checked.checkedNodes);
-  // 去重并更新选中ID列表
-  selectedMenuIds.value = [...new Set(leafNodeIds)];
+  selectedMenuIds.value = Array.from(result);
+  console.log(selectedMenuIds, "selectedMenuIds");
+  // 回写仅叶子 keys，保证可以单独取消子节点不被父节点联动再次勾上
+  nextTick(() => {
+    if (treeRef.value) {
+      treeRef.value.setCheckedKeys(checkedLeafKeys as any, true);
+    }
+  });
 }
 
 /**
@@ -125,7 +132,16 @@ function handleTreeCheck(data: PermNode, checked: { checkedNodes: PermNode[] }) 
  */
 function setCheckedKeys(selectedIds: string[]): void {
   if (treeRef.value) {
-    treeRef.value.setCheckedKeys(selectedIds);
+    // 只勾选叶子节点，避免父节点在回填时把整棵子树都勾上，导致无法单独取消子节点
+    const leafOnlyKeys: string[] = [];
+    selectedIds.forEach((id) => {
+      const node = treeRef.value.getNode?.(id);
+      // 没拿到节点时，保守按叶子处理；拿到节点则依据 isLeaf 判断
+      if (!node || node.isLeaf) {
+        leafOnlyKeys.push(String(id));
+      }
+    });
+    treeRef.value.setCheckedKeys(leafOnlyKeys, true);
   }
 }
 

@@ -59,15 +59,15 @@
             >
               编辑
             </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              link
-              icon="search"
-              @click="handleJumpToDevice(scope.row)"
-            >
-              查看设备
-            </el-button>
+            <!--            <el-button-->
+            <!--              type="primary"-->
+            <!--              size="small"-->
+            <!--              link-->
+            <!--              icon="search"-->
+            <!--              @click="handleJumpToDevice(scope.row)"-->
+            <!--            >-->
+            <!--              查看设备-->
+            <!--            </el-button>-->
             <el-button
               v-hasPerm="'deviceManage:device:delete'"
               type="danger"
@@ -122,7 +122,7 @@
 <script setup lang="ts">
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
 
-import router from "@/router";
+// import router from "@/router";
 
 defineOptions({
   name: "Product",
@@ -188,12 +188,12 @@ function handleResetQuery() {
 function handleSelectionChange(selection: any) {
   ids.value = selection.map((item: any) => item.id);
 }
-
-function handleJumpToDevice(row?: ProductForm) {
-  if (row && row.id) {
-    router.push({ path: "/deviceManage/device", query: { productId: row.id } });
-  }
-}
+//
+// function handleJumpToDevice(row?: ProductForm) {
+//   if (row && row.id) {
+//     router.push({ path: "/allDevice" });
+//   }
+// }
 // 打开弹窗
 function handleOpenDialog(row?: ProductForm, isEdit?: boolean) {
   dialog.visible = true;

@@ -180,6 +180,7 @@
         <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="scope">
             <el-button
+              v-hasPerm="'deviceManage:device:detail'"
               type="primary"
               size="small"
               link
@@ -189,6 +190,7 @@
               查看
             </el-button>
             <el-button
+              v-hasPerm="'deviceManage:product:edit'"
               type="primary"
               size="small"
               link
@@ -198,6 +200,7 @@
               编辑
             </el-button>
             <el-button
+              v-hasPerm="'deviceManage:device:delete'"
               type="danger"
               size="small"
               link
