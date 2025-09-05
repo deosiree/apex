@@ -100,25 +100,12 @@ function handleTreeCheck(
   checked: { checkedNodes: PermNode[]; halfCheckedNodes: PermNode[] }
 ) {
   // 使用组件 API 精确获取：叶子完整选中的 keys + 半选中的父节点 keys
-  const checkedLeafKeys = (treeRef.value?.getCheckedKeys?.(true) || []) as (string | number)[];
-  const halfKeys = (treeRef.value?.getHalfCheckedKeys?.() || []) as (string | number)[];
+  const checkedLeafKeys = checked.checkedNodes.map((item) => String(item.id));
+  const halfKeys = checked.halfCheckedNodes.map((item) => String(item.id));
 
-  // 回退（理论上用不到）
-  const fallbackHalfKeys = Array.isArray(checked.halfCheckedNodes)
-    ? checked.halfCheckedNodes.map((n) => String((n as any).id || (n as any).ID || ""))
-    : [];
-
-  const result = new Set<string>(
-    [
-      ...checkedLeafKeys.map((k) => String(k)),
-      ...halfKeys.map((k) => String(k)),
-      ...fallbackHalfKeys,
-    ].filter(Boolean)
-  );
+  const result = new Set<string>([...checkedLeafKeys, ...halfKeys].filter(Boolean));
 
   selectedMenuIds.value = Array.from(result);
-  console.log(selectedMenuIds, "selectedMenuIds");
-  // 回写仅叶子 keys，保证可以单独取消子节点不被父节点联动再次勾上
   nextTick(() => {
     if (treeRef.value) {
       treeRef.value.setCheckedKeys(checkedLeafKeys as any, true);

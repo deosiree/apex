@@ -32,8 +32,8 @@
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="角色名称" prop="roleName"></el-table-column>
         <el-table-column label="角色描述" prop="description"></el-table-column>
-        <el-table-column label="权限数量" prop="authorityNum" align="center"></el-table-column>
-        <el-table-column label="用户数量" prop="userNum" align="center"></el-table-column>
+        <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>
+        <el-table-column label="用户数量" prop="userCount" align="center"></el-table-column>
         <!--        <el-table-column label="角色状态" align="center">-->
         <!--          <template #default="scope">-->
         <!--            <el-tag :type="scope.row.status == 1 ? 'success' : 'warning'">-->
