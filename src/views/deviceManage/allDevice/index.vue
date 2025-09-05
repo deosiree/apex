@@ -414,11 +414,11 @@ function fetchData() {
   };
 
   // 清空可能的旧筛选字段后再赋值
-  data.deviceName = "";
+  data.productId = null;
   data.status = 0;
   data.deviceDesc = "";
-  if (queryParams.searchField === "deviceName") {
-    data.deviceName = queryParams.keywords?.trim() || "";
+  if (queryParams.searchField === "productId") {
+    data.productId = Number(queryParams.keywords);
   } else if (queryParams.searchField === "status") {
     data.status = Number(queryParams.keywords) || 0;
   } else if (queryParams.searchField === "deviceDesc") {
@@ -583,7 +583,6 @@ onMounted(() => {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 20px;
 }
 .icon-wrapper {
   width: 56px;
