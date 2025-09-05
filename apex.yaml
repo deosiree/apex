@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloud-dev
+  labels:
+    name: cloud-dev
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: apex-service
+  namespace: cloud-dev
+  labels:
+    app: apex
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    name: service
+    targetPort: 80
+  selector:
+    app: apex
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: apex-deployment
+  namespace: cloud-dev
+  labels:
+    app: apex
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: apex
+  template:
+    metadata:
+      labels:
+        app: apex
+        version: v1
+
+    spec:
+      containers:
+      - name: apex
+        image: apex:${IMAGE_VERSION}
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+          name: service
+          protocol: TCP
+        env:
+        - name: NACOS_ADDRESS
+          value: "nacos-0.nacos-headless.nacos.svc.cluster.local:8848,nacos-1.nacos-headless.nacos.svc.cluster.local:8848,nacos-2.nacos-headless.nacos.svc.cluster.local:8848"
+        - name: SUBNET
+          value: "10.0.0.0/8"
+        - name: NACOS_CLUSTER_NAME
+          value: "DEFAULT"
+        - name: NACOS_GROUP
+          value: "dev"
+        - name: NACOS_NAMESPACE
+          value: "35ff814e-70f6-4bbb-bdbf-936ae7a184f5"
+
