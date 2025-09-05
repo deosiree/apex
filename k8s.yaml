@@ -8,7 +8,7 @@ metadata:
 apiVersion: v1
 kind: Service
 metadata:
-  name: apex-service
+  name: apex
   namespace: cloud-dev
   labels:
     app: apex
@@ -24,7 +24,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: apex-deployment
+  name: apex
   namespace: cloud-dev
   labels:
     app: apex
