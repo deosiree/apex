@@ -460,15 +460,19 @@ const handleSubmit = async () => {
       });
     }
   } else if (dialog.type === DialogType.MOBILE) {
-    UserAPI.update({ phone: mobileUpdateForm.mobile, id: useUserStoreHook().userInfo.id }).then(
-      () => {
-        ElMessage.success("手机号更新成功");
-        dialog.visible = false;
-        loadUserProfile();
-      }
-    );
+    UserAPI.bindOrChangeMobile({
+      phone: mobileUpdateForm.mobile,
+      id: Number(useUserStoreHook().userInfo.id),
+    }).then(() => {
+      ElMessage.success("手机号更新成功");
+      dialog.visible = false;
+      loadUserProfile();
+    });
   } else if (dialog.type === DialogType.EMAIL) {
-    UserAPI.update({ ...emailUpdateForm, id: useUserStoreHook().userInfo.id }).then(() => {
+    UserAPI.bindOrChangeEmail({
+      ...emailUpdateForm,
+      id: Number(useUserStoreHook().userInfo.id),
+    }).then(() => {
       ElMessage.success("邮箱更新成功");
       dialog.visible = false;
       loadUserProfile();
