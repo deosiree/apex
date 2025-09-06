@@ -93,7 +93,7 @@
             />
             <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
             <el-button
-              v-hasPerm="'sys:tenant:add'"
+              v-hasPerm="'security:tenant:add'"
               type="default"
               icon="plus"
               @click="() => handleOpenDialog()"
@@ -101,7 +101,7 @@
               新建
             </el-button>
             <el-button
-              v-hasPerm="'sys:tenant:delete'"
+              v-hasPerm="'security:tenant:delete'"
               type="default"
               :disabled="selectIds.length === 0"
               icon="delete"
