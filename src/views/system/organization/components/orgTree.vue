@@ -17,13 +17,13 @@
               {{ data.label }}
             </span>
             <span class="node-actions">
-              <el-button type="text" @click.stop="addNode(data)">
+              <el-button link @click.stop="addNode(data)">
                 <el-icon><Plus /></el-icon>
               </el-button>
-              <el-button type="text" @click.stop="editNode(data)">
+              <el-button link @click.stop="editNode(data)">
                 <el-icon><Edit /></el-icon>
               </el-button>
-              <el-button type="text" @click.stop="deleteNode(data)">
+              <el-button link @click.stop="deleteNode(data)">
                 <el-icon><Delete /></el-icon>
               </el-button>
             </span>

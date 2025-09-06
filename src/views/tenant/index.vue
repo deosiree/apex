@@ -110,11 +110,19 @@
               删除
             </el-button>
             <el-button>
-              <div class="i-svg:common-import" style="margin-right: 4px"></div>
+              <div
+                class="i-svg:common-import"
+                style="margin-right: 4px"
+                @click="handleImportTenant"
+              ></div>
               导入
             </el-button>
             <el-button>
-              <div class="i-svg:common-export" style="margin-right: 4px"></div>
+              <div
+                class="i-svg:common-export"
+                style="margin-right: 4px"
+                @click="handleExportTenant"
+              ></div>
               导出
             </el-button>
           </div>
@@ -343,6 +351,12 @@ async function fetchData() {
   }
 }
 
+function handleImportTenant() {
+  ElMessage.info("功能开发中...");
+}
+function handleExportTenant() {
+  ElMessage.info("功能开发中...");
+}
 // 查询（重置页码后获取数据）
 function handleQuery() {
   queryParams.page = 1;
