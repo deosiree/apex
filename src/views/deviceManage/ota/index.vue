@@ -59,7 +59,13 @@
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="升级包名称" prop="packageName" width="auto" />
         <el-table-column label="版本号" prop="packageVersion" width="auto" />
-        <el-table-column label="所属产品" prop="productDesc" width="auto" />
+        <el-table-column
+          label="所属产品"
+          prop="productDesc"
+          width="auto"
+          :filters="productFilters"
+          :filter-method="tableFilterHandler"
+        />
         <el-table-column label="描述" prop="packageDesc" width="auto" />
         <el-table-column label="创建时间" prop="createTime" width="auto" />
         <el-table-column fixed="right" label="操作" width="250">
@@ -261,6 +267,9 @@ const formData = reactive({
 
 // 产品选项
 const productOptions = ref<Array<{ label: string; value: string }>>([]);
+const productFilters = computed(() =>
+  (productOptions.value || []).map((p) => ({ text: p.label, value: p.label }))
+);
 
 // 获取产品列表
 const loadProductOptions = async () => {
@@ -302,6 +311,15 @@ async function fetchData() {
     loading.value = false;
     total.value = Number(res.total);
   }
+}
+
+// 表头过滤方法（兼容数值/字符串）
+function tableFilterHandler(value: string, row: any, column: any) {
+  const prop = column.property as string | undefined;
+  if (!prop) return true;
+  const cell = row[prop];
+  if (typeof cell === "number") return cell === Number(value);
+  return String(cell ?? "") === String(value);
 }
 
 // 查询（重置页码后获取数据）
