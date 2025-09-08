@@ -64,7 +64,7 @@
 
         <!-- 批次数据表格 -->
         <el-table v-loading="batchLoading" :data="batchList" border stripe style="width: 100%">
-          <el-table-column prop="batchId" label="批次ID" width="120" />
+          <el-table-column prop="id" label="批次ID" width="120" />
 
           <el-table-column prop="status" label="状态" width="100">
             <template #default="{ row }">
@@ -76,10 +76,10 @@
 
           <el-table-column prop="totalDevices" label="总设备数" width="100" align="center" />
           <el-table-column prop="successDevices" label="成功设备数" width="120" align="center" />
-          <el-table-column prop="failedDevices" label="失败设备数" width="120" align="center" />
+          <el-table-column prop="failureDevices" label="失败设备数" width="120" align="center" />
           <el-table-column prop="pendingDevices" label="待处理设备数" width="120" align="center" />
           <el-table-column prop="startTime" label="开始时间" width="180" />
-          <el-table-column prop="completionTime" label="完成时间" width="180" />
+          <el-table-column prop="completeTime" label="完成时间" width="180" />
 
           <el-table-column label="操作" width="100" fixed="right">
             <template #default="{ row }">
@@ -102,34 +102,42 @@
       <el-tab-pane label="升级包信息" name="info">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="升级包名称">
-            {{ detailData.packageName || "111111" }}
+            {{ detailData.packageName }}
           </el-descriptions-item>
           <el-descriptions-item label="升级包版本">
-            {{ detailData.packageVersion || "111111" }}
+            {{ detailData.packageVersion }}
           </el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag type="success" size="small">在线</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="签名">
-            {{ detailData.signature || "111111" }}
+            {{ detailData.signature }}
           </el-descriptions-item>
           <el-descriptions-item label="升级包大小">
-            {{ detailData.packageSize || "1111" }}
+            {{ detailData.packageSize }}
           </el-descriptions-item>
           <el-descriptions-item label="所属产品">
-            {{ detailData.productName || "111111" }}
+            {{ detailData.productDesc }}
           </el-descriptions-item>
-          <el-descriptions-item label="带升级版本">
-            {{ detailData.targetVersion || "111111" }}
+          <el-descriptions-item label="待升级版本">
+            <el-tag
+              v-for="version in detailData.availableVersions"
+              :key="version"
+              type="primary"
+              size="small"
+              style="margin-right: 8px; margin-bottom: 4px"
+            >
+              {{ version }}
+            </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="描述">
-            {{ detailData.description || "111111" }}
+            {{ detailData.packageDesc }}
           </el-descriptions-item>
           <el-descriptions-item label="签名算法">
-            {{ detailData.signatureAlgorithm || "111111" }}
+            {{ detailData.signAlgorithm }}
           </el-descriptions-item>
           <el-descriptions-item label="创建时间">
-            {{ detailData.createTime || "2025/08/18 10:00:22" }}
+            {{ detailData.createTime }}
           </el-descriptions-item>
         </el-descriptions>
       </el-tab-pane>
@@ -141,6 +149,7 @@
 import { ref, reactive, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
+import otaUpgradeApi from "@/api/device/otaUpgrade.api";
 
 // 定义组件属性
 interface Props {
@@ -171,7 +180,7 @@ const batchQueryParams = reactive({
 // 批次列表数据
 const batchList = ref([
   {
-    batchId: "111111",
+    batchId: "1",
     status: "disabled",
     totalDevices: 111,
     successDevices: 1,
@@ -181,7 +190,7 @@ const batchList = ref([
     completionTime: "2025-08-05 00:00:00",
   },
   {
-    batchId: "111111",
+    batchId: "1",
     status: "enabled",
     totalDevices: 111,
     successDevices: 2,
@@ -191,7 +200,7 @@ const batchList = ref([
     completionTime: "2025-08-05 00:00:00",
   },
   {
-    batchId: "111111",
+    batchId: "1",
     status: "disabled",
     totalDevices: 111,
     successDevices: 3,
@@ -223,13 +232,13 @@ watch(
 const loadBatchData = async () => {
   batchLoading.value = true;
   try {
-    // 这里可以调用API获取批次数据
-    // const res = await batchApi.getList({
-    //   packageId: props.detailData.id,
-    //   ...batchQueryParams
-    // })
-    // batchList.value = res.list
-    // batchPagination.total = res.total
+    console.log(props.detailData, "props.detailData.id");
+    const res = await otaUpgradeApi.getUpgradeBatchList({
+      packageId: props.detailData.id,
+      ...batchQueryParams,
+    });
+    batchList.value = res.list;
+    batchPagination.total = res.total;
 
     // 模拟API调用延迟
     await new Promise((resolve) => setTimeout(resolve, 500));
