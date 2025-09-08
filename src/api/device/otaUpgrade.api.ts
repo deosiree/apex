@@ -48,6 +48,46 @@ const OtaAPI = {
       },
     });
   },
+  //查看设备升级日志
+  deviceUpgradeLog(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/device/log`,
+      method: "post",
+      data,
+    });
+  },
+  //设备取消升级
+  deviceCancelUpgrade(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/device/cancel`,
+      method: "post",
+      data,
+    });
+  },
+  //设备重新升级
+  deviceRetryUpgrade(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/device/retry`,
+      method: "post",
+      data,
+    });
+  },
+  //查询升级记录
+  searchUpgradeRecord(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/record/list`,
+      method: "post",
+      data,
+    });
+  },
+  //查询升级批次列表
+  getUpgradeBatchList(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/batch/list`,
+      method: "post",
+      data,
+    });
+  },
 };
 export default OtaAPI;
 

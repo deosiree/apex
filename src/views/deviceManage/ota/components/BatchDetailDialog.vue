@@ -81,8 +81,8 @@
           @selection-change="handleDeviceSelectionChange"
         >
           <el-table-column type="selection" width="55" />
-          <el-table-column prop="deviceId" label="设备标识" width="120" />
-          <el-table-column prop="deviceDescription" label="设备描述" width="150" />
+          <el-table-column prop="deviceKey" label="设备标识" width="120" />
+          <el-table-column prop="deviceDesc" label="设备描述" width="150" />
 
           <el-table-column prop="deviceStatus" label="设备状态" width="100">
             <template #default="{ row }">
@@ -91,16 +91,17 @@
               </el-tag>
             </template>
           </el-table-column>
-
-          <el-table-column prop="currentVersion" label="当前版本" width="120" />
-          <el-table-column prop="repeatCount" label="重复次数" width="100" align="center" />
+          <el-table-column prop="upgradeStatus" label="升级状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="getDeviceUpgradeStatusTagType(row.upgradeStatus)" size="small">
+                {{ getDeviceUpgradeStatusText(row.upgradeStatus) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="version" label="当前版本" width="120" />
+          <el-table-column prop="retryTimes" label="重试次数" width="100" align="center" />
           <el-table-column prop="startTime" label="开始时间" width="180" />
-          <el-table-column
-            prop="upgradeDuration"
-            label="升级耗时(min)"
-            width="120"
-            align="center"
-          />
+          <el-table-column prop="duration" label="升级耗时" width="120" align="center" />
 
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
@@ -176,6 +177,7 @@
 import { ref, reactive, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
+import otaUpgradeApi from "@/api/device/otaUpgrade.api";
 
 // 定义组件属性
 interface Props {
@@ -193,12 +195,12 @@ const emit = defineEmits<Emits>();
 
 // 响应式数据
 const activeTab = ref("deviceList");
-const activeStatusFilter = ref("pending");
+const activeStatusFilter = ref(0);
 const deviceLoading = ref(false);
 
 // 批次详情数据
 const batchDetailData = ref<any>({
-  batchId: "111111",
+  batchId: "1",
   startTime: "2025/08/18 10:00:22",
   completionTime: "2025/08/18 10:00:22",
   upgradeScope: "111111",
@@ -212,13 +214,13 @@ const batchDetailData = ref<any>({
 
 // 状态筛选器
 const statusFilters = ref([
-  { status: "pending", label: "待确认", count: 3 },
-  { status: "toPush", label: "待推送", count: 0 },
-  { status: "pushed", label: "已推送", count: 9 },
-  { status: "upgrading", label: "升级中", count: 0 },
-  { status: "success", label: "升级成功", count: 9 },
-  { status: "failed", label: "升级失败", count: 3 },
-  { status: "cancelled", label: "已取消", count: 0 },
+  { status: 1, label: "待确认", count: 3 },
+  { status: 2, label: "待推送", count: 0 },
+  { status: 3, label: "已推送", count: 9 },
+  { status: 4, label: "升级中", count: 0 },
+  { status: 5, label: "升级成功", count: 9 },
+  { status: 6, label: "升级失败", count: 3 },
+  { status: 7, label: "已取消", count: 0 },
 ]);
 
 // 设备查询参数
@@ -295,13 +297,13 @@ const loadDeviceData = async () => {
   deviceLoading.value = true;
   try {
     // 这里可以调用API获取设备数据
-    // const res = await deviceApi.getList({
-    //   batchId: batchDetailData.value.batchId,
-    //   status: activeStatusFilter.value,
-    //   ...deviceQueryParams
-    // })
-    // deviceList.value = res.list
-    // devicePagination.total = res.total
+    const res = await otaUpgradeApi.searchUpgradeRecord({
+      batchId: Number(batchDetailData.value.batchId),
+      upgradeStatus: activeStatusFilter.value,
+      // ...deviceQueryParams,
+    });
+    deviceList.value = res.list;
+    devicePagination.total = res.total;
 
     // 模拟API调用延迟
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -313,7 +315,7 @@ const loadDeviceData = async () => {
   }
 };
 
-const handleStatusFilterChange = (status: string) => {
+const handleStatusFilterChange = (status: number) => {
   activeStatusFilter.value = status;
   loadDeviceData();
 };
@@ -397,15 +399,39 @@ const getDeviceStatusTagType = (
   return statusMap[status] || "info";
 };
 
-const getDeviceStatusText = (status: string) => {
-  const statusMap: Record<string, string> = {
-    enabled: "启用",
-    disabled: "禁用",
-    upgrading: "升级中",
-    success: "成功",
-    failed: "失败",
+const getDeviceStatusText = (status: number) => {
+  const statusMap: Record<number, string> = {
+    1: "未激活",
+    2: "离线",
+    3: "在线",
   };
   return statusMap[status] || "未知";
+};
+const getDeviceUpgradeStatusText = (status: number) => {
+  const statusMap: Record<number, string> = {
+    1: "待确认",
+    2: "待推送",
+    3: "已推送",
+    4: "升级中",
+    5: "成功",
+    6: "失败",
+    7: "已取消",
+  };
+  return statusMap[status] || "未知";
+};
+const getDeviceUpgradeStatusTagType = (
+  status: number
+): "success" | "warning" | "primary" | "danger" | "info" => {
+  const statusMap: Record<string, "success" | "warning" | "primary" | "danger" | "info"> = {
+    1: "primary",
+    2: "primary",
+    4: "info",
+    7: "warning",
+    3: "primary",
+    5: "success",
+    6: "danger",
+  };
+  return statusMap[status] || "info";
 };
 
 // 暴露方法给父组件

@@ -233,7 +233,7 @@ const batchDetailDialog = reactive({
 
 // 批次详情数据
 const batchDetailData = ref<any>({
-  batchId: "111111",
+  batchId: "1",
   startTime: "2025/08/18 10:00:22",
   completionTime: "2025/08/18 10:00:22",
   upgradeScope: "111111",
@@ -409,18 +409,7 @@ function handleNewPackageConfirm(data: any) {
 // 查看详情
 function handleViewDetails(row: any) {
   // 合并行数据到详情数据，保留默认值作为后备
-  detailData.value = {
-    packageName: row.packageName || "111111",
-    packageVersion: row.packageVersion || "111111",
-    status: row.status || "online",
-    signature: row.signature || "111111",
-    packageSize: row.packageSize || "1111",
-    productName: row.productName || "111111",
-    targetVersion: row.targetVersion || "111111",
-    description: row.description || "111111",
-    signatureAlgorithm: row.signatureAlgorithm || "111111",
-    createTime: row.createTime || "2025/08/18 10:00:22",
-  };
+  detailData.value = row;
   detailDialog.visible = true;
   // 加载批次数据
   loadBatchData();
@@ -452,18 +441,7 @@ const loadBatchData = async () => {
 function handleViewBatch(row: any) {
   console.log("查看批次详情:", row);
   // 设置批次详情数据
-  batchDetailData.value = {
-    batchId: row.batchId || "111111",
-    startTime: row.startTime || "2025/08/18 10:00:22",
-    completionTime: row.completionTime || "2025/08/18 10:00:22",
-    upgradeScope: "111111",
-    upgradeMethod: "111111",
-    userConfirmation: true,
-    overwritePrevious: true,
-    maxRetries: 5,
-    retryInterval: 10,
-    upgradeStrategy: "1111",
-  };
+  batchDetailData.value = row;
   batchDetailDialog.visible = true;
   // 加载设备数据
   loadDeviceData();
