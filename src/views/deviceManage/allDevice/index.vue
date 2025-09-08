@@ -119,9 +119,6 @@
             <div class="i-svg:common-import" style="margin-right: 4px"></div>
             导入
           </el-button>
-
-          <!--          <el-button icon="download" @click="handleOpenImportDialog">-->
-          <!--            </el-button>-->
         </div>
       </div>
 
@@ -151,10 +148,26 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="设备所属产品" prop="productDesc" width="auto" />
+        <el-table-column
+          label="设备所属产品"
+          prop="productDesc"
+          width="auto"
+          :filters="productFilters"
+          :filter-method="filterHandler"
+        />
         <el-table-column label="所属租户" prop="tenantName" width="auto" />
         <el-table-column label="版本" prop="version" width="auto" />
-        <el-table-column label="设备状态" prop="status" width="auto">
+        <el-table-column
+          label="设备状态"
+          prop="status"
+          width="auto"
+          :filters="[
+            { text: '未激活', value: '1' },
+            { text: '离线', value: '2' },
+            { text: '在线', value: '3' },
+          ]"
+          :filter-method="filterHandler"
+        >
           <template #default="{ row }">
             <div
               v-if="row.status === 1"
@@ -266,13 +279,6 @@
             />
           </el-select>
         </el-form-item>
-        <!--        <el-form-item v-if="isEditTag === false" label="设备状态" prop="status" label-width="120">-->
-        <!--          <el-radio-group v-model="formData.status">-->
-        <!--            <el-radio :value="0">未激活</el-radio>-->
-        <!--            <el-radio :value="1">离线</el-radio>-->
-        <!--            <el-radio :value="2">在线</el-radio>-->
-        <!--          </el-radio-group>-->
-        <!--        </el-form-item>-->
       </el-form>
 
       <template #footer>
@@ -301,21 +307,34 @@ import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api"
 import productApi from "@/api/device/product.api";
 import { requiredRule } from "@/utils/formRules";
 import { Device_STATUS } from "@/constants";
+import { TableColumnCtx } from "element-plus";
 
 defineOptions({
   name: "Device",
   inheritAttrs: false,
 });
 
-// 密钥显示状态
+/**
+ * 设备密钥显示状态映射
+ * key: 设备ID，value: 是否显示明文密钥
+ */
 const showSecretKeys = reactive<{ [key: number]: boolean }>({});
 
-// 切换密钥显示
+/**
+ * 切换某设备密钥的显示/隐藏
+ * @param id 设备ID
+ */
 function toggleSecret(id: number) {
   showSecretKeys[id] = !showSecretKeys[id];
 }
 
-// 密钥脱敏
+/**
+ * 设备密钥脱敏显示
+ * - 长度<=4 时用 **** 替代
+ * - 其他情况保留前后各2位
+ * @param secret 原始密钥
+ * @returns 脱敏后的密钥
+ */
 function maskSecretKey(secret: string) {
   if (!secret) return "";
   if (secret.length <= 4) return "****";
@@ -337,8 +356,14 @@ const currentDeviceInfo = ref<DeviceForm>({});
 
 const deviceList = ref<Array<DeviceForm>>();
 const productList = ref();
+const productFilters = computed(() => {
+  const list = productList.value || [];
+  return list.map((p: any) => ({ text: p.productDesc, value: p.productDesc }));
+});
 
-// 弹窗
+/**
+ * 新建/编辑设备弹窗状态
+ */
 const dialog = reactive({
   title: "",
   visible: false,
@@ -351,7 +376,9 @@ const deviceOverView = reactive({
 
 const statusList = ref(Device_STATUS);
 
-// 产品表单
+/**
+ * 设备表单模型
+ */
 const formData = reactive<DeviceForm>({
   id: undefined,
   deviceName: "",
@@ -390,6 +417,9 @@ const tableColumns = [
   },
 ];
 
+/**
+ * 路由入参监听：支持通过产品跳转带入 productId
+ */
 watch(
   () => route.query.productId,
   (newProductId) => {
@@ -399,15 +429,24 @@ watch(
   },
   { immediate: true }
 );
+/**
+ * 根据列 prop 获取显示标签
+ */
 function getFieldLabel(field: string) {
   const col = tableColumns.find((c) => c.prop === field);
   return col ? col.label : "";
 }
-// 3. 字段切换事件
+/**
+ * 切换搜索字段时清空关键字
+ */
 function handleFieldChange() {
   queryParams.keywords = "";
 }
-// 获取数据
+/**
+ * 拉取设备列表与概览数据
+ * - 根据 queryParams 组装查询条件
+ * - 支持产品、状态、设备描述筛选
+ */
 function fetchData() {
   loading.value = true;
   const data: any = {
@@ -437,34 +476,48 @@ function fetchData() {
   });
 }
 
-//查看设备详情弹窗
+/**
+ * 打开设备详情弹窗
+ */
 function handleOpenDeviceDetail(row?: DeviceForm) {
   deviceDetailVisible.value = true;
   currentDeviceInfo.value = row || {};
 }
 
-// 查询（重置页码后获取数据）
+/**
+ * 查询：重置页码后获取数据
+ */
 function handleQuery() {
   queryParams.page = 1;
   fetchData();
 }
 
-// 重置查询
+/**
+ * 重置查询条件并刷新
+ */
 function handleResetQuery() {
   queryFormRef.value.resetFields();
   queryParams.page = 1;
   fetchData();
 }
-// 打开导入弹窗
+/**
+ * 打开导入设备数据弹窗
+ */
 function handleOpenImportDialog() {
   importDialogVisible.value = true;
 }
-// 行复选框选中
+/**
+ * 表格多选变化
+ */
 function handleSelectionChange(selection: any) {
   ids.value = selection.map((item: any) => item.id);
 }
 const isEditTag = ref<boolean>();
-// 打开弹窗
+/**
+ * 打开新建/编辑设备弹窗
+ * @param row 当前行数据（编辑）
+ * @param isEdit 是否编辑模式
+ */
 function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
   isEditTag.value = isEdit;
   if (isEdit) {
@@ -486,6 +539,9 @@ function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
   dialog.visible = true;
 }
 
+/**
+ * 新建/编辑提交
+ */
 function handleSubmit() {
   productFormRef.value.validate((valid: any) => {
     if (valid) {
@@ -502,10 +558,8 @@ function handleSubmit() {
       } else {
         deviceApi
           .create({
-            // deviceName: formData.deviceName,
             deviceDesc: formData.deviceDesc,
             productId: formData.productId,
-            // status: formData.status,
             deviceSecret: formData.deviceSecret,
             machineCode: formData.machineCode,
           })
@@ -520,10 +574,15 @@ function handleSubmit() {
   });
 }
 
-// 关闭弹窗
+/**
+ * 关闭弹窗
+ */
 function handleCloseDialog() {
   dialog.visible = false;
 }
+/**
+ * 弹窗关闭后清理表单校验状态
+ */
 function handleDialogClosed() {
   productFormRef.value.resetFields();
   productFormRef.value.clearValidate();
@@ -551,6 +610,19 @@ function handleDelete(id?: any) {
     }
   );
 }
+/**
+ * 列过滤方法
+ * @param value 选中的筛选值（字符串）
+ * @param row 当前行数据
+ * @param column 列定义
+ */
+const filterHandler = (value: string, row: DeviceForm, column: TableColumnCtx<DeviceForm>) => {
+  const property = column.property as keyof DeviceForm | undefined;
+  if (!property) return true;
+  const cell = row[property];
+  if (typeof cell === "number") return cell === Number(value);
+  return String(cell ?? "") === String(value);
+};
 
 onMounted(() => {
   handleQuery();

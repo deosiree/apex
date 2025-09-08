@@ -15,32 +15,33 @@
           <el-form :model="batchQueryParams" :inline="true" label-width="auto">
             <el-form-item label="状态">
               <el-select
-                v-model="batchQueryParams.status"
-                placeholder="请选择状态"
+                v-model="batchQueryParams.upgradeStatus"
+                placeholder="请选择升级状态"
                 clearable
                 style="width: 150px"
               >
                 <el-option label="全部" value="" />
-                <el-option label="启用" value="enabled" />
-                <el-option label="禁用" value="disabled" />
-                <el-option label="进行中" value="running" />
-                <el-option label="已完成" value="completed" />
-                <el-option label="失败" value="failed" />
+                <el-option
+                  v-for="(config, status) in UPGRADE_STATUS_CONFIG"
+                  :key="status"
+                  :label="config.label"
+                  :value="status"
+                />
               </el-select>
             </el-form-item>
 
-            <el-form-item label="关键字查询">
-              <el-input
-                v-model="batchQueryParams.keyword"
-                placeholder="请输入关键字查询"
-                clearable
-                style="width: 200px"
-              >
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
-              </el-input>
-            </el-form-item>
+            <!--            <el-form-item label="关键字查询">-->
+            <!--              <el-input-->
+            <!--                v-model="batchQueryParams.keyword"-->
+            <!--                placeholder="请输入关键字查询"-->
+            <!--                clearable-->
+            <!--                style="width: 200px"-->
+            <!--              >-->
+            <!--                <template #prefix>-->
+            <!--                  <el-icon><Search /></el-icon>-->
+            <!--                </template>-->
+            <!--              </el-input>-->
+            <!--            </el-form-item>-->
 
             <el-form-item label="时间">
               <el-date-picker
@@ -55,10 +56,10 @@
               />
             </el-form-item>
 
-            <!--            <el-form-item>-->
-            <!--              <el-button type="primary" @click="handleBatchSearch">搜索</el-button>-->
-            <!--              <el-button @click="handleBatchReset">重置</el-button>-->
-            <!--            </el-form-item>-->
+            <el-form-item>
+              <el-button type="primary" @click="handleBatchSearch">搜索</el-button>
+              <!--              <el-button @click="handleBatchReset">重置</el-button>-->
+            </el-form-item>
           </el-form>
         </div>
 
@@ -148,7 +149,6 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { Search } from "@element-plus/icons-vue";
 import otaUpgradeApi from "@/api/device/otaUpgrade.api";
 
 // 定义组件属性
@@ -172,44 +172,13 @@ const batchLoading = ref(false);
 
 // 批次查询参数
 const batchQueryParams = reactive({
-  status: "",
+  upgradeStatus: "",
   keyword: "",
   timeRange: [],
 });
 
 // 批次列表数据
-const batchList = ref([
-  {
-    batchId: "1",
-    status: "disabled",
-    totalDevices: 111,
-    successDevices: 1,
-    failedDevices: 1,
-    pendingDevices: 1,
-    startTime: "2025-08-05 00:00:00",
-    completionTime: "2025-08-05 00:00:00",
-  },
-  {
-    batchId: "1",
-    status: "enabled",
-    totalDevices: 111,
-    successDevices: 2,
-    failedDevices: 2,
-    pendingDevices: 2,
-    startTime: "2025-08-05 00:00:00",
-    completionTime: "2025-08-05 00:00:00",
-  },
-  {
-    batchId: "1",
-    status: "disabled",
-    totalDevices: 111,
-    successDevices: 3,
-    failedDevices: 3,
-    pendingDevices: 3,
-    startTime: "2025-08-05 00:00:00",
-    completionTime: "2025-08-05 00:00:00",
-  },
-]);
+const batchList = ref([]);
 
 // 批次分页
 const batchPagination = reactive({
@@ -232,10 +201,10 @@ watch(
 const loadBatchData = async () => {
   batchLoading.value = true;
   try {
-    console.log(props.detailData, "props.detailData.id");
     const res = await otaUpgradeApi.getUpgradeBatchList({
       packageId: props.detailData.id,
       ...batchQueryParams,
+      upgradeStatus: Number(batchQueryParams.upgradeStatus),
     });
     batchList.value = res.list;
     batchPagination.total = res.total;
@@ -250,10 +219,13 @@ const loadBatchData = async () => {
   }
 };
 
-// const handleBatchSearch = () => {
-//   batchPagination.currentPage = 1;
-//   loadBatchData();
-// };
+/**
+ * 处理批次搜索
+ */
+const handleBatchSearch = () => {
+  batchPagination.currentPage = 1;
+  loadBatchData();
+};
 
 // const handleBatchReset = () => {
 //   Object.assign(batchQueryParams, {
@@ -275,28 +247,39 @@ const handleViewBatch = (row: any) => {
   emit("viewBatch", row);
 };
 
+/**
+ * 升级状态配置
+ */
+const UPGRADE_STATUS_CONFIG = {
+  1: { label: "待确认", tagType: "info" as const },
+  2: { label: "待推送", tagType: "warning" as const },
+  3: { label: "已推送", tagType: "primary" as const },
+  4: { label: "升级中", tagType: "primary" as const },
+  5: { label: "成功", tagType: "success" as const },
+  6: { label: "失败", tagType: "danger" as const },
+  7: { label: "已取消", tagType: "info" as const },
+} as const;
+
+/**
+ * 获取状态标签类型
+ * @param status 状态值
+ * @returns 标签类型
+ */
 const getStatusTagType = (
   status: string
 ): "success" | "warning" | "primary" | "danger" | "info" => {
-  const statusMap: Record<string, "success" | "warning" | "primary" | "danger" | "info"> = {
-    enabled: "success",
-    disabled: "warning",
-    running: "primary",
-    completed: "success",
-    failed: "danger",
-  };
-  return statusMap[status] || "info";
+  const statusKey = Number(status) as keyof typeof UPGRADE_STATUS_CONFIG;
+  return UPGRADE_STATUS_CONFIG[statusKey]?.tagType || "info";
 };
 
+/**
+ * 获取状态文本
+ * @param status 状态值
+ * @returns 状态文本
+ */
 const getStatusText = (status: string) => {
-  const statusMap: Record<string, string> = {
-    enabled: "启用",
-    disabled: "禁用",
-    running: "进行中",
-    completed: "已完成",
-    failed: "失败",
-  };
-  return statusMap[status] || "未知";
+  const statusKey = Number(status) as keyof typeof UPGRADE_STATUS_CONFIG;
+  return UPGRADE_STATUS_CONFIG[statusKey]?.label || "未知";
 };
 </script>
 
