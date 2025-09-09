@@ -10,62 +10,79 @@
     <el-tabs v-model="activeTab" type="border-card">
       <!-- 设备列表标签页 -->
       <el-tab-pane label="设备列表" name="deviceList">
-        <!-- 状态筛选 -->
-        <div class="status-filters">
-          <el-button
+        <!-- 状态筛选：改为 Tabs -->
+        <el-tabs
+          v-model="activeStatusFilter"
+          class="mb-12px"
+          @tab-change="(name) => handleStatusFilterChange(Number(name))"
+        >
+          <el-tab-pane
             v-for="filter in statusFilters"
             :key="filter.status"
-            :type="activeStatusFilter === filter.status ? 'primary' : 'default'"
-            size="small"
-            @click.prevent="handleStatusFilterChange(filter.status)"
+            :label="`${filter.label} (${filter.count})`"
+            :name="filter.status"
           >
-            {{ filter.label }} ({{ filter.count }})
-          </el-button>
-        </div>
+            <!-- 标签页内容为空，仅用于筛选 -->
+          </el-tab-pane>
+        </el-tabs>
 
         <!-- 搜索和筛选区域 -->
         <div class="filter-section">
           <el-form :model="deviceQueryParams" :inline="true" label-width="auto">
-            <el-form-item label="设备标识">
-              <el-select
-                v-model="deviceQueryParams.deviceType"
-                placeholder="请选择"
-                clearable
-                style="width: 150px"
-              >
-                <el-option label="设备ID" value="deviceId" />
-                <el-option label="设备名称" value="deviceName" />
-                <el-option label="设备类型" value="deviceType" />
-              </el-select>
-              <el-input
-                v-model="deviceQueryParams.keyword"
-                placeholder="请输入关键字查询"
-                clearable
-                style="width: 200px; margin-left: 8px"
-              >
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
-              </el-input>
-            </el-form-item>
+            <!--            <el-form-item label="设备标识">-->
+            <!--              <el-select-->
+            <!--                v-model="deviceQueryParams.deviceType"-->
+            <!--                placeholder="请选择"-->
+            <!--                clearable-->
+            <!--                style="width: 150px"-->
+            <!--              >-->
+            <!--                <el-option label="设备ID" value="deviceId" />-->
+            <!--                <el-option label="设备名称" value="deviceName" />-->
+            <!--                <el-option label="设备类型" value="deviceType" />-->
+            <!--              </el-select>-->
+            <!--              <el-input-->
+            <!--                v-model="deviceQueryParams.keyword"-->
+            <!--                placeholder="请输入关键字查询"-->
+            <!--                clearable-->
+            <!--                style="width: 200px; margin-left: 8px"-->
+            <!--              >-->
+            <!--                <template #prefix>-->
+            <!--                  <el-icon><Search /></el-icon>-->
+            <!--                </template>-->
+            <!--              </el-input>-->
+            <!--            </el-form-item>-->
 
-            <el-form-item label="更新时间:">
-              <el-date-picker
-                v-model="deviceQueryParams.updateTimeRange"
-                type="datetimerange"
-                range-separator="至"
-                start-placeholder="开始时间"
-                end-placeholder="结束时间"
-                format="YYYY-MM-DD HH:mm:ss"
-                value-format="YYYY-MM-DD HH:mm:ss"
-                style="width: 350px"
-              />
-            </el-form-item>
+            <!--            <el-form-item label="更新时间:">-->
+            <!--              <el-date-picker-->
+            <!--                v-model="deviceQueryParams.updateTimeRange"-->
+            <!--                type="datetimerange"-->
+            <!--                range-separator="至"-->
+            <!--                start-placeholder="开始时间"-->
+            <!--                end-placeholder="结束时间"-->
+            <!--                format="YYYY-MM-DD HH:mm:ss"-->
+            <!--                value-format="YYYY-MM-DD HH:mm:ss"-->
+            <!--                style="width: 350px"-->
+            <!--              />-->
+            <!--            </el-form-item>-->
 
-            <el-form-item>
-              <el-button type="default" @click.prevent="handleCancelBatchUpgrade">
+            <el-form-item v-if="showCancelUpgrade">
+              <el-button
+                type="default"
+                :disabled="selectedDevices.length === 0"
+                @click.prevent="handleCancelBatchUpgrade"
+              >
                 <div class="i-svg:common-remove mr-2px"></div>
                 取消升级
+              </el-button>
+            </el-form-item>
+            <el-form-item v-else>
+              <el-button
+                type="default"
+                :disabled="selectedDevices.length === 0"
+                @click.prevent="handleRetryBatchUpgrade"
+              >
+                <el-icon class="mr-3px"><RefreshRight /></el-icon>
+                重新升级
               </el-button>
             </el-form-item>
           </el-form>
@@ -100,15 +117,20 @@
           </el-table-column>
           <el-table-column prop="version" label="当前版本" width="120" />
           <el-table-column prop="retryTimes" label="重试次数" width="100" align="center" />
-          <el-table-column prop="startTime" label="开始时间" width="180" />
-          <el-table-column prop="duration" label="升级耗时" width="120" align="center" />
+          <el-table-column prop="startTime" label="开始时间" width="auto" />
+          <!--          <el-table-column prop="duration" label="升级耗时" width="120" align="center" />-->
 
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" @click.prevent="handleViewDeviceLog(row)">
                 查看日志
               </el-button>
-              <el-button link type="danger" @click.prevent="handleCancelDeviceUpgrade(row)">
+              <el-button
+                v-if="[5, 6, 7].includes(Number(row.upgradeStatus))"
+                link
+                type="danger"
+                @click.prevent="handleCancelDeviceUpgrade(row)"
+              >
                 取消升级
               </el-button>
             </template>
@@ -138,19 +160,21 @@
             <el-button link type="primary" @click.prevent="handleCopyBatchId">复制</el-button>
           </el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag type="success" size="small">在线</el-tag>
+            <el-tag v-if="batchDetailData.status === 1" type="success" size="small">执行中</el-tag>
+            <el-tag v-if="batchDetailData.status === 2" type="success" size="small">完成</el-tag>
+            <el-tag v-if="batchDetailData.status === 3" type="success" size="small">失败</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="开始时间">
             {{ batchDetailData.startTime }}
           </el-descriptions-item>
           <el-descriptions-item label="完成时间">
-            {{ batchDetailData.completionTime }}
+            {{ batchDetailData.completeTime }}
           </el-descriptions-item>
           <el-descriptions-item label="升级范围">
-            {{ batchDetailData.upgradeScope }}
+            {{ batchDetailData.scopeType === 1 ? "手动勾选设备" : "全选" }}
           </el-descriptions-item>
           <el-descriptions-item label="升级方式">
-            {{ batchDetailData.upgradeMethod }}
+            {{ batchDetailData.upgradeMode === 1 ? "静态升级" : "动态升级" }}
           </el-descriptions-item>
           <el-descriptions-item label="用户确认升级">
             {{ batchDetailData.userConfirmation ? "是" : "否" }}
@@ -176,7 +200,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Search } from "@element-plus/icons-vue";
+import { RefreshRight } from "@element-plus/icons-vue";
 import otaUpgradeApi from "@/api/device/otaUpgrade.api";
 
 // 定义组件属性
@@ -197,7 +221,9 @@ const emit = defineEmits<Emits>();
 const activeTab = ref("deviceList");
 const activeStatusFilter = ref(0);
 const deviceLoading = ref(false);
-
+const showCancelUpgrade = computed(() => {
+  return ![5, 6, 7].includes(activeStatusFilter.value);
+});
 // 批次详情数据
 const batchDetailData = ref<any>({
   batchId: "1",
@@ -214,6 +240,7 @@ const batchDetailData = ref<any>({
 
 // 状态筛选器
 const statusFilters = ref([
+  { status: 0, label: "全部", count: 3 },
   { status: 1, label: "待确认", count: 3 },
   { status: 2, label: "待推送", count: 0 },
   { status: 3, label: "已推送", count: 9 },
@@ -344,6 +371,16 @@ const handleCancelDeviceUpgrade = (row: any) => {
     });
 };
 
+const handleRetryBatchUpgrade = async () => {
+  if (selectedDevices.value.length === 0) {
+    ElMessage.warning("请选择要重新升级的设备的设备");
+    return;
+  }
+  const recordIds = selectedDevices.value.map((item) => item.id);
+  await otaUpgradeApi.deviceRetryUpgrade({ recordIds });
+  ElMessage.success("设备重新升级成功");
+};
+
 const handleCancelBatchUpgrade = () => {
   if (selectedDevices.value.length === 0) {
     ElMessage.warning("请选择要取消升级的设备");
@@ -359,9 +396,9 @@ const handleCancelBatchUpgrade = () => {
       type: "warning",
     }
   )
-    .then(() => {
-      ElMessage.success("已取消批次升级");
-      // 这里可以调用API取消批次升级
+    .then(async () => {
+      const recordIds = selectedDevices.value.map((item) => item.id);
+      await otaUpgradeApi.deviceCancelUpgrade({ recordIds });
     })
     .catch(() => {
       // 用户取消操作
@@ -466,7 +503,8 @@ defineExpose({
 }
 
 .filter-section {
-  padding: 16px;
+  display: flex;
+  justify-content: flex-end;
   border-radius: 8px;
 }
 </style>

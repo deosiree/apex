@@ -129,7 +129,7 @@
         highlight-current-row
         stripe
         border
-        class="data-table__content"
+        class="data-table__content deviceManage"
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
@@ -244,10 +244,6 @@
       @closed="handleDialogClosed"
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-        <!--                <el-form-item label="设备名称" prop="deviceKey" label-width="120">-->
-        <!--                  <el-input v-model="formData.deviceKey" placeholder="请输入设备名称" clearable />-->
-        <!--                </el-form-item>-->
-
         <el-form-item label="设备描述" prop="deviceDesc" label-width="120">
           <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
         </el-form-item>
@@ -638,6 +634,9 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+:deep(.deviceManage .el-table__column-filter-trigger .el-icon:before) {
+  content: "\ea20";
+}
 .app-container,
 .flex-col {
   display: flex;

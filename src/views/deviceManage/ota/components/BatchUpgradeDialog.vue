@@ -11,10 +11,36 @@
       <el-form-item label="升级范围" prop="upgradeScope" required>
         <el-select v-model="formData.upgradeScope" placeholder="请选择" style="width: 100%">
           <el-option label="全部设备" value="all" />
-          <el-option label="指定产品" value="product" />
-          <el-option label="指定分组" value="group" />
+          <!--          <el-option label="指定产品" value="product" />-->
+          <!--          <el-option label="指定分组" value="group" />-->
           <el-option label="指定设备" value="device" />
         </el-select>
+      </el-form-item>
+
+      <!-- 指定设备选择 -->
+      <el-form-item
+        v-if="formData.upgradeScope === 'device'"
+        label="选择设备"
+        prop="selectedDevices"
+      >
+        <el-select
+          v-model="formData.selectedDevices"
+          placeholder="请选择设备"
+          multiple
+          filterable
+          style="width: 100%"
+          @change="handleDeviceSelectionChange"
+        >
+          <el-option
+            v-for="device in deviceList"
+            :key="device.id"
+            :label="`${device.deviceDesc} (${device.deviceKey})`"
+            :value="device.id"
+          />
+        </el-select>
+        <div class="mt-8px text-12px color-[#909399]">
+          已选择 {{ formData.selectedDevices.length }} 个设备
+        </div>
       </el-form-item>
 
       <el-form-item label="用户确认升级" prop="userConfirmation">
@@ -95,10 +121,12 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
+import deviceApi from "@/api/device/device.api";
 
 // 定义组件属性
 interface Props {
   visible: boolean;
+  selectedPackage?: any;
 }
 
 // 定义组件事件
@@ -118,6 +146,7 @@ const formRef = ref();
 // 表单数据
 const formData = reactive({
   upgradeScope: "",
+  selectedDevices: [] as number[],
   userConfirmation: true,
   retryInterval: 1.0,
   maxRetries: 1,
@@ -127,9 +156,24 @@ const formData = reactive({
   grayscaleThreshold: 90,
 });
 
+// 设备列表数据
+const deviceList = ref<any[]>([]);
+
 // 表单验证规则
 const formRules = {
   upgradeScope: [{ required: true, message: "请选择升级范围", trigger: "change" }],
+  selectedDevices: [
+    {
+      validator: (rule: any, value: number[], callback: any) => {
+        if (formData.upgradeScope === "device" && (!value || value.length === 0)) {
+          callback(new Error("请选择至少一个设备"));
+        } else {
+          callback();
+        }
+      },
+      trigger: "change",
+    },
+  ],
   retryInterval: [{ required: true, message: "请输入重试间隔", trigger: "blur" }],
   maxRetries: [{ required: true, message: "请输入重试次数", trigger: "blur" }],
   upgradeStrategy: [{ required: true, message: "请选择升级策略", trigger: "change" }],
@@ -143,9 +187,40 @@ watch(
   (newVisible) => {
     if (newVisible) {
       resetForm();
+      loadDeviceList();
     }
   }
 );
+
+// 监听选中的升级包变化
+watch(
+  () => props.selectedPackage,
+  (newPackage) => {
+    if (newPackage) {
+      console.log("选中的升级包:", newPackage);
+      // 可以根据升级包信息加载相关设备
+      loadDeviceList();
+    }
+  },
+  { immediate: true }
+);
+
+/**
+ * 加载设备列表
+ */
+const loadDeviceList = async () => {
+  try {
+    const res = await deviceApi.get({
+      page: 1,
+      pageSize: 1000, // 获取所有设备
+      productId: Number(props.selectedPackage?.productId), // 根据升级包的产品ID筛选设备
+    });
+    deviceList.value = res.list || [];
+  } catch (error) {
+    console.error("加载设备列表失败:", error);
+    deviceList.value = [];
+  }
+};
 
 // 方法
 const handleClose = () => {
@@ -158,7 +233,11 @@ const handleSubmit = async () => {
     await formRef.value.validate();
     submitting.value = true;
 
-    emit("confirm", { ...formData });
+    // 将选中的升级包信息和表单数据一起传递
+    emit("confirm", {
+      ...formData,
+      packageInfo: props.selectedPackage,
+    });
   } catch (error) {
     console.error("表单验证失败:", error);
   } finally {
@@ -166,9 +245,17 @@ const handleSubmit = async () => {
   }
 };
 
+/**
+ * 处理设备选择变化
+ */
+const handleDeviceSelectionChange = (selectedDevices: number[]) => {
+  formData.selectedDevices = selectedDevices;
+};
+
 const resetForm = () => {
   Object.assign(formData, {
     upgradeScope: "",
+    selectedDevices: [],
     userConfirmation: true,
     retryInterval: 1.0,
     maxRetries: 1,
