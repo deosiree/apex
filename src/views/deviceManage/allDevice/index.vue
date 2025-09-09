@@ -635,6 +635,7 @@ onMounted(() => {
 
 <style scoped lang="scss">
 :deep(.deviceManage .el-table__column-filter-trigger .el-icon:before) {
+  font-family: "iconfont", sans-serif;
   content: "\ea20";
 }
 .app-container,

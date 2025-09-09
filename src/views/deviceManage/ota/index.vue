@@ -645,6 +645,7 @@ onMounted(() => {
   }
 }
 :deep(.ota .el-table__column-filter-trigger .el-icon:before) {
+  font-family: "iconfont", sans-serif;
   content: "\ea20";
 }
 </style>
