@@ -53,7 +53,7 @@
         highlight-current-row
         stripe
         border
-        class="data-table__content"
+        class="data-table__content ota"
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
@@ -120,11 +120,13 @@
       @update:visible="dialog.visible = $event"
       @confirm="handleNewPackageConfirm"
       @cancel="handleCloseDialog"
+      @product-change="handleProductChange"
     />
 
     <!-- 批量升级弹窗 -->
     <BatchUpgradeDialog
       :visible="batchUpgradeDialog.visible"
+      :selected-package="selectedPackage"
       @update:visible="batchUpgradeDialog.visible = $event"
       @confirm="handleBatchUpgradeConfirm"
       @cancel="batchUpgradeDialog.visible = false"
@@ -156,6 +158,7 @@ import BatchUpgradeDialog from "./components/BatchUpgradeDialog.vue";
 import PackageDetailDialog from "./components/PackageDetailDialog.vue";
 import BatchDetailDialog from "./components/BatchDetailDialog.vue";
 import otaUpgradeApi, { OTAPageQuery } from "@/api/device/otaUpgrade.api";
+import deviceApi from "@/api/device/device.api";
 
 defineOptions({
   name: "OtaUpgrade",
@@ -191,6 +194,9 @@ const dialog = reactive({
 const batchUpgradeDialog = reactive({
   visible: false,
 });
+
+// 选中的升级包
+const selectedPackage = ref<any>(null);
 
 // 批量升级表单
 const batchUpgradeForm = reactive({
@@ -291,13 +297,37 @@ const loadProductOptions = async () => {
   }
 };
 
+// 获取版本列表
+const getVersionList = async (productId: string) => {
+  if (!productId) {
+    versionOptions.value = [];
+    return;
+  }
+
+  try {
+    const res = await deviceApi.getDeviceVersionList({ productId });
+    if (res.list && Array.isArray(res.list)) {
+      versionOptions.value = res.list.map((item: any) => ({
+        label: item,
+        value: item,
+      }));
+    } else {
+      versionOptions.value = [];
+    }
+  } catch (error) {
+    console.error("获取版本列表失败:", error);
+    ElMessage.error("获取版本列表失败");
+    versionOptions.value = [];
+  }
+};
+
+// 处理产品选择变化
+const handleProductChange = (productId: string) => {
+  getVersionList(productId);
+};
+
 // 版本选项
-const versionOptions = ref([
-  { label: "v1.0.0", value: "1.0.0" },
-  { label: "v1.1.0", value: "1.1.0" },
-  { label: "v1.2.0", value: "1.2.0" },
-  { label: "v2.0.0", value: "2.0.0" },
-]);
+const versionOptions = ref<Array<{ label: string; value: string }>>([]);
 
 // 文件列表
 const fileList = ref([]);
@@ -369,8 +399,8 @@ function resetForm() {
 
 // 打开批量升级弹窗
 function handleBatchUpgrade(row: any) {
+  selectedPackage.value = row;
   batchUpgradeDialog.visible = true;
-  // 可以在这里设置一些默认值，比如基于选中的升级包
   console.log("批量升级:", row);
 }
 
@@ -415,9 +445,18 @@ function resetBatchUpgradeForm() {
 }
 
 // 新增升级包确认
-function handleNewPackageConfirm(data: any) {
+async function handleNewPackageConfirm(data: any) {
   console.log("新增升级包数据:", data);
-  // 这里可以调用API创建升级包
+  const dataReq = {
+    productId: data.productId,
+    packageVersion: "v" + data.packageVersion,
+    packageName: data.packageName,
+    packageDesc: data.description,
+    packageFileName: data.packageFileName,
+    supportAllVersions: data.supportAllVersions,
+    availableVersions: data.targetVersion,
+  };
+  await otaUpgradeApi.create(dataReq);
   ElMessage.success("升级包创建成功");
   dialog.visible = false;
   // 重新加载数据
@@ -502,7 +541,7 @@ function handleDelete(id?: string) {
     () => {
       loading.value = true;
       const deleteIds = id !== undefined ? [id] : ids.value;
-      productApi
+      otaUpgradeApi
         .delete({
           ids: deleteIds,
         })
@@ -604,5 +643,8 @@ onMounted(() => {
       border-color: var(--el-color-primary);
     }
   }
+}
+:deep(.ota .el-table__column-filter-trigger .el-icon:before) {
+  content: "\ea20";
 }
 </style>

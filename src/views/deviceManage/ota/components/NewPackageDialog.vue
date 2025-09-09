@@ -9,12 +9,17 @@
     @closed="handleClosed"
   >
     <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px">
-      <el-form-item label="升级包名称" prop="packageName" required>
+      <el-form-item label="升级包名称" prop="packageName">
         <el-input v-model="formData.packageName" placeholder="请输入" clearable />
       </el-form-item>
 
-      <el-form-item label="所属产品" prop="productId" required>
-        <el-select v-model="formData.productId" placeholder="请选择" style="width: 100%">
+      <el-form-item label="所属产品" prop="productId">
+        <el-select
+          v-model="formData.productId"
+          placeholder="请选择"
+          style="width: 100%"
+          @change="handleProductChange"
+        >
           <el-option
             v-for="product in productOptions"
             :key="product.value"
@@ -24,8 +29,37 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="升级包版本" prop="packageVersion" required>
-        <el-select v-model="formData.packageVersion" placeholder="请选择" style="width: 100%">
+      <el-form-item label="升级包版本" prop="packageVersion">
+        <el-input
+          v-model="formData.packageVersion"
+          placeholder="请输入版本号，如：1.0.0"
+          clearable
+          style="width: 100%"
+        />
+        <div class="mt-4px text-12px color-[#909399]">
+          版本格式：主版本号.次版本号.修订号，如：1.0.0、2.1.3
+        </div>
+      </el-form-item>
+
+      <el-form-item label="支持所有版本" prop="supportAllVersions">
+        <el-radio-group
+          v-model="formData.supportAllVersions"
+          @change="handleSupportAllVersionsChange"
+        >
+          <el-radio :value="true">是</el-radio>
+          <el-radio :value="false">否</el-radio>
+        </el-radio-group>
+      </el-form-item>
+
+      <el-form-item v-if="!formData.supportAllVersions" label="待升级版本" prop="targetVersion">
+        <el-select
+          v-model="formData.targetVersion"
+          placeholder="请选择"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          style="width: 100%"
+        >
           <el-option
             v-for="version in versionOptions"
             :key="version.value"
@@ -35,18 +69,7 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="待升级版本" prop="targetVersion" required>
-        <el-select v-model="formData.targetVersion" placeholder="请选择" style="width: 100%">
-          <el-option
-            v-for="version in versionOptions"
-            :key="version.value"
-            :label="version.label"
-            :value="version.value"
-          />
-        </el-select>
-      </el-form-item>
-
-      <el-form-item label="上传升级包" prop="packageFile" required>
+      <el-form-item label="上传升级包" prop="packageFile">
         <el-upload
           ref="uploadRef"
           :auto-upload="false"
@@ -65,11 +88,11 @@
             <em>点击上传</em>
           </div>
           <template #tip>
-            <div class="el-upload__tip">支持 .bin, .zip, .tar.gz 格式，最大支持 2GB</div>
+            <div class="el-upload__tip">支持 .bin, .zip, .tar.gz 格式，最大支持 100M</div>
           </template>
         </el-upload>
 
-        <!-- 上传进度和控制 -->
+        <!-- 上传进度 -->
         <div v-if="uploadFile && uploadStatus !== 'idle'" class="upload-progress-container">
           <div class="upload-info">
             <span class="filename">{{ uploadFile.name }}</span>
@@ -90,28 +113,6 @@
                 {{ formatFileSize(uploadSpeed) }}/s
               </span>
             </div>
-          </div>
-
-          <div class="upload-controls">
-            <el-button v-if="uploadStatus === 'uploading'" size="small" @click="pauseUpload">
-              暂停
-            </el-button>
-            <el-button
-              v-if="uploadStatus === 'paused'"
-              size="small"
-              type="primary"
-              @click="resumeUpload"
-            >
-              继续
-            </el-button>
-            <el-button
-              v-if="['uploading', 'paused', 'error'].includes(uploadStatus)"
-              size="small"
-              type="danger"
-              @click="cancelUpload"
-            >
-              取消
-            </el-button>
           </div>
 
           <div v-if="uploadStatus === 'error'" class="upload-error">
@@ -147,7 +148,6 @@
 import { ref, reactive, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Upload } from "@element-plus/icons-vue";
-import { calculateFileMD5Base64, calculateChunkMD5Base64 } from "@/utils/md5";
 
 // 定义组件属性
 interface Props {
@@ -162,6 +162,7 @@ interface Emits {
   (e: "update:visible", value: boolean): void;
   (e: "confirm", data: any): void;
   (e: "cancel"): void;
+  (e: "product-change", productId: string): void;
 }
 
 const props = defineProps<Props>();
@@ -173,22 +174,15 @@ const fileList = ref([]);
 const formRef = ref();
 const uploadRef = ref();
 
-// 大文件上传相关状态
+// 文件上传相关状态
 const uploadFile = ref<File | null>(null);
-const uploadStatus = ref<"idle" | "uploading" | "paused" | "completed" | "error">("idle");
+const uploadStatus = ref<"idle" | "uploading" | "completed" | "error">("idle");
 const uploadProgress = ref(0);
 const uploadedBytes = ref(0);
 const uploadSpeed = ref(0);
 const uploadError = ref("");
-const uploadId = ref("");
-const uploadedParts = ref<Array<{ partNumber: number; etag: string; size: number }>>([]);
-const abortController = ref<AbortController | null>(null);
 const lastUploadTime = ref(0);
 const lastUploadedBytes = ref(0);
-
-// 分片上传配置
-const CHUNK_SIZE = 8 * 1024 * 1024; // 8MB 分片
-const MAX_CONCURRENT_CHUNKS = 4; // 最大并发分片数
 
 // 表单数据
 const formData = reactive({
@@ -196,28 +190,66 @@ const formData = reactive({
   packageName: "",
   productId: "",
   packageVersion: "",
-  targetVersion: "",
+  supportAllVersions: false,
+  targetVersion: [] as string[],
   description: "",
   packageFile: "",
+  packageFileName: "",
 });
+
+// 版本格式校验函数
+const validateVersionFormat = (rule: any, value: string, callback: any) => {
+  if (!value || value.trim() === "") {
+    callback(new Error("请输入升级包版本"));
+    return;
+  }
+
+  // 版本格式：主版本号.次版本号.修订号，如：1.0.0、2.1.3
+  const versionRegex = /^\d+\.\d+\.\d+$/;
+  if (!versionRegex.test(value.trim())) {
+    callback(new Error("版本格式不正确，应为：主版本号.次版本号.修订号，如：1.0.0"));
+    return;
+  }
+
+  // 检查版本号是否合理（每个部分不超过3位数）
+  const parts = value.trim().split(".");
+  for (const part of parts) {
+    if (parseInt(part) > 999) {
+      callback(new Error("版本号各部分不能超过999"));
+      return;
+    }
+  }
+
+  callback();
+};
 
 // 表单验证规则
 const formRules = {
   packageName: [{ required: true, message: "升级包名称不能为空", trigger: "blur" }],
   productId: [{ required: true, message: "请选择所属产品", trigger: "change" }],
-  packageVersion: [{ required: true, message: "请选择升级包版本", trigger: "change" }],
-  targetVersion: [{ required: true, message: "请选择待升级版本", trigger: "change" }],
-  packageFile: [{ required: true, message: "请上传升级包文件", trigger: "change" }],
+  packageVersion: [
+    { required: true, message: "请输入升级包版本", trigger: "blur" },
+    { validator: validateVersionFormat, trigger: "blur" },
+  ],
+  targetVersion: [
+    {
+      validator: (rule: any, value: string[], callback: any) => {
+        if (!formData.supportAllVersions && (!value || value.length === 0)) {
+          callback(new Error("请选择待升级版本"));
+        } else {
+          callback();
+        }
+      },
+      trigger: "change",
+    },
+  ],
+  // packageFile: [{ required: true, message: "请上传升级包文件", trigger: "change" }],
 };
 
 // 计算属性
 const dialogTitle = computed(() => {
   return formData.id ? "编辑升级包" : "新建升级包";
 });
-
-// const uploadAction = computed(() => {
-//   return "/api/upload/package"; // 替换为实际的上传接口
-// });
 
 // 监听编辑数据变化
 watch(
@@ -233,10 +265,8 @@ watch(
 // 监听弹窗显示状态
 watch(
   () => props.visible,
-  (newVisible) => {
-    if (newVisible && !props.editData) {
-      resetForm();
-    }
+  () => {
+    resetForm();
   }
 );
 
@@ -255,16 +285,16 @@ const handleSubmit = async () => {
     await formRef.value.validate();
 
     // 检查是否有文件正在上传
-    if (uploadStatus.value === "uploading") {
-      ElMessage.warning("请等待文件上传完成");
-      return;
-    }
+    // if (uploadStatus.value === "uploading") {
+    //   ElMessage.warning("请等待文件上传完成");
+    //   return;
+    // }
 
-    // 检查是否已上传文件
-    if (!formData.packageFile) {
-      ElMessage.warning("请先上传升级包文件");
-      return;
-    }
+    // // 检查是否已上传文件
+    // if (!formData.packageFile) {
+    //   ElMessage.warning("请先上传升级包文件");
+    //   return;
+    // }
 
     submitting.value = true;
     emit("confirm", { ...formData });
@@ -275,14 +305,40 @@ const handleSubmit = async () => {
   }
 };
 
+/**
+ * 处理产品选择变化
+ */
+const handleProductChange = (productId: string) => {
+  // 清空待升级版本选择
+  formData.targetVersion = [];
+  // 通知父组件产品变化，获取对应的版本列表
+  emit("product-change", productId);
+};
+
+/**
+ * 处理支持所有版本变化
+ */
+const handleSupportAllVersionsChange = (value: string | number | boolean | undefined) => {
+  const boolValue = Boolean(value);
+  if (boolValue) {
+    // 如果选择支持所有版本，清空待升级版本
+    formData.targetVersion = [];
+  }
+  // 重新验证表单
+  formRef.value?.validateField("targetVersion");
+};
+
 const resetForm = () => {
   Object.assign(formData, {
     id: "",
     packageName: "",
     packageVersion: "",
-    targetVersion: "",
+    supportAllVersions: false,
+    targetVersion: [],
     description: "",
     packageFile: "",
+    packageFileName: "",
+    productId: "",
   });
   fileList.value = [];
   formRef.value?.clearValidate();
@@ -291,7 +347,7 @@ const resetForm = () => {
 
 const beforeUpload = (file: File) => {
   const isValidType = /\.(bin|zip|tar\.gz)$/.test(file.name);
-  const isValidSize = file.size / 1024 / 1024 / 1024 < 2; // 支持最大 2GB
+  const isValidSize = file.size / 1024 / 1024 < 100; // 支持最大 100MB
 
   if (!isValidType) {
     ElMessage.error("只支持 .bin, .zip, .tar.gz 格式的文件");
@@ -299,7 +355,7 @@ const beforeUpload = (file: File) => {
   }
 
   if (!isValidSize) {
-    ElMessage.error("文件大小不能超过 2GB");
+    ElMessage.error("文件大小不能超过 100MB");
     return false;
   }
   return true;
@@ -307,6 +363,7 @@ const beforeUpload = (file: File) => {
 
 // 文件选择变化处理
 const onFileChange = (file: any) => {
+  console.log("file", file);
   if (file && file.raw) {
     uploadFile.value = file.raw;
     uploadStatus.value = "idle";
@@ -314,7 +371,7 @@ const onFileChange = (file: any) => {
     uploadedBytes.value = 0;
     uploadSpeed.value = 0;
     uploadError.value = "";
-    uploadedParts.value = [];
+    formData.packageFileName = file.raw.name;
   }
 };
 
@@ -341,253 +398,62 @@ const startUpload = async (file: File) => {
   uploadSpeed.value = 0;
   uploadError.value = "";
 
-  // 初始化上传
-  await initUpload(file);
-
-  // 开始分片上传
-  await uploadChunks(file);
-
-  // 完成上传
-  await completeUpload();
-
-  uploadStatus.value = "completed";
-  formData.packageFile = uploadId.value;
-  ElMessage.success("文件上传成功");
-};
-
-// 初始化上传
-const initUpload = async (file: File) => {
   try {
-    // 计算文件的MD5值（Base64编码）
-    const fileMD5 = await calculateFileMD5Base64(file);
-    console.log("fileMD5", fileMD5);
+    // 创建FormData
+    const uploadFormData = new FormData();
+    uploadFormData.append("file", file);
+    uploadFormData.append("filename", file.name);
 
-    // 这里调用后端接口初始化分片上传
-    const response = await fetch("/api/upload/init", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        filename: file.name,
-        size: file.size,
-        contentType: file.type || "application/octet-stream",
-        fileMD5, // 添加文件MD5值
-      }),
-    });
+    // 使用XMLHttpRequest支持上传进度
+    const xhr = new XMLHttpRequest();
 
-    if (!response.ok) {
-      throw new Error("初始化上传失败");
-    }
+    // 监听上传进度
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) {
+        uploadProgress.value = Math.round((event.loaded / event.total) * 100);
+        uploadedBytes.value = event.loaded;
 
-    const data = await response.json();
-    uploadId.value = data.uploadId;
-    uploadedParts.value = data.uploadedParts || [];
-
-    // 计算已上传的字节数
-    uploadedBytes.value = uploadedParts.value.reduce((sum, part) => sum + part.size, 0);
-    updateProgress();
-  } catch (error) {
-    throw new Error(`初始化上传失败: ${error instanceof Error ? error.message : "未知错误"}`);
-  }
-};
-
-// 上传分片
-const uploadChunks = async (file: File) => {
-  const chunks = createChunks(file);
-  const remainingChunks = chunks.filter(
-    (chunk) => !uploadedParts.value.find((part) => part.partNumber === chunk.partNumber)
-  );
-
-  if (remainingChunks.length === 0) {
-    return; // 所有分片都已上传
-  }
-
-  // 并发上传分片
-  const chunkGroups = chunkArray(remainingChunks, MAX_CONCURRENT_CHUNKS);
-
-  for (const group of chunkGroups) {
-    if (uploadStatus.value === "paused") {
-      await waitForResume();
-    }
-
-    if (uploadStatus.value === "error") {
-      throw new Error("上传被中断");
-    }
-
-    await Promise.all(group.map((chunk) => uploadChunk(chunk, file)));
-  }
-};
-
-// 创建分片
-const createChunks = (file: File) => {
-  const chunks = [];
-  let partNumber = 1;
-
-  for (let start = 0; start < file.size; start += CHUNK_SIZE) {
-    const end = Math.min(start + CHUNK_SIZE, file.size);
-    chunks.push({
-      partNumber,
-      blob: file.slice(start, end),
-      start,
-      end,
-      size: end - start,
-    });
-    partNumber++;
-  }
-
-  return chunks;
-};
-
-// 数组分组
-const chunkArray = <T,>(array: T[], size: number): T[][] => {
-  const chunks = [];
-  for (let i = 0; i < array.length; i += size) {
-    chunks.push(array.slice(i, i + size));
-  }
-  return chunks;
-};
-
-// 上传单个分片
-const uploadChunk = async (chunk: any, file: File) => {
-  try {
-    // 获取分片上传签名
-    const signResponse = await fetch("/api/upload/sign", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        uploadId: uploadId.value,
-        partNumber: chunk.partNumber,
-      }),
-    });
-
-    if (!signResponse.ok) {
-      throw new Error(`获取分片 ${chunk.partNumber} 签名失败`);
-    }
-
-    const signData = await signResponse.json();
-
-    // 计算分片的MD5值（Base64编码）
-    const chunkMD5 = await calculateChunkMD5Base64(chunk.blob);
-
-    // 上传分片到对象存储，添加Content-MD5头进行校验
-    const uploadResponse = await fetch(signData.presignedUrl, {
-      method: "PUT",
-      body: chunk.blob,
-      headers: {
-        "Content-Type": file.type || "application/octet-stream",
-        "Content-MD5": chunkMD5, // 添加分片MD5值用于对象存储校验
-      },
-    });
-
-    if (!uploadResponse.ok) {
-      // 检查是否是MD5校验失败
-      if (uploadResponse.status === 500) {
-        throw new Error(`分片 ${chunk.partNumber} MD5校验失败，请重试`);
+        // 计算上传速度
+        const now = Date.now();
+        if (lastUploadTime.value > 0) {
+          const timeDiff = (now - lastUploadTime.value) / 1000;
+          const bytesDiff = event.loaded - lastUploadedBytes.value;
+          if (timeDiff > 0) {
+            uploadSpeed.value = bytesDiff / timeDiff;
+          }
+        }
+        lastUploadTime.value = now;
+        lastUploadedBytes.value = event.loaded;
       }
-      throw new Error(`上传分片 ${chunk.partNumber} 失败`);
-    }
-
-    const etag = uploadResponse.headers.get("ETag")?.replace(/"/g, "") || "";
-
-    // 记录已上传的分片
-    uploadedParts.value.push({
-      partNumber: chunk.partNumber,
-      etag,
-      size: chunk.size,
     });
 
-    uploadedBytes.value += chunk.size;
-    updateProgress();
-  } catch (error) {
-    throw new Error(
-      `分片 ${chunk.partNumber} 上传失败: ${error instanceof Error ? error.message : "未知错误"}`
-    );
-  }
-};
-
-// 完成上传
-const completeUpload = async () => {
-  try {
-    const response = await fetch("/api/upload/complete", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        uploadId: uploadId.value,
-        parts: uploadedParts.value.sort((a, b) => a.partNumber - b.partNumber),
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error("完成上传失败");
-    }
-  } catch (error) {
-    throw new Error(`完成上传失败: ${error instanceof Error ? error.message : "未知错误"}`);
-  }
-};
-
-// 更新进度
-const updateProgress = () => {
-  if (uploadFile.value) {
-    uploadProgress.value = Math.floor((uploadedBytes.value / uploadFile.value.size) * 100);
-
-    // 计算上传速度
-    const now = Date.now();
-    if (lastUploadTime.value > 0) {
-      const timeDiff = (now - lastUploadTime.value) / 1000;
-      const bytesDiff = uploadedBytes.value - lastUploadedBytes.value;
-      if (timeDiff > 0) {
-        uploadSpeed.value = bytesDiff / timeDiff;
-      }
-    }
-    lastUploadTime.value = now;
-    lastUploadedBytes.value = uploadedBytes.value;
-  }
-};
-
-// 等待恢复
-const waitForResume = () => {
-  return new Promise<void>((resolve) => {
-    const checkResume = () => {
-      if (uploadStatus.value === "uploading") {
-        resolve();
-      } else if (uploadStatus.value === "paused") {
-        setTimeout(checkResume, 100);
+    // 监听上传完成
+    xhr.addEventListener("load", () => {
+      if (xhr.status === 200) {
+        const response = JSON.parse(xhr.responseText);
+        uploadStatus.value = "completed";
+        formData.packageFile = response.data?.url || response.data?.fileId || "uploaded";
+        // 保存文件名到 packageFileName 字段
+        formData.packageFileName = file.name;
+        ElMessage.success("文件上传成功");
       } else {
-        resolve(); // 其他状态也继续
+        throw new Error(`上传失败: ${xhr.statusText}`);
       }
-    };
-    checkResume();
-  });
-};
+    });
 
-// 暂停上传
-const pauseUpload = () => {
-  uploadStatus.value = "paused";
-  if (abortController.value) {
-    abortController.value.abort();
-  }
-};
+    // 监听上传错误
+    xhr.addEventListener("error", () => {
+      throw new Error("网络错误，上传失败");
+    });
 
-// 恢复上传
-const resumeUpload = () => {
-  if (uploadFile.value) {
-    uploadStatus.value = "uploading";
-    startUpload(uploadFile.value);
+    // 发送请求
+    xhr.open("POST", "/api/upload/package");
+    xhr.send(uploadFormData);
+  } catch (error) {
+    uploadStatus.value = "error";
+    uploadError.value = error instanceof Error ? error.message : "上传失败";
+    throw error;
   }
-};
-
-// 取消上传
-const cancelUpload = () => {
-  uploadStatus.value = "idle";
-  if (abortController.value) {
-    abortController.value.abort();
-  }
-  resetUploadState();
 };
 
 // 重试上传
@@ -606,10 +472,9 @@ const resetUploadState = () => {
   uploadedBytes.value = 0;
   uploadSpeed.value = 0;
   uploadError.value = "";
-  uploadId.value = "";
-  uploadedParts.value = [];
   lastUploadTime.value = 0;
   lastUploadedBytes.value = 0;
+  formData.packageFileName = "";
 };
 
 // 格式化文件大小
@@ -635,9 +500,7 @@ defineExpose({
   resetForm,
   resetUploadState,
   startUpload,
-  pauseUpload,
-  resumeUpload,
-  cancelUpload,
+  retryUpload,
 });
 </script>
 

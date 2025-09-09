@@ -22,7 +22,7 @@ const OtaAPI = {
   //创建升级包
   create(data: OTAForm) {
     return request<any, any>({
-      url: `${OTA_BASE_URL}/create`,
+      url: `${OTA_BASE_URL}/package/create`,
       method: "post",
       data,
     });
@@ -30,7 +30,7 @@ const OtaAPI = {
   //删除升级包
   delete(data: any) {
     return request<any, any>({
-      url: `${OTA_BASE_URL}/delete`,
+      url: `${OTA_BASE_URL}/package/delete`,
       method: "post",
       data,
     });
@@ -48,6 +48,7 @@ const OtaAPI = {
       },
     });
   },
+
   //查看设备升级日志
   deviceUpgradeLog(data: any) {
     return request<any, any>({

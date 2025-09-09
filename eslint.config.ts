@@ -59,6 +59,9 @@ export default [
       "**/*.min.*",
       "**/auto-imports.d.ts",
       "**/components.d.ts",
+      "**/src/assets/iconfont/**",
+      "**/src/assets/fonts/**",
+      "**/src/assets/images/**",
     ],
   },
 

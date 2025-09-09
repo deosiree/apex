@@ -11,63 +11,76 @@
       <!-- 批次管理标签页 -->
       <el-tab-pane label="批次管理" name="batch">
         <!-- 筛选/搜索区域 -->
-        <div class="filter-section">
-          <el-form :model="batchQueryParams" :inline="true" label-width="auto">
-            <el-form-item label="状态">
-              <el-select
-                v-model="batchQueryParams.upgradeStatus"
-                placeholder="请选择升级状态"
-                clearable
-                style="width: 150px"
-              >
-                <el-option label="全部" value="" />
-                <el-option
-                  v-for="(config, status) in UPGRADE_STATUS_CONFIG"
-                  :key="status"
-                  :label="config.label"
-                  :value="status"
-                />
-              </el-select>
-            </el-form-item>
+        <!--        <div class="filter-section">-->
+        <!--          <el-form :model="batchQueryParams" :inline="true" label-width="auto">-->
+        <!--            &lt;!&ndash;            <el-form-item label="状态">&ndash;&gt;-->
+        <!--            &lt;!&ndash;              <el-select&ndash;&gt;-->
+        <!--            &lt;!&ndash;                v-model="batchQueryParams.upgradeStatus"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                placeholder="请选择升级状态"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                clearable&ndash;&gt;-->
+        <!--            &lt;!&ndash;                style="width: 150px"&ndash;&gt;-->
+        <!--            &lt;!&ndash;              >&ndash;&gt;-->
+        <!--            &lt;!&ndash;                <el-option label="全部" value="" />&ndash;&gt;-->
+        <!--            &lt;!&ndash;                <el-option&ndash;&gt;-->
+        <!--            &lt;!&ndash;                  v-for="(config, status) in UPGRADE_STATUS_CONFIG"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                  :key="status"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                  :label="config.label"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                  :value="status"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                />&ndash;&gt;-->
+        <!--            &lt;!&ndash;              </el-select>&ndash;&gt;-->
+        <!--            &lt;!&ndash;            </el-form-item>&ndash;&gt;-->
 
-            <!--            <el-form-item label="关键字查询">-->
-            <!--              <el-input-->
-            <!--                v-model="batchQueryParams.keyword"-->
-            <!--                placeholder="请输入关键字查询"-->
-            <!--                clearable-->
-            <!--                style="width: 200px"-->
-            <!--              >-->
-            <!--                <template #prefix>-->
-            <!--                  <el-icon><Search /></el-icon>-->
-            <!--                </template>-->
-            <!--              </el-input>-->
-            <!--            </el-form-item>-->
+        <!--            &lt;!&ndash;            <el-form-item label="关键字查询">&ndash;&gt;-->
+        <!--            &lt;!&ndash;              <el-input&ndash;&gt;-->
+        <!--            &lt;!&ndash;                v-model="batchQueryParams.keyword"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                placeholder="请输入关键字查询"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                clearable&ndash;&gt;-->
+        <!--            &lt;!&ndash;                style="width: 200px"&ndash;&gt;-->
+        <!--            &lt;!&ndash;              >&ndash;&gt;-->
+        <!--            &lt;!&ndash;                <template #prefix>&ndash;&gt;-->
+        <!--            &lt;!&ndash;                  <el-icon><Search /></el-icon>&ndash;&gt;-->
+        <!--            &lt;!&ndash;                </template>&ndash;&gt;-->
+        <!--            &lt;!&ndash;              </el-input>&ndash;&gt;-->
+        <!--            &lt;!&ndash;            </el-form-item>&ndash;&gt;-->
 
-            <el-form-item label="时间">
-              <el-date-picker
-                v-model="batchQueryParams.timeRange"
-                type="datetimerange"
-                range-separator="至"
-                start-placeholder="开始时间"
-                end-placeholder="结束时间"
-                format="YYYY-MM-DD HH:mm:ss"
-                value-format="YYYY-MM-DD HH:mm:ss"
-                style="width: 350px"
-              />
-            </el-form-item>
+        <!--            &lt;!&ndash;            <el-form-item label="时间">&ndash;&gt;-->
+        <!--            &lt;!&ndash;              <el-date-picker&ndash;&gt;-->
+        <!--            &lt;!&ndash;                v-model="batchQueryParams.timeRange"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                type="datetimerange"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                range-separator="至"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                start-placeholder="开始时间"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                end-placeholder="结束时间"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                format="YYYY-MM-DD HH:mm:ss"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                value-format="YYYY-MM-DD HH:mm:ss"&ndash;&gt;-->
+        <!--            &lt;!&ndash;                style="width: 350px"&ndash;&gt;-->
+        <!--            &lt;!&ndash;              />&ndash;&gt;-->
+        <!--            &lt;!&ndash;            </el-form-item>&ndash;&gt;-->
 
-            <el-form-item>
-              <el-button type="primary" @click="handleBatchSearch">搜索</el-button>
-              <!--              <el-button @click="handleBatchReset">重置</el-button>-->
-            </el-form-item>
-          </el-form>
-        </div>
+        <!--&lt;!&ndash;            <el-form-item>&ndash;&gt;-->
+        <!--&lt;!&ndash;              <el-button type="primary" @click="handleBatchSearch">搜索</el-button>&ndash;&gt;-->
+        <!--&lt;!&ndash;              &lt;!&ndash;              <el-button @click="handleBatchReset">重置</el-button>&ndash;&gt;&ndash;&gt;-->
+        <!--&lt;!&ndash;            </el-form-item>&ndash;&gt;-->
+        <!--          </el-form>-->
+        <!--        </div>-->
 
         <!-- 批次数据表格 -->
-        <el-table v-loading="batchLoading" :data="batchList" border stripe style="width: 100%">
+        <el-table
+          v-loading="batchLoading"
+          :data="batchList"
+          border
+          stripe
+          style="width: 100%"
+          class="package-detail"
+        >
           <el-table-column prop="id" label="批次ID" width="120" />
 
-          <el-table-column prop="status" label="状态" width="100">
+          <el-table-column
+            prop="status"
+            label="状态"
+            width="100"
+            :filters="batchStatusFilters"
+            :filter-method="batchStatusFilterMethod"
+          >
             <template #default="{ row }">
               <el-tag :type="getStatusTagType(row.status)" size="small">
                 {{ getStatusText(row.status) }}
@@ -222,10 +235,10 @@ const loadBatchData = async () => {
 /**
  * 处理批次搜索
  */
-const handleBatchSearch = () => {
-  batchPagination.currentPage = 1;
-  loadBatchData();
-};
+// const handleBatchSearch = () => {
+//   batchPagination.currentPage = 1;
+//   loadBatchData();
+// };
 
 // const handleBatchReset = () => {
 //   Object.assign(batchQueryParams, {
@@ -245,6 +258,18 @@ const handleBatchPagination = (pagination: { page: number; limit: number }) => {
 
 const handleViewBatch = (row: any) => {
   emit("viewBatch", row);
+};
+
+// 批次状态表头过滤配置
+const batchStatusFilters = computed(() =>
+  Object.entries(UPGRADE_STATUS_CONFIG).map(([value, cfg]) => ({ text: cfg.label, value }))
+);
+
+// 批次状态过滤方法（兼容数值/字符串）
+const batchStatusFilterMethod = (value: string, row: any) => {
+  const cell = row.status;
+  if (typeof cell === "number") return cell === Number(value);
+  return String(cell ?? "") === String(value);
 };
 
 /**
@@ -287,5 +312,8 @@ const getStatusText = (status: string) => {
 .filter-section {
   padding: 16px;
   border-radius: 8px;
+}
+:deep(.package-detail .el-table__column-filter-trigger .el-icon:before) {
+  content: "\ea20";
 }
 </style>

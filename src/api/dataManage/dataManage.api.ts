@@ -129,9 +129,7 @@ const DataManageAPI = {
       data,
     });
   },
-  /**
-   * 关系库chun
-   */
+  //
 };
 
 export default DataManageAPI;
