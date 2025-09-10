@@ -234,7 +234,6 @@ watch(
   () => props.selectedPackage,
   (newPackage) => {
     if (newPackage) {
-      console.log("选中的升级包:", newPackage);
       // 可以根据升级包信息加载相关设备
       loadDeviceList();
     }

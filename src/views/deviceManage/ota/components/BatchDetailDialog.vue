@@ -387,6 +387,8 @@ const loadDeviceData = async () => {
     const res = await otaUpgradeApi.searchUpgradeRecord({
       batchId: Number(batchDetailData.value.id),
       upgradeStatus: activeStatusFilter.value,
+      page: devicePagination.currentPage,
+      pageSize: devicePagination.pageSize,
     });
     deviceList.value = res.list;
     devicePagination.total = res.total;
@@ -489,7 +491,6 @@ const handleRetryBatchUpgrade = async (row?: any) => {
 const handleCancelBatchUpgrade = (row?: any) => {
   let recordIds: any[] = [];
   let confirmMessage = "";
-  console.log(selectedDevices.value, "selectedDevices.value.", row);
   if (row) {
     // 单个设备取消升级
     recordIds = [row.id];

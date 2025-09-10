@@ -381,7 +381,7 @@ function handleBatchUpgrade(row: any) {
 async function handleBatchUpgradeConfirm(data: any) {
   try {
     // batchUpgradeSubmitting.value = true;
-    console.log(data, "data");
+
     // 调用批量升级API
     const req: any = {
       packageId: selectedPackage.value?.id,
@@ -481,7 +481,6 @@ const loadBatchData = async () => {
 
 // 查看批次详情
 function handleViewBatch(row: any) {
-  console.log("查看批次详情:", row);
   // 设置批次详情数据
   batchDetailData.value = row;
   batchDetailDialog.visible = true;
