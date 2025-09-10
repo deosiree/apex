@@ -154,7 +154,7 @@ import PackageDetailDialog from "./components/PackageDetailDialog.vue";
 import BatchDetailDialog from "./components/BatchDetailDialog.vue";
 import otaUpgradeApi, { OTAPageQuery } from "@/api/device/otaUpgrade.api";
 import deviceApi from "@/api/device/device.api";
-
+import fileApi from "@/api/file.api";
 defineOptions({
   name: "OtaUpgrade",
   inheritAttrs: false,
@@ -431,7 +431,6 @@ function resetBatchUpgradeForm() {
 
 // 新增升级包确认
 async function handleNewPackageConfirm(data: any) {
-  console.log("新增升级包数据:", data);
   const dataReq = {
     productId: data.productId,
     packageVersion: "v" + data.packageVersion,
@@ -441,9 +440,18 @@ async function handleNewPackageConfirm(data: any) {
     supportAllVersions: data.supportAllVersions,
     availableVersions: data.targetVersion,
   };
-  await otaUpgradeApi.create(dataReq);
-  ElMessage.success("升级包创建成功");
-  dialog.visible = false;
+  const res = await otaUpgradeApi.create(dataReq);
+
+  if (res.fields) {
+    console.log(data, "data");
+    await fileApi.upload({
+      url: res.url,
+      payload: Object.assign(res.fields, { file: data.packageFileName }),
+      md5: data.packageFileMd5,
+    });
+    ElMessage.success("升级包创建成功");
+  }
+  // dialog.visible = false;
   // 重新加载数据
   handleQuery();
 }

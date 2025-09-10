@@ -6,13 +6,15 @@ const FileAPI = {
    *
    * @param formData
    */
-  upload(formData: FormData) {
+  upload(formData: any) {
+    const { payload } = formData;
     return request<any, FileInfo>({
-      url: "/api/v1/files",
+      url: formData.url,
       method: "post",
-      data: formData,
+      data: payload,
       headers: {
         "Content-Type": "multipart/form-data",
+        "Content-MD5": formData.md5,
       },
     });
   },
