@@ -313,12 +313,48 @@ watch(
 watch(
   () => props.visible,
   (newVisible) => {
-    loadDetailOverView();
-    if (newVisible && batchDetailData.value.id) {
-      loadDeviceData();
+    if (newVisible) {
+      loadDetailOverView();
+      if (batchDetailData.value.id) {
+        loadDeviceData();
+      }
+    } else {
+      // 关闭时清空数据
+      resetDialogData();
     }
   }
 );
+// 重置弹窗数据
+const resetDialogData = () => {
+  // 重置标签页
+  activeTab.value = "deviceList";
+  activeStatusFilter.value = 0;
+
+  // 清空设备数据
+  deviceList.value = [];
+  selectedDevices.value = [];
+  devicePagination.currentPage = 1;
+  devicePagination.pageSize = 10;
+  devicePagination.total = 0;
+
+  // 清空日志数据
+  logData.value = [];
+  showLogTable.value = false;
+  currentDeviceId.value = "";
+  currentRecordId.value = null;
+  logPagination.currentPage = 1;
+  logPagination.pageSize = 10;
+  logPagination.total = 0;
+
+  // 重置状态筛选器
+  statusFilters.value = [];
+
+  // 重置查询参数
+  deviceQueryParams.deviceType = "";
+  deviceQueryParams.keyword = "";
+  deviceQueryParams.updateTimeRange = [];
+};
+
 // 更新状态筛选器数据
 const updateStatusFilters = (data: any[]) => {
   if (!data || !Array.isArray(data)) return;

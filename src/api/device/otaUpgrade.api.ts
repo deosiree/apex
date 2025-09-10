@@ -97,6 +97,14 @@ const OtaAPI = {
       data,
     });
   },
+  //创建升级批次
+  createUpgradeBatchList(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/batch/create`,
+      method: "post",
+      data,
+    });
+  },
 };
 export default OtaAPI;
 

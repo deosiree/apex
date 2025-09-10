@@ -69,13 +69,15 @@
             {{ detailData.packageVersion }}
           </el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag type="success" size="small">在线</el-tag>
+            <el-tag type="success" size="small">
+              {{ detailData.packageStatus === 1 ? "草稿" : "发布" }}
+            </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="签名">
             {{ detailData.signature }}
           </el-descriptions-item>
           <el-descriptions-item label="升级包大小">
-            {{ detailData.packageSize }}
+            {{ detailData.packageSize }}（B）
           </el-descriptions-item>
           <el-descriptions-item label="所属产品">
             {{ detailData.productDesc }}

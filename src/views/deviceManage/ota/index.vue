@@ -4,34 +4,28 @@
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">升级包列表</div>
         <div class="data-table__toolbar--tools">
-          <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
-            <el-form-item label="产品" prop="product">
-              <el-select
-                v-model="queryParams.productId"
-                placeholder="请选择产品"
-                clearable
-                style="width: 200px"
-              >
-                <el-option label="全部" value="" />
-                <el-option
-                  v-for="product in productOptions"
-                  :key="product.value"
-                  :label="product.label"
-                  :value="product.value"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="升级包名称" prop="packageName">
-              <el-input
-                v-model="queryParams.packageName"
-                placeholder="请输入升级包名称"
-                clearable
-                @keyup.enter="handleQuery"
-              />
-            </el-form-item>
-          </el-form>
+          <!--          <el-select-->
+          <!--            v-model="queryParams.productId"-->
+          <!--            placeholder="请选择产品"-->
+          <!--            clearable-->
+          <!--            style="width: 200px"-->
+          <!--          >-->
+          <!--            <el-option label="全部" value="" />-->
+          <!--            <el-option-->
+          <!--              v-for="product in productOptions"-->
+          <!--              :key="product.value"-->
+          <!--              :label="product.label"-->
+          <!--              :value="product.value"-->
+          <!--            />-->
+          <!--          </el-select>-->
+          <el-input
+            v-model="queryParams.packageName"
+            placeholder="请输入升级包名称"
+            clearable
+            @keyup.enter="handleQuery"
+          />
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
+          <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
           <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
             新增
           </el-button>
@@ -125,6 +119,7 @@
 
     <!-- 批量升级弹窗 -->
     <BatchUpgradeDialog
+      ref="batchUpgradeFormRef"
       :visible="batchUpgradeDialog.visible"
       :selected-package="selectedPackage"
       @update:visible="batchUpgradeDialog.visible = $event"
@@ -200,12 +195,13 @@ const selectedPackage = ref<any>(null);
 
 // 批量升级表单
 const batchUpgradeForm = reactive({
-  upgradeScope: "",
-  userConfirmation: true,
+  upgradeScope: "all",
+  userConfirmation: false,
   retryInterval: 1.0,
   maxRetries: 1,
-  overwritePrevious: true,
+  overwritePrevious: false,
   upgradeStrategy: "grayscale",
+  upgradeMode: "static",
   grayscaleRatio: 10,
   grayscaleThreshold: 90,
 });
@@ -220,18 +216,7 @@ const detailDialog = reactive({
 });
 
 // 详情数据
-const detailData = ref<any>({
-  packageName: "111111",
-  packageVersion: "111111",
-  status: "online",
-  signature: "111111",
-  packageSize: "1111",
-  productName: "111111",
-  targetVersion: "111111",
-  description: "111111",
-  signatureAlgorithm: "111111",
-  createTime: "2025/08/18 10:00:22",
-});
+const detailData = ref<any>({});
 
 // 批次加载状态
 const batchLoading = ref(false);
@@ -244,18 +229,7 @@ const batchDetailDialog = reactive({
 });
 
 // 批次详情数据
-const batchDetailData = ref<any>({
-  batchId: "1",
-  startTime: "2025/08/18 10:00:22",
-  completionTime: "2025/08/18 10:00:22",
-  upgradeScope: "111111",
-  upgradeMethod: "111111",
-  userConfirmation: true,
-  overwritePrevious: true,
-  maxRetries: 5,
-  retryInterval: 10,
-  upgradeStrategy: "1111",
-});
+const batchDetailData = ref<any>({});
 
 // 设备加载状态
 const deviceLoading = ref(false);
@@ -401,24 +375,35 @@ function resetForm() {
 function handleBatchUpgrade(row: any) {
   selectedPackage.value = row;
   batchUpgradeDialog.visible = true;
-  console.log("批量升级:", row);
 }
 
 // 确认批量升级
-async function handleBatchUpgradeConfirm() {
+async function handleBatchUpgradeConfirm(data: any) {
   try {
-    await batchUpgradeFormRef.value.validate();
-    batchUpgradeSubmitting.value = true;
-
+    // batchUpgradeSubmitting.value = true;
+    console.log(data, "data");
     // 调用批量升级API
-    // await batchUpgradeApi.create({
-    //   ...batchUpgradeForm,
-    //   packageId: currentPackage.value?.id
-    // });
+    const req: any = {
+      packageId: selectedPackage.value?.id,
+      scopeType: data.upgradeScope === "all" ? 2 : 1,
+      userConfirm: data.userConfirmation,
+      retryInterval: data.retryInterval,
+      maxRetryCount: data.maxRetries,
+      overrideTask: data.overwritePrevious,
+      upgradeMode: data.upgradeMode === "static" ? 1 : 2,
+      strategyType: data.upgradeStrategy === "grayscale" ? 1 : 2,
+      grayPercentage: data.grayscaleRatio,
+      graySuccessThreshold: data.grayscaleThreshold,
+    };
+
+    // 只有选择设备升级时才添加 scopeDevices 参数
+    if (data.upgradeScope === "device") {
+      req.scopeDevices = data.selectedDevices;
+    }
+    await otaUpgradeApi.createUpgradeBatchList(req);
 
     ElMessage.success("批量升级任务已创建");
     batchUpgradeDialog.visible = false;
-
     // 重置表单
     resetBatchUpgradeForm();
   } catch (error) {
@@ -433,15 +418,15 @@ async function handleBatchUpgradeConfirm() {
 function resetBatchUpgradeForm() {
   Object.assign(batchUpgradeForm, {
     upgradeScope: "",
-    userConfirmation: true,
+    userConfirmation: false,
     retryInterval: 1.0,
     maxRetries: 1,
-    overwritePrevious: true,
+    overwritePrevious: false,
     upgradeStrategy: "grayscale",
     grayscaleRatio: 10,
     grayscaleThreshold: 90,
   });
-  batchUpgradeFormRef.value?.clearValidate();
+  batchUpgradeFormRef.value?.resetForm();
 }
 
 // 新增升级包确认
