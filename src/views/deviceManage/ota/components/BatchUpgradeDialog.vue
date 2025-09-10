@@ -69,7 +69,12 @@
       <el-form-item label="覆盖之前的升级任务" prop="overwritePrevious">
         <el-switch v-model="formData.overwritePrevious" active-text="是" inactive-text="否" />
       </el-form-item>
-
+      <el-form-item label="升级方式" prop="upgradeMode">
+        <el-radio-group v-model="formData.upgradeMode">
+          <el-radio value="static">静态升级</el-radio>
+          <el-radio value="dynamic">动态升级</el-radio>
+        </el-radio-group>
+      </el-form-item>
       <el-form-item label="升级策略" prop="upgradeStrategy" required>
         <el-radio-group v-model="formData.upgradeStrategy">
           <el-radio value="grayscale">灰度</el-radio>
@@ -145,13 +150,14 @@ const formRef = ref();
 const formData = reactive({
   upgradeScope: "",
   selectedDevices: [] as number[],
-  userConfirmation: true,
+  userConfirmation: false,
   retryInterval: 1.0,
   maxRetries: 1,
-  overwritePrevious: true,
+  overwritePrevious: false,
   upgradeStrategy: "grayscale",
   grayscaleRatio: 10,
   grayscaleThreshold: 90,
+  upgradeMode: "static",
 });
 
 // 设备列表数据
@@ -159,7 +165,7 @@ const deviceList = ref<any[]>([]);
 
 // 表单验证规则
 const formRules = {
-  upgradeScope: [{ required: true, message: "请选择升级范围", trigger: "change" }],
+  upgradeScope: [{ required: true, message: "请选择升级范围", trigger: "blur" }],
   selectedDevices: [
     {
       validator: (rule: any, value: number[], callback: any) => {
@@ -171,13 +177,45 @@ const formRules = {
       },
       trigger: "change",
     },
-    { required: true, message: "请选择设备", trigger: "blur" },
   ],
-  retryInterval: [{ required: true, message: "请输入重试间隔", trigger: "blur" }],
-  maxRetries: [{ required: true, message: "请输入重试次数", trigger: "blur" }],
+  upgradeMode: [{ required: true, message: "请选择升级方式", trigger: "change" }],
+  userConfirmation: [{ required: true, message: "请选择用户确认", trigger: "change" }],
+  overwritePrevious: [{ required: true, message: "请选择是否覆盖", trigger: "change" }],
+  retryInterval: [
+    { required: true, message: "请输入重试间隔", trigger: "blur" },
+    { type: "number" as const, min: 0.1, message: "重试间隔必须大于0.1分钟", trigger: "blur" },
+  ],
+  maxRetries: [
+    { required: true, message: "请输入重试次数", trigger: "blur" },
+    {
+      type: "number" as const,
+      min: 1,
+      max: 10,
+      message: "重试次数必须在1-10之间",
+      trigger: "blur",
+    },
+  ],
   upgradeStrategy: [{ required: true, message: "请选择升级策略", trigger: "change" }],
-  grayscaleRatio: [{ required: true, message: "请输入灰度比例", trigger: "blur" }],
-  grayscaleThreshold: [{ required: true, message: "请输入灰度阈值", trigger: "blur" }],
+  grayscaleRatio: [
+    { required: true, message: "请输入灰度比例", trigger: "blur" },
+    {
+      type: "number" as const,
+      min: 1,
+      max: 100,
+      message: "灰度比例必须在1-100之间",
+      trigger: "blur",
+    },
+  ],
+  grayscaleThreshold: [
+    { required: true, message: "请输入灰度阈值", trigger: "blur" },
+    {
+      type: "number" as const,
+      min: 1,
+      max: 100,
+      message: "灰度阈值必须在1-100之间",
+      trigger: "blur",
+    },
+  ],
 };
 
 // 监听弹窗显示状态
@@ -255,10 +293,10 @@ const resetForm = () => {
   Object.assign(formData, {
     upgradeScope: "",
     selectedDevices: [],
-    userConfirmation: true,
+    userConfirmation: false,
     retryInterval: 1.0,
     maxRetries: 1,
-    overwritePrevious: true,
+    overwritePrevious: false,
     upgradeStrategy: "grayscale",
     grayscaleRatio: 10,
     grayscaleThreshold: 90,
