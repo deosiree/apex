@@ -11,8 +11,6 @@
       <el-form-item label="升级范围" prop="upgradeScope" required>
         <el-select v-model="formData.upgradeScope" placeholder="请选择" style="width: 100%">
           <el-option label="全部设备" value="all" />
-          <!--          <el-option label="指定产品" value="product" />-->
-          <!--          <el-option label="指定分组" value="group" />-->
           <el-option label="指定设备" value="device" />
         </el-select>
       </el-form-item>
@@ -173,6 +171,7 @@ const formRules = {
       },
       trigger: "change",
     },
+    { required: true, message: "请选择设备", trigger: "blur" },
   ],
   retryInterval: [{ required: true, message: "请输入重试间隔", trigger: "blur" }],
   maxRetries: [{ required: true, message: "请输入重试次数", trigger: "blur" }],
