@@ -54,6 +54,14 @@ const TenantAPI = {
       data: ids,
     });
   },
+  //创建租户绑定信息
+  createTenantWithRes(data: any) {
+    return request({
+      url: `gtw/dbres/bind/create`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export default TenantAPI;
@@ -71,7 +79,8 @@ export interface TenantForm {
   resourceBase?: number;
   resourceTable?: number;
   enable?: number;
-  tableId?: number | string;
+  tableId?: any;
+  histableId?: any;
 }
 
 /**

@@ -222,28 +222,33 @@
             />
           </el-form-item>
           <el-form-item label="关系库">
+            <!--            <el-tree-select-->
+            <!--              v-model="formData.tableId"-->
+            <!--              placeholder="选择绑定的表"-->
+            <!--              :data="treeDataFromRelation"-->
+            <!--              :props="props"-->
+            <!--              filterable-->
+            <!--              check-strictly-->
+            <!--              show-checkbox-->
+            <!--              default-expand-all-->
+            <!--              :render-after-expand="false"-->
+            <!--            />-->
             <el-tree-select
               v-model="formData.tableId"
-              placeholder="选择绑定的表"
               :data="treeDataFromRelation"
+              multiple
               :props="props"
-              filterable
-              check-strictly
-              show-checkbox
-              default-expand-all
+              placeholder="选择绑定的表"
               :render-after-expand="false"
             />
           </el-form-item>
           <el-form-item label="时序库">
             <el-tree-select
-              v-model="formData.tableId"
-              placeholder="选择绑定的表"
+              v-model="formData.histableId"
               :data="treeDataFromHis"
+              multiple
               :props="props"
-              filterable
-              check-strictly
-              show-checkbox
-              default-expand-all
+              placeholder="选择绑定的表"
               :render-after-expand="false"
             />
           </el-form-item>
@@ -279,6 +284,7 @@ const props = {
 };
 
 import { ElMessage } from "element-plus";
+import dataManageApi from "@/api/dataManage/dataManage.api";
 // import dataManageApi from "@/api/dataManage/dataManage.api";
 
 const userFormRef = ref();
@@ -339,13 +345,13 @@ async function fetchData() {
     const data = await TenantAPI.getPage(queryParams);
     pageData.value = data.result;
     total.value = data.totalCount ?? 0;
-    // const res = await dataManageApi.getHisResourceTree();
-    // const res2 = await dataManageApi.getRelationResourceTree();
-    // if (res && res2 && Array.isArray(res.instances) && Array.isArray(res2.instances)) {
-    //   // 更新连接数据
-    //   treeDataFromRelation.value = res.instances;
-    //   treeDataFromHis.value = res2.instances;
-    // }
+    const res = await dataManageApi.getHisResourceTree();
+    const res2 = await dataManageApi.getRelationResourceTree();
+    if (res && res2 && Array.isArray(res.instances) && Array.isArray(res2.instances)) {
+      // 更新连接数据
+      treeDataFromHis.value = res.instances;
+      treeDataFromRelation.value = res2.instances;
+    }
   } finally {
     loading.value = false;
   }
@@ -412,17 +418,20 @@ function handleCloseDialog() {
 function handleDialogClosed() {
   userFormRef.value.resetFields();
   userFormRef.value.clearValidate();
-
   formData.id = undefined;
+  formData.histableId = undefined;
+  formData.tableId = undefined;
 }
 
 // 提交用户表单（防抖）
 const handleSubmit = useDebounceFn(() => {
-  userFormRef.value.validate((valid: boolean) => {
+  userFormRef.value.validate(async (valid: boolean) => {
     if (valid) {
       const userId = formData.id;
       loading.value = true;
       if (userId) {
+        console.log(formData, "formData");
+
         TenantAPI.update(formData)
           .then(() => {
             ElMessage.success("修改租户成功");
@@ -430,6 +439,20 @@ const handleSubmit = useDebounceFn(() => {
             handleResetQuery();
           })
           .finally(() => (loading.value = false));
+        if (formData.histableId) {
+          await TenantAPI.createTenantWithRes({
+            tenant_id: formData.id,
+            table_id: formData.histableId[0],
+          });
+          ElMessage.success("租户绑定历史库成功");
+        }
+        if (formData.tableId) {
+          await TenantAPI.createTenantWithRes({
+            tenant_id: formData.id,
+            table_id: formData.tableId[0],
+          });
+          ElMessage.success("租户绑定模型库成功");
+        }
       } else {
         TenantAPI.create(formData)
           .then(() => {

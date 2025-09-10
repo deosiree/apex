@@ -69,7 +69,7 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="上传升级包" prop="packageFile">
+      <el-form-item label="上传升级包">
         <el-upload
           ref="uploadRef"
           :auto-upload="false"
@@ -91,37 +91,6 @@
             <div class="el-upload__tip">支持 .bin, .zip, .tar.gz 格式，最大支持 100M</div>
           </template>
         </el-upload>
-
-        <!-- 上传进度 -->
-        <div v-if="uploadFile && uploadStatus !== 'idle'" class="upload-progress-container">
-          <div class="upload-info">
-            <span class="filename">{{ uploadFile.name }}</span>
-            <span class="file-size">{{ formatFileSize(uploadFile.size) }}</span>
-          </div>
-
-          <div class="progress-bar">
-            <el-progress
-              :percentage="uploadProgress"
-              :status="uploadStatus === 'error' ? 'exception' : undefined"
-              :stroke-width="8"
-            />
-            <div class="progress-details">
-              <span>
-                {{ formatFileSize(uploadedBytes) }} / {{ formatFileSize(uploadFile.size) }}
-              </span>
-              <span v-if="uploadSpeed > 0" class="upload-speed">
-                {{ formatFileSize(uploadSpeed) }}/s
-              </span>
-            </div>
-          </div>
-
-          <div v-if="uploadStatus === 'error'" class="upload-error">
-            <el-alert :title="uploadError" type="error" :closable="false" show-icon />
-            <el-button size="small" type="primary" class="mt-2" @click="retryUpload">
-              重试
-            </el-button>
-          </div>
-        </div>
       </el-form-item>
 
       <el-form-item label="升级包描述" prop="description">
@@ -148,6 +117,7 @@
 import { ref, reactive, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Upload } from "@element-plus/icons-vue";
+import { calculateFileMD5 } from "@/utils/md5";
 
 // 定义组件属性
 interface Props {
@@ -174,15 +144,8 @@ const fileList = ref([]);
 const formRef = ref();
 const uploadRef = ref();
 
-// 文件上传相关状态
+// 文件上传相关状态（精简版，不展示进度）
 const uploadFile = ref<File | null>(null);
-const uploadStatus = ref<"idle" | "uploading" | "completed" | "error">("idle");
-const uploadProgress = ref(0);
-const uploadedBytes = ref(0);
-const uploadSpeed = ref(0);
-const uploadError = ref("");
-const lastUploadTime = ref(0);
-const lastUploadedBytes = ref(0);
 
 // 表单数据
 const formData = reactive({
@@ -195,6 +158,7 @@ const formData = reactive({
   description: "",
   packageFile: "",
   packageFileName: "",
+  packageFileMd5: "",
 });
 
 // 版本格式校验函数
@@ -286,18 +250,6 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
 
-    // 检查是否有文件正在上传
-    // if (uploadStatus.value === "uploading") {
-    //   ElMessage.warning("请等待文件上传完成");
-    //   return;
-    // }
-
-    // // 检查是否已上传文件
-    // if (!formData.packageFile) {
-    //   ElMessage.warning("请先上传升级包文件");
-    //   return;
-    // }
-
     submitting.value = true;
     emit("confirm", { ...formData });
   } catch (error) {
@@ -340,6 +292,7 @@ const resetForm = () => {
     description: "",
     packageFile: "",
     packageFileName: "",
+    packageFileMd5: "",
     productId: "",
   });
   fileList.value = [];
@@ -364,15 +317,12 @@ const beforeUpload = (file: File) => {
 };
 
 // 文件选择变化处理
-const onFileChange = (file: any) => {
+const onFileChange = async (file: any) => {
   if (file && file.raw) {
     uploadFile.value = file.raw;
-    uploadStatus.value = "idle";
-    uploadProgress.value = 0;
-    uploadedBytes.value = 0;
-    uploadSpeed.value = 0;
-    uploadError.value = "";
     formData.packageFileName = file.raw.name;
+    // 计算 MD5（不分片，不展示进度）
+    formData.packageFileMd5 = await calculateFileMD5(file.raw);
   }
 };
 
@@ -380,112 +330,56 @@ const onFileChange = (file: any) => {
 const handleCustomUpload = async (options: any) => {
   const { file } = options;
   if (!file) return;
-
-  try {
-    await startUpload(file);
-  } catch (error) {
-    console.error("上传失败:", error);
-    uploadError.value = error instanceof Error ? error.message : "上传失败";
-    uploadStatus.value = "error";
-  }
+  console.log(file, "file");
+  // try {
+  //   await startUpload(file);
+  // } catch (error) {
+  //   console.error("上传失败:", error);
+  //   ElMessage.error(error instanceof Error ? error.message : "上传失败");
+  // }
 };
 
 // 开始上传
-const startUpload = async (file: File) => {
-  uploadFile.value = file;
-  uploadStatus.value = "uploading";
-  uploadProgress.value = 0;
-  uploadedBytes.value = 0;
-  uploadSpeed.value = 0;
-  uploadError.value = "";
-
-  try {
-    // 创建FormData
-    const uploadFormData = new FormData();
-    uploadFormData.append("file", file);
-    uploadFormData.append("filename", file.name);
-
-    // 使用XMLHttpRequest支持上传进度
-    const xhr = new XMLHttpRequest();
-
-    // 监听上传进度
-    xhr.upload.addEventListener("progress", (event) => {
-      if (event.lengthComputable) {
-        uploadProgress.value = Math.round((event.loaded / event.total) * 100);
-        uploadedBytes.value = event.loaded;
-
-        // 计算上传速度
-        const now = Date.now();
-        if (lastUploadTime.value > 0) {
-          const timeDiff = (now - lastUploadTime.value) / 1000;
-          const bytesDiff = event.loaded - lastUploadedBytes.value;
-          if (timeDiff > 0) {
-            uploadSpeed.value = bytesDiff / timeDiff;
-          }
-        }
-        lastUploadTime.value = now;
-        lastUploadedBytes.value = event.loaded;
-      }
-    });
-
-    // 监听上传完成
-    xhr.addEventListener("load", () => {
-      if (xhr.status === 200) {
-        const response = JSON.parse(xhr.responseText);
-        uploadStatus.value = "completed";
-        formData.packageFile = response.data?.url || response.data?.fileId || "uploaded";
-        // 保存文件名到 packageFileName 字段
-        formData.packageFileName = file.name;
-        ElMessage.success("文件上传成功");
-      } else {
-        throw new Error(`上传失败: ${xhr.statusText}`);
-      }
-    });
-
-    // 监听上传错误
-    xhr.addEventListener("error", () => {
-      throw new Error("网络错误，上传失败");
-    });
-
-    // 发送请求
-    xhr.open("POST", "/api/upload/package");
-    xhr.send(uploadFormData);
-  } catch (error) {
-    uploadStatus.value = "error";
-    uploadError.value = error instanceof Error ? error.message : "上传失败";
-    throw error;
-  }
+const startUpload = async () => {
+  // uploadFile.value = file;
+  // try {
+  //   const uploadFormData = new FormData();
+  //   uploadFormData.append("file", file);
+  //   uploadFormData.append("filename", file.name);
+  //   const md5 = formData.packageFileMd5 || (await calculateFileMD5(file));
+  //   uploadFormData.append("md5", md5);
+  //
+  //   const xhr = new XMLHttpRequest();
+  //   xhr.addEventListener("load", () => {
+  //     if (xhr.status === 200) {
+  //       const response = JSON.parse(xhr.responseText);
+  //       formData.packageFile = response.data?.url || response.data?.fileId || "uploaded";
+  //       formData.packageFileName = file.name;
+  //       ElMessage.success("文件上传成功");
+  //     } else {
+  //       ElMessage.error(`上传失败: ${xhr.statusText}`);
+  //     }
+  //   });
+  //   xhr.addEventListener("error", () => {
+  //     ElMessage.error("网络错误，上传失败");
+  //   });
+  //   xhr.open("POST", "/api/upload/package");
+  //   xhr.send(uploadFormData);
+  // } catch (error) {
+  //   throw error;
+  // }
 };
 
-// 重试上传
-const retryUpload = () => {
-  if (uploadFile.value) {
-    uploadStatus.value = "uploading";
-    startUpload(uploadFile.value);
-  }
-};
+// 已移除重试与进度相关逻辑
 
 // 重置上传状态
 const resetUploadState = () => {
   uploadFile.value = null;
-  uploadStatus.value = "idle";
-  uploadProgress.value = 0;
-  uploadedBytes.value = 0;
-  uploadSpeed.value = 0;
-  uploadError.value = "";
-  lastUploadTime.value = 0;
-  lastUploadedBytes.value = 0;
   formData.packageFileName = "";
+  formData.packageFileMd5 = "";
 };
 
-// 格式化文件大小
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-};
+// 已移除进度展示相关的格式化函数
 
 // const onUploadSuccess = (response: any) => {
 //   formData.packageFile = response.data.url;
@@ -499,9 +393,8 @@ const formatFileSize = (bytes: number): string => {
 // 暴露方法给父组件
 defineExpose({
   resetForm,
-  resetUploadState,
   startUpload,
-  retryUpload,
+  resetUploadState,
 });
 </script>
 
