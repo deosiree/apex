@@ -29,43 +29,7 @@
         <!-- 搜索和筛选区域 -->
         <div class="filter-section">
           <el-form :model="deviceQueryParams" :inline="true" label-width="auto">
-            <!--            <el-form-item label="设备标识">-->
-            <!--              <el-select-->
-            <!--                v-model="deviceQueryParams.deviceType"-->
-            <!--                placeholder="请选择"-->
-            <!--                clearable-->
-            <!--                style="width: 150px"-->
-            <!--              >-->
-            <!--                <el-option label="设备ID" value="deviceId" />-->
-            <!--                <el-option label="设备名称" value="deviceName" />-->
-            <!--                <el-option label="设备类型" value="deviceType" />-->
-            <!--              </el-select>-->
-            <!--              <el-input-->
-            <!--                v-model="deviceQueryParams.keyword"-->
-            <!--                placeholder="请输入关键字查询"-->
-            <!--                clearable-->
-            <!--                style="width: 200px; margin-left: 8px"-->
-            <!--              >-->
-            <!--                <template #prefix>-->
-            <!--                  <el-icon><Search /></el-icon>-->
-            <!--                </template>-->
-            <!--              </el-input>-->
-            <!--            </el-form-item>-->
-
-            <!--            <el-form-item label="更新时间:">-->
-            <!--              <el-date-picker-->
-            <!--                v-model="deviceQueryParams.updateTimeRange"-->
-            <!--                type="datetimerange"-->
-            <!--                range-separator="至"-->
-            <!--                start-placeholder="开始时间"-->
-            <!--                end-placeholder="结束时间"-->
-            <!--                format="YYYY-MM-DD HH:mm:ss"-->
-            <!--                value-format="YYYY-MM-DD HH:mm:ss"-->
-            <!--                style="width: 350px"-->
-            <!--              />-->
-            <!--            </el-form-item>-->
-
-            <el-form-item v-if="showCancelUpgrade">
+            <el-form-item v-if="[1, 2, 3, 4].includes(activeStatusFilter)">
               <el-button
                 type="default"
                 :disabled="selectedDevices.length === 0"
@@ -75,7 +39,7 @@
                 取消升级
               </el-button>
             </el-form-item>
-            <el-form-item v-else>
+            <el-form-item v-if="[6, 7].includes(activeStatusFilter)">
               <el-button
                 type="default"
                 :disabled="selectedDevices.length === 0"
@@ -95,20 +59,39 @@
           border
           stripe
           style="width: 100%"
+          class="batch-detail-table"
           @selection-change="handleDeviceSelectionChange"
         >
-          <el-table-column type="selection" width="55" />
+          <el-table-column
+            v-if="[1, 2, 3, 4, 6, 7].includes(activeStatusFilter)"
+            type="selection"
+            width="55"
+          />
           <el-table-column prop="deviceKey" label="设备标识" width="120" />
           <el-table-column prop="deviceDesc" label="设备描述" width="150" />
 
-          <el-table-column prop="deviceStatus" label="设备状态" width="100">
+          <el-table-column
+            prop="deviceStatus"
+            label="设备状态"
+            width="100"
+            :filters="deviceStatusFilters"
+            :filter-method="deviceStatusFilterMethod"
+            filter-placement="bottom-end"
+          >
             <template #default="{ row }">
               <el-tag :type="getDeviceStatusTagType(row.deviceStatus)" size="small">
                 {{ getDeviceStatusText(row.deviceStatus) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="upgradeStatus" label="升级状态" width="100">
+          <el-table-column
+            prop="upgradeStatus"
+            label="升级状态"
+            width="100"
+            :filters="upgradeStatusFilters"
+            :filter-method="upgradeStatusFilterMethod"
+            filter-placement="bottom-end"
+          >
             <template #default="{ row }">
               <el-tag :type="getDeviceUpgradeStatusTagType(row.upgradeStatus)" size="small">
                 {{ getDeviceUpgradeStatusText(row.upgradeStatus) }}
@@ -126,12 +109,20 @@
                 查看日志
               </el-button>
               <el-button
-                v-if="[5, 6, 7].includes(Number(row.upgradeStatus))"
+                v-if="[1, 2, 3, 4].includes(Number(row.upgradeStatus))"
                 link
                 type="danger"
-                @click.prevent="handleCancelDeviceUpgrade(row)"
+                @click.prevent="handleCancelBatchUpgrade(row)"
               >
                 取消升级
+              </el-button>
+              <el-button
+                v-if="[6, 7].includes(Number(row.upgradeStatus))"
+                link
+                type="danger"
+                @click.prevent="handleRetryBatchUpgrade(row)"
+              >
+                重新升级
               </el-button>
             </template>
           </el-table-column>
@@ -142,14 +133,43 @@
           v-model:total="devicePagination.total"
           v-model:page="devicePagination.currentPage"
           v-model:limit="devicePagination.pageSize"
-          @pagination="
-            (pagination) => {
-              devicePagination.currentPage = pagination.page;
-              devicePagination.pageSize = pagination.limit;
-              loadDeviceData();
-            }
-          "
+          @pagination="handlePaginationChange"
         />
+        <!-- 设备日志表格 -->
+        <div v-if="showLogTable" class="log-section mt-20px">
+          <div class="log-header">
+            <h4>日志</h4>
+            <el-button type="text" @click="showLogTable = false">
+              <el-icon><Close /></el-icon>
+            </el-button>
+          </div>
+          <el-table
+            v-loading="logLoading"
+            :data="logData"
+            border
+            stripe
+            style="width: 100%"
+            max-height="400"
+          >
+            <el-table-column
+              prop="content"
+              label="日志内容"
+              min-width="300"
+              show-overflow-tooltip
+            />
+            <el-table-column prop="createTime" label="时间" width="180" />
+          </el-table>
+
+          <!-- 日志分页 -->
+          <pagination
+            v-if="logPagination.total > 0"
+            v-model:total="logPagination.total"
+            v-model:page="logPagination.currentPage"
+            v-model:limit="logPagination.pageSize"
+            class="mt-12px"
+            @pagination="handleLogPaginationChange"
+          />
+        </div>
       </el-tab-pane>
 
       <!-- 批次信息标签页 -->
@@ -200,8 +220,9 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { RefreshRight } from "@element-plus/icons-vue";
+import { RefreshRight, Close } from "@element-plus/icons-vue";
 import otaUpgradeApi from "@/api/device/otaUpgrade.api";
+import { STATUS_MAP } from "@/constants";
 
 // 定义组件属性
 interface Props {
@@ -221,34 +242,12 @@ const emit = defineEmits<Emits>();
 const activeTab = ref("deviceList");
 const activeStatusFilter = ref(0);
 const deviceLoading = ref(false);
-const showCancelUpgrade = computed(() => {
-  return ![5, 6, 7].includes(activeStatusFilter.value);
-});
+
 // 批次详情数据
-const batchDetailData = ref<any>({
-  batchId: "1",
-  startTime: "2025/08/18 10:00:22",
-  completionTime: "2025/08/18 10:00:22",
-  upgradeScope: "111111",
-  upgradeMethod: "111111",
-  userConfirmation: true,
-  overwritePrevious: true,
-  maxRetries: 5,
-  retryInterval: 10,
-  upgradeStrategy: "1111",
-});
+const batchDetailData = ref<any>({});
 
 // 状态筛选器
-const statusFilters = ref([
-  { status: 0, label: "全部", count: 3 },
-  { status: 1, label: "待确认", count: 3 },
-  { status: 2, label: "待推送", count: 0 },
-  { status: 3, label: "已推送", count: 9 },
-  { status: 4, label: "升级中", count: 0 },
-  { status: 5, label: "升级成功", count: 9 },
-  { status: 6, label: "升级失败", count: 3 },
-  { status: 7, label: "已取消", count: 0 },
-]);
+const statusFilters = ref<Array<{ status: number; label: string; count: number }>>([]);
 
 // 设备查询参数
 const deviceQueryParams = reactive({
@@ -257,36 +256,25 @@ const deviceQueryParams = reactive({
   updateTimeRange: [],
 });
 
-// 设备列表数据
-const deviceList = ref([
-  {
-    deviceId: "111111",
-    deviceDescription: "1111111",
-    deviceStatus: "disabled",
-    currentVersion: "V1.1.0",
-    repeatCount: 1,
-    startTime: "2025-08-05 00:00:00",
-    upgradeDuration: 20,
-  },
-  {
-    deviceId: "111111",
-    deviceDescription: "1111111",
-    deviceStatus: "enabled",
-    currentVersion: "V1.2.0",
-    repeatCount: 2,
-    startTime: "2025-08-05 00:00:00",
-    upgradeDuration: 15,
-  },
-  {
-    deviceId: "11111",
-    deviceDescription: "1111111",
-    deviceStatus: "disabled",
-    currentVersion: "V1.1.2",
-    repeatCount: 99,
-    startTime: "2025-08-05 00:00:00",
-    upgradeDuration: 32,
-  },
+// 筛选器数据
+const deviceStatusFilters = ref([
+  { text: "未激活", value: "1" },
+  { text: "离线", value: "2" },
+  { text: "在线", value: "3" },
 ]);
+
+const upgradeStatusFilters = ref([
+  { text: "待确认", value: "1" },
+  { text: "待推送", value: "2" },
+  { text: "已推送", value: "3" },
+  { text: "升级中", value: "4" },
+  { text: "升级成功", value: "5" },
+  { text: "升级失败", value: "6" },
+  { text: "已取消", value: "7" },
+]);
+
+// 设备列表数据
+const deviceList = ref([]);
 
 // 设备分页
 const devicePagination = reactive({
@@ -298,45 +286,76 @@ const devicePagination = reactive({
 // 选中的设备
 const selectedDevices = ref<any[]>([]);
 
-// 监听弹窗显示状态
-watch(
-  () => props.visible,
-  (newVisible) => {
-    if (newVisible) {
-      loadDeviceData();
-    }
-  }
-);
+// 日志相关数据
+const logData = ref<any[]>([]);
+const showLogTable = ref(false);
+const currentDeviceId = ref("");
+const currentRecordId = ref<number | null>(null);
+const logLoading = ref(false);
+const logPagination = reactive({
+  currentPage: 1,
+  pageSize: 10,
+  total: 0,
+});
 
 // 监听批次数据变化
 watch(
   () => props.batchData,
   (newData) => {
     if (newData) {
-      Object.assign(batchDetailData.value, newData);
+      batchDetailData.value = { ...newData };
     }
   },
-  { immediate: true }
+  { immediate: true, deep: true }
 );
 
+// 监听弹窗显示状态
+watch(
+  () => props.visible,
+  (newVisible) => {
+    loadDetailOverView();
+    if (newVisible && batchDetailData.value.id) {
+      loadDeviceData();
+    }
+  }
+);
+// 更新状态筛选器数据
+const updateStatusFilters = (data: any[]) => {
+  if (!data || !Array.isArray(data)) return;
+
+  statusFilters.value = data
+    .sort((a: any, b: any) => a.status - b.status)
+    .map((filter: any) => ({
+      ...filter,
+      label: STATUS_MAP[String(filter?.status) as keyof typeof STATUS_MAP] || "未知",
+    }));
+};
+
+const loadDetailOverView = async () => {
+  try {
+    const result = await otaUpgradeApi.upgradeDetailOverview({
+      batchId: Number(batchDetailData.value.id),
+    });
+    // 更新状态筛选器的计数
+    if (result && result.list) {
+      updateStatusFilters(result.list);
+    }
+  } catch (error) {
+    console.error("加载批次概览失败:", error);
+  }
+};
 // 方法
 const loadDeviceData = async () => {
   deviceLoading.value = true;
   try {
-    // 这里可以调用API获取设备数据
     const res = await otaUpgradeApi.searchUpgradeRecord({
-      batchId: Number(batchDetailData.value.batchId),
+      batchId: Number(batchDetailData.value.id),
       upgradeStatus: activeStatusFilter.value,
-      // ...deviceQueryParams,
     });
     deviceList.value = res.list;
     devicePagination.total = res.total;
-
-    // 模拟API调用延迟
-    await new Promise((resolve) => setTimeout(resolve, 500));
   } catch (error) {
     console.error("加载设备数据失败:", error);
-    ElMessage.error("加载设备数据失败");
   } finally {
     deviceLoading.value = false;
   }
@@ -345,60 +364,121 @@ const loadDeviceData = async () => {
 const handleStatusFilterChange = (status: number) => {
   activeStatusFilter.value = status;
   loadDeviceData();
+  showLogTable.value = false;
 };
 
 const handleDeviceSelectionChange = (selection: any[]) => {
   selectedDevices.value = selection;
 };
 
-const handleViewDeviceLog = (row: any) => {
-  console.log("查看设备日志:", row);
-  ElMessage.info("查看设备日志功能开发中...");
+// 设备状态筛选方法
+const deviceStatusFilterMethod = (value: any, row: any) => {
+  return String(row.deviceStatus) === value;
 };
 
-const handleCancelDeviceUpgrade = (row: any) => {
-  ElMessageBox.confirm(`确定要取消设备 ${row.deviceId} 的升级吗？`, "确认取消", {
+// 升级状态筛选方法
+const upgradeStatusFilterMethod = (value: any, row: any) => {
+  return String(row.upgradeStatus) === value;
+};
+
+const handleViewDeviceLog = async (row: any) => {
+  try {
+    logLoading.value = true;
+    currentDeviceId.value = row.deviceId;
+    currentRecordId.value = row.id;
+    logPagination.currentPage = 1; // 重置到第一页
+    await loadLogData(row.id);
+    showLogTable.value = true;
+  } catch (error) {
+    console.error("获取设备日志失败:", error);
+    ElMessage.error("获取设备日志失败");
+  } finally {
+    logLoading.value = false;
+  }
+};
+
+// 加载日志数据
+const loadLogData = async (recordId: number) => {
+  try {
+    logLoading.value = true;
+    const response = await otaUpgradeApi.deviceUpgradeLog({
+      recordId,
+      page: logPagination.currentPage,
+      pageSize: logPagination.pageSize,
+    });
+
+    if (response && response.list) {
+      logData.value = response.list;
+      logPagination.total = response.total || 0;
+    } else {
+      logData.value = [];
+      logPagination.total = 0;
+      ElMessage.warning("暂无日志数据");
+    }
+  } catch (error) {
+    console.error("加载日志数据失败:", error);
+    ElMessage.error("加载日志数据失败");
+  } finally {
+    logLoading.value = false;
+  }
+};
+
+const handleRetryBatchUpgrade = async (row?: any) => {
+  let recordIds: any[] = [];
+
+  if (row) {
+    // 单个设备重新升级
+    recordIds = [row.id];
+  } else {
+    // 批量重新升级
+    if (selectedDevices.value.length === 0) {
+      ElMessage.warning("请选择要重新升级的设备");
+      return;
+    }
+    recordIds = selectedDevices.value.map((item) => item.id);
+  }
+
+  try {
+    await otaUpgradeApi.deviceRetryUpgrade({ recordIds });
+    ElMessage.success("设备重新升级成功");
+    // 重新加载设备数据
+    await loadDeviceData();
+    await loadDetailOverView();
+  } catch (error) {
+    console.error("重新升级失败:", error);
+    ElMessage.error("重新升级失败");
+  }
+};
+
+const handleCancelBatchUpgrade = (row?: any) => {
+  let recordIds: any[] = [];
+  let confirmMessage = "";
+  console.log(selectedDevices.value, "selectedDevices.value.", row);
+  if (row) {
+    // 单个设备取消升级
+    recordIds = [row.id];
+    confirmMessage = `确定要取消设备的升级吗？`;
+  } else {
+    // 批量取消升级
+    if (selectedDevices.value.length === 0) {
+      ElMessage.warning("请选择要取消升级的设备");
+      return;
+    }
+    recordIds = selectedDevices.value.map((item) => item.id);
+    confirmMessage = `确定要取消选中的 ${selectedDevices.value.length} 个设备的升级吗？`;
+  }
+
+  ElMessageBox.confirm(confirmMessage, "确认取消", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
   })
-    .then(() => {
-      ElMessage.success("已取消设备升级");
-      // 这里可以调用API取消升级
-    })
-    .catch(() => {
-      // 用户取消操作
-    });
-};
-
-const handleRetryBatchUpgrade = async () => {
-  if (selectedDevices.value.length === 0) {
-    ElMessage.warning("请选择要重新升级的设备的设备");
-    return;
-  }
-  const recordIds = selectedDevices.value.map((item) => item.id);
-  await otaUpgradeApi.deviceRetryUpgrade({ recordIds });
-  ElMessage.success("设备重新升级成功");
-};
-
-const handleCancelBatchUpgrade = () => {
-  if (selectedDevices.value.length === 0) {
-    ElMessage.warning("请选择要取消升级的设备");
-    return;
-  }
-
-  ElMessageBox.confirm(
-    `确定要取消选中的 ${selectedDevices.value.length} 个设备的升级吗？`,
-    "确认取消",
-    {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    }
-  )
     .then(async () => {
-      const recordIds = selectedDevices.value.map((item) => item.id);
       await otaUpgradeApi.deviceCancelUpgrade({ recordIds });
+      ElMessage.success("取消升级成功");
+      // 重新加载设备数据
+      await loadDeviceData();
+      await loadDetailOverView();
     })
     .catch(() => {
       // 用户取消操作
@@ -406,6 +486,22 @@ const handleCancelBatchUpgrade = () => {
 };
 
 // 分页处理
+const handlePaginationChange = (pagination: { page: number; limit: number }) => {
+  devicePagination.currentPage = pagination.page;
+  devicePagination.pageSize = pagination.limit;
+  loadDeviceData();
+};
+
+// 日志分页处理
+const handleLogPaginationChange = (pagination: { page: number; limit: number }) => {
+  logPagination.currentPage = pagination.page;
+  logPagination.pageSize = pagination.limit;
+  // 重新获取当前设备的日志数据
+  if (currentRecordId.value) {
+    loadLogData(currentRecordId.value);
+  }
+};
+
 const handleDevicePagination = (pagination: { page: number; limit: number }) => {
   devicePagination.currentPage = pagination.page;
   devicePagination.pageSize = pagination.limit;
@@ -445,16 +541,7 @@ const getDeviceStatusText = (status: number) => {
   return statusMap[status] || "未知";
 };
 const getDeviceUpgradeStatusText = (status: number) => {
-  const statusMap: Record<number, string> = {
-    1: "待确认",
-    2: "待推送",
-    3: "已推送",
-    4: "升级中",
-    5: "成功",
-    6: "失败",
-    7: "已取消",
-  };
-  return statusMap[status] || "未知";
+  return STATUS_MAP[String(status) as keyof typeof STATUS_MAP] || "未知";
 };
 const getDeviceUpgradeStatusTagType = (
   status: number
@@ -478,7 +565,6 @@ defineExpose({
   handleStatusFilterChange,
   handleDeviceSelectionChange,
   handleViewDeviceLog,
-  handleCancelDeviceUpgrade,
   handleCancelBatchUpgrade,
   handleCopyBatchId,
 });
@@ -506,5 +592,27 @@ defineExpose({
   display: flex;
   justify-content: flex-end;
   border-radius: 8px;
+}
+
+.log-section {
+  padding: 16px;
+
+  .log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+
+    h4 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--el-text-color-primary);
+    }
+  }
+}
+:deep(.batch-detail-table .el-table__column-filter-trigger .el-icon:before) {
+  font-family: "iconfont", sans-serif;
+  content: "\ea20";
 }
 </style>

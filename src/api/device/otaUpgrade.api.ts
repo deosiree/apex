@@ -48,6 +48,14 @@ const OtaAPI = {
       },
     });
   },
+  //升级记录总览
+  upgradeDetailOverview(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/record/overview`,
+      method: "post",
+      data,
+    });
+  },
 
   //查看设备升级日志
   deviceUpgradeLog(data: any) {

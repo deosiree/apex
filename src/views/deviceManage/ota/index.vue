@@ -67,7 +67,7 @@
           :filter-method="tableFilterHandler"
         />
         <el-table-column label="描述" prop="packageDesc" width="auto" />
-        <el-table-column label="创建时间" prop="createTime" width="auto" />
+        <el-table-column label="创建时间" prop="createTime" width="auto" sortable />
         <el-table-column fixed="right" label="操作" width="250">
           <template #default="scope">
             <el-button

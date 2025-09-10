@@ -242,8 +242,10 @@ const formRules = {
       },
       trigger: "change",
     },
+    { required: true, message: "请选择待升级的版本", trigger: "blur" },
   ],
-  // packageFile: [{ required: true, message: "请上传升级包文件", trigger: "change" }],
+  supportAllVersions: [{ required: true, message: "请选择是否支持所有版本", trigger: "blur" }],
+  packageFile: [{ required: true, message: "请上传升级包", trigger: "blur" }],
 };
 
 // 计算属性
