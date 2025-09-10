@@ -133,11 +133,10 @@ const activeTab = ref("batch");
 const batchLoading = ref(false);
 
 // 批次查询参数
-const batchQueryParams = reactive({
-  upgradeStatus: "",
-  keyword: "",
-  timeRange: [],
-});
+// const batchQueryParams = reactive({
+//   // upgradeStatus: "",
+//   // timeRange: [],
+// });
 
 // 批次列表数据
 const batchList = ref([]);
@@ -165,8 +164,10 @@ const loadBatchData = async () => {
   try {
     const res = await otaUpgradeApi.getUpgradeBatchList({
       packageId: props.detailData.id,
-      ...batchQueryParams,
-      upgradeStatus: Number(batchQueryParams.upgradeStatus),
+      // ...batchQueryParams,
+      // upgradeStatus: Number(batchQueryParams.upgradeStatus),
+      page: batchPagination.currentPage,
+      pageSize: batchPagination.pageSize,
     });
     batchList.value = res.list;
     batchPagination.total = res.total;
@@ -180,24 +181,6 @@ const loadBatchData = async () => {
     batchLoading.value = false;
   }
 };
-
-/**
- * 处理批次搜索
- */
-// const handleBatchSearch = () => {
-//   batchPagination.currentPage = 1;
-//   loadBatchData();
-// };
-
-// const handleBatchReset = () => {
-//   Object.assign(batchQueryParams, {
-//     status: "",
-//     keyword: "",
-//     timeRange: [],
-//   });
-//   batchPagination.currentPage = 1;
-//   loadBatchData();
-// };
 
 const handleBatchPagination = (pagination: { page: number; limit: number }) => {
   batchPagination.currentPage = pagination.page;
@@ -225,14 +208,10 @@ const batchStatusFilterMethod = (value: string, row: any) => {
  * 升级状态配置
  */
 const UPGRADE_STATUS_CONFIG = {
-  0: { label: "全部", tagType: "primary" as const },
-  1: { label: "待确认", tagType: "info" as const },
-  2: { label: "待推送", tagType: "warning" as const },
-  3: { label: "已推送", tagType: "primary" as const },
-  4: { label: "升级中", tagType: "primary" as const },
-  5: { label: "成功", tagType: "success" as const },
-  6: { label: "失败", tagType: "danger" as const },
-  7: { label: "已取消", tagType: "info" as const },
+  1: { label: "执行中", tagType: "primary" as const },
+  2: { label: "完成", tagType: "success" as const },
+  3: { label: "失败", tagType: "danger" as const },
+  4: { label: "待处理", tagType: "info" as const },
 } as const;
 
 /**

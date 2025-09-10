@@ -365,7 +365,6 @@ const beforeUpload = (file: File) => {
 
 // 文件选择变化处理
 const onFileChange = (file: any) => {
-  console.log("file", file);
   if (file && file.raw) {
     uploadFile.value = file.raw;
     uploadStatus.value = "idle";
