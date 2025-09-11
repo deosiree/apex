@@ -443,12 +443,12 @@ async function handleNewPackageConfirm(data: any) {
   const res = await otaUpgradeApi.create(dataReq);
 
   if (res.fields) {
-    console.log(data, "data");
-    await fileApi.upload({
+    const resFileUpload = await fileApi.upload({
       url: res.url,
-      payload: Object.assign(res.fields, { file: data.packageFileName }),
+      payload: Object.assign(res.fields, { file: data.uploadFile }),
       md5: data.packageFileMd5,
     });
+    console.log(resFileUpload, "resFileUpload文件上传的返回值");
     ElMessage.success("升级包创建成功");
   }
   // dialog.visible = false;
