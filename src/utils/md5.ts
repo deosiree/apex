@@ -1,25 +1,5 @@
 import SparkMD5 from "spark-md5";
 
-export function calculateStringHash(str: string): string {
-  let hash = 0;
-  if (str.length === 0) return hash.toString();
-
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash; // 转换为32位整数
-  }
-
-  return hash.toString(16);
-}
-
-/**
- * 计算文件的MD5值
- * 注意：由于Web Crypto API不直接支持MD5，这里使用SHA-256作为替代
- * 如果需要真正的MD5，建议使用专门的MD5库如spark-md5
- * @param file 要计算MD5的文件
- * @returns Promise<string> 哈希值
- */
 /**
  * 计算文件的 MD5 值（不分片，一次性读入内存）
  * @param file 需要计算的文件

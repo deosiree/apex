@@ -15,6 +15,7 @@ const FileAPI = {
       headers: {
         "Content-Type": "multipart/form-data",
         "Content-MD5": formData.md5,
+        Authorization: "no-auth",
       },
     });
   },

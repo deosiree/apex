@@ -107,8 +107,6 @@ async function generateAndAddRoutes(permissionStore: any) {
 
   try {
     const dynamicRoutes = await permissionStore.generateRoutes();
-    console.log(dynamicRoutes, "dynamicRoutes");
-
     // 添加路由到路由器
     dynamicRoutes.forEach((route: RouteRecordRaw) => {
       router.addRoute(route);

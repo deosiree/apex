@@ -1,7 +1,7 @@
 import type { Directive, DirectiveBinding } from "vue";
 
 import { useUserStore } from "@/store";
-import { ROLE_ROOT } from "@/constants";
+//import { ROLE_ROOT } from "@/constants";
 
 /**
  * 按钮权限
@@ -26,35 +26,6 @@ export const hasPerm: Directive = {
 
     // 检查权限
     if (perms) {
-      const hasAuth = Array.isArray(requiredPerms)
-        ? requiredPerms.some((perm) => perms.includes(perm))
-        : perms.includes(requiredPerms);
-
-      // 如果没有权限，移除该元素
-      if (!hasAuth && el.parentNode) {
-        el.parentNode.removeChild(el);
-      }
-    } else {
-      const perms = [
-        "sys:user:query",
-        "sys:user:add",
-        "sys:user:edit",
-        "sys:user:delete",
-        "sys:user:import",
-        "sys:user:export",
-        "sys:user:reset-password",
-
-        "sys:role:query",
-        "sys:role:add",
-        "sys:role:edit",
-        "sys:role:delete",
-
-        "sys:config:query",
-        "sys:config:add",
-        "sys:config:update",
-        "sys:config:delete",
-        "sys:config:refresh",
-      ];
       const hasAuth = Array.isArray(requiredPerms)
         ? requiredPerms.some((perm) => perms.includes(perm))
         : perms.includes(requiredPerms);
