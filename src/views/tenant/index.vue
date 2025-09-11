@@ -82,49 +82,46 @@
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">租户列表</div>
           <div class="data-table__toolbar--tools">
-            <el-input
-              v-model="queryParams.keyWord"
-              suffix-icon="search"
-              placeholder="请输入关键字进行查询"
-              style="width: 220px"
-              clearable
-              class="mr-12px"
-              @keyup.enter="handleQuery"
-            />
-            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-            <el-button
-              v-hasPerm="'security:tenant:add'"
-              type="default"
-              icon="plus"
-              @click="() => handleOpenDialog()"
-            >
-              新建
-            </el-button>
-            <el-button
-              v-hasPerm="'security:tenant:delete'"
-              type="default"
-              :disabled="selectIds.length === 0"
-              icon="delete"
-              @click="handleDelete()"
-            >
-              删除
-            </el-button>
-            <el-button>
-              <div
-                class="i-svg:common-import"
-                style="margin-right: 4px"
-                @click="handleImportTenant"
-              ></div>
-              导入
-            </el-button>
-            <el-button>
-              <div
-                class="i-svg:common-export"
-                style="margin-right: 4px"
-                @click="handleExportTenant"
-              ></div>
-              导出
-            </el-button>
+            <!-- 搜索区域 -->
+            <div class="search-section">
+              <el-input
+                v-model="queryParams.keyWord"
+                suffix-icon="search"
+                placeholder="请输入关键字进行查询"
+                clearable
+                class="search-input"
+                @keyup.enter="handleQuery"
+              />
+              <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+            </div>
+            <!-- 操作按钮区域 -->
+            <div class="action-buttons">
+              <el-button
+                v-hasPerm="'security:tenant:add'"
+                type="default"
+                icon="plus"
+                @click="() => handleOpenDialog()"
+              >
+                新建
+              </el-button>
+              <el-button
+                v-hasPerm="'security:tenant:delete'"
+                type="default"
+                :disabled="selectIds.length === 0"
+                icon="delete"
+                @click="handleDelete()"
+              >
+                删除
+              </el-button>
+              <el-button @click="handleImportTenant">
+                <div class="i-svg:common-import" style="margin-right: 4px"></div>
+                导入
+              </el-button>
+              <el-button @click="handleExportTenant">
+                <div class="i-svg:common-export" style="margin-right: 4px"></div>
+                导出
+              </el-button>
+            </div>
           </div>
         </div>
 
@@ -555,5 +552,78 @@ onMounted(() => {
 }
 .text-color {
   color: var(--el-text-color-primary);
+}
+
+/* 工具栏响应式布局 */
+.data-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.data-table__toolbar--tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.search-section {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 280px;
+}
+
+.search-input {
+  flex-shrink: 0;
+  width: 220px;
+  min-width: 200px;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 响应式断点 */
+@media (max-width: 1200px) {
+  .data-table__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .data-table__toolbar--tools {
+    justify-content: space-between;
+  }
+
+  .search-section {
+    flex: 1;
+    min-width: auto;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 150px;
+  }
+}
+
+@media (max-width: 768px) {
+  .data-table__toolbar--tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-section {
+    min-width: auto;
+  }
+
+  .action-buttons {
+    justify-content: center;
+  }
 }
 </style>

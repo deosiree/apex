@@ -3,81 +3,88 @@
   <div class="app-container">
     <div class="flex flex-col h-full">
       <div class="search-container">
-        <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">
-          <el-form-item label="用户名称" prop="userName">
-            <el-input
-              v-model="queryParams.userName"
-              placeholder="请输入用户名称"
-              clearable
-              @keyup.enter="handleQuery"
+        <!-- <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto" class="search-form"> -->
+        <div class="search-fields">
+          <!-- <el-form-item label="用户名称" prop="userName"> -->
+          <el-input
+            v-model="queryParams.userName"
+            placeholder="请输入用户名称"
+            clearable
+            class="search-input"
+            @keyup.enter="handleQuery"
+          />
+          <!-- </el-form-item> -->
+
+          <!-- <el-form-item label="角色名称" prop="roleId"> -->
+          <el-select
+            v-model="queryParams.roleId"
+            placeholder="请选择角色"
+            clearable
+            class="search-select"
+          >
+            <el-option
+              v-for="item in roleOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
             />
-          </el-form-item>
+          </el-select>
+          <!-- </el-form-item> -->
 
-          <el-form-item label="角色名称" prop="roleId">
-            <el-select
-              v-model="queryParams.roleId"
-              placeholder="请选择角色"
-              clearable
-              style="width: 150px"
-            >
-              <el-option
-                v-for="item in roleOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </el-form-item>
+          <!-- <el-form-item label="状态" prop="enable"> -->
+          <el-select
+            v-model="queryParams.enable"
+            placeholder="全部"
+            clearable
+            class="search-select status-select"
+          >
+            <el-option label="正常" :value="1" />
+            <el-option label="禁用" :value="0" />
+          </el-select>
+          <!-- </el-form-item> -->
+          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+        </div>
 
-          <el-form-item label="状态" prop="enable">
-            <el-select
-              v-model="queryParams.enable"
-              placeholder="全部"
-              clearable
-              style="width: 100px"
-            >
-              <el-option label="正常" :value="1" />
-              <el-option label="禁用" :value="0" />
-            </el-select>
-          </el-form-item>
-
-          <el-form-item class="search-buttons">
+        <!-- <div class="search-buttons">
             <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
             <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-          </el-form-item>
-        </el-form>
+          </div> -->
+        <!-- </el-form> -->
       </div>
       <el-card shadow="hover" class="data-table">
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">用户列表</div>
           <div class="data-table__toolbar--tools">
-            <el-button
-              v-hasPerm="['sys:user:add']"
-              type="default"
-              icon="plus"
-              @click="handleOpenDialog()"
-            >
-              新增
-            </el-button>
-            <el-button
-              v-hasPerm="'sys:user:delete'"
-              type="default"
-              icon="delete"
-              :disabled="selectIds.length === 0"
-              @click="handleDelete()"
-            >
-              删除
-            </el-button>
+            <div class="action-buttons">
+              <el-button
+                v-hasPerm="['sys:user:add']"
+                type="default"
+                icon="plus"
+                @click="handleOpenDialog()"
+              >
+                新增
+              </el-button>
+              <el-button
+                v-hasPerm="'sys:user:delete'"
+                type="default"
+                icon="delete"
+                :disabled="selectIds.length === 0"
+                @click="handleDelete()"
+              >
+                删除
+              </el-button>
+              <el-button v-hasPerm="'sys:user:batchImport'" @click="handleOpenImportDialog">
+                <div class="i-svg:common-import" style="margin-right: 4px"></div>
+                导入
+              </el-button>
 
-            <el-button v-hasPerm="'sys:user:batchImport'" @click="handleOpenImportDialog">
-              <div class="i-svg:common-import" style="margin-right: 4px"></div>
-              导入
-            </el-button>
+              <el-button v-hasPerm="'sys:user:batchExport'" @click="handleExport">
+                <div class="i-svg:common-export" style="margin-right: 4px"></div>
+                导出
+              </el-button>
+            </div>
 
-            <el-button v-hasPerm="'sys:user:batchExport'" @click="handleExport">
-              <div class="i-svg:common-export" style="margin-right: 4px"></div>
-              导出
-            </el-button>
+            <div class="import-export-buttons"></div>
           </div>
         </div>
         <el-table
@@ -546,3 +553,136 @@ onMounted(async () => {
   handleQuery();
 });
 </script>
+
+<style lang="scss" scoped>
+/* 搜索区域响应式布局 */
+.search-container {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+
+.search-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.search-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.search-input {
+  width: 200px;
+  min-width: 150px;
+}
+
+.search-select {
+  width: 150px;
+  min-width: 120px;
+}
+
+.status-select {
+  width: 100px;
+  min-width: 80px;
+}
+
+.search-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 工具栏响应式布局 */
+.data-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.data-table__toolbar--tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.import-export-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 响应式断点 */
+@media (max-width: 1200px) {
+  .search-form {
+    flex-direction: column;
+  }
+
+  .search-fields {
+    justify-content: flex-start;
+  }
+
+  .search-buttons {
+    justify-content: flex-start;
+  }
+
+  .data-table__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .data-table__toolbar--tools {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 768px) {
+  .search-fields {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-input,
+  .search-select,
+  .status-select {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .data-table__toolbar--tools {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .action-buttons,
+  .import-export-buttons {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .action-buttons,
+  .import-export-buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .action-buttons .el-button,
+  .import-export-buttons .el-button {
+    width: 100%;
+  }
+}
+</style>
