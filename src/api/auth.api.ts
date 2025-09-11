@@ -1,5 +1,4 @@
 import request from "@/utils/request";
-import { MobileUpdateForm } from "@/api/system/user.api";
 
 const AUTH_BASE_URL = process.env.NODE_ENV === "development" ? "gtw/auth" : "gtw/auth";
 

@@ -323,6 +323,7 @@ const onFileChange = async (file: any) => {
     formData.packageFileName = file.raw.name;
     // 计算 MD5（不分片，不展示进度）
     formData.packageFileMd5 = await calculateFileMD5(file.raw);
+    console.log(formData.packageFileMd5, "   formData.packageFileMd5");
   }
 };
 
