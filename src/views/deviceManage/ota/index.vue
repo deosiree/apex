@@ -22,6 +22,7 @@
             v-model="queryParams.packageName"
             placeholder="请输入升级包名称"
             clearable
+            class="search-input"
             @keyup.enter="handleQuery"
           />
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
@@ -559,6 +560,48 @@ onMounted(() => {
 .app-container {
   display: flex;
   flex-direction: column;
+}
+
+/* 工具栏响应式，避免拥挤时变形 */
+.data-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.data-table__toolbar--tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.search-input {
+  width: 360px;
+  min-width: 200px;
+}
+
+@media (max-width: 1200px) {
+  .data-table__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .data-table__toolbar--tools {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 768px) {
+  .data-table__toolbar--tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-input {
+    width: 100%;
+    min-width: auto;
+  }
 }
 
 .upload-area {

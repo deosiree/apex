@@ -47,11 +47,12 @@
           <div class="deviceList">设备列表</div>
         </div>
         <div class="data-table__toolbar--tools">
-          <el-form-item prop="searchField">
+          <div class="search-fields">
+            <!-- <el-form-item prop="searchField"> -->
             <el-select
               v-model="queryParams.searchField"
               placeholder="选择字段"
-              style="width: 220px"
+              class="search-select"
               @change="handleFieldChange"
             >
               <el-option
@@ -61,15 +62,15 @@
                 :value="col.prop"
               />
             </el-select>
-          </el-form-item>
-          <el-form-item class="mr-10px">
+            <!-- </el-form-item> -->
+            <!-- <el-form-item class="mr-10px"> -->
             <el-select
               v-if="queryParams.searchField === 'productId'"
               v-model="queryParams.keywords"
               placeholder="请选择产品"
               filterable
               clearable
-              style="width: 220px"
+              class="search-select"
             >
               <el-option
                 v-for="item in productList"
@@ -83,7 +84,7 @@
               v-model="queryParams.keywords"
               filterable
               clearable
-              style="width: 220px"
+              class="search-select"
             >
               <el-option
                 v-for="(item, index) in statusList"
@@ -97,28 +98,34 @@
               v-model="queryParams.keywords"
               suffix-icon="search"
               :placeholder="`请输入${getFieldLabel(queryParams.searchField ?? '')}`"
-              style="width: 220px"
+              class="search-input"
               clearable
               @keyup.enter="handleQuery"
             />
-          </el-form-item>
+            <!-- </el-form-item> -->
+            <!-- <div class="search-buttons">
+              <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+            </div> -->
+          </div>
 
-          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
-            新建
-          </el-button>
-          <el-button
-            type="default"
-            :disabled="ids.length === 0"
-            icon="delete"
-            @click="handleDelete()"
-          >
-            删除
-          </el-button>
-          <el-button @click="handleOpenImportDialog">
-            <div class="i-svg:common-import" style="margin-right: 4px"></div>
-            导入
-          </el-button>
+          <div class="action-buttons">
+            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+            <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
+              新建
+            </el-button>
+            <el-button
+              type="default"
+              :disabled="ids.length === 0"
+              icon="delete"
+              @click="handleDelete()"
+            >
+              删除
+            </el-button>
+            <el-button @click="handleOpenImportDialog">
+              <div class="i-svg:common-import" style="margin-right: 4px"></div>
+              导入
+            </el-button>
+          </div>
         </div>
       </div>
 
@@ -670,5 +677,80 @@ onMounted(() => {
 }
 .text-color {
   color: var(--el-text-color-primary);
+}
+
+/* 工具栏响应式布局，避免拥挤时变形 */
+.data-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.data-table__toolbar--tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.search-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.search-select {
+  width: 220px;
+  min-width: 160px;
+}
+
+.search-input {
+  width: 220px;
+  min-width: 160px;
+}
+
+.search-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 1200px) {
+  .data-table__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .data-table__toolbar--tools {
+    justify-content: space-between;
+  }
+  .search-fields {
+    flex: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .data-table__toolbar--tools {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .search-fields {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-select,
+  .search-input {
+    width: 100%;
+    min-width: auto;
+  }
 }
 </style>
