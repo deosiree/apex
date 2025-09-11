@@ -221,35 +221,26 @@
               :inactive-value="0"
             />
           </el-form-item>
-          <el-form-item label="关系库">
-            <!--            <el-tree-select-->
-            <!--              v-model="formData.tableId"-->
-            <!--              placeholder="选择绑定的表"-->
-            <!--              :data="treeDataFromRelation"-->
-            <!--              :props="props"-->
-            <!--              filterable-->
-            <!--              check-strictly-->
-            <!--              show-checkbox-->
-            <!--              default-expand-all-->
-            <!--              :render-after-expand="false"-->
-            <!--            />-->
+          <el-form-item v-if="formData.id" label="关系库">
             <el-tree-select
               v-model="formData.tableId"
               :data="treeDataFromRelation"
               multiple
-              :props="props"
+              :props="relationProps"
               placeholder="选择绑定的表"
               :render-after-expand="false"
+              check-strictly
             />
           </el-form-item>
-          <el-form-item label="时序库">
+          <el-form-item v-if="formData.id" label="时序库">
             <el-tree-select
               v-model="formData.histableId"
               :data="treeDataFromHis"
               multiple
-              :props="props"
+              :props="hisProps"
               placeholder="选择绑定的表"
               :render-after-expand="false"
+              check-strictly
             />
           </el-form-item>
         </el-form>
@@ -277,14 +268,31 @@ defineOptions({
   inheritAttrs: false,
 });
 
-const props = {
+// const props = {
+//   label: "name",
+//   children: "children",
+//   value: "id",
+// };
+
+// 关系库配置：只允许选择 RDB 开头的节点
+const relationProps = {
   label: "name",
   children: "children",
   value: "id",
+  disabled: (data: any) => !data.id?.startsWith("RDB"),
+};
+
+// 时序库配置：只允许选择 HISTDB 开头的节点
+const hisProps = {
+  label: "name",
+  children: "children",
+  value: "id",
+  disabled: (data: any) => !data.id?.startsWith("HISDB"),
 };
 
 import { ElMessage } from "element-plus";
 import dataManageApi from "@/api/dataManage/dataManage.api";
+import tenantApi from "@/api/system/tenant.api";
 // import dataManageApi from "@/api/dataManage/dataManage.api";
 
 const userFormRef = ref();
@@ -397,6 +405,25 @@ async function handleOpenDialog(row?: TenantForm) {
         formData[key] = row[key];
       }
     });
+    const res = await tenantApi.getTenantBindInfo({ tenantId: row.id });
+    if (
+      (res as any)?.bindings &&
+      Array.isArray((res as any)?.bindings) &&
+      (res as any)?.bindings.length > 0
+    ) {
+      const hisTableIds: any[] = [];
+      const tableIds: any[] = [];
+
+      (res as any)?.bindings[0].tableIds.forEach((item: any) => {
+        if (item.startsWith("RDB")) {
+          tableIds.push(item);
+        } else {
+          hisTableIds.push(item);
+        }
+      });
+      formData.tableId = tableIds;
+      formData.histableId = hisTableIds;
+    }
   } else {
     dialog.title = t("tenant.addTenant");
     // 清空表单
@@ -430,8 +457,6 @@ const handleSubmit = useDebounceFn(() => {
       const userId = formData.id;
       loading.value = true;
       if (userId) {
-        console.log(formData, "formData");
-
         TenantAPI.update(formData)
           .then(() => {
             ElMessage.success("修改租户成功");
@@ -439,19 +464,26 @@ const handleSubmit = useDebounceFn(() => {
             handleResetQuery();
           })
           .finally(() => (loading.value = false));
-        if (formData.histableId) {
+
+        // 处理 histableId 和 tableId 的不同数据类型
+        const histableIds = Array.isArray(formData.histableId)
+          ? formData.histableId
+          : formData.histableId
+            ? [formData.histableId]
+            : [];
+        const relationTableIds = Array.isArray(formData.tableId)
+          ? formData.tableId
+          : formData.tableId
+            ? [formData.tableId]
+            : [];
+
+        const tableIds = [...histableIds, ...relationTableIds];
+        if (tableIds.length > 0) {
           await TenantAPI.createTenantWithRes({
             tenant_id: formData.id,
-            table_id: formData.histableId[0],
+            table_ids: tableIds,
           });
-          ElMessage.success("租户绑定历史库成功");
-        }
-        if (formData.tableId) {
-          await TenantAPI.createTenantWithRes({
-            tenant_id: formData.id,
-            table_id: formData.tableId[0],
-          });
-          ElMessage.success("租户绑定模型库成功");
+          ElMessage.success("租户绑定库成功");
         }
       } else {
         TenantAPI.create(formData)
