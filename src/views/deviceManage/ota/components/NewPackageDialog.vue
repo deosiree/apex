@@ -144,7 +144,6 @@ const fileList = ref([]);
 const formRef = ref();
 const uploadRef = ref();
 
-// 文件上传相关状态（精简版，不展示进度）
 const uploadFile = ref<File | null>(null);
 
 // 表单数据

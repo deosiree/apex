@@ -20,4 +20,6 @@ export const enum ResultEnum {
    * 刷新令牌无效或过期
    */
   REFRESH_TOKEN_INVALID = "A0231",
+
+  FILEUPLOAD_SUCCESS = "204",
 }

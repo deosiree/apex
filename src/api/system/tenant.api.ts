@@ -57,7 +57,15 @@ const TenantAPI = {
   //创建租户绑定信息
   createTenantWithRes(data: any) {
     return request({
-      url: `gtw/dbres/bind/create`,
+      url: `gtw/dbres/bind/createOrUpdate`,
+      method: "post",
+      data,
+    });
+  },
+  //获取租户的绑定信息
+  getTenantBindInfo(data: any) {
+    return request({
+      url: `gtw/dbres/bind/list`,
       method: "post",
       data,
     });
