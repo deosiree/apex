@@ -2,39 +2,6 @@
 <template>
   <div class="app-container">
     <div class="flex flex-col h-full">
-      <!--      <div class="search-container">-->
-      <!--        <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto">-->
-      <!--          <el-form-item label="联系人" prop="contactName">-->
-      <!--            <el-input-->
-      <!--              v-model="queryParams.contactName"-->
-      <!--              placeholder="联系人"-->
-      <!--              clearable-->
-      <!--              @keyup.enter="handleQuery"-->
-      <!--            />-->
-      <!--          </el-form-item>-->
-      <!--          <el-form-item label="邮箱" prop="contactEmail">-->
-      <!--            <el-input-->
-      <!--              v-model="queryParams.contactEmail"-->
-      <!--              placeholder="请输入邮箱"-->
-      <!--              clearable-->
-      <!--              @keyup.enter="handleQuery"-->
-      <!--            />-->
-      <!--          </el-form-item>-->
-      <!--          <el-form-item label="手机号" prop="contactPhone">-->
-      <!--            <el-input-->
-      <!--              v-model="queryParams.contactPhone"-->
-      <!--              placeholder="请输入手机号"-->
-      <!--              clearable-->
-      <!--              @keyup.enter="handleQuery"-->
-      <!--            />-->
-      <!--          </el-form-item>-->
-
-      <!--          <el-form-item class="search-buttons">-->
-      <!--            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>-->
-      <!--            <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
-      <!--          </el-form-item>-->
-      <!--        </el-form>-->
-      <!--      </div>-->
       <div class="flex flex-col">
         <div class="top-content flex gap-16px mb-16px">
           <div class="color-[#a5a5a5] text-12px flex-1 flex item">
@@ -92,7 +59,9 @@
                 class="search-input"
                 @keyup.enter="handleQuery"
               />
-              <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+              <el-button type="default" icon="search" class="mr-12px" @click="handleQuery">
+                搜索
+              </el-button>
             </div>
             <!-- 操作按钮区域 -->
             <div class="action-buttons">
@@ -566,7 +535,6 @@ onMounted(() => {
 .data-table__toolbar--tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
   align-items: center;
 }
 
@@ -586,7 +554,6 @@ onMounted(() => {
 .action-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   align-items: center;
 }
 

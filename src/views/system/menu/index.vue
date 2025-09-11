@@ -8,7 +8,7 @@
             v-model="queryParams.keywords"
             placeholder="请输入关键字搜索"
             clearable
-            class="search-input"
+            class="search-input mr-12px"
             @keyup.enter="handleQuery"
           />
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
@@ -58,12 +58,6 @@
           <el-table-column label="路由路径" align="left" width="150" prop="routePath" />
           <el-table-column label="组件路径" align="left" width="250" prop="component" />
           <el-table-column label="权限标识" align="center" min-width="220" prop="perm" />
-          <!-- <el-table-column label="状态" align="center" width="80">
-            <template #default="scope">
-              <el-tag v-if="scope.row.visible === 1" type="success">显示</el-tag>
-              <el-tag v-else type="info">隐藏</el-tag>
-            </template>
-          </el-table-column> -->
           <el-table-column label="排序" align="center" width="80" prop="sort" />
           <el-table-column fixed="right" align="center" label="操作" width="260">
             <template #default="scope">
@@ -683,7 +677,7 @@ onMounted(() => {
 .data-table__toolbar--tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+
   align-items: center;
 }
 

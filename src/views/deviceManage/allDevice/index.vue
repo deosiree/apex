@@ -48,7 +48,6 @@
         </div>
         <div class="data-table__toolbar--tools">
           <div class="search-fields">
-            <!-- <el-form-item prop="searchField"> -->
             <el-select
               v-model="queryParams.searchField"
               placeholder="选择字段"
@@ -62,8 +61,6 @@
                 :value="col.prop"
               />
             </el-select>
-            <!-- </el-form-item> -->
-            <!-- <el-form-item class="mr-10px"> -->
             <el-select
               v-if="queryParams.searchField === 'productId'"
               v-model="queryParams.keywords"
@@ -98,14 +95,10 @@
               v-model="queryParams.keywords"
               suffix-icon="search"
               :placeholder="`请输入${getFieldLabel(queryParams.searchField ?? '')}`"
-              class="search-input"
+              class="search-input mr-12px"
               clearable
               @keyup.enter="handleQuery"
             />
-            <!-- </el-form-item> -->
-            <!-- <div class="search-buttons">
-              <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-            </div> -->
           </div>
 
           <div class="action-buttons">
@@ -691,7 +684,6 @@ onMounted(() => {
 .data-table__toolbar--tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
   align-items: center;
 }
 
@@ -720,7 +712,6 @@ onMounted(() => {
 
 .action-buttons {
   display: flex;
-  gap: 8px;
   align-items: center;
 }
 
@@ -740,7 +731,6 @@ onMounted(() => {
 @media (max-width: 768px) {
   .data-table__toolbar--tools {
     flex-direction: column;
-    gap: 12px;
     align-items: stretch;
   }
   .search-fields {
