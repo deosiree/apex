@@ -327,47 +327,10 @@ const onFileChange = async (file: any) => {
 const handleCustomUpload = async (options: any) => {
   const { file } = options;
   if (!file) return;
-  console.log(file, "file");
-  // try {
-  //   await startUpload(file);
-  // } catch (error) {
-  //   console.error("上传失败:", error);
-  //   ElMessage.error(error instanceof Error ? error.message : "上传失败");
-  // }
 };
 
 // 开始上传
-const startUpload = async () => {
-  // uploadFile.value = file;
-  // try {
-  //   const uploadFormData = new FormData();
-  //   uploadFormData.append("file", file);
-  //   uploadFormData.append("filename", file.name);
-  //   const md5 = formData.packageFileMd5 || (await calculateFileMD5(file));
-  //   uploadFormData.append("md5", md5);
-  //
-  //   const xhr = new XMLHttpRequest();
-  //   xhr.addEventListener("load", () => {
-  //     if (xhr.status === 200) {
-  //       const response = JSON.parse(xhr.responseText);
-  //       formData.packageFile = response.data?.url || response.data?.fileId || "uploaded";
-  //       formData.packageFileName = file.name;
-  //       ElMessage.success("文件上传成功");
-  //     } else {
-  //       ElMessage.error(`上传失败: ${xhr.statusText}`);
-  //     }
-  //   });
-  //   xhr.addEventListener("error", () => {
-  //     ElMessage.error("网络错误，上传失败");
-  //   });
-  //   xhr.open("POST", "/api/upload/package");
-  //   xhr.send(uploadFormData);
-  // } catch (error) {
-  //   throw error;
-  // }
-};
-
-// 已移除重试与进度相关逻辑
+const startUpload = async () => {};
 
 // 重置上传状态
 const resetUploadState = () => {
@@ -376,18 +339,6 @@ const resetUploadState = () => {
   formData.packageFileMd5 = "";
 };
 
-// 已移除进度展示相关的格式化函数
-
-// const onUploadSuccess = (response: any) => {
-//   formData.packageFile = response.data.url;
-//   ElMessage.success("文件上传成功");
-// };
-//
-// const onUploadError = () => {
-//   ElMessage.error("文件上传失败");
-// };
-
-// 暴露方法给父组件
 defineExpose({
   resetForm,
   startUpload,

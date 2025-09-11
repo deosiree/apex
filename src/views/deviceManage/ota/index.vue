@@ -4,25 +4,11 @@
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">升级包列表</div>
         <div class="data-table__toolbar--tools">
-          <!--          <el-select-->
-          <!--            v-model="queryParams.productId"-->
-          <!--            placeholder="请选择产品"-->
-          <!--            clearable-->
-          <!--            style="width: 200px"-->
-          <!--          >-->
-          <!--            <el-option label="全部" value="" />-->
-          <!--            <el-option-->
-          <!--              v-for="product in productOptions"-->
-          <!--              :key="product.value"-->
-          <!--              :label="product.label"-->
-          <!--              :value="product.value"-->
-          <!--            />-->
-          <!--          </el-select>-->
           <el-input
             v-model="queryParams.packageName"
             placeholder="请输入升级包名称"
             clearable
-            class="search-input"
+            class="search-input mr-12px"
             @keyup.enter="handleQuery"
           />
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
@@ -161,7 +147,6 @@ defineOptions({
   inheritAttrs: false,
 });
 
-const queryFormRef = ref();
 const productFormRef = ref();
 const batchUpgradeFormRef = ref();
 
@@ -335,7 +320,6 @@ function handleQuery() {
 
 // 重置查询
 function handleResetQuery() {
-  queryFormRef.value.resetFields();
   queryParams.page = 1;
   fetchData();
 }
@@ -574,7 +558,6 @@ onMounted(() => {
 .data-table__toolbar--tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
   align-items: center;
 }
 

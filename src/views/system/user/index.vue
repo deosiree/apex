@@ -3,9 +3,7 @@
   <div class="app-container">
     <div class="flex flex-col h-full">
       <div class="search-container">
-        <!-- <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="auto" class="search-form"> -->
         <div class="search-fields">
-          <!-- <el-form-item label="用户名称" prop="userName"> -->
           <el-input
             v-model="queryParams.userName"
             placeholder="请输入用户名称"
@@ -13,9 +11,6 @@
             class="search-input"
             @keyup.enter="handleQuery"
           />
-          <!-- </el-form-item> -->
-
-          <!-- <el-form-item label="角色名称" prop="roleId"> -->
           <el-select
             v-model="queryParams.roleId"
             placeholder="请选择角色"
@@ -29,9 +24,6 @@
               :value="item.value"
             />
           </el-select>
-          <!-- </el-form-item> -->
-
-          <!-- <el-form-item label="状态" prop="enable"> -->
           <el-select
             v-model="queryParams.enable"
             placeholder="全部"
@@ -41,15 +33,8 @@
             <el-option label="正常" :value="1" />
             <el-option label="禁用" :value="0" />
           </el-select>
-          <!-- </el-form-item> -->
           <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
         </div>
-
-        <!-- <div class="search-buttons">
-            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-            <el-button icon="refresh" @click="handleResetQuery">重置</el-button>
-          </div> -->
-        <!-- </el-form> -->
       </div>
       <el-card shadow="hover" class="data-table">
         <div class="data-table__toolbar">
@@ -608,13 +593,11 @@ onMounted(async () => {
 .data-table__toolbar--tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
   align-items: center;
 }
 
 .action-buttons {
   display: flex;
-  gap: 8px;
   align-items: center;
 }
 
@@ -663,7 +646,6 @@ onMounted(async () => {
 
   .data-table__toolbar--tools {
     flex-direction: column;
-    gap: 12px;
     align-items: stretch;
   }
 
