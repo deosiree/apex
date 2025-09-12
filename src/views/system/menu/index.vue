@@ -51,7 +51,7 @@
             <template #default="scope">
               <el-tag v-if="scope.row.type === MenuTypeEnum.CATALOG" type="warning">目录</el-tag>
               <el-tag v-if="scope.row.type === MenuTypeEnum.MENU" type="success">菜单</el-tag>
-              <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="danger">按钮</el-tag>
+              <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="primary">按钮</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="路由名称" align="left" width="150" prop="routeName" />
@@ -129,7 +129,7 @@
             <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="routeName">
+        <el-form-item v-if="!(formData.type == MenuTypeEnum.BUTTON)" prop="routeName">
           <template #label>
             <div class="flex-y-center">
               路由名称
