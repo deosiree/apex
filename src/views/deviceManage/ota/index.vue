@@ -386,14 +386,13 @@ async function handleBatchUpgradeConfirm(data: any) {
       req.scopeDevices = data.selectedDevices;
     }
     await otaUpgradeApi.createUpgradeBatchList(req);
-
     ElMessage.success("批量升级任务已创建");
     batchUpgradeDialog.visible = false;
     // 重置表单
     resetBatchUpgradeForm();
   } catch (error) {
     console.error("批量升级失败:", error);
-    ElMessage.error("批量升级失败，请重试");
+    // ElMessage.error("批量升级失败，请重试");
   } finally {
     batchUpgradeSubmitting.value = false;
   }
@@ -434,11 +433,15 @@ async function handleNewPackageConfirm(data: any) {
       md5: data.packageFileMd5,
     });
     console.log(resFileUpload, "resFileUpload文件上传的返回值");
+    await otaUpgradeApi.packageConfirm({
+      packageId: data.productId,
+      packageVersion: "v" + data.packageVersion,
+    });
     ElMessage.success("升级包创建成功");
+    dialog.visible = false;
+    // 重新加载数据
+    handleQuery();
   }
-  // dialog.visible = false;
-  // 重新加载数据
-  handleQuery();
 }
 
 // 查看详情

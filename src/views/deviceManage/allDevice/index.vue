@@ -41,7 +41,7 @@
       </div>
     </div>
 
-    <el-card class="bg-white bottom-container data-table">
+    <el-card class="bg-white bottom-container data-table" shadow="hover">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
           <div class="deviceList">设备列表</div>
