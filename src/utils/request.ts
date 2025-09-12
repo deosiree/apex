@@ -74,7 +74,6 @@ httpRequest.interceptors.response.use(
       ElMessage.error("网络连接失败，请检查网络设置");
       return Promise.reject(error);
     }
-    console.log(response.data, "response.data");
 
     const { code, message, data } = response.data as ApiResponse;
 

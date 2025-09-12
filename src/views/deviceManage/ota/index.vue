@@ -434,7 +434,7 @@ async function handleNewPackageConfirm(data: any) {
     });
     console.log(resFileUpload, "resFileUpload文件上传的返回值");
     await otaUpgradeApi.packageConfirm({
-      packageId: data.productId,
+      productId: data.productId,
       packageVersion: "v" + data.packageVersion,
     });
     ElMessage.success("升级包创建成功");
