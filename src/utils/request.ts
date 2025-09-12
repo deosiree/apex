@@ -45,7 +45,7 @@ httpRequest.interceptors.response.use(
       return response;
     }
     //直接返回
-    if (response.status === Number(ResultEnum.FILEUPLOAD_SUCCESS)) {
+    if (Number(response.status) === Number(ResultEnum.FILEUPLOAD_SUCCESS)) {
       return;
     }
     const { code, data, result, message } = response.data;
