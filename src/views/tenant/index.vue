@@ -38,7 +38,7 @@
               <div class="i-svg:common-device-org w-full h-full"></div>
             </div>
             <div class="flex-col ml-32px">
-              <span class="text-color">租户总数</span>
+              <span class="text-color">设备总数</span>
               <div class="text-32px font-700 color-[#3a3636] text-color">11</div>
             </div>
           </div>
@@ -49,22 +49,17 @@
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">租户列表</div>
           <div class="data-table__toolbar--tools">
-            <!-- 搜索区域 -->
-            <div class="search-section">
+            <!-- 操作按钮区域 -->
+            <div class="action-buttons">
               <el-input
                 v-model="queryParams.keyWord"
                 suffix-icon="search"
                 placeholder="请输入关键字进行查询"
                 clearable
-                class="search-input"
+                class="search-input mr-12px"
                 @keyup.enter="handleQuery"
               />
-              <el-button type="default" icon="search" class="mr-12px" @click="handleQuery">
-                搜索
-              </el-button>
-            </div>
-            <!-- 操作按钮区域 -->
-            <div class="action-buttons">
+              <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
               <el-button
                 v-hasPerm="'security:tenant:add'"
                 type="default"

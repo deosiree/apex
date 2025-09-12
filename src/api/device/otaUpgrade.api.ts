@@ -35,6 +35,14 @@ const OtaAPI = {
       data,
     });
   },
+  //升级包确认
+  packageConfirm(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/package/confirm`,
+      method: "post",
+      data,
+    });
+  },
 
   import(file: File) {
     const formData = new FormData();
@@ -81,6 +89,7 @@ const OtaAPI = {
       data,
     });
   },
+
   //查询升级记录
   searchUpgradeRecord(data: any) {
     return request<any, any>({
