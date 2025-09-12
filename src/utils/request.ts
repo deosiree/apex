@@ -46,7 +46,7 @@ httpRequest.interceptors.response.use(
     }
 
     const { code, data, result, message } = response.data;
-    console.log(code, data, result, message);
+    console.log(code, data, result, message, response);
     if (result) {
       return result;
     }
@@ -56,9 +56,7 @@ httpRequest.interceptors.response.use(
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
       return;
     }
-    if (Number(code) === Number(ResultEnum.FILEUPLOAD_SUCCESS)) {
-      return;
-    }
+
     // 业务错误
     ElMessage.error(message || "系统出错");
     return Promise.reject(new Error(message || "Business Error"));
