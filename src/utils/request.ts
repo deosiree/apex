@@ -46,6 +46,7 @@ httpRequest.interceptors.response.use(
     }
 
     const { code, data, result, message } = response.data;
+    console.log(code, data, result, message);
     if (result) {
       return result;
     }
