@@ -3,7 +3,7 @@
     <!-- 主内容区域 -->
     <div class="main-content">
       <Split style="width: 100%" class="flex">
-        <SplitArea :size="25" :min-size="280" min-w="280px">
+        <SplitArea :size="20" :min-size="280" min-w="280px">
           <!-- 左侧连接树 -->
           <div class="sidebar h-full">
             <div class="connection-tree">
@@ -88,7 +88,7 @@
             </div>
           </div>
         </SplitArea>
-        <SplitArea :size="75">
+        <SplitArea :size="80">
           <!-- 右侧内容区域 -->
           <div class="content-area h-full">
             <!-- 表格编辑区域 -->
@@ -203,7 +203,6 @@
                   :height="400"
                   style="flex: 1"
                   border
-                  stripe
                   @selection-change="handleTableEvents.selectionChange"
                   @cell-contextmenu="handleCellContextMenu"
                 >
@@ -557,13 +556,13 @@ const generateFieldColumns = () => {
     {
       field: "name",
       title: "名称",
-      width: 200,
+      width: "auto",
       editRender: { name: "input" },
     },
     {
       field: "type",
       title: "类型",
-      width: 150,
+      width: "auto",
       editRender: {
         name: "select",
         options: generateDataTypeOptions(),
@@ -574,7 +573,7 @@ const generateFieldColumns = () => {
     {
       field: "description",
       title: "字段描述",
-      width: 200,
+      width: "auto",
       editRender: { name: "input" },
     },
   ];
@@ -584,17 +583,17 @@ const generateFieldColumns = () => {
     {
       field: "length",
       title: "长度",
-      width: 100,
+      width: "auto",
       editRender: { name: "input" },
+    },
+    {
+      field: "isKey",
+      title: "主键",
+      width: 100,
     },
     {
       field: "isNullable",
       title: "是否为空",
-      width: 100,
-    },
-    {
-      field: "isKey",
-      title: "是否主键",
       width: 100,
     },
   ];
@@ -1993,6 +1992,15 @@ body {
   background-color: var(--el-bg-color-page);
   .el-input__wrapper {
     box-shadow: none !important;
+  }
+  .el-table .el-table__cell {
+    padding: 2px 0 !important;
+  }
+  .el-table--default .el-table__cell {
+    padding: 2px 0 !important;
+  }
+  .el-select--small .el-select__wrapper {
+    box-shadow: none;
   }
 }
 
