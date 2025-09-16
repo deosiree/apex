@@ -238,10 +238,10 @@ const rules = reactive({
 
 // 查询组织列表
 function handleQuery() {
-  loading.value = true;
+  // loading.value = true;
   OrgAPI.getList(queryParams).then((data) => {
     orgList.value = data;
-    loading.value = false;
+    // loading.value = false;
   });
 }
 
