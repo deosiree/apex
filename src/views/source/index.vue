@@ -2,7 +2,7 @@
   <div class="database-manager app-container">
     <!-- 主内容区域 -->
     <div class="main-content">
-      <Split style="width: 100%" class="flex">
+      <Split style="width: 100%" class="flex" gutter-size="16">
         <SplitArea :size="20" :min-size="280" min-w="280px">
           <!-- 左侧连接树 -->
           <div class="sidebar h-full">
@@ -246,13 +246,11 @@
                         <el-input
                           v-if="column.editRender.name === 'input'"
                           v-model="scope.row[column.field]"
-                          size="small"
                           @blur="handleFieldEdit(scope.row, column.field, scope.row[column.field])"
                         />
                         <el-select
                           v-else-if="column.editRender.name === 'select'"
                           v-model="scope.row[column.field]"
-                          size="small"
                           @change="
                             handleFieldEdit(scope.row, column.field, scope.row[column.field])
                           "
@@ -272,13 +270,11 @@
                         <el-input
                           v-if="column.editRender.name === 'input'"
                           v-model="scope.row[column.field]"
-                          size="small"
                           @blur="handleDataEdit(scope.row, column.field, scope.row[column.field])"
                         />
                         <el-select
                           v-else-if="column.editRender.name === 'select'"
                           v-model="scope.row[column.field]"
-                          size="small"
                           @change="handleDataEdit(scope.row, column.field, scope.row[column.field])"
                         >
                           <el-option
@@ -1999,7 +1995,7 @@ body {
   .el-table--default .el-table__cell {
     padding: 2px 0 !important;
   }
-  .el-select--small .el-select__wrapper {
+  .el-select__wrapper {
     box-shadow: none;
   }
 }
