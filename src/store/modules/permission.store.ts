@@ -122,7 +122,6 @@ export const usePermissionStore = defineStore("permission", () => {
 
   function generateRoutes() {
     return new Promise<RouteRecordRaw[]>((resolve, reject) => {
-      console.log(useUserStoreHook().userInfo.roleId, "useUserStoreHook().userInfo.roleId");
       roleApi
         .getRoleMenuList({
           id: <string>useUserStoreHook().userInfo.roleId,

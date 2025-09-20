@@ -668,6 +668,7 @@ onMounted(() => {
 .icon-wrapper-2 {
   background-color: var(--el-color-success-light-9);
 }
+
 .text-color {
   color: var(--el-text-color-primary);
 }

@@ -2,7 +2,7 @@
   <div class="database-manager app-container">
     <!-- 主内容区域 -->
     <div class="main-content">
-      <Split style="width: 100%" class="flex" gutter-size="16">
+      <Split style="width: 100%" class="flex">
         <SplitArea :size="20" :min-size="280" min-w="280px">
           <!-- 左侧连接树 -->
           <div class="sidebar h-full">
