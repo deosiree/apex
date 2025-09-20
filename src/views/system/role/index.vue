@@ -91,7 +91,7 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
-      :size="drawerSize"
+      :width="drawerSize"
       draggable
       @close="handleCloseDialog"
       @closed="handleClosedDialog"
@@ -185,7 +185,7 @@ const dialog = reactive({
   visible: false,
 });
 
-const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
+const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "60%"));
 
 // 角色表单
 const formData = reactive({

@@ -156,7 +156,7 @@
       v-model="dialog.visible"
       :title="dialog.title"
       append-to-body
-      :size="drawerSize"
+      :width="drawerSize"
       draggable
       @close="handleCloseDialog"
     >
@@ -184,6 +184,19 @@
             />
           </el-select>
         </el-form-item>
+
+        <el-form-item label="所属组织" prop="orgId">
+          <el-cascader
+            v-model="formData.orgId"
+            :options="orgOptions"
+            :props="cascaderProps"
+            placeholder="请选择所属组织"
+            clearable
+            filterable
+            style="width: 100%"
+          />
+        </el-form-item>
+
         <el-form-item label="角色" prop="roleId">
           <el-select v-model="formData.roleId" placeholder="请选择">
             <el-option
@@ -236,6 +249,7 @@ import UserAPI, { UserForm, UserPageQuery, UserPageVO } from "@/api/system/user.
 import { formRules, requiredRule } from "@/utils/formRules";
 
 import RoleAPI from "@/api/system/role.api";
+import OrgAPI from "@/api/system/org.api";
 
 import UserImport from "./components/UserImport.vue";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
@@ -267,12 +281,13 @@ const dialog = reactive({
   visible: false,
   title: "新增用户",
 });
-const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
+const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "60%"));
 
-const formData = reactive<UserForm & { roleId?: string | number }>({
+const formData = reactive<UserForm & { roleId?: string | number; orgId?: string[] }>({
   enable: 1,
   tenantId: undefined,
   roleId: undefined,
+  orgId: [],
 });
 
 const rules = computed(() => ({
@@ -294,6 +309,17 @@ const roleOptions = ref<{ label: string; value: string }[]>();
 
 //租户下拉数据
 const tenantOptions = ref<{ label: string; value: string }[]>();
+
+//组织下拉数据
+const orgOptions = ref<any[]>([]);
+
+// 级联选择器配置
+const cascaderProps = {
+  value: "value",
+  label: "label",
+  children: "children",
+  checkStrictly: true, // 允许选择任意一级
+};
 
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
@@ -411,6 +437,7 @@ function handleCloseDialog() {
   userFormRef.value.clearValidate();
   formData.id = undefined;
   formData.enable = 1;
+  formData.orgId = [];
 }
 
 // 提交用户表单（防抖）
@@ -533,6 +560,21 @@ onMounted(async () => {
           value: item.id?.toString() ?? "",
         }))
       : [];
+  }
+
+  // 加载组织下拉数据源
+  try {
+    const res = await OrgAPI.getOptions();
+    console.log(res);
+    // 将组织数据转换为级联选择器需要的树形结构
+    orgOptions.value =
+      res?.map((item: any) => ({
+        label: item.label ?? "",
+        value: item.value?.toString() ?? "",
+        children: item.children || [],
+      })) || [];
+  } catch (error) {
+    console.error("获取组织选项失败:", error);
   }
 
   handleQuery();
