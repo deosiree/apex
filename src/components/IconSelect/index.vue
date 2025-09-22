@@ -1,6 +1,6 @@
 <template>
   <div ref="iconSelectRef" :style="{ width: props.width }">
-    <el-popover :visible="popoverVisible" :width="props.width" placement="bottom-end">
+    <el-popover :visible="popoverVisible" :width="popoverWidth" placement="bottom-end">
       <template #reference>
         <div @click="popoverVisible = !popoverVisible">
           <slot>
@@ -90,7 +90,7 @@ const props = defineProps({
   },
   width: {
     type: String,
-    default: "500px",
+    default: "100%",
   },
 });
 
@@ -100,6 +100,7 @@ const iconSelectRef = ref();
 const popoverContentRef = ref();
 const popoverVisible = ref(false);
 const activeTab = ref("svg");
+const popoverWidth = ref<number>(0);
 
 const svgIcons = ref<string[]>([]);
 const elementIcons = ref<string[]>(Object.keys(ElementPlusIconsVue));
@@ -174,6 +175,15 @@ onMounted(() => {
       activeTab.value = "svg";
     }
   }
+  // 初始化并监听参考元素宽度，保持弹窗与输入框等宽
+  const updateWidth = () => {
+    if (iconSelectRef.value) {
+      popoverWidth.value = iconSelectRef.value.getBoundingClientRect().width || 0;
+    }
+  };
+  updateWidth();
+  const ro = new ResizeObserver(updateWidth);
+  if (iconSelectRef.value) ro.observe(iconSelectRef.value);
 });
 </script>
 
