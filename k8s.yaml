@@ -36,8 +36,17 @@ spec:
       labels:
         app: apex
         version: v1
-
     spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - apex
+              topologyKey: kubernetes.io/hostname
       containers:
       - name: apex
         image: apex:${IMAGE_VERSION}
