@@ -569,7 +569,7 @@ onMounted(async () => {
 .profile-container {
   min-height: calc(100vh - 84px);
   padding: 20px;
-  background-color: #f5f5f5;
+  background-color: var(--el-bg-color-page);
 }
 
 .basic-info-card,
@@ -620,20 +620,19 @@ onMounted(async () => {
       display: flex;
       /* 保持现有的对齐和下边距 */
       align-items: center;
-      border-right: 1px solid #e4e7ed;
-      border-bottom: 1px solid #e4e7ed;
+      border: 1px solid #e4e7ed;
       .info-label {
         box-sizing: border-box;
         width: 144px;
-        min-width: 100px; /* 统一标签宽度 */
+        min-width: 100px;
         padding: 10px 10px;
         font-weight: 600;
         color: var(--el-text-color-regular);
-        background-color: #f5f7fa; /* 设计需求的背景色 */
+        background-color: var(--el-bg-color-page);
       }
 
       .info-value {
-        margin-left: 12px; /* 与标签留出间距 */
+        margin-left: 12px;
         color: var(--el-text-color-primary);
       }
     }
@@ -647,7 +646,7 @@ onMounted(async () => {
     justify-content: space-between;
     padding: 16px;
     margin-bottom: 16px;
-    background-color: #fafafa;
+    background-color: var(--el-bg-color-page);
 
     &:last-child {
       border-bottom: none;
