@@ -105,7 +105,13 @@
       draggable
       @close="handleCloseDialog"
     >
-      <el-form ref="menuFormRef" :model="formData" :rules="rules" label-width="100px">
+      <el-form
+        ref="menuFormRef"
+        :model="formData"
+        :rules="rules"
+        label-width="100px"
+        class="menu-dialog-form"
+      >
         <el-form-item label="父级菜单" prop="parentId">
           <el-tree-select
             v-model="formData.parentId"
@@ -187,7 +193,7 @@
             </div>
           </template>
 
-          <el-input v-model="formData.component" placeholder="system/user/index" style="width: 95%">
+          <el-input v-model="formData.component" placeholder="system/user/index">
             <template v-if="formData.type == MenuTypeEnum.MENU" #prepend>src/views/</template>
             <template v-if="formData.type == MenuTypeEnum.MENU" #append>.vue</template>
           </el-input>
@@ -285,7 +291,7 @@
         <el-form-item label="排序" prop="sort">
           <el-input-number
             v-model="formData.sort"
-            style="width: 100px"
+            style="width: 100%"
             controls-position="right"
             :min="0"
           />
@@ -298,7 +304,7 @@
 
         <el-form-item v-if="formData.type !== MenuTypeEnum.BUTTON" label="图标" prop="icon">
           <!-- 图标选择器 -->
-          <icon-select v-model="formData.icon" />
+          <icon-select v-model="formData.icon" style="width: 100%" />
         </el-form-item>
 
         <el-form-item v-if="formData.type == MenuTypeEnum.CATALOG" label="跳转路由">
@@ -662,6 +668,22 @@ onMounted(() => {
 .menu {
   .el-card__body {
     height: 100% !important;
+  }
+}
+
+/* 统一弹窗表单内输入控件宽度 */
+.menu-dialog-form {
+  .el-form-item__content {
+    width: 100%;
+  }
+  .el-input,
+  .el-select,
+  .el-tree-select,
+  .el-cascader,
+  .el-input-number,
+  .el-date-editor,
+  .el-textarea {
+    width: 100%;
   }
 }
 
