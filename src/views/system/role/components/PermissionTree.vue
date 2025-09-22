@@ -236,8 +236,7 @@ defineExpose({
   max-height: 400px;
   padding: 16px;
   overflow-y: auto;
-  background: #fff;
-  border: 1px solid #e4e7ed;
+  background-color: var(--el-bg-color-page);
   border-radius: 4px;
 }
 
@@ -248,7 +247,7 @@ defineExpose({
 
   .node-label {
     font-size: 14px;
-    color: #303133;
+    color: var(--el-text-color-primary);
   }
 }
 

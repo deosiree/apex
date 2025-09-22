@@ -2070,7 +2070,7 @@ body {
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      padding: 4px 8px;
+      //padding: 4px 8px;
       cursor: pointer;
       border: 1px solid transparent;
       border-radius: 4px;
