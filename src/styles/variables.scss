@@ -46,6 +46,7 @@ html.sidebar-color-blue {
   --sidebar-background: #369fff; // 顶部条背景色
   --sidebar-logo-text-color: #fff; // 侧边栏 Logo 文字颜色
   --sidebar-background-2: #ffffff;
+  --profile-item: #fafafa;
 }
 
 /** 暗黑主题 */
@@ -57,6 +58,7 @@ html.dark {
   --sidebar-background: rgb(0 0 0 / 20%);
   --sidebar-logo-text-color: #fff;
   --sidebar-background-2: rgb(0 0 0 / 20%);
+  --profile-item: #000000;
   /** WangEditor Dark */
   /* Textarea - css vars */
   --w-e-textarea-bg-color: var(--el-bg-color); /* 深色背景 */
