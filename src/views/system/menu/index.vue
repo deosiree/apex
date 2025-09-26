@@ -36,7 +36,7 @@
           <el-table-column label="菜单名称" min-width="200">
             <template #default="scope">
               <template v-if="scope.row.icon && scope.row.icon.startsWith('el-icon')">
-                <el-icon style="vertical-align: -0.15em">
+                <el-icon>
                   <component :is="scope.row.icon.replace('el-icon-', '')" />
                 </el-icon>
               </template>

@@ -1,124 +1,117 @@
 <template>
-  <div class="profile-container">
-    <!-- 基本信息 -->
-    <el-card class="basic-info-card">
-      <template #header>
-        <div class="card-header">
-          <span>基本信息</span>
-          <!--          <el-button type="primary" link @click="handleOpenDialog(DialogType.ACCOUNT)">-->
-          <!--            <el-icon><Edit /></el-icon>-->
-          <!--            编辑-->
-          <!--          </el-button>-->
-        </div>
-      </template>
-
-      <div class="basic-info-content">
-        <!-- 左侧头像 -->
-        <div class="avatar-section">
-          <div class="avatar-wrapper">
-            <img
-              class="user-profile__avatar"
-              :src="userStore.userInfo.headerImg ? userStore.userInfo.headerImg : userIcon"
-            />
-            <input ref="fileInput" type="file" style="display: none" @change="handleFileChange" />
+  <div class="profile-container app-container">
+    <div class="flex flex-col h-full">
+      <!-- 基本信息 -->
+      <el-card class="basic-info-card">
+        <template #header>
+          <div class="card-header">
+            <span>基本信息</span>
+            <!--          <el-button type="primary" link @click="handleOpenDialog(DialogType.ACCOUNT)">-->
+            <!--            <el-icon><Edit /></el-icon>-->
+            <!--            编辑-->
+            <!--          </el-button>-->
           </div>
-          <el-button type="default" @click="triggerFileUpload">更换头像</el-button>
-        </div>
+        </template>
 
-        <!-- 右侧用户信息 -->
-        <div class="user-info-section">
-          <div class="info-grid">
-            <div class="info-item">
-              <div class="info-label">姓名</div>
-              <div class="info-value">{{ userProfile.userName || "XXX" }}</div>
+        <div class="basic-info-content">
+          <!-- 左侧头像 -->
+          <div class="avatar-section">
+            <div class="avatar-wrapper">
+              <img
+                class="user-profile__avatar"
+                :src="userStore.userInfo.headerImg ? userStore.userInfo.headerImg : userIcon"
+              />
+              <input ref="fileInput" type="file" style="display: none" @change="handleFileChange" />
             </div>
-            <div class="info-item">
-              <div class="info-label">邮箱</div>
-              <div class="info-value">{{ userProfile.email || "xxx123456@sieyuan.com" }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">手机号</div>
-              <div class="info-value">{{ userProfile.phone || "+86 1234567890" }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">角色</div>
-              <div class="info-value">{{ userProfile.roleName || "管理员" }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">所属租户</div>
-              <div class="info-value">{{ userProfile.tenantName || "AAAAA" }}</div>
-            </div>
-            <div class="info-item">
-              <div class="info-label">状态</div>
-              <div class="info-value">
+            <el-button type="default" @click="triggerFileUpload">更换头像</el-button>
+          </div>
+
+          <!-- 右侧用户信息 -->
+          <div class="user-info-section">
+            <el-descriptions :column="2" border>
+              <el-descriptions-item label="姓名">
+                {{ userProfile.userName || "XXX" }}
+              </el-descriptions-item>
+              <el-descriptions-item label="邮箱">
+                {{ userProfile.email || "xxx123456@sieyuan.com" }}
+              </el-descriptions-item>
+              <el-descriptions-item label="手机号">
+                {{ userProfile.phone || "+86 1234567890" }}
+              </el-descriptions-item>
+              <el-descriptions-item label="角色">
+                {{ userProfile.roleName || "管理员" }}
+              </el-descriptions-item>
+              <el-descriptions-item label="所属租户">
+                {{ userProfile.tenantName || "AAAAA" }}
+              </el-descriptions-item>
+              <el-descriptions-item label="状态">
                 <el-tag type="success" size="small">启用</el-tag>
+              </el-descriptions-item>
+            </el-descriptions>
+          </div>
+        </div>
+      </el-card>
+
+      <!-- 安全设置 -->
+      <el-card class="security-card data-table h-full">
+        <template #header>
+          <div class="card-header">
+            <span>安全设置</span>
+          </div>
+        </template>
+
+        <div class="security-content">
+          <!-- 登录密码 -->
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-title">登录密码</div>
+              <div class="security-desc">定期更换密码可以保护账户安全</div>
+            </div>
+            <el-button type="default" @click="() => handleOpenDialog(DialogType.PASSWORD)">
+              <div class="i-svg:modify_password mr-5px"></div>
+              修改密码
+            </el-button>
+          </div>
+
+          <!-- 手机号绑定 -->
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-title">手机号绑定</div>
+              <div class="security-desc">
+                {{ userProfile.phone ? `已绑定手机号: ${userProfile.phone}` : "未绑定手机号" }}
               </div>
             </div>
+            <el-button type="default" @click="() => handleOpenDialog(DialogType.MOBILE)">
+              <div class="i-svg:common-phone mr-5px"></div>
+              {{ userProfile.mobile ? "更换手机" : "绑定手机" }}
+            </el-button>
           </div>
-        </div>
-      </div>
-    </el-card>
 
-    <!-- 安全设置 -->
-    <el-card class="security-card">
-      <template #header>
-        <div class="card-header">
-          <span>安全设置</span>
-        </div>
-      </template>
-
-      <div class="security-content">
-        <!-- 登录密码 -->
-        <div class="security-item">
-          <div class="security-info">
-            <div class="security-title">登录密码</div>
-            <div class="security-desc">定期更换密码可以保护账户安全</div>
-          </div>
-          <el-button type="default" @click="() => handleOpenDialog(DialogType.PASSWORD)">
-            <div class="i-svg:modify_password mr-5px"></div>
-            修改密码
-          </el-button>
-        </div>
-
-        <!-- 手机号绑定 -->
-        <div class="security-item">
-          <div class="security-info">
-            <div class="security-title">手机号绑定</div>
-            <div class="security-desc">
-              {{ userProfile.phone ? `已绑定手机号: ${userProfile.phone}` : "未绑定手机号" }}
+          <!-- 邮箱绑定 -->
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-title">邮箱绑定</div>
+              <div class="security-desc">
+                {{ userProfile.email ? `已绑定邮箱: ${userProfile.email}` : "未绑定邮箱" }}
+              </div>
             </div>
+            <el-button type="default" @click="() => handleOpenDialog(DialogType.EMAIL)">
+              <div class="i-svg:email mr-5px"></div>
+              {{ userProfile.email ? "更换邮箱" : "绑定邮箱" }}
+            </el-button>
           </div>
-          <el-button type="default" @click="() => handleOpenDialog(DialogType.MOBILE)">
-            <div class="i-svg:common-phone mr-5px"></div>
-            {{ userProfile.mobile ? "更换手机" : "绑定手机" }}
-          </el-button>
-        </div>
 
-        <!-- 邮箱绑定 -->
-        <div class="security-item">
-          <div class="security-info">
-            <div class="security-title">邮箱绑定</div>
-            <div class="security-desc">
-              {{ userProfile.email ? `已绑定邮箱: ${userProfile.email}` : "未绑定邮箱" }}
+          <!-- 双因素认证 -->
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-title">双因素认证</div>
+              <div class="security-desc">启用双因素认证提高账户安全性</div>
             </div>
+            <el-switch v-model="twoFactorEnabled" />
           </div>
-          <el-button type="default" @click="() => handleOpenDialog(DialogType.EMAIL)">
-            <div class="i-svg:email mr-5px"></div>
-            {{ userProfile.email ? "更换邮箱" : "绑定邮箱" }}
-          </el-button>
         </div>
-
-        <!-- 双因素认证 -->
-        <div class="security-item">
-          <div class="security-info">
-            <div class="security-title">双因素认证</div>
-            <div class="security-desc">启用双因素认证提高账户安全性</div>
-          </div>
-          <el-switch v-model="twoFactorEnabled" />
-        </div>
-      </div>
-    </el-card>
-
+      </el-card>
+    </div>
     <!-- 弹窗 -->
     <el-dialog v-model="dialog.visible" :title="dialog.title" :width="500" draggable>
       <!-- 账号资料 -->
@@ -567,8 +560,8 @@ onMounted(async () => {
 
 <style lang="scss" scoped>
 .profile-container {
-  min-height: calc(100vh - 84px);
-  padding: 20px;
+  //min-height: calc(100vh - 84px);
+  //padding: 20px;
   background-color: var(--el-bg-color-page);
 }
 
@@ -609,32 +602,20 @@ onMounted(async () => {
   }
 }
 
-/* 基本信息 - 标签列样式 */
+/* 基本信息 - 描述列表样式 */
 .user-info-section {
   flex: 1;
-  .info-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  margin: auto;
+  :deep(.el-descriptions) {
+    .el-descriptions__label {
+      width: 120px;
+      font-weight: 600;
+      color: var(--el-text-color-regular);
+      background-color: var(--profile-item);
+    }
 
-    .info-item {
-      display: flex;
-      /* 保持现有的对齐和下边距 */
-      align-items: center;
-      border: 1px solid #e4e7ed;
-      .info-label {
-        box-sizing: border-box;
-        width: 144px;
-        min-width: 100px;
-        padding: 10px 10px;
-        font-weight: 600;
-        color: var(--el-text-color-regular);
-        background-color: var(--el-bg-color-page);
-      }
-
-      .info-value {
-        margin-left: 12px;
-        color: var(--el-text-color-primary);
-      }
+    .el-descriptions__content {
+      color: var(--el-text-color-primary);
     }
   }
 }
@@ -646,7 +627,7 @@ onMounted(async () => {
     justify-content: space-between;
     padding: 16px;
     margin-bottom: 16px;
-    background-color: var(--el-bg-color-page);
+    background-color: var(--profile-item);
 
     &:last-child {
       border-bottom: none;
