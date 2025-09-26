@@ -21,10 +21,18 @@ module.exports = {
         "ci", // 修改 CI 配置、脚本
         "revert", // 回滚 commit
         "chore", // 对构建过程或辅助工具和库的更改（不影响源文件、测试用例）
-        "wip", // 对构建过程或辅助工具和库的更改（不影响源文件、测试用例）
+        "wip", // 开发阶段临时提交
+        "ui", // UI/UX 相关修改
+        "api", // API 相关修改
+        "config", // 配置文件修改
       ],
     ],
     "subject-case": [0], // subject大小写不做校验
+    "subject-empty": [2, "never"], // subject不能为空
+    "subject-full-stop": [2, "never", "."], // subject结尾不能有句号
+    "header-max-length": [2, "always", 100], // header最大长度限制
+    "body-leading-blank": [2, "always"], // body前必须有空行
+    "footer-leading-blank": [2, "always"], // footer前必须有空行
   },
 
   prompt: {
@@ -56,13 +64,24 @@ module.exports = {
       { value: "revert",   name: "回退:     ↩️   回滚 commit",emoji: ":rewind:"},
       { value: "chore",    name: "其他:     🛠️   对构建过程或辅助工具和库的更改（不影响源文件、测试用例）", emoji: ":hammer:"},
       { value: "wip",      name: "开发中:   🚧  开发阶段临时提交", emoji: ":construction:"},
+      { value: "ui",       name: "界面:     🎨  UI/UX 相关修改", emoji: ":art:"},
+      { value: "api",      name: "接口:     🔌  API 相关修改", emoji: ":electric_plug:"},
+      { value: "config",   name: "配置:     ⚙️   配置文件修改", emoji: ":gear:"},
     ],
     useEmoji: true,
     emojiAlign: "center",
     useAI: false,
     aiNumber: 1,
     themeColorCode: "",
-    scopes: [],
+    scopes: [
+      { value: "components", name: "组件相关" },
+      { value: "views", name: "页面相关" },
+      { value: "api", name: "接口相关" },
+      { value: "utils", name: "工具函数" },
+      { value: "styles", name: "样式相关" },
+      { value: "config", name: "配置相关" },
+      { value: "deps", name: "依赖相关" },
+    ],
     allowCustomScopes: true,
     allowEmptyScopes: true,
     customScopesAlign: "bottom",
@@ -74,16 +93,20 @@ module.exports = {
     breaklineNumber: 100,
     breaklineChar: "|",
     skipQuestions: [],
-    issuePrefixes: [{ value: "closed", name: "closed:   ISSUES has been processed" }],
+    issuePrefixes: [
+      { value: "closed", name: "closed:   ISSUES has been processed" },
+      { value: "fixes", name: "fixes:    ISSUES has been fixed" },
+      { value: "resolves", name: "resolves: ISSUES has been resolved" },
+    ],
     customIssuePrefixAlign: "top",
     emptyIssuePrefixAlias: "skip",
     customIssuePrefixAlias: "custom",
     allowCustomIssuePrefix: true,
     allowEmptyIssuePrefix: true,
     confirmColorize: true,
-    maxHeaderLength: Infinity,
-    maxSubjectLength: Infinity,
-    minSubjectLength: 0,
+    maxHeaderLength: 100,
+    maxSubjectLength: 50,
+    minSubjectLength: 3,
     scopeOverrides: undefined,
     defaultBody: "",
     defaultIssues: "",
