@@ -177,7 +177,14 @@
         <el-descriptions :column="2" border>
           <el-descriptions-item label="批次ID">
             {{ batchDetailData.batchId }}
-            <el-button link type="primary" @click.prevent="handleCopyBatchId">复制</el-button>
+            <el-button
+              v-if="batchDetailData.batchId"
+              link
+              type="primary"
+              @click.prevent="handleCopyBatchId"
+            >
+              复制
+            </el-button>
           </el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag v-if="batchDetailData.status === 1" type="success" size="small">执行中</el-tag>
