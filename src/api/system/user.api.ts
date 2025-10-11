@@ -415,9 +415,11 @@ export interface PasswordChangeForm {
 /** 修改手机表单 */
 export interface MobileUpdateForm {
   /** 手机号 */
-  mobile?: string;
+  phone?: string;
   /** 验证码 */
   code?: string;
+  mobile?: string;
+  id?: string | number;
 }
 
 /** 修改邮箱表单 */
@@ -426,4 +428,5 @@ export interface EmailUpdateForm {
   email?: string;
   /** 验证码 */
   code?: string;
+  id?: string | number;
 }

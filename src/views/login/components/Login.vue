@@ -171,7 +171,7 @@ const showVerificationCode = ref(false);
 
 const loginFormData = ref<LoginFormData>({
   username: "",
-  password: "123456",
+  password: "",
   captchaKey: "",
   captchaCode: "",
   authCode: "",

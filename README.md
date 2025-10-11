@@ -14,7 +14,7 @@
 
 ```bash
 # 克隆代码
-git clone [git 地址]
+git clone http://10.17.196.23/nebula-cloud/apex.git
 
 # 切换目录
 cd Apex
@@ -80,9 +80,6 @@ pnpm run build
 
 	重启 VSCode 尝试
 
-- **其他问题**
-
-  如果有其他问题或者建议，建议 [ISSUE](https://gitee.com/youlaiorg/vue3-element-admin/issues/new)
 
 
 ## 提交规范

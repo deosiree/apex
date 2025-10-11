@@ -159,9 +159,6 @@
         <el-form-item label="新密码" prop="newPassword">
           <el-input v-model="passwordChangeForm.newPassword" type="password" show-password />
         </el-form-item>
-        <!--        <el-form-item label="确认密码" prop="confirmPassword">-->
-        <!--          <el-input v-model="passwordChangeForm.confirmPassword" type="password" show-password />-->
-        <!--        </el-form-item>-->
       </el-form>
 
       <!-- 绑定手机 -->
@@ -175,15 +172,6 @@
         <el-form-item label="手机号码" prop="mobile">
           <el-input v-model="mobileUpdateForm.mobile" style="width: 250px" />
         </el-form-item>
-        <!--        <el-form-item label="验证码" prop="code">-->
-        <!--          <el-input v-model="mobileUpdateForm.code" style="width: 250px">-->
-        <!--            <template #append>-->
-        <!--              <el-button :disabled="mobileCountdown > 0" @click="handleSendMobileCode">-->
-        <!--                {{ mobileCountdown > 0 ? `${mobileCountdown}s后重新发送` : "发送验证码" }}-->
-        <!--              </el-button>-->
-        <!--            </template>-->
-        <!--          </el-input>-->
-        <!--        </el-form-item>-->
       </el-form>
 
       <!-- 绑定邮箱 -->
@@ -197,15 +185,6 @@
         <el-form-item label="邮箱" prop="email">
           <el-input v-model="emailUpdateForm.email" style="width: 250px" />
         </el-form-item>
-        <!--        <el-form-item label="验证码" prop="code">-->
-        <!--          <el-input v-model="emailUpdateForm.code" style="width: 250px">-->
-        <!--            <template #append>-->
-        <!--              <el-button :disabled="emailCountdown > 0" @click="handleSendEmailCode">-->
-        <!--                {{ emailCountdown > 0 ? `${emailCountdown}s后重新发送` : "发送验证码" }}-->
-        <!--              </el-button>-->
-        <!--            </template>-->
-        <!--          </el-input>-->
-        <!--        </el-form-item>-->
       </el-form>
 
       <template #footer>
@@ -233,11 +212,9 @@ import UserAPI, {
 
 import FileAPI from "@/api/file.api";
 
-// import { Edit } from "@element-plus/icons-vue";
 import { useUserStoreHook } from "@/store";
 import userIcon from "@/assets/icons/user.png";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
-// import AuthApi from "@/api/auth.api";
 // 类型定义
 interface RoleOption {
   id: number;
@@ -364,67 +341,6 @@ const handleOpenDialog = (type: DialogType) => {
       break;
   }
 };
-
-/**
- * 发送手机验证码
- */
-// function handleSendMobileCode() {
-//   if (!mobileUpdateForm.mobile) {
-//     ElMessage.error("请输入手机号");
-//     return;
-//   }
-//   const reg = /^1[3-9]\d{9}$/;
-//   if (!reg.test(mobileUpdateForm.mobile)) {
-//     ElMessage.error("手机号格式不正确");
-//     return;
-//   }
-//
-//   UserAPI.sendMobileCode(mobileUpdateForm.mobile).then(() => {
-//     ElMessage.success("验证码发送成功");
-//     mobileCountdown.value = 60;
-//     mobileTimer.value = setInterval(() => {
-//       if (mobileCountdown.value > 0) {
-//         mobileCountdown.value -= 1;
-//       } else {
-//         clearInterval(mobileTimer.value!);
-//       }
-//     }, 1000);
-//   });
-// }
-
-/**
- * 发送邮箱验证码
- */
-// function handleSendEmailCode() {
-//   if (!emailUpdateForm.email) {
-//     ElMessage.error("请输入邮箱");
-//     return;
-//   }
-//   const reg = /\w[-\w.+]*@([A-Za-z0-9][-A-Za-z0-9]+\.)+[A-Za-z]{2,14}/;
-//   if (!reg.test(emailUpdateForm.email)) {
-//     ElMessage.error("邮箱格式不正确");
-//     return;
-//   }
-//   UserAPI.update({
-//     id: useUserStoreHook().userInfo.id,
-//     email: emailUpdateForm.email,
-//   }).then((res) => {
-//     console.log(res, "res");
-//   });
-//
-//   AuthApi.sendAuthCode({ userName: userProfile.value.userName, type: 0 }).then(() => {
-//     ElMessage.success("验证码发送成功");
-//     emailCountdown.value = 60;
-//     emailTimer.value = setInterval(() => {
-//       if (emailCountdown.value > 0) {
-//         emailCountdown.value -= 1;
-//       } else {
-//         clearInterval(emailTimer.value!);
-//       }
-//     }, 1000);
-//   });
-// }
-
 /**
  * 提交表单
  */
@@ -559,12 +475,6 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-.profile-container {
-  //min-height: calc(100vh - 84px);
-  //padding: 20px;
-  background-color: var(--el-bg-color-page);
-}
-
 .basic-info-card,
 .security-card {
   margin-bottom: 20px;
