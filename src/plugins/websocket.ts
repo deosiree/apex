@@ -63,11 +63,11 @@ export function setupWebSocket() {
       console.log("[WebSocketPlugin] 字典WebSocket初始化完成");
 
       // 初始化在线用户计数WebSocket
-      import("@/composables/useOnlineCount").then(({ useOnlineCount }) => {
-        const onlineCountInstance = useOnlineCount({ autoInit: false });
-        onlineCountInstance.initWebSocket();
-        console.log("[WebSocketPlugin] 在线用户计数WebSocket初始化完成");
-      });
+      // import("@/composables/useOnlineCount").then(({ useOnlineCount }) => {
+      //   const onlineCountInstance = useOnlineCount({ autoInit: false });
+      //   onlineCountInstance.initWebSocket();
+      //   console.log("[WebSocketPlugin] 在线用户计数WebSocket初始化完成");
+      // });
 
       // 在窗口关闭前断开WebSocket连接
       window.addEventListener("beforeunload", handleWindowClose);
