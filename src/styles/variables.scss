@@ -47,6 +47,7 @@ html.sidebar-color-blue {
   --sidebar-logo-text-color: #fff; // 侧边栏 Logo 文字颜色
   --sidebar-background-2: #ffffff;
   --profile-item: #fafafa;
+  --el-tree-active-color: var(--el-color-primary-light-9);
 }
 
 /** 暗黑主题 */
@@ -81,6 +82,7 @@ html.dark {
   /*  Modal - css vars */
   --w-e-modal-button-bg-color: var(--el-bg-color-light-3); /* 弹出框按钮背景色 */
   --w-e-modal-button-border-color: var(--el-border-color-light); /* 弹出框按钮边框颜色 */
+  --el-tree-active-color: var(--nav-background);
 }
 
 $menu-background: var(--menu-background); // 菜单背景色
