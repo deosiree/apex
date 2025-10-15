@@ -76,6 +76,32 @@
                         <el-icon><Edit /></el-icon>
                       </el-button>
                     </div>
+                    <div v-else-if="data.type === 'dir'" class="node-actions">
+                      <el-button
+                        link
+                        size="small"
+                        title="新增"
+                        @click.stop="handleAddDirNode(data)"
+                      >
+                        <el-icon><Plus /></el-icon>
+                      </el-button>
+                      <el-button
+                        link
+                        size="small"
+                        title="重命名"
+                        @click.stop="handleRenameDirNode(data)"
+                      >
+                        <el-icon><Edit /></el-icon>
+                      </el-button>
+                      <el-button
+                        link
+                        size="small"
+                        title="删除"
+                        @click.stop="handleDeleteDirNode(data)"
+                      >
+                        <el-icon><Delete /></el-icon>
+                      </el-button>
+                    </div>
                     <div
                       v-else-if="data.type === 'model' || data.type === 'history'"
                       class="node-actions"
@@ -92,10 +118,10 @@
                   </div>
                 </template>
               </el-tree>
-              <!-- 表编辑对话框 -->
+              <!-- 节点编辑对话框 -->
               <el-dialog
                 v-model="editTableDialogVisible"
-                :title="isEditMode ? '编辑表' : '新增表'"
+                :title="getDialogTitle()"
                 width="35%"
                 :close-on-click-modal="false"
                 :close-on-press-escape="false"
@@ -107,6 +133,14 @@
                   :rules="tableFormRules"
                   label-width="80px"
                 >
+                  <!-- 新增时显示节点类型选择 -->
+                  <el-form-item v-if="!isEditMode" label="类型" prop="nodeType">
+                    <el-radio-group v-model="editTableForm.nodeType">
+                      <el-radio value="table">表</el-radio>
+                      <el-radio value="dir">目录</el-radio>
+                    </el-radio-group>
+                  </el-form-item>
+
                   <el-form-item label="名称" prop="name">
                     <el-input v-model="editTableForm.name" placeholder="英文名，例如: user" />
                   </el-form-item>
@@ -423,6 +457,7 @@ const getNodeIcon = (data: any) => {
     history: "database",
     model: "database",
     table: "table",
+    dir: "common-folder", // 目录节点图标
   };
   return iconMap[data.type] || "table";
 };
@@ -565,14 +600,108 @@ const getDisplayName = (node: TreeNode) => {
   return alias ? `${name}(${alias})` : name;
 };
 
+// ===== 目录节点操作（新增 / 重命名 / 删除） =====
+// 获取对话框标题
+const getDialogTitle = () => {
+  if (!editingNode.value) return "编辑节点";
+
+  if (isEditMode.value) {
+    return editingNode.value.type === "dir" ? "编辑目录" : "编辑表";
+  } else {
+    // 新增模式：根据选择的节点类型显示标题
+    if (editTableForm.nodeType === "table") {
+      return "新增表";
+    } else if (editTableForm.nodeType === "dir") {
+      return "新增目录";
+    }
+    return "新增节点";
+  }
+};
+
+// 新增目录节点
+const handleAddDirNode = (parentNode: TreeNode) => {
+  isEditMode.value = false;
+  editingNode.value = parentNode;
+  editTableForm.id = "";
+  editTableForm.name = "";
+  editTableForm.alias = "";
+  editTableForm.description = "";
+  editTableForm.nodeType = "dir"; // 默认选择目录
+  editTableDialogVisible.value = true;
+};
+
+// 重命名目录节点
+const handleRenameDirNode = (node: TreeNode) => {
+  if (!node || node.type !== "dir") return;
+  isEditMode.value = true;
+  editingNode.value = node;
+  editTableForm.id = node.id;
+  editTableForm.name = node.name || "";
+  editTableForm.alias = node.alias || "";
+  editTableForm.description = node.description || "";
+  editTableDialogVisible.value = true;
+};
+
+// 删除目录节点
+const handleDeleteDirNode = async (node: TreeNode) => {
+  if (!node || node.type !== "dir") return;
+  try {
+    await ElMessageBox.confirm(`确定删除目录"${node.name}"吗？`, "删除确认", {
+      confirmButtonText: "删除",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
+
+    // 递归查找并删除节点
+    const deleteNode = (nodes: TreeNode[], nodeId: string): boolean => {
+      for (let i = 0; i < nodes.length; i++) {
+        if (nodes[i].id === nodeId) {
+          nodes.splice(i, 1);
+          return true;
+        }
+        if (nodes[i].children && deleteNode(nodes[i].children!, nodeId)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    deleteNode(treeData.value, node.id);
+
+    // 关闭对应的tab
+    const tabIndex = activeTabs.value.findIndex((tab) => tab.nodeId === node.id);
+    if (tabIndex > -1) {
+      const removed = activeTabs.value.splice(tabIndex, 1)[0];
+      if (activeTabId.value === removed.id) {
+        activeTabId.value = activeTabs.value[0]?.id || "";
+      }
+    }
+
+    if (selectedNode.value?.id === node.id) {
+      selectedNode.value = null;
+    }
+
+    ElMessage.success("删除成功");
+  } catch {
+    // 用户取消删除
+  }
+};
+
 const editTableDialogVisible = ref(false);
 const isEditMode = ref(false);
 const editingNode = ref<TreeNode | null>(null);
-const editTableForm = reactive<{ id: string; name: string; alias: string; description: string }>({
+const editTableForm = reactive<{
+  id: string;
+  name: string;
+  alias: string;
+  description: string;
+  nodeType: string; // 新增：节点类型选择
+}>({
   id: "",
   name: "",
   alias: "",
   description: "",
+  nodeType: "table", // 默认选择表
 });
 const editTableFormRef = ref();
 
@@ -597,6 +726,7 @@ const openAddTableDialog = (root: TreeNode) => {
   editTableForm.name = "";
   editTableForm.alias = "";
   editTableForm.description = "";
+  editTableForm.nodeType = "table"; // 默认选择表
   editTableDialogVisible.value = true;
 };
 
@@ -625,21 +755,44 @@ const confirmEditTable = () => {
       node.description = (editTableForm.description || "").trim();
       const tab = activeTabs.value.find((t) => t.nodeId === node.id);
       if (tab) tab.name = getDisplayName(node);
-      ElMessage.success("已更新表信息");
+      ElMessage.success("已更新节点信息");
     } else {
       // 新增模式：创建新节点
       const parent = editingNode.value;
-      const idPrefix = parent.type === "model" ? "model" : "history";
-      const newNode: TreeNode = {
-        id: `${idPrefix}-${Date.now()}`,
-        name: (editTableForm.name || "").trim(),
-        alias: (editTableForm.alias || "").trim(),
-        type: "table",
-        description: (editTableForm.description || "").trim(),
-      };
+      let newNode: TreeNode;
+
+      // 根据选择的节点类型创建
+      if (editTableForm.nodeType === "table") {
+        // 创建表节点
+        const idPrefix =
+          parent.type === "model" ? "model" : parent.type === "history" ? "history" : "table";
+        newNode = {
+          id: `${idPrefix}-${Date.now()}`,
+          name: (editTableForm.name || "").trim(),
+          alias: (editTableForm.alias || "").trim(),
+          type: "table",
+          description: (editTableForm.description || "").trim(),
+        };
+      } else if (editTableForm.nodeType === "dir") {
+        // 创建目录节点
+        newNode = {
+          id: `dir-${Date.now()}`,
+          name: (editTableForm.name || "").trim(),
+          alias: (editTableForm.alias || "").trim(),
+          type: "dir",
+          description: (editTableForm.description || "").trim(),
+          children: [],
+        };
+      } else {
+        ElMessage.error("不支持的节点类型");
+        return;
+      }
+
       parent.children = parent.children || [];
       parent.children.push(newNode);
-      ElMessage.success("新增表成功");
+
+      const nodeTypeText = editTableForm.nodeType === "table" ? "表" : "目录";
+      ElMessage.success(`新增${nodeTypeText}成功`);
     }
 
     editTableDialogVisible.value = false;
@@ -937,27 +1090,155 @@ const getTreeData = async () => {
   try {
     // 这里应该调用实际的API获取数据
     // 模拟数据
+    // 模型表数据 - 使用 children 形式
     const modelTables = [
-      { id: "model-1", name: "user", alias: "用户表", type: "table", description: "用户信息表" },
-      { id: "model-2", name: "role", alias: "角色表", type: "table", description: "角色信息表" },
-    ];
-
-    const historyTables = [
-      { id: "history-1", name: "alarm", alias: "告警表", type: "table", description: "告警信息表" },
-      { id: "history-2", name: "audit", alias: "审计表", type: "table", description: "审计信息表" },
       {
-        id: "history-3",
-        name: "yaoxin",
-        alias: "遥信表",
-        type: "table",
-        description: "遥信数据表",
+        id: "model-41",
+        name: "userinfo",
+        alias: "",
+        type: "dir",
+        description: "用户信息表",
+        children: [
+          {
+            id: "model-1-v1",
+            name: "v1",
+            type: "dir",
+            description: "版本目录",
+            children: [
+              {
+                id: "model-1",
+                name: "user",
+                alias: "用户表",
+                type: "table",
+                description: "用户信息表",
+              },
+            ],
+          },
+        ],
       },
       {
-        id: "history-4",
+        id: "model-24",
+        name: "role",
+        alias: "",
+        type: "dir",
+        description: "角色信息表",
+        children: [
+          {
+            id: "model-2-v1",
+            name: "v1",
+            type: "dir",
+            description: "版本目录",
+            children: [
+              {
+                id: "model-42",
+                name: "role",
+                alias: "角色表",
+                type: "table",
+                description: "角色信息表",
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    // 历史表数据 - 使用 children 形式
+    const historyTables = [
+      {
+        id: "history-14",
+        name: "alarminfo",
+        alias: "",
+        type: "dir",
+        description: "告警信息表",
+        children: [
+          {
+            id: "history-1-v1",
+            name: "v1",
+            type: "dir",
+            description: "版本目录",
+            children: [
+              {
+                id: "history-1",
+                name: "alarm",
+                alias: "告警表",
+                type: "table",
+                description: "告警信息表",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "history-2",
+        name: "audit",
+        alias: "",
+        type: "dir",
+        description: "审计信息表",
+        children: [
+          {
+            id: "history-2-v1",
+            name: "v1",
+            type: "dir",
+            description: "版本目录",
+            children: [
+              {
+                id: "history-2-2",
+                name: "audit",
+                alias: "审计表",
+                type: "table",
+                description: "审计信息表",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "history-3-2",
+        name: "yaoxin",
+        alias: "",
+        type: "dir",
+        description: "遥信数据表",
+        children: [
+          {
+            id: "history-3-v1",
+            name: "v1",
+            type: "dir",
+            description: "版本目录",
+            children: [
+              {
+                id: "history-3",
+                name: "yaoxin",
+                alias: "遥信表",
+                type: "table",
+                description: "遥信数据表",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "history-4-6",
         name: "yaoce",
-        alias: "遥测表",
-        type: "table",
+        alias: "",
+        type: "dir",
         description: "遥测数据表",
+        children: [
+          {
+            id: "history-4-v1",
+            name: "v1",
+            type: "dir",
+            description: "版本目录",
+            children: [
+              {
+                id: "history-4",
+                name: "yaoce",
+                alias: "遥测表",
+                type: "table",
+                description: "遥测数据表",
+              },
+            ],
+          },
+        ],
       },
     ];
 
