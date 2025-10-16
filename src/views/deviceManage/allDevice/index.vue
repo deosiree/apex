@@ -189,17 +189,17 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="最后上线时间" prop="lastOnlineTime" min-width="150" sortable />
-        <el-table-column fixed="right" label="操作" min-width="180">
+        <el-table-column label="最后上线时间" prop="lastOnlineTime" sortable />
+        <el-table-column fixed="right" label="操作" min-width="180" width="auto">
           <template #default="scope">
             <el-button
               v-hasPerm="'deviceManage:device:detail'"
               type="primary"
               size="small"
               link
-              icon="edit"
               @click="handleOpenDeviceDetail(scope.row)"
             >
+              <div class="i-svg:look-detail" style="margin-right: 4px"></div>
               查看
             </el-button>
             <el-button
@@ -221,6 +221,10 @@
               @click="handleDelete(scope.row.id)"
             >
               删除
+            </el-button>
+            <el-button type="primary" size="small" link @click="handleBindResource(scope.row.id)">
+              <div class="i-svg:binding" style="margin-right: 4px"></div>
+              绑定数据资源
             </el-button>
           </template>
         </el-table-column>
@@ -295,10 +299,18 @@
 
   <!-- 设备详情弹窗 -->
   <DeviceDetail v-model:visible="deviceDetailVisible" :device-info="currentDeviceInfo" />
+
+  <!-- 绑定数据资源弹窗 -->
+  <BindResourceDialog
+    v-model:visible="bindResourceDialogVisible"
+    :device-id="currentDeviceId"
+    @submit="handleBindResourceSubmit"
+  />
 </template>
 <script setup lang="ts">
 import DeviceImport from "@/views/deviceManage/allDevice/components/deviceImport.vue";
 import DeviceDetail from "@/views/deviceManage/allDevice/components/deviceDetail.vue";
+import BindResourceDialog from "@/views/deviceManage/allDevice/components/BindResourceDialog.vue";
 import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
 import productApi from "@/api/device/product.api";
 import { requiredRule } from "@/utils/formRules";
@@ -348,6 +360,8 @@ const total = ref(0);
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
 const deviceDetailVisible = ref(false);
+const bindResourceDialogVisible = ref(false);
+const currentDeviceId = ref<string | number>("");
 const currentDeviceInfo = ref<DeviceForm>({});
 
 const deviceList = ref<Array<DeviceForm>>();
@@ -501,6 +515,23 @@ function handleResetQuery() {
  */
 function handleOpenImportDialog() {
   importDialogVisible.value = true;
+}
+
+/**
+ * 打开绑定数据资源弹窗
+ */
+function handleBindResource(deviceId: string | number) {
+  currentDeviceId.value = deviceId;
+  bindResourceDialogVisible.value = true;
+}
+
+/**
+ * 处理绑定资源提交
+ */
+function handleBindResourceSubmit(data: any) {
+  console.log("绑定资源数据:", data);
+  console.log("设备ID:", currentDeviceId.value);
+  // 这里可以调用API进行绑定操作
 }
 /**
  * 表格多选变化

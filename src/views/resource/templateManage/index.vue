@@ -7,7 +7,7 @@
           <div class="data-table__toolbar--actions">模板列表</div>
           <div class="data-table__toolbar--tools">
             <div class="action-buttons">
-              <el-button type="primary" :icon="Plus" @click="handleCreate">新建</el-button>
+              <el-button type="default" :icon="Plus" @click="handleCreate">新建</el-button>
               <el-button
                 type="default"
                 :icon="Delete"
@@ -83,6 +83,13 @@
       :form-data="formData"
       @submit="handleDialogSubmit"
     />
+
+    <!-- 服务实例设置弹窗 -->
+    <ServiceInstanceDialog
+      v-model:visible="serviceInstanceDialog.visible"
+      :form-data="serviceInstanceForm"
+      @submit="handleServiceInstanceSubmit"
+    />
   </div>
 </template>
 
@@ -90,7 +97,12 @@
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus, Delete, Lightning } from "@element-plus/icons-vue";
+import { useRouter } from "vue-router";
 import TemplateDialog from "./components/TemplateDialog.vue";
+import ServiceInstanceDialog from "./components/ServiceInstanceDialog.vue";
+
+// 路由实例
+const router = useRouter();
 
 // 模板数据类型
 interface TemplateItem {
@@ -146,6 +158,18 @@ const formData = reactive<TemplateForm>({
   description: "",
 });
 
+// 服务实例弹窗相关
+const serviceInstanceDialog = reactive({
+  visible: false,
+});
+
+// 服务实例表单数据
+const serviceInstanceForm = reactive({
+  timeSeries: "1",
+  model: "1",
+  realtime: "1",
+});
+
 // 获取数据
 async function fetchData() {
   loading.value = true;
@@ -153,7 +177,7 @@ async function fetchData() {
     // 模拟数据
     const mockData = [
       {
-        id: "1",
+        id: "TEMPLE--1",
         libraryType: "时序库",
         databaseName: "commonhisdb",
         schemaName: "无",
@@ -162,7 +186,7 @@ async function fetchData() {
         description: "时序库模板",
       },
       {
-        id: "2",
+        id: "TEMPLE--2",
         libraryType: "模型库",
         databaseName: "modeldb",
         schemaName: "public",
@@ -271,14 +295,27 @@ const handleDelete = async (id?: string) => {
 
 // 服务实例
 const handleServiceInstance = () => {
-  ElMessage.info("服务实例功能");
+  serviceInstanceDialog.visible = true;
+};
+
+// 处理服务实例提交
+const handleServiceInstanceSubmit = (data: any) => {
+  ElMessage.success("服务实例设置成功");
+  serviceInstanceDialog.visible = false;
+  console.log("服务实例配置:", data);
 };
 
 // 编辑模板功能已移到上面
 
 // 查看数据资源
 const handleViewData = (row: TemplateItem) => {
-  ElMessage.info(`查看数据资源: ${row.libraryType}`);
+  // 跳转到资源管理页面，并传递模板ID作为查询参数
+  router.push({
+    path: "/resource/resourceManage",
+    query: {
+      templateId: row.id,
+    },
+  });
 };
 
 onMounted(() => {
