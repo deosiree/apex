@@ -14,7 +14,7 @@
       :model="formData"
       :rules="formRules"
       label-width="80px"
-      label-position="left"
+      label-position="right"
     >
       <el-form-item label="时序库" prop="timeSeries">
         <el-input v-model="formData.timeSeries" placeholder="请输入数量" clearable>

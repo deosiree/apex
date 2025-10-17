@@ -14,7 +14,7 @@
       :model="formData"
       :rules="formRules"
       label-width="100px"
-      label-position="left"
+      label-position="right"
     >
       <el-form-item label="库类型" prop="libraryType">
         <el-select v-model="formData.libraryType" placeholder="请选择库类型" style="width: 100%">

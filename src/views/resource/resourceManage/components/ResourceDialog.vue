@@ -8,7 +8,7 @@
     @update:model-value="(v) => emit('update:visible', v)"
     @close="handleClose"
   >
-    <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" label-position="left">
+    <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" label-position="right">
       <el-form-item label="绑定的服务" prop="serviceId">
         <el-select v-model="form.serviceId" placeholder="请选择服务" style="width: 100%">
           <el-option
