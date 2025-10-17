@@ -277,7 +277,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   .filter-label {
-    margin-right: 5px;
+    margin-right: 9px;
   }
 }
 

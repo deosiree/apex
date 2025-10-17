@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     title="设备详情"
-    width="60%"
+    width="45%"
     :close-on-click-modal="false"
     :close-on-press-escape="false"
     draggable

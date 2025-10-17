@@ -2,7 +2,7 @@
   <div class="table-manage-container app-container">
     <!-- 主内容区域 -->
     <div class="main-content">
-      <Split style="width: 100%" class="flex">
+      <Split style="width: 100%" class="flex" :gutter-size="16">
         <SplitArea :size="20" :min-size="280" min-w="280px">
           <!-- 左侧树形结构 -->
           <div class="sidebar h-full">
@@ -1255,6 +1255,58 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+/* 分割线按钮样式 */
+:deep(.gutter-horizontal) {
+  position: relative;
+  background: var(--sidebar-split-color);
+  border-right: 1px solid var(--sidebar-split-color);
+  border-left: 1px solid var(--sidebar-split-color);
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 10;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    content: "";
+    background: var(--sidebar-background);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: all 0.3s ease;
+  }
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 11;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    content: "";
+    background-image: url("@/assets/icons/shensuo.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    filter: brightness(0) invert(1);
+    transform: translate(-50%, -50%);
+  }
+
+  &:hover::before {
+    background: var(--sidebar-background);
+    box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  &:active::before {
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+}
+
 .table-manage-container {
   display: flex;
   flex-direction: column;

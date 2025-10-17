@@ -4,6 +4,7 @@
     title="绑定数据资源"
     width="500px"
     :close-on-click-modal="false"
+    draggable
     @update:model-value="(v) => emit('update:visible', v)"
     @close="handleClose"
   >
