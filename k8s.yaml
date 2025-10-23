@@ -55,15 +55,7 @@ spec:
         - containerPort: 80
           name: service
           protocol: TCP
-        env:
-        - name: NACOS_ADDRESS
-          value: "nacos-0.nacos-headless.nacos.svc.cluster.local:8848,nacos-1.nacos-headless.nacos.svc.cluster.local:8848,nacos-2.nacos-headless.nacos.svc.cluster.local:8848"
-        - name: SUBNET
-          value: "10.0.0.0/8"
-        - name: NACOS_CLUSTER_NAME
-          value: "DEFAULT"
-        - name: NACOS_GROUP
-          value: "dev"
-        - name: NACOS_NAMESPACE
-          value: "35ff814e-70f6-4bbb-bdbf-936ae7a184f5"
+        envFrom:
+        - configMapRef:
+            name: global-config
 
