@@ -849,8 +849,7 @@ const cancelSubmit = () => {
   padding: 12px 16px;
   margin-top: 16px;
   margin-bottom: 16px;
-  background-color: #f0f9ff;
-  border: 1px solid #b3d8ff;
+
   border-radius: 6px;
 
   .info-icon {

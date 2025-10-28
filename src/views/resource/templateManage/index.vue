@@ -298,8 +298,7 @@ const handleDelete = async (id?: string) => {
       type: "warning",
     });
 
-    // 接口还没有支持多选
-    await TemplateAPI.deleteTemplate({ id });
+    await TemplateAPI.deleteTemplate({ ids: templateIds });
 
     ElMessage.success("删除成功");
     handleQuery();

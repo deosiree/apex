@@ -11,10 +11,18 @@ const TemplateAPI = {
       data,
     });
   },
-  //新建模板
+  //新建或者更新模板
   createOrTemplate(data: any) {
     return request<any, any>({
       url: `${DATA_MANAGE_BASE_URL}/template/createOrUpdate`,
+      method: "post",
+      data,
+    });
+  },
+  //根据表ID更新表域
+  updateFieldsById(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/template/updateFieldsById`,
       method: "post",
       data,
     });
@@ -23,6 +31,14 @@ const TemplateAPI = {
   deleteTemplate(data: any) {
     return request<any, any>({
       url: `${DATA_MANAGE_BASE_URL}/delete`,
+      method: "post",
+      data,
+    });
+  },
+  //根据表ID修改表名
+  updateTableInfoById(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/template/updateTableInfoById`,
       method: "post",
       data,
     });
