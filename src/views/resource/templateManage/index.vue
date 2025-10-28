@@ -33,34 +33,46 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
-          <el-table-column prop="libraryType" label="库类型" width="120" />
-          <el-table-column prop="databaseName" label="数据库名称" width="150" />
-          <el-table-column prop="schemaName" label="模式名" width="120" />
-          <el-table-column prop="tableName" label="表名" width="150" />
-          <el-table-column label="包含业务表" width="200">
+          <el-table-column
+            prop="libraryType"
+            label="库类型"
+            width="120"
+            :filters="libraryTypeFilters"
+            :filter-method="filterHandler"
+          >
             <template #default="{ row }">
-              <div v-if="row.businessTables.length > 0" class="business-tags">
+              <span v-if="row.type == 1">模型库</span>
+              <span v-if="row.type == 2">历史库</span>
+              <span v-if="row.type == 3">实时库</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="id" label="模板ID" width="auto" align="center" />
+          <el-table-column prop="dbName" label="数据库名称" width="150" />
+          <el-table-column prop="schemaName" label="模式名" width="auto" />
+          <!--          <el-table-column prop="tableName" label="表名" width="150" />-->
+          <el-table-column label="包含业务表" width="auto">
+            <template #default="{ row }">
+              <div v-if="row.tables.length > 0" class="business-tags">
                 <el-tag
-                  v-for="table in row.businessTables"
+                  v-for="table in row.tables"
                   :key="table"
                   type="info"
                   size="small"
                   class="business-tag"
                 >
-                  {{ table }}
+                  {{ table?.name }}
                 </el-tag>
               </div>
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="description" label="描述" />
+          <el-table-column prop="description" label="描述" width="auto" />
           <el-table-column label="操作" fixed="right" width="auto">
             <template #default="{ row }">
               <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
               <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
-              <el-button link type="primary" :icon="Lightning" @click="handleViewData(row)">
-                查看数据资源
-              </el-button>
+              <el-button link type="primary" @click="handleTableManage(row)">表管理</el-button>
+              <el-button link type="primary" @click="handleViewData(row)">分配数据资源</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -98,17 +110,19 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus, Delete, Lightning } from "@element-plus/icons-vue";
 import { useRouter } from "vue-router";
+import type { TableColumnCtx } from "element-plus";
 import TemplateDialog from "./components/TemplateDialog.vue";
 import ServiceInstanceDialog from "./components/ServiceInstanceDialog.vue";
-
+import TemplateAPI from "@/api/resource/template.api";
 // 路由实例
 const router = useRouter();
 
 // 模板数据类型
 interface TemplateItem {
   id: string;
+  type: number;
   libraryType: string;
-  databaseName: string;
+  dbName: string;
   schemaName: string;
   tableName: string;
   businessTables: string[];
@@ -118,8 +132,8 @@ interface TemplateItem {
 // 表单数据类型
 interface TemplateForm {
   id?: string;
-  libraryType: string;
-  databaseName: string;
+  type: string;
+  dbName: string;
   schemaName: string;
   tableName: string;
   businessTables: string[];
@@ -130,8 +144,10 @@ interface TemplateForm {
 const queryParams = reactive({
   page: 1,
   pageSize: 10,
-  libraryType: "",
-  databaseName: "",
+  // libraryType: "",
+  // databaseName: "",
+  type: 0,
+  returnTotal: true,
 });
 
 // 响应式数据
@@ -142,6 +158,13 @@ const total = ref(0);
 // 选中的行
 const selectIds = ref<string[]>([]);
 
+// 库类型过滤选项
+const libraryTypeFilters = ref([
+  { text: "模型库", value: "1" },
+  { text: "历史库", value: "2" },
+  { text: "实时库", value: "3" },
+]);
+
 // 弹窗相关
 const dialog = reactive({
   visible: false,
@@ -150,8 +173,8 @@ const dialog = reactive({
 
 // 表单数据
 const formData = reactive<TemplateForm>({
-  libraryType: "",
-  databaseName: "",
+  type: "",
+  dbName: "",
   schemaName: "",
   tableName: "",
   businessTables: [],
@@ -174,33 +197,11 @@ const serviceInstanceForm = reactive({
 async function fetchData() {
   loading.value = true;
   try {
-    // 模拟数据
-    const mockData = [
-      {
-        id: "TEMPLE--1",
-        libraryType: "时序库",
-        databaseName: "commonhisdb",
-        schemaName: "无",
-        tableName: "user_audit",
-        businessTables: ["user", "audit"],
-        description: "时序库模板",
-      },
-      {
-        id: "TEMPLE--2",
-        libraryType: "模型库",
-        databaseName: "modeldb",
-        schemaName: "public",
-        tableName: "device_model",
-        businessTables: ["device", "config"],
-        description: "模型库模板",
-      },
-    ];
-
-    // 模拟分页
-    const start = (queryParams.page - 1) * queryParams.pageSize;
-    const end = start + queryParams.pageSize;
-    pageData.value = mockData.slice(start, end);
-    total.value = 2; // 模拟总数据量
+    const res = await TemplateAPI.getTemplateList(queryParams);
+    if (res?.templates) {
+      pageData.value = res?.templates;
+      total.value = res?.total;
+    }
   } finally {
     loading.value = false;
   }
@@ -231,8 +232,8 @@ const handleEdit = (row: TemplateItem) => {
   // 回填数据
   Object.assign(formData, {
     id: row.id,
-    libraryType: row.libraryType,
-    databaseName: row.databaseName,
+    type: Number(row.type),
+    dbName: row.dbName,
     schemaName: row.schemaName,
     tableName: row.tableName || "",
     businessTables: row.businessTables || [],
@@ -244,8 +245,8 @@ const handleEdit = (row: TemplateItem) => {
 const resetForm = () => {
   Object.assign(formData, {
     id: undefined,
-    libraryType: "",
-    databaseName: "",
+    type: "",
+    dbName: "",
     schemaName: "",
     tableName: "",
     businessTables: [],
@@ -260,16 +261,26 @@ const handleCloseDialog = () => {
 };
 
 // 处理弹窗提交
-const handleDialogSubmit = (data: TemplateForm) => {
+const handleDialogSubmit = async (data: TemplateForm) => {
+  const res = await TemplateAPI.createOrTemplate({
+    type: data.type,
+    dbName: data.dbName,
+    schemaName: data.schemaName,
+  });
   if (data.id) {
     // 编辑模式
-    ElMessage.success("编辑模板成功");
+    if (res) {
+      ElMessage.success("编辑模板成功");
+    }
   } else {
     // 新建模式
-    ElMessage.success("新建模板成功");
+    console.log(res, "新建的数据");
+    if (res) {
+      ElMessage.success("新建模板成功");
+    }
   }
   handleCloseDialog();
-  fetchData();
+  await fetchData();
 };
 
 // 删除模板
@@ -286,6 +297,10 @@ const handleDelete = async (id?: string) => {
       cancelButtonText: "取消",
       type: "warning",
     });
+
+    // 接口还没有支持多选
+    await TemplateAPI.deleteTemplate({ id });
+
     ElMessage.success("删除成功");
     handleQuery();
   } catch {
@@ -318,12 +333,47 @@ const handleViewData = (row: TemplateItem) => {
   });
 };
 
+// 表管理
+const handleTableManage = (row: TemplateItem) => {
+  // 跳转到表管理页面，并传递模板ID作为查询参数
+  router.push({
+    path: "/resource/tableManage",
+    query: {
+      templateId: row.id,
+    },
+  });
+};
+
+/**
+ * 列过滤方法
+ * @param value 选中的筛选值
+ * @param row 当前行数据
+ * @param column 列定义
+ */
+const filterHandler = (value: string, row: TemplateItem, column: TableColumnCtx<TemplateItem>) => {
+  const property = column.property as keyof TemplateItem | undefined;
+  if (!property) return true;
+
+  // 对于库类型过滤，比较 row.type 和过滤值
+  if (property === "libraryType") {
+    return row.type === Number(value);
+  }
+
+  const cell = row[property];
+  if (typeof cell === "number") return cell === Number(value);
+  return String(cell ?? "") === String(value);
+};
+
 onMounted(() => {
   fetchData();
 });
 </script>
 
 <style lang="scss" scoped>
+:deep(.data-table__content .el-table__column-filter-trigger .el-icon:before) {
+  font-family: "iconfont", sans-serif;
+  content: "\ea20";
+}
 /* 搜索区域响应式布局 */
 .search-container {
   padding-bottom: 16px;

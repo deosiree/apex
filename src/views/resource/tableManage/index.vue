@@ -394,22 +394,7 @@ const currentSelectedRows = computed(() => {
 });
 
 // 树形数据
-const treeData = ref<TreeNode[]>([
-  {
-    id: "model-root",
-    name: "模型表",
-    type: "model",
-    description: "模型表根节点",
-    children: [],
-  },
-  {
-    id: "history-root",
-    name: "历史表",
-    type: "history",
-    description: "历史表根节点",
-    children: [],
-  },
-]);
+const treeData = ref<TreeNode[]>([]);
 
 // 表格数据映射
 const tableDataMap = ref<Record<string, TableField[]>>({});
@@ -1094,14 +1079,14 @@ const getTreeData = async () => {
     const modelTables = [
       {
         id: "model-41",
-        name: "userinfo",
+        name: "commonhisdb",
         alias: "",
         type: "dir",
         description: "用户信息表",
         children: [
           {
             id: "model-1-v1",
-            name: "v1",
+            name: "public",
             type: "dir",
             description: "版本目录",
             children: [
@@ -1116,134 +1101,134 @@ const getTreeData = async () => {
           },
         ],
       },
-      {
-        id: "model-24",
-        name: "role",
-        alias: "",
-        type: "dir",
-        description: "角色信息表",
-        children: [
-          {
-            id: "model-2-v1",
-            name: "v1",
-            type: "dir",
-            description: "版本目录",
-            children: [
-              {
-                id: "model-42",
-                name: "role",
-                alias: "角色表",
-                type: "table",
-                description: "角色信息表",
-              },
-            ],
-          },
-        ],
-      },
+      // {
+      //   id: "model-24",
+      //   name: "role",
+      //   alias: "",
+      //   type: "dir",
+      //   description: "角色信息表",
+      //   children: [
+      //     {
+      //       id: "model-2-v1",
+      //       name: "v1",
+      //       type: "dir",
+      //       description: "版本目录",
+      //       children: [
+      //         {
+      //           id: "model-42",
+      //           name: "role",
+      //           alias: "角色表",
+      //           type: "table",
+      //           description: "角色信息表",
+      //         },
+      //       ],
+      //     },
+      //   ],
+      // },
     ];
 
     // 历史表数据 - 使用 children 形式
-    const historyTables = [
-      {
-        id: "history-14",
-        name: "alarminfo",
-        alias: "",
-        type: "dir",
-        description: "告警信息表",
-        children: [
-          {
-            id: "history-1-v1",
-            name: "v1",
-            type: "dir",
-            description: "版本目录",
-            children: [
-              {
-                id: "history-1",
-                name: "alarm",
-                alias: "告警表",
-                type: "table",
-                description: "告警信息表",
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: "history-2",
-        name: "audit",
-        alias: "",
-        type: "dir",
-        description: "审计信息表",
-        children: [
-          {
-            id: "history-2-v1",
-            name: "v1",
-            type: "dir",
-            description: "版本目录",
-            children: [
-              {
-                id: "history-2-2",
-                name: "audit",
-                alias: "审计表",
-                type: "table",
-                description: "审计信息表",
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: "history-3-2",
-        name: "yaoxin",
-        alias: "",
-        type: "dir",
-        description: "遥信数据表",
-        children: [
-          {
-            id: "history-3-v1",
-            name: "v1",
-            type: "dir",
-            description: "版本目录",
-            children: [
-              {
-                id: "history-3",
-                name: "yaoxin",
-                alias: "遥信表",
-                type: "table",
-                description: "遥信数据表",
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: "history-4-6",
-        name: "yaoce",
-        alias: "",
-        type: "dir",
-        description: "遥测数据表",
-        children: [
-          {
-            id: "history-4-v1",
-            name: "v1",
-            type: "dir",
-            description: "版本目录",
-            children: [
-              {
-                id: "history-4",
-                name: "yaoce",
-                alias: "遥测表",
-                type: "table",
-                description: "遥测数据表",
-              },
-            ],
-          },
-        ],
-      },
-    ];
+    // const historyTables = [
+    //   {
+    //     id: "history-14",
+    //     name: "alarminfo",
+    //     alias: "",
+    //     type: "dir",
+    //     description: "告警信息表",
+    //     children: [
+    //       {
+    //         id: "history-1-v1",
+    //         name: "v1",
+    //         type: "dir",
+    //         description: "版本目录",
+    //         children: [
+    //           {
+    //             id: "history-1",
+    //             name: "alarm",
+    //             alias: "告警表",
+    //             type: "table",
+    //             description: "告警信息表",
+    //           },
+    //         ],
+    //       },
+    //     ],
+    //   },
+    //   {
+    //     id: "history-2",
+    //     name: "audit",
+    //     alias: "",
+    //     type: "dir",
+    //     description: "审计信息表",
+    //     children: [
+    //       {
+    //         id: "history-2-v1",
+    //         name: "v1",
+    //         type: "dir",
+    //         description: "版本目录",
+    //         children: [
+    //           {
+    //             id: "history-2-2",
+    //             name: "audit",
+    //             alias: "审计表",
+    //             type: "table",
+    //             description: "审计信息表",
+    //           },
+    //         ],
+    //       },
+    //     ],
+    //   },
+    //   {
+    //     id: "history-3-2",
+    //     name: "yaoxin",
+    //     alias: "",
+    //     type: "dir",
+    //     description: "遥信数据表",
+    //     children: [
+    //       {
+    //         id: "history-3-v1",
+    //         name: "v1",
+    //         type: "dir",
+    //         description: "版本目录",
+    //         children: [
+    //           {
+    //             id: "history-3",
+    //             name: "yaoxin",
+    //             alias: "遥信表",
+    //             type: "table",
+    //             description: "遥信数据表",
+    //           },
+    //         ],
+    //       },
+    //     ],
+    //   },
+    //   {
+    //     id: "history-4-6",
+    //     name: "yaoce",
+    //     alias: "",
+    //     type: "dir",
+    //     description: "遥测数据表",
+    //     children: [
+    //       {
+    //         id: "history-4-v1",
+    //         name: "v1",
+    //         type: "dir",
+    //         description: "版本目录",
+    //         children: [
+    //           {
+    //             id: "history-4",
+    //             name: "yaoce",
+    //             alias: "遥测表",
+    //             type: "table",
+    //             description: "遥测数据表",
+    //           },
+    //         ],
+    //       },
+    //     ],
+    //   },
+    // ];
 
-    treeData.value[0].children = modelTables;
-    treeData.value[1].children = historyTables;
+    treeData.value = modelTables;
+    // treeData.value[1].children = historyTables;
   } catch (error) {
     console.error("获取树形数据失败:", error);
   }

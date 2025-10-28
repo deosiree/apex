@@ -29,19 +29,6 @@ export const constantRoutes: RouteRecordRaw[] = [
     component: Layout,
     redirect: "/profile",
     children: [
-      // {
-      //   path: "dashboard",
-      //   component: () => import("@/views/dashboard/index.vue"),
-      //   // 用于 keep-alive 功能，需要与 SFC 中自动推导或显式声明的组件名称一致
-      //   // 参考文档: https://cn.vuejs.org/guide/built-ins/keep-alive.html#include-exclude
-      //   name: "Dashboard",
-      //   meta: {
-      //     title: "dashboard",
-      //     icon: "homepage",
-      //     affix: true,
-      //     keepAlive: true,
-      //   },
-      // },
       {
         path: "401",
         component: () => import("@/views/error/401.vue"),
@@ -58,12 +45,33 @@ export const constantRoutes: RouteRecordRaw[] = [
         component: () => import("@/views/profile/index.vue"),
         meta: { title: "个人中心", icon: "user", hidden: true },
       },
-      // {
-      //   path: "my-notice",
-      //   name: "MyNotice",
-      //   component: () => import("@/views/system/notice/components/MyNotice.vue"),
-      //   meta: { title: "我的通知", icon: "user", hidden: true },
-      // },
+    ],
+  },
+
+  // Resource相关路由 - 隐藏菜单但可访问
+  {
+    path: "/resource",
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: "resourceManage",
+        name: "ResourceManage",
+        component: () => import("@/views/resource/resourceManage/index.vue"),
+        meta: {
+          title: "数据资源管理",
+          hidden: true,
+        },
+      },
+      {
+        path: "tableManage",
+        name: "TableManage",
+        component: () => import("@/views/resource/tableManage/index.vue"),
+        meta: {
+          title: "表管理",
+          hidden: true,
+        },
+      },
     ],
   },
 ];

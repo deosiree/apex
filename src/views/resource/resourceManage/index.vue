@@ -6,23 +6,23 @@
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">资源列表</div>
           <div class="data-table__toolbar--tools">
-            <div class="filter-section">
-              <span class="filter-label">所属模板</span>
-              <el-select
-                v-model="queryParams.templateId"
-                placeholder="请选择模板"
-                clearable
-                class="template-select"
-                @change="handleQuery"
-              >
-                <el-option
-                  v-for="item in templateOptions"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                />
-              </el-select>
-            </div>
+            <!--            <div class="filter-section">-->
+            <!--              <span class="filter-label">所属模板</span>-->
+            <!--              <el-select-->
+            <!--                v-model="queryParams.templateIds"-->
+            <!--                placeholder="请选择模板"-->
+            <!--                clearable-->
+            <!--                class="template-select"-->
+            <!--                @change="handleQuery"-->
+            <!--              >-->
+            <!--                <el-option-->
+            <!--                  v-for="item in templateOptions"-->
+            <!--                  :key="item.value"-->
+            <!--                  :label="item.label"-->
+            <!--                  :value="item.value"-->
+            <!--                />-->
+            <!--              </el-select>-->
+            <!--            </div>-->
             <div class="action-buttons">
               <el-button type="default" :icon="Plus" @click="handleCreate">新增</el-button>
               <el-button
@@ -47,20 +47,24 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
-          <el-table-column prop="id" label="资源ID" width="120" />
-          <el-table-column prop="templateId" label="模板ID" width="120" />
-          <el-table-column prop="serviceInstance" label="服务实例号" width="120" align="center" />
-          <el-table-column prop="schemaInstance" label="模式实例号" width="120" align="center" />
+          <el-table-column prop="id" label="数据资源ID" width="auto" />
+          <el-table-column prop="templateId" label="模板ID" width="auto" />
+          <el-table-column prop="serviceId" label="绑定服务实例号" width="auto" align="center" />
+
           <el-table-column
             prop="databaseInstance"
             label="数据库实例号"
             width="140"
             align="center"
           />
-          <el-table-column prop="tableInstance" label="表实例号" width="120" align="center" />
+          <el-table-column label="模式实例号" width="120" align="center" prop="schemaInstance" />
+          <el-table-column label="表实例号" width="120" align="center" prop="databaseInstance" />
+
+          <el-table-column prop="description" label="描述" width="auto" align="center" />
+
           <el-table-column label="操作" fixed="right" width="auto">
             <template #default="{ row }">
-              <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+              <!-- <el-button link type="primary" @click="handleEdit(row)">编辑</el-button> -->
               <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
             </template>
           </el-table-column>
@@ -81,6 +85,7 @@
     <ResourceDialog
       v-model:visible="resourceDialog"
       :edit-data="editResourceData"
+      :template-options="templateOptions"
       @submit="handleResourceSubmit"
     />
   </div>
@@ -93,7 +98,8 @@ import { Plus, Delete } from "@element-plus/icons-vue";
 import { useRoute } from "vue-router";
 import ResourceDialog from "./components/ResourceDialog.vue";
 import type { ResourceForm } from "./components/ResourceDialog.vue";
-
+import ResourceAPI from "@/api/resource/resource.api";
+import TemplateAPI from "@/api/resource/template.api";
 // 路由实例
 const route = useRoute();
 
@@ -101,6 +107,8 @@ const route = useRoute();
 interface ResourceItem {
   id: string;
   templateId: string;
+  serviceId: string;
+  instanceNos: number[];
   serviceInstance: number;
   schemaInstance: number;
   databaseInstance: number;
@@ -111,7 +119,8 @@ interface ResourceItem {
 const queryParams = reactive({
   page: 1,
   pageSize: 10,
-  templateId: "",
+  templateIds: [] as string[],
+  returnTotal: true,
 });
 
 // 响应式数据
@@ -127,41 +136,64 @@ const resourceDialog = ref(false);
 const editResourceData = ref<ResourceForm | undefined>();
 
 // 模板选项
-const templateOptions = ref([
-  { label: "TEMPLE--1", value: "TEMPLE--1" },
-  { label: "TEMPLE--2", value: "TEMPLE--2" },
-  { label: "TEMPLE--3", value: "TEMPLE--3" },
-]);
+const templateOptions = ref<Array<{ label: string; value: string; type: number }>>([]);
+
+// 获取模板选项
+async function fetchTemplateOptions() {
+  try {
+    const res = await TemplateAPI.getTemplateList({ type: 0, page: 1, pageSize: 1000 });
+    if (res?.templates) {
+      templateOptions.value = res.templates.map((template: any) => ({
+        label: template.id,
+        value: template.id,
+        type: template.type,
+      }));
+    }
+  } catch (error) {
+    console.error("获取模板列表失败:", error);
+  }
+}
 
 // 获取数据
 async function fetchData() {
   loading.value = true;
   try {
-    // 模拟数据
-    const mockData = [
-      {
-        id: "source--1",
-        templateId: "TEMPLE--1",
-        serviceInstance: 0,
-        schemaInstance: 5,
-        databaseInstance: 6,
-        tableInstance: 6,
-      },
-      {
-        id: "source--2",
-        templateId: "TEMPLE--2",
-        serviceInstance: 1,
-        schemaInstance: 5,
-        databaseInstance: 6,
-        tableInstance: 6,
-      },
-    ];
+    const res = await ResourceAPI.getResourceList(queryParams);
+    if (res.resources) {
+      // 处理资源数据，根据instanceNos数组长度填充不同的实例号字段
+      pageData.value = res.resources.map((item: any) => {
+        const instanceNos = item.instanceNos || [];
+        const length = instanceNos.length;
 
-    // 模拟分页
-    const start = (queryParams.page - 1) * queryParams.pageSize;
-    const end = start + queryParams.pageSize;
-    pageData.value = mockData.slice(start, end);
-    total.value = 2; // 模拟总数据量
+        const processedItem = {
+          ...item,
+          serviceInstance: 0,
+          schemaInstance: 0,
+          databaseInstance: 0,
+          tableInstance: 0,
+        };
+
+        if (length === 3) {
+          // 模型库 - 三层结构：[数据库实例号, 模式实例号, 表实例号]
+          processedItem.databaseInstance = instanceNos[0];
+          processedItem.schemaInstance = instanceNos[1];
+          processedItem.tableInstance = instanceNos[2];
+        } else if (length === 2) {
+          // 历史库 - 两层结构：[数据库实例号, 表实例号] (没有模式实例号)
+          processedItem.databaseInstance = instanceNos[0];
+          processedItem.schemaInstance = "无"; // 历史库没有模式实例号
+          processedItem.tableInstance = instanceNos[1];
+        } else if (length === 1) {
+          // 实时库 - 一层结构：[数据库实例号] (只有数据库实例号)
+          processedItem.databaseInstance = instanceNos[0];
+          processedItem.schemaInstance = "无"; // 实时库没有模式实例号
+          processedItem.tableInstance = "无"; // 实时库没有表实例号
+        }
+
+        return processedItem;
+      });
+      total.value = res.total;
+    }
   } finally {
     loading.value = false;
   }
@@ -205,34 +237,53 @@ const handleDelete = async (id?: string) => {
   }
 };
 
-// 编辑资源
-const handleEdit = (row: ResourceItem) => {
-  // 模拟编辑数据
-  editResourceData.value = {
-    serviceId: "hisdbinfo",
-    serviceInstance: row.serviceInstance,
-    databaseInstance: row.databaseInstance,
-    tableInstance: row.tableInstance,
-    description: `资源 ${row.id} 的描述信息`,
-  };
-  resourceDialog.value = true;
-};
-
 // 处理弹窗提交
-const handleResourceSubmit = (data: ResourceForm) => {
+const handleResourceSubmit = async (data: ResourceForm) => {
   console.log("提交的资源数据:", data);
-  // 这里可以调用API保存数据
-  ElMessage.success(editResourceData.value ? "编辑成功" : "新增成功");
-  fetchData(); // 刷新数据
+
+  try {
+    let res;
+    if (editResourceData.value) {
+      // 编辑模式 - 调用更新API
+      res = await ResourceAPI.updateResource({
+        id: editResourceData.value.id || "", // 需要从editResourceData中获取ID
+        templateId: data.templateId,
+        serviceId: data.serviceId,
+        instanceNos: data.instanceNos,
+        description: data.description,
+      });
+    } else {
+      // 新增模式 - 调用创建API
+      res = await ResourceAPI.createResource({
+        templateId: data.templateId,
+        serviceId: data.serviceId,
+        instanceNos: data.instanceNos,
+        description: data.description,
+      });
+    }
+
+    if (res.id) {
+      ElMessage.success(editResourceData.value ? "编辑成功" : "新增成功");
+    } else {
+      ElMessage.success(res.message || "操作成功");
+    }
+
+    await fetchData(); // 刷新数据
+  } catch (error) {
+    console.error("操作失败:", error);
+    ElMessage.error("操作失败");
+  }
 };
 
 onMounted(() => {
   // 检查URL参数中是否有templateId
-  const templateId = route.query.templateId as string;
+  const templateId = route.query.templateId;
   if (templateId) {
-    queryParams.templateId = templateId;
+    queryParams.templateIds = [templateId as string];
   }
 
+  // 获取模板选项和资源数据
+  fetchTemplateOptions();
   fetchData();
 });
 </script>
