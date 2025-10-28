@@ -11,13 +11,13 @@
   >
     <el-form
       ref="formRef"
-      :model="formData"
+      :model="localFormData"
       :rules="formRules"
       label-width="100px"
       label-position="right"
     >
-      <el-form-item label="库类型" prop="libraryType">
-        <el-select v-model="formData.libraryType" placeholder="请选择库类型" style="width: 100%">
+      <el-form-item label="库类型" prop="type">
+        <el-select v-model="localFormData.type" placeholder="请选择库类型" style="width: 100%">
           <el-option
             v-for="item in libraryTypeOptions"
             :key="item.value"
@@ -27,43 +27,43 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="数据库名" prop="databaseName">
-        <el-input v-model="formData.databaseName" placeholder="请输入内容" clearable />
+      <el-form-item label="数据库名" prop="dbName">
+        <el-input v-model="localFormData.dbName" placeholder="请输入内容" clearable />
       </el-form-item>
 
       <el-form-item label="模式名" prop="schemaName">
-        <el-input v-model="formData.schemaName" placeholder="请输入内容" clearable />
+        <el-input v-model="localFormData.schemaName" placeholder="请输入内容" clearable />
       </el-form-item>
 
-      <el-form-item label="表名" prop="tableName">
-        <el-input v-model="formData.tableName" placeholder="请输入内容" clearable />
-      </el-form-item>
+      <!--      <el-form-item label="表名" prop="tableName">-->
+      <!--        <el-input v-model="formData.tableName" placeholder="请输入内容" clearable />-->
+      <!--      </el-form-item>-->
 
-      <el-form-item label="包含业务表">
-        <el-select
-          v-model="formData.businessTables"
-          placeholder="请选择业务表"
-          multiple
-          filterable
-          style="width: 100%"
-        >
-          <el-option
-            v-for="item in businessTableOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
-      </el-form-item>
+      <!--      <el-form-item label="包含业务表">-->
+      <!--        <el-select-->
+      <!--          v-model="formData.businessTables"-->
+      <!--          placeholder="请选择业务表"-->
+      <!--          multiple-->
+      <!--          filterable-->
+      <!--          style="width: 100%"-->
+      <!--        >-->
+      <!--          <el-option-->
+      <!--            v-for="item in businessTableOptions"-->
+      <!--            :key="item.value"-->
+      <!--            :label="item.label"-->
+      <!--            :value="item.value"-->
+      <!--          />-->
+      <!--        </el-select>-->
+      <!--      </el-form-item>-->
 
-      <el-form-item label="描述">
-        <el-input
-          v-model="formData.description"
-          type="textarea"
-          :rows="3"
-          placeholder="请输入描述"
-        />
-      </el-form-item>
+      <!--      <el-form-item label="描述">-->
+      <!--        <el-input-->
+      <!--          v-model="formData.description"-->
+      <!--          type="textarea"-->
+      <!--          :rows="3"-->
+      <!--          placeholder="请输入描述"-->
+      <!--        />-->
+      <!--      </el-form-item>-->
     </el-form>
 
     <template #footer>
@@ -81,8 +81,8 @@ import { ref, watch } from "vue";
 // 模板表单数据类型
 interface TemplateForm {
   id?: string;
-  libraryType: string;
-  databaseName: string;
+  type: string;
+  dbName: string;
   schemaName: string;
   tableName: string;
   businessTables: string[];
@@ -108,29 +108,40 @@ const emit = defineEmits<Emits>();
 // 表单引用
 const formRef = ref();
 
+// 本地表单数据
+const localFormData = ref<TemplateForm>({
+  type: "",
+  dbName: "",
+  schemaName: "",
+  tableName: "",
+  businessTables: [],
+  description: "",
+});
+
 // 库类型选项
 const libraryTypeOptions = [
-  { label: "时序库", value: "时序库" },
-  { label: "模型库", value: "模型库" },
-  { label: "实时库", value: "实时库" },
+  { label: "模型库", value: 1 },
+  { label: "时序库", value: 2 },
+
+  { label: "实时库", value: 3 },
 ];
 
 // 业务表选项（模拟数据）
-const businessTableOptions = [
-  { label: "user", value: "user" },
-  { label: "audit", value: "audit" },
-  { label: "alarm", value: "alarm" },
-  { label: "device", value: "device" },
-  { label: "log", value: "log" },
-  { label: "config", value: "config" },
-];
+// const businessTableOptions = [
+//   { label: "user", value: "user" },
+//   { label: "audit", value: "audit" },
+//   { label: "alarm", value: "alarm" },
+//   { label: "device", value: "device" },
+//   { label: "log", value: "log" },
+//   { label: "config", value: "config" },
+// ];
 
 // 表单验证规则
 const formRules = {
   libraryType: [{ required: true, message: "请选择库类型", trigger: "change" }],
   databaseName: [{ required: true, message: "请输入数据库名", trigger: "blur" }],
-  schemaName: [{ required: true, message: "请输入模式名", trigger: "blur" }],
-  tableName: [{ required: true, message: "请输入表名", trigger: "blur" }],
+  // schemaName: [{ required: true, message: "请输入模式名", trigger: "blur" }],
+  // tableName: [{ required: true, message: "请输入表名", trigger: "blur" }],
 };
 
 // 关闭弹窗
@@ -143,7 +154,7 @@ const handleClose = () => {
 const handleSubmit = () => {
   formRef.value?.validate((valid: boolean) => {
     if (valid) {
-      emit("submit", props.formData);
+      emit("submit", localFormData.value);
     }
   });
 };
@@ -156,6 +167,27 @@ watch(
       formRef.value?.clearValidate();
     }
   }
+);
+
+// 监听 props.formData 变化，同步到本地数据（用于编辑模式）
+watch(
+  () => props.formData,
+  (newData) => {
+    if (newData && Object.keys(newData).length > 0) {
+      localFormData.value = { ...newData };
+    } else {
+      // 重置为初始值（新建模式）
+      localFormData.value = {
+        type: "",
+        dbName: "",
+        schemaName: "",
+        tableName: "",
+        businessTables: [],
+        description: "",
+      };
+    }
+  },
+  { immediate: true, deep: true }
 );
 </script>
 

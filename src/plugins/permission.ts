@@ -57,6 +57,13 @@ async function handleAuthenticatedUser(
   const userStore = useUserStore();
 
   try {
+    // 白名单路由，已登录用户可以直接访问
+    const whiteList = ["/login"];
+    if (whiteList.includes(to.path)) {
+      next();
+      return;
+    }
+
     // 检查用户信息是否存在
     if (!userStore.userInfo.userName) {
       await userStore.getUserInfo();
