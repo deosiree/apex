@@ -233,16 +233,22 @@ const handleCloseDialog = () => {
 
 // 处理弹窗提交
 const handleDialogSubmit = async (data: TemplateForm) => {
-  const res = await TemplateAPI.createOrTemplate({
-    type: Number(data.type),
-    dbName: data.dbName,
-    schemaName: data.schemaName,
-  });
   if (data.id) {
+    const res = await TemplateAPI.updateTemplateInfo({
+      type: Number(data.type),
+      dbName: data.dbName,
+      schemaName: data.schemaName,
+      id: data.id,
+    });
     if (res) {
       ElMessage.success("编辑模板成功");
     }
   } else {
+    const res = await TemplateAPI.createOrTemplate({
+      type: Number(data.type),
+      dbName: data.dbName,
+      schemaName: data.schemaName,
+    });
     if (res) {
       ElMessage.success("新建模板成功");
     }
