@@ -5,6 +5,7 @@
     width="500px"
     :close-on-click-modal="false"
     draggable
+    destroy-on-close
     @update:model-value="(v) => emit('update:visible', v)"
     @close="handleClose"
   >
@@ -217,12 +218,17 @@ const confirmInfo = computed(() => {
 //计算规则是
 //1、如果选的模式库type=1，实例号数组长度为3，第一个是数据库，第二个是模式，第三个是表
 //实例化层级选的是数据库，则根据getResourceList接口拿到的instanceNos 遍历排序得到的最大值的第一个加一，其它置为0
+
 //实例化如果选的是模式，则根据getResourceList接口拿到的instanceNos ，比如最大值数组是[0,1,1] ->[0,2,0] //选模式的时候数据库第一个的值要根据级联选择器选的那个值对应的实例号填写
-//如果实例化的是表 ,最大值数组是[1,2,3] ->[1,2,4]  //1，2要根据前面级联选的值修改，而不是最大值
+//修改算法： 模式的计算是先了表，比如[1]，如果当前列表没有1开头的，那就是[1,0,0],如果有1开头的，找到1开头的数组，比如[1,1],[1,2], 取最大值加一，结果就是 [1,3,0]
+
+//如果实例化的是表 , 最大值数组是[1,2,3] ->[1,2,4]  //1，2要根据前面级联选的值修改，而不是最大值
+//修改算法，假设前面选了[1,2] 如果有[1,2,1] 这种，最后一个值最大的+1，也就是[1,2,3] ,如果没有[1,2] 开头的就初始化成[1,2,0]
 
 //2、如果选的是历史库type=2，实例号数组长度为2，第一个是数据库，第二个是表
 //假设选的是数据库 [2,1] ->[3,0]
 //如果选的是表，[2,1] ->[2,2]
+//修改算法，如果选的是表，比如当前有[2,1] 1是最大值的情况下得到[2,2],如果没有[2]开头分配的就是[2,0]
 const instanceNos = ref<number[]>([]);
 
 // 级联选择器值变化处理函数
@@ -286,9 +292,9 @@ const databaseOptions = ref<Array<{ label: string; value: number }>>([
 
 // 表单验证规则
 const rules: FormRules = {
-  templateId: [{ required: true, message: "请选择绑定的模板", trigger: "change" }],
-  serviceId: [{ required: true, message: "请选择绑定的服务", trigger: "change" }],
-  dataBaseLevel: [{ required: true, message: "请选择实例化层级", trigger: "change" }],
+  templateId: [{ required: true, message: "请选择绑定的模板", trigger: "blur" }],
+  serviceId: [{ required: true, message: "请选择绑定的服务", trigger: "blur" }],
+  dataBaseLevel: [{ required: true, message: "请选择实例化层级", trigger: "blur" }],
   parentBinding: [
     {
       validator: (rule: any, value: any, callback: any) => {
@@ -468,11 +474,9 @@ const resetForm = () => {
   // 只有在新增模式下才重置表单
   if (!props.editData) {
     Object.assign(form, {
-      templateId: "",
-      serviceId: "",
       instanceNos: [],
       description: "",
-      dataBaseLevel: undefined,
+      dataBaseLevel: "",
       parentBinding: [],
     });
     // 清空服务选项、树形数据和选中的实例号
@@ -520,7 +524,6 @@ const fetchServicesByType = async (type: number) => {
       page: 1,
       pageSize: 1000,
     });
-
     if (res?.services) {
       serviceOptions.value = res.services.map((service: any) => ({
         label: service.name,
@@ -578,6 +581,16 @@ const generateDatabaseLevelOptions = (templateType: number) => {
 //1、遍历instanceNos，计算出二个层级的最大分配值
 //2、如果选的是数据库，直接在最大分配值上面加一，表置为0
 //3、如果选的表，第一个值不变，后面表值+1
+
+// 按前缀过滤资源后在该范围内取最大值再加一
+// 模式库
+// 数据库：返回 [max(db)+1, 0, 0]
+// 模式：若所选 db 无记录 => [db, 0, 0]；否则 [db, max(schema|db)+1, 0]
+// 表：若所选 [db, schema] 无记录 => [db, schema, 0]；否则 [db, schema, max(table|db,schema)+1]
+// 历史库
+// 数据库：返回 [max(db)+1, 0]
+// 表：若所选 db 无记录 => [db, 0]；否则 [db, max(table|db)+1]
+// 实时库：返回 [max(db)+1]
 
 // 根据资源数据生成级联选择器数据
 const generateCascaderDataFromResources = (
@@ -675,92 +688,90 @@ const generateCascaderDataByLevel = (cascaderData: any[], level: number) => {
   return cascaderData;
 };
 
-// 计算最终分配的实例号
+// 计算最终分配的实例号（按前缀范围取最大值的改进算法）
 const calculateInstanceNos = (
   resources: any[],
   templateType: number,
   dataBaseLevel: number,
   selectedCascaderValue: any[]
 ) => {
+  // 无数据时给出各类型的初始化
   if (!resources || resources.length === 0) {
     return templateType === 1 ? [0, 0, 0] : templateType === 2 ? [0, 0] : [0];
   }
 
-  // 收集所有实例号数组
-  const allInstanceNos = resources.map((resource) => resource.instanceNos || []);
+  // 提取当前所有实例号数组
+  const allInstanceNos: number[][] = resources.map((r) => r.instanceNos || []);
 
-  // 计算每个位置的最大值
-  const maxLength = Math.max(...allInstanceNos.map((arr) => arr.length));
-  const maxValues = [];
+  // 辅助函数：在给定前缀下，计算第 index 位的最大值
+  const getMaxWithPrefix = (prefix: number[], index: number) => {
+    const filtered = allInstanceNos.filter((arr) => {
+      if (arr.length < prefix.length) return false;
+      for (let i = 0; i < prefix.length; i++) {
+        if (arr[i] !== prefix[i]) return false;
+      }
+      return arr.length > index;
+    });
+    if (filtered.length === 0) return 0;
+    return Math.max(...filtered.map((arr) => arr[index] ?? 0));
+  };
 
-  for (let i = 0; i < maxLength; i++) {
-    const valuesAtPosition = allInstanceNos.filter((arr) => arr.length > i).map((arr) => arr[i]);
-    maxValues[i] = valuesAtPosition.length > 0 ? Math.max(...valuesAtPosition) : 0;
-  }
+  // 辅助：全局每一位最大值
+  const globalMax = (index: number) => {
+    const vals = allInstanceNos.filter((a) => a.length > index).map((a) => a[index]);
+    return vals.length ? Math.max(...vals) : 0;
+  };
 
-  console.log("各位置最大值:", maxValues);
-
-  // 根据模板类型和实例化层级计算新的实例号
-  let newInstanceNos: number[] = [];
-
+  // 计算
   if (templateType === 1) {
-    // 模式库 - 三层结构：[数据库, 模式, 表]
-    newInstanceNos = [...maxValues];
-
+    // 模式库：[db, schema, table]
     if (dataBaseLevel === 1) {
-      // 选择数据库：第一个加1，其它置为0
-      newInstanceNos[0] = (maxValues[0] || 0) + 1;
-      newInstanceNos[1] = 0;
-      newInstanceNos[2] = 0;
-    } else if (dataBaseLevel === 2) {
-      // 选择模式：根据级联选择器的值决定数据库实例号，模式实例号加1，表置为0
-      if (selectedCascaderValue && selectedCascaderValue.length > 0) {
-        // 从级联选择器的值中提取数据库实例号
-        const dbInstanceNo = extractInstanceNoFromCascaderValue(selectedCascaderValue[0]);
-        newInstanceNos[0] = dbInstanceNo;
-      } else {
-        newInstanceNos[0] = maxValues[0] || 0;
-      }
-      newInstanceNos[1] = (maxValues[1] || 0) + 1;
-      newInstanceNos[2] = 0;
-    } else if (dataBaseLevel === 3) {
-      // 选择表：根据级联选择器的值决定数据库和模式实例号，表实例号加1
-      if (selectedCascaderValue && selectedCascaderValue.length >= 2) {
-        // 从级联选择器的值中提取数据库和模式实例号
-        const dbInstanceNo = extractInstanceNoFromCascaderValue(selectedCascaderValue[0]);
-        const schemaInstanceNo = extractInstanceNoFromCascaderValue(selectedCascaderValue[1]);
-        newInstanceNos[0] = dbInstanceNo;
-        newInstanceNos[1] = schemaInstanceNo;
-      } else {
-        newInstanceNos[0] = maxValues[0] || 0;
-        newInstanceNos[1] = maxValues[1] || 0;
-      }
-      newInstanceNos[2] = (maxValues[2] || 0) + 1;
+      // 新数据库：[max(db)+1, 0, 0]
+      return [globalMax(0) + 1, 0, 0];
     }
-  } else if (templateType === 2) {
-    // 历史库 - 两层结构：[数据库, 表]
-    newInstanceNos = [...maxValues];
-
-    if (dataBaseLevel === 1) {
-      // 选择数据库：第一个加1，第二个置为0
-      newInstanceNos[0] = (maxValues[0] || 0) + 1;
-      newInstanceNos[1] = 0;
-    } else if (dataBaseLevel === 3) {
-      // 选择表：根据级联选择器的值决定数据库实例号，表实例号加1
-      if (selectedCascaderValue && selectedCascaderValue.length > 0) {
-        // 从级联选择器的值中提取数据库实例号
-        const dbInstanceNo = extractInstanceNoFromCascaderValue(selectedCascaderValue[0]);
-        newInstanceNos[0] = dbInstanceNo;
-      } else {
-        newInstanceNos[0] = maxValues[0] || 0;
-      }
-      newInstanceNos[1] = (maxValues[1] || 0) + 1;
+    if (dataBaseLevel === 2) {
+      // 新模式：根据选中的 db，若无该前缀则 [db,0,0]；否则 schema=max(schema|db)+1，table=0
+      const db = extractInstanceNoFromCascaderValue(selectedCascaderValue?.[0] || "0");
+      const hasDbPrefix = allInstanceNos.some((arr) => arr[0] === db);
+      if (!hasDbPrefix) return [db, 0, 0];
+      const schemaMax = getMaxWithPrefix([db], 1);
+      return [db, schemaMax + 1, 0];
     }
-  } else if (templateType === 3) {
-    // 实时库 - 一层结构：[数据库]
-    newInstanceNos = [(maxValues[0] || 0) + 1];
+    if (dataBaseLevel === 3) {
+      // 新表：根据选中的 [db,schema]，无此前缀 => [db,schema,0]，有则 table=max(table|db,schema)+1
+      const db = extractInstanceNoFromCascaderValue(selectedCascaderValue?.[0] || "0");
+      const schema = extractInstanceNoFromCascaderValue(selectedCascaderValue?.[1] || "0");
+      const hasPrefix = allInstanceNos.some((arr) => arr[0] === db && arr[1] === schema);
+      if (!hasPrefix) return [db, schema, 0];
+      const tableMax = getMaxWithPrefix([db, schema], 2);
+      return [db, schema, tableMax + 1];
+    }
+    // 兜底：保持不变
+    const max0 = globalMax(0),
+      max1 = globalMax(1),
+      max2 = globalMax(2);
+    return [max0, max1, max2];
   }
-  return newInstanceNos;
+
+  if (templateType === 2) {
+    // 历史库：[db, table]
+    if (dataBaseLevel === 1) {
+      return [globalMax(0) + 1, 0];
+    }
+    if (dataBaseLevel === 3) {
+      const db = extractInstanceNoFromCascaderValue(selectedCascaderValue?.[0] || "0");
+      const hasDb = allInstanceNos.some((arr) => arr[0] === db);
+      if (!hasDb) return [db, 0];
+      const tableMax = getMaxWithPrefix([db], 1);
+      return [db, tableMax + 1];
+    }
+    const max0 = globalMax(0),
+      max1 = globalMax(1);
+    return [max0, max1];
+  }
+
+  // 实时库：[db]
+  return [globalMax(0) + 1];
 };
 
 // 从级联选择器的值中提取实例号
