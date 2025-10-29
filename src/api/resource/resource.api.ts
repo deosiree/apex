@@ -35,6 +35,14 @@ const ResourceAPI = {
       data,
     });
   },
+  //删除数据资源
+  deleteResource(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/delete`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export default ResourceAPI;

@@ -206,17 +206,22 @@ const handleDelete = async (id?: string) => {
     ElMessage.warning("请先选择要删除的资源");
     return;
   }
-
   try {
     await ElMessageBox.confirm(`确定删除选中的 ${resourceIds.length} 个资源吗？`, "删除确认", {
       confirmButtonText: "删除",
       cancelButtonText: "取消",
       type: "warning",
     });
-    ElMessage.success("删除成功");
-    handleQuery();
-  } catch {
-    // 用户取消删除
+
+    // 调用删除接口
+    const res = await ResourceAPI.deleteResource({ ids: resourceIds });
+    if (res) {
+      ElMessage.success("删除成功");
+      handleQuery();
+    }
+  } catch (error) {
+    console.error("删除失败:", error);
+    ElMessage.error("删除失败");
   }
 };
 
