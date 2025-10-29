@@ -61,6 +61,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         meta: {
           title: "数据资源管理",
           hidden: true,
+          showBack: true,
         },
       },
       {
@@ -70,6 +71,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         meta: {
           title: "表管理",
           hidden: true,
+          showBack: true,
         },
       },
     ],

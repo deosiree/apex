@@ -46,7 +46,13 @@
             </template>
           </el-table-column>
           <el-table-column prop="id" label="服务实例ID" width="auto" align="center" />
-          <el-table-column prop="mode" label="部署模式" width="120">
+          <el-table-column
+            prop="mode"
+            label="部署模式"
+            width="120"
+            :filters="modeFilters"
+            :filter-method="filterHandler"
+          >
             <template #default="{ row }">
               <span v-if="row.mode == 1">集群</span>
               <span v-if="row.mode == 2">单机</span>
@@ -119,6 +125,12 @@ const libraryTypeFilters = ref([
   { text: "实时库", value: "3" },
 ]);
 
+// 部署模式过滤选项
+const modeFilters = ref([
+  { text: "集群", value: "1" },
+  { text: "单机", value: "2" },
+]);
+
 // 弹窗相关
 const dialog = reactive({
   visible: false,
@@ -183,7 +195,7 @@ const handleCreate = () => {
 
 // 编辑服务实例
 const handleEdit = (row: ServiceItem) => {
-  dialog.title = "编辑服务实例";
+  dialog.title = "更新服务实例";
   dialog.visible = true;
   // 回填数据
   Object.assign(formData, {
@@ -229,7 +241,7 @@ const handleDialogSubmit = async (data: ServiceItem) => {
         description: data.description,
       });
       if (res) {
-        ElMessage.success("编辑服务实例成功");
+        ElMessage.success("更新服务实例成功");
       }
     } else {
       // 新建模式

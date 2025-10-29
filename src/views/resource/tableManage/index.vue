@@ -678,62 +678,81 @@ const handleRenameTableNode = (node: TreeNode) => {
 };
 //确认新增表
 const confirmEditTable = async () => {
-  if (!editTableFormRef.value) return;
-  editTableFormRef.value.validate(async (valid: boolean) => {
-    if (!valid) return;
-    if (!editingNode.value) return;
+  if (!editTableFormRef.value || !editingNode.value) return;
+
+  const isValid = await editTableFormRef.value.validate();
+  if (!isValid) return;
+
+  try {
+    const formData = {
+      name: editTableForm.name.trim(),
+      alias: editTableForm.alias.trim(),
+      description: editTableForm.description.trim(),
+    };
 
     if (isEditMode.value) {
-      // 编辑模式：更新现有节点
-      const node = editingNode.value;
-      node.name = (editTableForm.name || "").trim();
-      node.alias = (editTableForm.alias || "").trim();
-      node.description = (editTableForm.description || "").trim();
-      const tab = activeTabs.value.find((t) => t.nodeId === node.id);
-      if (tab) tab.name = getDisplayName(node);
-      const res = await TemplateAPI.updateTableInfoById({
-        tableId: stripTypePrefix(node.id),
-        name: node.name,
-        alias: node.alias,
-        description: node.description,
-        tagNames: [],
-      });
-      if (res) {
-        ElMessage.success("已更新数据库层级信息");
-      }
+      await handleEditTable(formData);
     } else {
-      // 新增模式：创建新节点
-      const parent = editingNode.value;
-      console.log(parent, editTableForm.nodeType);
-      let newNode: TreeNode;
-
-      // 根据选择的节点类型创建
-      if (editTableForm.nodeType === "table") {
-        const res = await TemplateAPI.addTableByTemplateId({
-          templateId: queryParams.ids[0],
-          table: {
-            name: (editTableForm.name || "").trim(),
-            alias: (editTableForm.alias || "").trim(),
-            description: (editTableForm.description || "").trim(),
-          },
-        });
-        if (res) {
-          // 根据当前类型设置节点ID前缀
-          const idPrefix = currentType.value === "1" ? "model" : "history";
-          newNode = {
-            id: `${idPrefix}-${res.id}`,
-            name: (editTableForm.name || "").trim(),
-            alias: (editTableForm.alias || "").trim(),
-            type: "table",
-            description: (editTableForm.description || "").trim(),
-          };
-          parent.children = parent.children || [];
-          parent.children.push(newNode);
-          editTableDialogVisible.value = false;
-        }
-      }
+      await handleAddTable(formData);
     }
+  } catch (error) {
+    console.error("操作失败:", error);
+    ElMessage.error("操作失败，请重试");
+  }
+};
+
+// 编辑表节点
+const handleEditTable = async (formData: { name: string; alias: string; description: string }) => {
+  const node = editingNode.value!;
+
+  // 更新节点数据
+  Object.assign(node, formData);
+
+  // 更新对应的tab名称
+  const tab = activeTabs.value.find((t) => t.nodeId === node.id);
+  if (tab) {
+    tab.name = getDisplayName(node);
+  }
+
+  // 更新
+  const res = await TemplateAPI.updateTableInfoById({
+    tableId: stripTypePrefix(node.id),
+    name: formData.name,
+    alias: formData.alias,
+    description: formData.description,
+    tagNames: [],
   });
+
+  if (res) {
+    ElMessage.success("已更新数据库层级信息");
+    editTableDialogVisible.value = false;
+  }
+};
+
+// 新增表节点
+const handleAddTable = async (formData: { name: string; alias: string; description: string }) => {
+  if (editTableForm.nodeType !== "table") return;
+
+  const res = await TemplateAPI.addTableByTemplateId({
+    templateId: queryParams.ids[0],
+    table: formData,
+  });
+
+  if (res) {
+    const parent = editingNode.value!;
+    const idPrefix = currentType.value === "1" ? "model" : "history";
+    const newNode: TreeNode = {
+      id: `${idPrefix}-${res.id}`,
+      name: formData.name,
+      alias: formData.alias,
+      type: "table",
+      description: formData.description,
+    };
+
+    parent.children = parent.children || [];
+    parent.children.push(newNode);
+    editTableDialogVisible.value = false;
+  }
 };
 
 // 递归查找父节点与索引
