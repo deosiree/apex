@@ -19,7 +19,6 @@
             </div>
           </div>
         </div>
-
         <el-table
           v-loading="loading"
           :data="pageData"
@@ -30,10 +29,11 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
+          <el-table-column prop="id" label="模板ID" width="auto" align="center" />
           <el-table-column
-            prop="libraryType"
+            prop="type"
             label="库类型"
-            width="120"
+            width="auto"
             :filters="libraryTypeFilters"
             :filter-method="filterHandler"
           >
@@ -43,17 +43,16 @@
               <span v-if="row.type == 3">实时库</span>
             </template>
           </el-table-column>
-          <el-table-column prop="id" label="模板ID" width="auto" align="center" />
-          <el-table-column prop="dbName" label="数据库名称" width="150" />
+
+          <el-table-column prop="dbName" label="数据库名称" width="auto" />
           <el-table-column prop="schemaName" label="模式名" width="auto" />
-          <!--          <el-table-column prop="tableName" label="表名" width="150" />-->
-          <el-table-column label="包含业务表" width="auto">
+          <el-table-column label="包含表" width="auto">
             <template #default="{ row }">
               <div v-if="row.tables.length > 0" class="business-tags">
                 <el-tag
                   v-for="table in row.tables"
                   :key="table"
-                  type="info"
+                  type="primary"
                   size="small"
                   class="business-tag"
                 >
@@ -63,8 +62,7 @@
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <!-- <el-table-column prop="description" label="描述" width="auto" /> -->
-          <el-table-column label="操作" fixed="right" width="auto">
+          <el-table-column label="操作" fixed="right" min-width="200">
             <template #default="{ row }">
               <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
               <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
@@ -73,8 +71,6 @@
             </template>
           </el-table-column>
         </el-table>
-
-        <!-- 分页组件 -->
         <pagination
           v-if="total > 0"
           v-model:total="total"
@@ -84,7 +80,6 @@
         />
       </el-card>
     </div>
-
     <!-- 模板表单弹窗 -->
     <TemplateDialog
       v-model:visible="dialog.visible"
@@ -134,13 +129,9 @@ interface TemplateForm {
 const queryParams = reactive({
   page: 1,
   pageSize: 10,
-  // libraryType: "",
-  // databaseName: "",
   type: 0,
   returnTotal: true,
 });
-
-// 响应式数据
 const loading = ref(false);
 const pageData = ref<TemplateItem[]>([]);
 const total = ref(0);
@@ -210,7 +201,7 @@ const handleEdit = (row: TemplateItem) => {
   // 回填数据
   Object.assign(formData, {
     id: row.id,
-    type: Number(row.type),
+    type: String(row.type),
     dbName: row.dbName,
     schemaName: row.schemaName,
     tableName: row.tableName || "",
@@ -246,13 +237,10 @@ const handleDialogSubmit = async (data: TemplateForm) => {
     schemaName: data.schemaName,
   });
   if (data.id) {
-    // 编辑模式
     if (res) {
       ElMessage.success("编辑模板成功");
     }
   } else {
-    // 新建模式
-    console.log(res, "新建的数据");
     if (res) {
       ElMessage.success("新建模板成功");
     }
