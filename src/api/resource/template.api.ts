@@ -43,6 +43,14 @@ const TemplateAPI = {
       data,
     });
   },
+  //根据模板ID新增表
+  addTableByTemplateId(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/template/addTable`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export default TemplateAPI;

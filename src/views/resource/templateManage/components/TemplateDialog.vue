@@ -12,7 +12,7 @@
     <el-form
       ref="formRef"
       :model="localFormData"
-      :rules="formRules"
+      :rules="rules"
       label-width="100px"
       label-position="right"
     >
@@ -31,39 +31,9 @@
         <el-input v-model="localFormData.dbName" placeholder="请输入内容" clearable />
       </el-form-item>
 
-      <el-form-item label="模式名" prop="schemaName">
+      <el-form-item v-if="localFormData.type == '1'" label="模式名" prop="schemaName">
         <el-input v-model="localFormData.schemaName" placeholder="请输入内容" clearable />
       </el-form-item>
-
-      <!--      <el-form-item label="表名" prop="tableName">-->
-      <!--        <el-input v-model="formData.tableName" placeholder="请输入内容" clearable />-->
-      <!--      </el-form-item>-->
-
-      <!--      <el-form-item label="包含业务表">-->
-      <!--        <el-select-->
-      <!--          v-model="formData.businessTables"-->
-      <!--          placeholder="请选择业务表"-->
-      <!--          multiple-->
-      <!--          filterable-->
-      <!--          style="width: 100%"-->
-      <!--        >-->
-      <!--          <el-option-->
-      <!--            v-for="item in businessTableOptions"-->
-      <!--            :key="item.value"-->
-      <!--            :label="item.label"-->
-      <!--            :value="item.value"-->
-      <!--          />-->
-      <!--        </el-select>-->
-      <!--      </el-form-item>-->
-
-      <!--      <el-form-item label="描述">-->
-      <!--        <el-input-->
-      <!--          v-model="formData.description"-->
-      <!--          type="textarea"-->
-      <!--          :rows="3"-->
-      <!--          placeholder="请输入描述"-->
-      <!--        />-->
-      <!--      </el-form-item>-->
     </el-form>
 
     <template #footer>
@@ -76,7 +46,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, watch, reactive } from "vue";
+import type { FormRules } from "element-plus";
 
 // 模板表单数据类型
 interface TemplateForm {
@@ -120,38 +91,44 @@ const localFormData = ref<TemplateForm>({
 
 // 库类型选项
 const libraryTypeOptions = [
-  { label: "模型库", value: 1 },
-  { label: "时序库", value: 2 },
-
-  { label: "实时库", value: 3 },
+  { label: "模型库", value: "1" },
+  { label: "历史库", value: "2" },
+  { label: "实时库", value: "3" },
 ];
 
-// 业务表选项（模拟数据）
-// const businessTableOptions = [
-//   { label: "user", value: "user" },
-//   { label: "audit", value: "audit" },
-//   { label: "alarm", value: "alarm" },
-//   { label: "device", value: "device" },
-//   { label: "log", value: "log" },
-//   { label: "config", value: "config" },
-// ];
-
-// 表单验证规则
-const formRules = {
-  libraryType: [{ required: true, message: "请选择库类型", trigger: "change" }],
-  databaseName: [{ required: true, message: "请输入数据库名", trigger: "blur" }],
-  // schemaName: [{ required: true, message: "请输入模式名", trigger: "blur" }],
-  // tableName: [{ required: true, message: "请输入表名", trigger: "blur" }],
-};
-
+const rules = reactive<FormRules<TemplateForm>>({
+  type: [{ required: true, message: "请选择库类型", trigger: "blur" }],
+  dbName: [{ required: true, message: "请输入数据库名", trigger: "blur" }],
+  schemaName: [{ required: true, message: "请输入模式名", trigger: "blur" }],
+});
 // 关闭弹窗
 const handleClose = () => {
   emit("update:visible", false);
+  // 清除所有校验状态
   formRef.value?.clearValidate();
+  // 重置表单数据
+  localFormData.value = {
+    type: "",
+    dbName: "",
+    schemaName: "",
+    tableName: "",
+    businessTables: [],
+    description: "",
+  };
 };
 
 // 提交表单
 const handleSubmit = () => {
+  // 根据当前库类型动态更新校验规则
+  if (localFormData.value.type === "1") {
+    // 模型库：需要校验模式名
+    rules.schemaName = [{ required: true, message: "请输入模式名", trigger: [] }];
+  } else {
+    // 时序库和实时库：不需要校验模式名
+    rules.schemaName = [];
+  }
+
+  // 执行校验
   formRef.value?.validate((valid: boolean) => {
     if (valid) {
       emit("submit", localFormData.value);
@@ -164,6 +141,7 @@ watch(
   () => props.visible,
   (newVal) => {
     if (!newVal) {
+      // 弹窗关闭时清除校验状态
       formRef.value?.clearValidate();
     }
   }
