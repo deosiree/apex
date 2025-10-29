@@ -108,11 +108,8 @@ function createDictSyncHook() {
 
     // 防止重复订阅
     if (subscribedTopics.value.has(topic)) {
-      console.log(`[DictSync] 跳过重复订阅: ${topic}`);
       return;
     }
-
-    console.log(`[DictSync] 开始尝试订阅字典主题: ${topic}`);
 
     // 使用简化的重试逻辑，依赖useStomp的连接管理
     const attemptSubscribe = () => {
@@ -158,7 +155,7 @@ function createDictSyncHook() {
     };
 
     // 开始尝试订阅
-    attemptSubscribe();
+    // attemptSubscribe();
   };
 
   /**

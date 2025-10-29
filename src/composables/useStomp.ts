@@ -142,7 +142,7 @@ export function useStomp(options: UseStompOptions = {}) {
         console.log("检测到连接异常关闭，将尝试重连");
 
         // 通过 handleReconnect 统一处理重连，避免重复计数
-        handleReconnect();
+        //  handleReconnect();
       }
     };
 

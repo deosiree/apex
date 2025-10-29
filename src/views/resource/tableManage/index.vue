@@ -76,52 +76,38 @@
                         <el-icon><Edit /></el-icon>
                       </el-button>
                     </div>
-                    <div v-else-if="data.type === 'dir'" class="node-actions">
-                      <!--                      <el-button-->
-                      <!--                        link-->
-                      <!--                        size="small"-->
-                      <!--                        title="新增"-->
-                      <!--                        @click.stop="handleAddDirNode(data)"-->
-                      <!--                      >-->
-                      <!--                        <el-icon><Plus /></el-icon>-->
-                      <!--                      </el-button>-->
-                      <!--                      <el-button-->
-                      <!--                        link-->
-                      <!--                        size="small"-->
-                      <!--                        title="重命名"-->
-                      <!--                        @click.stop="handleRenameDirNode(data)"-->
-                      <!--                      >-->
-                      <!--                        <el-icon><Edit /></el-icon>-->
-                      <!--                      </el-button>-->
-                      <!--                      <el-button-->
-                      <!--                        link-->
-                      <!--                        size="small"-->
-                      <!--                        title="删除"-->
-                      <!--                        @click.stop="handleDeleteDirNode(data)"-->
-                      <!--                      >-->
-                      <!--                        <el-icon><Delete /></el-icon>-->
-                      <!--                      </el-button>-->
+                    <!-- 模式节点下面可以新增模型库 -->
+                    <div v-else-if="data.type === 'schema'" class="node-actions">
+                      <el-button
+                        link
+                        size="small"
+                        title="新增"
+                        @click.stop="handleAddDirNode(data)"
+                      >
+                        <el-icon><Plus /></el-icon>
+                      </el-button>
                     </div>
-                    <!--                    <div-->
-                    <!--                      v-else-if="data.type === 'model' || data.type === 'history'"-->
-                    <!--                      class="node-actions"-->
-                    <!--                    >-->
-                    <!--                      <el-button-->
-                    <!--                        link-->
-                    <!--                        size="small"-->
-                    <!--                        title="新增表"-->
-                    <!--                        @click.stop="openAddTableDialog(data)"-->
-                    <!--                      >-->
-                    <!--                        <el-icon><Plus /></el-icon>-->
-                    <!--                      </el-button>-->
-                    <!--                    </div>-->
+                    <!--历史库第一层是数据库第二层直接是表，库节点也可以有新增按钮-->
+                    <div
+                      v-else-if="data.type === 'database' && data.children[0].type != 'schema'"
+                      class="node-actions"
+                    >
+                      <el-button
+                        link
+                        size="small"
+                        title="新增表"
+                        @click.stop="handleAddDirNode(data)"
+                      >
+                        <el-icon><Plus /></el-icon>
+                      </el-button>
+                    </div>
                   </div>
                 </template>
               </el-tree>
               <!-- 节点编辑对话框 -->
               <el-dialog
                 v-model="editTableDialogVisible"
-                :title="getDialogTitle()"
+                title="新增表"
                 width="35%"
                 :close-on-click-modal="false"
                 :close-on-press-escape="false"
@@ -133,17 +119,6 @@
                   :rules="tableFormRules"
                   label-width="80px"
                 >
-                  <!-- 新增时显示节点类型选择 -->
-                  <el-form-item v-if="!isEditMode" label="类型" prop="nodeType">
-                    <el-radio-group v-model="editTableForm.nodeType">
-                      <el-radio value="table">表</el-radio>
-                      <el-radio value="dir">
-                        目录
-                        <span class="dir-tip">(第一层代表库名，第二层代表模式名)</span>
-                      </el-radio>
-                    </el-radio-group>
-                  </el-form-item>
-
                   <el-form-item label="名称" prop="name">
                     <el-input v-model="editTableForm.name" placeholder="英文名，例如: user" />
                   </el-form-item>
@@ -449,12 +424,13 @@ const canMoveDown = computed(() => {
 // 获取节点图标
 const getNodeIcon = (data: any) => {
   const iconMap: Record<string, string> = {
-    history: "database",
-    model: "database",
+    history: "influxDB",
+    model: "postgres",
     table: "table",
-    dir: "common-folder", // 目录节点图标
+    database: "database", // 目录节点图标
+    schema: "schema",
   };
-  return iconMap[data.type] || "table";
+  return iconMap[data.type];
 };
 
 // 树节点过滤方法
@@ -518,9 +494,6 @@ const collapseAllNodes = (treeRef: any) => {
 // 处理树节点点击
 const handleNodeClick = async (data: TreeNode) => {
   selectedNode.value = data;
-
-  console.log(selectedNode.value, "selectedNode.value");
-
   if (data.type === "table") {
     // 检查是否已经存在该tab
     const existingTab = activeTabs.value.find((tab) => tab.nodeId === data.id);
@@ -528,7 +501,6 @@ const handleNodeClick = async (data: TreeNode) => {
       activeTabId.value = existingTab.id;
       return;
     }
-
     // 创建新的tab
     const tabType = data.id.startsWith("model-") ? "model" : "history";
     const newTab: TabItem = {
@@ -547,7 +519,6 @@ const handleNodeClick = async (data: TreeNode) => {
       // 直接从表节点中获取字段数据
       const tableFields = data.fields || [];
       tableDataMap.value[newTab.id] = tableFields;
-      console.log("加载表字段数据:", tableFields);
     }
   }
 };
@@ -653,92 +624,17 @@ const getDisplayName = (node: TreeNode) => {
   return alias ? `${name}(${alias})` : name;
 };
 
-// ===== 目录节点操作（新增 / 重命名 / 删除） =====
-// 获取对话框标题
-const getDialogTitle = () => {
-  if (!editingNode.value) return "编辑节点";
-
-  if (isEditMode.value) {
-    return editingNode.value.type === "dir" ? "编辑目录" : "编辑表";
-  } else {
-    // 新增模式：根据选择的节点类型显示标题
-    if (editTableForm.nodeType === "table") {
-      return "新增表";
-    } else if (editTableForm.nodeType === "dir") {
-      return "新增目录";
-    }
-    return "新增节点";
-  }
-};
-
 // 新增目录节点
-// const handleAddDirNode = (parentNode: TreeNode) => {
-//   isEditMode.value = false;
-//   editingNode.value = parentNode;
-//   editTableForm.id = "";
-//   editTableForm.name = "";
-//   editTableForm.alias = "";
-//   editTableForm.description = "";
-//   editTableForm.nodeType = "dir"; // 默认选择目录
-//   editTableDialogVisible.value = true;
-// };
-
-// 重命名目录节点
-// const handleRenameDirNode = (node: TreeNode) => {
-//   if (!node || node.type !== "dir") return;
-//   isEditMode.value = true;
-//   editingNode.value = node;
-//   editTableForm.id = node.id;
-//   editTableForm.name = node.name || "";
-//   editTableForm.alias = node.alias || "";
-//   editTableForm.description = node.description || "";
-//   editTableDialogVisible.value = true;
-// };
-
-// 删除目录节点
-// const handleDeleteDirNode = async (node: TreeNode) => {
-//   if (!node || node.type !== "dir") return;
-//   try {
-//     await ElMessageBox.confirm(`确定删除目录"${node.name}"吗？`, "删除确认", {
-//       confirmButtonText: "删除",
-//       cancelButtonText: "取消",
-//       type: "warning",
-//     });
-//
-//     // 递归查找并删除节点
-//     const deleteNode = (nodes: TreeNode[], nodeId: string): boolean => {
-//       for (let i = 0; i < nodes.length; i++) {
-//         if (nodes[i].id === nodeId) {
-//           nodes.splice(i, 1);
-//           return true;
-//         }
-//         if (nodes[i].children && deleteNode(nodes[i].children!, nodeId)) {
-//           return true;
-//         }
-//       }
-//       return false;
-//     };
-//
-//     deleteNode(treeData.value, node.id);
-//
-//     // 关闭对应的tab
-//     const tabIndex = activeTabs.value.findIndex((tab) => tab.nodeId === node.id);
-//     if (tabIndex > -1) {
-//       const removed = activeTabs.value.splice(tabIndex, 1)[0];
-//       if (activeTabId.value === removed.id) {
-//         activeTabId.value = activeTabs.value[0]?.id || "";
-//       }
-//     }
-//
-//     if (selectedNode.value?.id === node.id) {
-//       selectedNode.value = null;
-//     }
-//
-//     ElMessage.success("删除成功");
-//   } catch {
-//     // 用户取消删除
-//   }
-// };
+const handleAddDirNode = (parentNode: TreeNode) => {
+  isEditMode.value = false;
+  editingNode.value = parentNode;
+  editTableForm.id = "";
+  editTableForm.name = "";
+  editTableForm.alias = "";
+  editTableForm.description = "";
+  editTableForm.nodeType = "table"; // 默认选择目录
+  editTableDialogVisible.value = true;
+};
 
 const editTableDialogVisible = ref(false);
 const isEditMode = ref(false);
@@ -770,19 +666,6 @@ const tableFormRules = reactive({
   ],
 });
 
-// 新增表相关变量已合并到编辑表对话框中
-
-// const openAddTableDialog = (root: TreeNode) => {
-//   isEditMode.value = false;
-//   editingNode.value = root;
-//   editTableForm.id = "";
-//   editTableForm.name = "";
-//   editTableForm.alias = "";
-//   editTableForm.description = "";
-//   editTableForm.nodeType = "table"; // 默认选择表
-//   editTableDialogVisible.value = true;
-// };
-
 const handleRenameTableNode = (node: TreeNode) => {
   if (!node || node.type !== "table") return;
   isEditMode.value = true;
@@ -793,7 +676,7 @@ const handleRenameTableNode = (node: TreeNode) => {
   editTableForm.description = node.description || "";
   editTableDialogVisible.value = true;
 };
-//确认新增
+//确认新增表
 const confirmEditTable = async () => {
   if (!editTableFormRef.value) return;
   editTableFormRef.value.validate(async (valid: boolean) => {
@@ -821,104 +704,35 @@ const confirmEditTable = async () => {
     } else {
       // 新增模式：创建新节点
       const parent = editingNode.value;
+      console.log(parent, editTableForm.nodeType);
       let newNode: TreeNode;
 
       // 根据选择的节点类型创建
       if (editTableForm.nodeType === "table") {
-        // 创建表节点
-        const idPrefix =
-          parent.type === "model" ? "model" : parent.type === "history" ? "history" : "table";
-        newNode = {
-          id: `${idPrefix}-${Date.now()}`,
-          name: (editTableForm.name || "").trim(),
-          alias: (editTableForm.alias || "").trim(),
-          type: "table",
-          description: (editTableForm.description || "").trim(),
-        };
-      } else if (editTableForm.nodeType === "dir") {
-        // 创建目录节点
-        newNode = {
-          id: `dir-${Date.now()}`,
-          name: (editTableForm.name || "").trim(),
-          alias: (editTableForm.alias || "").trim(),
-          type: "dir",
-          description: (editTableForm.description || "").trim(),
-          children: [],
-        };
-      } else {
-        ElMessage.error("不支持的节点类型");
-        return;
-      }
-
-      parent.children = parent.children || [];
-      parent.children.push(newNode);
-
-      const nodeTypeText = editTableForm.nodeType === "table" ? "表" : "目录";
-      console.log(treeData, "treeData========树数据");
-
-      // 找到现在有的模板
-      const exitTemplate = treeData.value[0]?.children || [];
-      const type = treeData.value[0]?.type === "model" ? 1 : 2;
-
-      // 遍历exitTemplate，找到dir开头id就是要新增的模板
-      const newTemplates = exitTemplate.filter((template: TreeNode) =>
-        template.id.startsWith("dir-")
-      );
-      console.log(newTemplates, "newTemplates");
-      if (newTemplates.length > 0) {
-        // 转换数据格式
-        const convertedTemplates = newTemplates.map((template: TreeNode) => {
-          if (type === 2) {
-            // type==2需要转换的数据结构
-            return {
-              type: 2,
-              dbName: template.name,
-              schemaName: "",
-              tables: template.children
-                ? template.children.map((table: TreeNode) => ({
-                    name: table.name,
-                    alias: table.alias || "",
-                    description: table.description || "",
-                    tagNames: [],
-                    fields: table.fields || [],
-                  }))
-                : [],
-            };
-          } else {
-            // type==1需要转换的数据结构
-            const schemaNode = template.children && template.children[0];
-            return {
-              type: 1,
-              dbName: template.name,
-              schemaName: schemaNode ? schemaNode.name : "",
-              tables:
-                schemaNode && schemaNode.children
-                  ? schemaNode.children.map((table: TreeNode) => ({
-                      name: table.name,
-                      alias: table.alias || "",
-                      description: table.description || "",
-                      tagNames: [],
-                      fields: table.fields || [],
-                    }))
-                  : [],
-            };
-          }
+        const res = await TemplateAPI.addTableByTemplateId({
+          templateId: queryParams.ids[0],
+          table: {
+            name: (editTableForm.name || "").trim(),
+            alias: (editTableForm.alias || "").trim(),
+            description: (editTableForm.description || "").trim(),
+          },
         });
-
-        console.log("转换后的模板数据:", convertedTemplates);
-
-        // 调用API保存模板数据
-        try {
-          ElMessage.success(`新增${nodeTypeText}成功`);
-        } catch (error) {
-          console.error("保存模板失败:", error);
-          ElMessage.error("保存模板失败");
+        if (res) {
+          // 根据当前类型设置节点ID前缀
+          const idPrefix = currentType.value === "1" ? "model" : "history";
+          newNode = {
+            id: `${idPrefix}-${res.id}`,
+            name: (editTableForm.name || "").trim(),
+            alias: (editTableForm.alias || "").trim(),
+            type: "table",
+            description: (editTableForm.description || "").trim(),
+          };
+          parent.children = parent.children || [];
+          parent.children.push(newNode);
+          editTableDialogVisible.value = false;
         }
-      } else {
-        ElMessage.success(`新增${nodeTypeText}成功`);
       }
     }
-    editTableDialogVisible.value = false;
   });
 };
 
@@ -949,18 +763,23 @@ const handleDeleteTableNode = async (node: TreeNode) => {
     });
     const res = findNodeParentAndIndex(treeData.value, node.id);
     if (res) {
-      const { parent, index } = res;
-      if (parent && parent.children) parent.children.splice(index, 1);
-      else treeData.value.splice(index, 1);
+      //先删除库里面的结构
+      const result = await TemplateAPI.deleteTemplate({ ids: [stripTypePrefix(node.id)] });
+      if (result) {
+        //再从前端的树上删除
+        const { parent, index } = res;
+        if (parent && parent.children) parent.children.splice(index, 1);
+        else treeData.value.splice(index, 1);
+        // 关闭对应tab
+        const idx = activeTabs.value.findIndex((t) => t.nodeId === node.id);
+        if (idx > -1) {
+          const removed = activeTabs.value.splice(idx, 1)[0];
+          if (activeTabId.value === removed.id) activeTabId.value = activeTabs.value[0]?.id || "";
+        }
+        if (selectedNode.value?.id === node.id) selectedNode.value = null;
+        ElMessage.success("删除成功");
+      }
     }
-    // 关闭对应tab
-    const idx = activeTabs.value.findIndex((t) => t.nodeId === node.id);
-    if (idx > -1) {
-      const removed = activeTabs.value.splice(idx, 1)[0];
-      if (activeTabId.value === removed.id) activeTabId.value = activeTabs.value[0]?.id || "";
-    }
-    if (selectedNode.value?.id === node.id) selectedNode.value = null;
-    ElMessage.success("删除成功");
   } catch {
     // ignore
   }
@@ -1208,15 +1027,22 @@ const handleSave = async (tab: TabItem) => {
     tableId: stripTypePrefix(selectedNode.value?.id),
     fields: tableDataMap.value[activeTabId.value].map((item) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { id, ...rest } = item;
+      const { id: _id, ...rest } = item;
       return rest;
     }),
   });
   if (res) {
     ElMessage.success("表结构保存成功");
+    const currentTab = activeTabs.value.find((tab) => tab.id === activeTabId.value);
+    if (currentTab && selectedNode.value) {
+      // 更新树节点中的字段数据
+      selectedNode.value.fields = tableDataMap.value[activeTabId.value];
+      console.log("已更新树节点字段数据:", selectedNode.value.fields);
+    }
   }
 };
 
+const currentType = ref("");
 // 将API返回的模板数据转换为树形结构
 const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
   const result: TreeNode[] = [];
@@ -1227,6 +1053,7 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
 
   // 创建模型库根节点
   if (modelTemplates.length > 0) {
+    currentType.value = "1";
     const modelRootNode: TreeNode = {
       id: "model-root",
       name: "模型库",
@@ -1241,18 +1068,17 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
       const dbNode: TreeNode = {
         id: template.id,
         name: template.dbName,
-        alias: "",
-        type: "dir",
-        description: `数据库: ${template.dbName}`,
+        alias: template.alias,
+        type: "database",
+        description: template.description,
         children: [],
       };
-
       // 创建schema节点
       const schemaNode: TreeNode = {
         id: `${template.id}-schema`,
         name: template.schemaName,
         alias: "",
-        type: "dir",
+        type: "schema",
         description: `Schema: ${template.schemaName}`,
         children: [],
       };
@@ -1284,16 +1110,18 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
           schemaNode.children!.push(tableNode);
         });
       }
+      if (template.schemaName) {
+        dbNode.children!.push(schemaNode);
+      }
 
-      dbNode.children!.push(schemaNode);
       modelRootNode.children!.push(dbNode);
     });
-
     result.push(modelRootNode);
   }
 
   // 创建历史库根节点
   if (historyTemplates.length > 0) {
+    currentType.value = "2";
     const historyRootNode: TreeNode = {
       id: "history-root",
       name: "历史库",
@@ -1302,28 +1130,16 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
       description: "历史库",
       children: [],
     };
-
     historyTemplates.forEach((template) => {
       // 创建数据库节点
       const dbNode: TreeNode = {
         id: template.id,
         name: template.dbName,
-        alias: "",
-        type: "dir",
-        description: `数据库: ${template.dbName}`,
+        alias: template.alias,
+        type: "database",
+        description: template.description,
         children: [],
       };
-
-      // 创建schema节点
-      const schemaNode: TreeNode = {
-        id: `${template.id}-schema`,
-        name: template.schemaName,
-        alias: "",
-        type: "dir",
-        description: `Schema: ${template.schemaName}`,
-        children: [],
-      };
-
       // 创建表节点
       if (template.tables && template.tables.length > 0) {
         template.tables.forEach((table: any) => {
@@ -1348,11 +1164,9 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
             description: table.description || "",
             fields, // 保存字段数据到表节点
           };
-          schemaNode.children!.push(tableNode);
+          dbNode.children!.push(tableNode);
         });
       }
-
-      dbNode.children!.push(schemaNode);
       historyRootNode.children!.push(dbNode);
     });
 
@@ -1361,20 +1175,23 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
 
   return result;
 };
-
+const queryParams = reactive({
+  ids: [] as string[],
+  page: 1,
+  type: 0,
+  pageSize: 1000,
+  returnTotal: true,
+});
 onMounted(async () => {
   // 获取URL中的templateId参数
   const templateId = route.query.templateId as string;
 
   if (templateId) {
     // 构建查询参数
-    const queryParams = {
-      ids: [templateId],
-      page: 1,
-      type: 0,
-      pageSize: 1000,
-      returnTotal: true,
-    };
+    const templateId = route.query.templateId;
+    if (templateId) {
+      queryParams.ids = [templateId as string];
+    }
     try {
       // 调用TemplateAPI获取模板列表
       const res = await TemplateAPI.getTemplateList(queryParams);

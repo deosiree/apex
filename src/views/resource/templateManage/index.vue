@@ -16,9 +16,6 @@
               >
                 删除
               </el-button>
-              <el-button type="default" :icon="Lightning" @click="handleServiceInstance">
-                服务实例
-              </el-button>
             </div>
           </div>
         </div>
@@ -66,7 +63,7 @@
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="description" label="描述" width="auto" />
+          <!-- <el-table-column prop="description" label="描述" width="auto" /> -->
           <el-table-column label="操作" fixed="right" width="auto">
             <template #default="{ row }">
               <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
@@ -95,24 +92,17 @@
       :form-data="formData"
       @submit="handleDialogSubmit"
     />
-
-    <!-- 服务实例设置弹窗 -->
-    <ServiceInstanceDialog
-      v-model:visible="serviceInstanceDialog.visible"
-      :form-data="serviceInstanceForm"
-      @submit="handleServiceInstanceSubmit"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus, Delete, Lightning } from "@element-plus/icons-vue";
+import { Plus, Delete } from "@element-plus/icons-vue";
 import { useRouter } from "vue-router";
 import type { TableColumnCtx } from "element-plus";
 import TemplateDialog from "./components/TemplateDialog.vue";
-import ServiceInstanceDialog from "./components/ServiceInstanceDialog.vue";
+
 import TemplateAPI from "@/api/resource/template.api";
 // 路由实例
 const router = useRouter();
@@ -179,18 +169,6 @@ const formData = reactive<TemplateForm>({
   tableName: "",
   businessTables: [],
   description: "",
-});
-
-// 服务实例弹窗相关
-const serviceInstanceDialog = reactive({
-  visible: false,
-});
-
-// 服务实例表单数据
-const serviceInstanceForm = reactive({
-  timeSeries: "1",
-  model: "1",
-  realtime: "1",
 });
 
 // 获取数据
@@ -263,7 +241,7 @@ const handleCloseDialog = () => {
 // 处理弹窗提交
 const handleDialogSubmit = async (data: TemplateForm) => {
   const res = await TemplateAPI.createOrTemplate({
-    type: data.type,
+    type: Number(data.type),
     dbName: data.dbName,
     schemaName: data.schemaName,
   });
@@ -306,20 +284,6 @@ const handleDelete = async (id?: string) => {
     // 用户取消删除
   }
 };
-
-// 服务实例
-const handleServiceInstance = () => {
-  serviceInstanceDialog.visible = true;
-};
-
-// 处理服务实例提交
-const handleServiceInstanceSubmit = (data: any) => {
-  ElMessage.success("服务实例设置成功");
-  serviceInstanceDialog.visible = false;
-  console.log("服务实例配置:", data);
-};
-
-// 编辑模板功能已移到上面
 
 // 查看数据资源
 const handleViewData = (row: TemplateItem) => {
