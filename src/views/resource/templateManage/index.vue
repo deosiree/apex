@@ -272,9 +272,10 @@ const handleDelete = async (id?: string) => {
       type: "warning",
     });
 
-    await TemplateAPI.deleteTemplate({ ids: templateIds });
-
-    ElMessage.success("删除成功");
+    const res = await TemplateAPI.deleteTemplate({ ids: templateIds });
+    if (res) {
+      ElMessage.success("删除成功");
+    }
     handleQuery();
   } catch {
     // 用户取消删除
