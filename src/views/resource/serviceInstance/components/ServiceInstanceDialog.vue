@@ -82,14 +82,12 @@ interface ServiceItem {
   description: string;
 }
 
-// Props
 interface Props {
   visible: boolean;
   title: string;
   formData: ServiceItem;
 }
 
-// Emits
 interface Emits {
   (e: "update:visible", value: boolean): void;
   (e: "submit", data: ServiceItem): void;
