@@ -66,7 +66,9 @@
             <template #default="{ row }">
               <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
               <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
-              <el-button link type="primary" @click="handleTableManage(row)">表管理</el-button>
+              <el-button v-if="row.type !== 3" link type="primary" @click="handleTableManage(row)">
+                表管理
+              </el-button>
               <el-button link type="primary" @click="handleViewData(row)">分配数据资源</el-button>
             </template>
           </el-table-column>

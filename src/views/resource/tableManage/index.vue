@@ -89,7 +89,7 @@
                     </div>
                     <!--历史库第一层是数据库第二层直接是表，库节点也可以有新增按钮-->
                     <div
-                      v-else-if="data.type === 'database' && data.children[0].type != 'schema'"
+                      v-else-if="data.type === 'database' && data?.children[0]?.type != 'schema'"
                       class="node-actions"
                     >
                       <el-button
@@ -176,7 +176,6 @@
                           :disabled="!canInsertField"
                           @click="handleInsertField(tab)"
                         >
-                          <!--                          <el-icon class="mr-5px"><Plus /></el-icon>-->
                           <div class="i-svg:common-insert mr-5px w-[14px]"></div>
                           插入字段
                         </el-button>
