@@ -710,7 +710,8 @@ const handleEditTable = async (formData: { name: string; alias: string; descript
   // 更新对应的tab名称
   const tab = activeTabs.value.find((t) => t.nodeId === node.id);
   if (tab) {
-    tab.name = getDisplayName(node);
+    tab.name = node.name;
+    tab.alias = node.alias;
   }
 
   // 更新

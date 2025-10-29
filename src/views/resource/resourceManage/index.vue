@@ -6,23 +6,6 @@
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">资源列表</div>
           <div class="data-table__toolbar--tools">
-            <!--            <div class="filter-section">-->
-            <!--              <span class="filter-label">所属模板</span>-->
-            <!--              <el-select-->
-            <!--                v-model="queryParams.templateIds"-->
-            <!--                placeholder="请选择模板"-->
-            <!--                clearable-->
-            <!--                class="template-select"-->
-            <!--                @change="handleQuery"-->
-            <!--              >-->
-            <!--                <el-option-->
-            <!--                  v-for="item in templateOptions"-->
-            <!--                  :key="item.value"-->
-            <!--                  :label="item.label"-->
-            <!--                  :value="item.value"-->
-            <!--                />-->
-            <!--              </el-select>-->
-            <!--            </div>-->
             <div class="action-buttons">
               <el-button type="default" :icon="Plus" @click="handleCreate">新增</el-button>
               <el-button
@@ -253,11 +236,29 @@ const handleResourceSubmit = async (data: ResourceForm) => {
         description: data.description,
       });
     } else {
-      // 新增模式 - 调用创建API
+      // 新增模式
+      //获取当前模板是什么模式
+      const result = await TemplateAPI.getTemplateList({
+        type: 0,
+        page: 1,
+        pageSize: 1000,
+        ids: [data.templateId],
+      });
+      const type = result.templates?.[0]?.type;
+      const defaultInstanceMap: Record<number, number[]> = {
+        1: [0, 0, 0], // 模型库
+        2: [0, 0], // 历史库
+        3: [0], // 实时库
+      };
+      const instanceNos =
+        Array.isArray(data.instanceNos) && data.instanceNos.length > 0
+          ? data.instanceNos
+          : defaultInstanceMap[type] || [0];
+
       res = await ResourceAPI.createResource({
         templateId: data.templateId,
         serviceId: data.serviceId,
-        instanceNos: data.instanceNos,
+        instanceNos,
         description: data.description,
       });
     }

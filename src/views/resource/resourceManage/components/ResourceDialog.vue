@@ -54,7 +54,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item v-if="showParentBinding" label="绑定父对象" prop="parentBinding">
+      <el-form-item v-if="showParentBinding" label="绑定层级父对象" prop="parentBinding">
         <el-cascader
           v-model="form.parentBinding"
           :options="cascaderOptions"
@@ -193,23 +193,20 @@ const showParentBinding = computed(() => {
 
 // 生成确认信息
 const confirmInfo = computed(() => {
-  if (!form.dataBaseLevel || !instanceNos.value.length) {
-    return "";
-  }
-
   const levelNames = {
     1: "数据库",
     2: "模式",
     3: "表",
   };
-
+  const levelName = levelNames[form.dataBaseLevel as keyof typeof levelNames] || "未知";
+  if (!form.dataBaseLevel || !instanceNos.value.length) {
+    return `按照${levelName} 层级分配资源并且实例号都为0\n\n分配之后无法修改，请确认！`;
+  }
   const templateNames = {
     1: "模型库",
     2: "历史库",
     3: "实时库",
   };
-
-  const levelName = levelNames[form.dataBaseLevel as keyof typeof levelNames] || "未知";
   const templateName =
     templateNames[currentTemplateType.value as keyof typeof templateNames] || "未知";
   const instanceNosText = instanceNos.value.join(", ");
@@ -230,8 +227,6 @@ const instanceNos = ref<number[]>([]);
 
 // 级联选择器值变化处理函数
 const handleChange = (selectedValue: any) => {
-  console.log("级联选择器选择的值:", selectedValue);
-
   // 当级联选择器值变化时，立即重新计算实例号
   if (currentResources.value.length > 0 && currentTemplateType.value > 0 && form.dataBaseLevel) {
     const calculatedInstanceNos = calculateInstanceNos(
@@ -297,7 +292,11 @@ const rules: FormRules = {
   parentBinding: [
     {
       validator: (rule: any, value: any, callback: any) => {
-        if (showParentBinding.value && (!value || value.length === 0)) {
+        if (
+          showParentBinding.value &&
+          (!value || value.length === 0) &&
+          (form.parentBinding?.length ?? 0) > 0
+        ) {
           callback(new Error("请选择绑定父对象"));
         } else {
           callback();
@@ -362,9 +361,7 @@ watch(
         );
 
         if (templateExists) {
-          // 回填templateId
           form.templateId = templateIdFromUrl;
-          // 调用changeBindingModel方法
           await changeBindingModel(templateIdFromUrl);
         }
       }
@@ -376,7 +373,6 @@ watch(
 watch(
   () => form.dataBaseLevel,
   (newLevel) => {
-    console.log("实例化层级变化:", newLevel);
     // 当层级变化时，重新计算实例号
     if (currentResources.value.length > 0 && currentTemplateType.value > 0 && newLevel) {
       const calculatedInstanceNos = calculateInstanceNos(
@@ -386,7 +382,6 @@ watch(
         form.parentBinding || []
       );
       instanceNos.value = calculatedInstanceNos;
-      console.log("计算出的实例号:", instanceNos.value);
     }
 
     // 当层级变化时，可以在这里添加相应的逻辑
@@ -402,7 +397,6 @@ watch(
 watch(
   () => form.parentBinding,
   (newValue) => {
-    console.log("级联选择器值变化:", newValue);
     // 当级联选择器值变化时，重新计算实例号
     if (currentResources.value.length > 0 && currentTemplateType.value > 0 && form.dataBaseLevel) {
       const calculatedInstanceNos = calculateInstanceNos(
@@ -412,7 +406,6 @@ watch(
         newValue || []
       );
       instanceNos.value = calculatedInstanceNos;
-      console.log("计算出的实例号:", instanceNos.value);
     }
   }
 );
@@ -459,11 +452,9 @@ const changeBindingModel = async (templateId: string) => {
         levelName,
         selectedTemplate.type
       );
-      console.log("生成的级联数据:", cascaderData);
       // 存储到响应式变量中
       resourceCascaderData.value = cascaderData;
     } else {
-      console.log("没有资源数据");
       currentResources.value = [];
       currentTemplateType.value = 0;
       resourceCascaderData.value = [];
@@ -594,8 +585,6 @@ const generateCascaderDataFromResources = (
   levelName: any,
   templateType: number
 ) => {
-  console.log("开始生成级联数据:", { resources, levelName, templateType });
-
   // 收集所有唯一的数据库实例号
   const databaseInstances = new Set<number>();
   const schemaInstances = new Set<number>();
@@ -608,11 +597,6 @@ const generateCascaderDataFromResources = (
         schemaInstances.add(instanceNos[1]);
       }
     }
-  });
-
-  console.log("收集到的实例号:", {
-    databaseInstances: Array.from(databaseInstances),
-    schemaInstances: Array.from(schemaInstances),
   });
 
   // 始终生成完整的级联数据结构（包含children），然后在generateCascaderDataByLevel中根据dataBaseLevel决定是否使用children
@@ -698,16 +682,12 @@ const calculateInstanceNos = (
   dataBaseLevel: number,
   selectedCascaderValue: any[]
 ) => {
-  console.log("开始计算实例号:", { resources, templateType, dataBaseLevel, selectedCascaderValue });
-
   if (!resources || resources.length === 0) {
-    console.log("没有资源数据，返回默认实例号");
     return templateType === 1 ? [0, 0, 0] : templateType === 2 ? [0, 0] : [0];
   }
 
   // 收集所有实例号数组
   const allInstanceNos = resources.map((resource) => resource.instanceNos || []);
-  console.log("所有实例号数组:", allInstanceNos);
 
   // 计算每个位置的最大值
   const maxLength = Math.max(...allInstanceNos.map((arr) => arr.length));
@@ -780,8 +760,6 @@ const calculateInstanceNos = (
     // 实时库 - 一层结构：[数据库]
     newInstanceNos = [(maxValues[0] || 0) + 1];
   }
-
-  console.log("计算出的新实例号:", newInstanceNos);
   return newInstanceNos;
 };
 

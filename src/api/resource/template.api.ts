@@ -19,6 +19,14 @@ const TemplateAPI = {
       data,
     });
   },
+  //更新模板信息不含表
+  updateTemplateInfo(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/template/update`,
+      method: "post",
+      data,
+    });
+  },
   //根据表ID更新表域
   updateFieldsById(data: any) {
     return request<any, any>({
