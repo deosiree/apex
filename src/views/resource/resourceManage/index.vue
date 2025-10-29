@@ -33,7 +33,6 @@
           <el-table-column prop="id" label="数据资源ID" width="auto" />
           <el-table-column prop="templateId" label="模板ID" width="auto" />
           <el-table-column prop="serviceId" label="绑定服务实例号" width="auto" align="center" />
-
           <el-table-column
             prop="databaseInstance"
             label="数据库实例号"
@@ -41,13 +40,12 @@
             align="center"
           />
           <el-table-column label="模式实例号" width="120" align="center" prop="schemaInstance" />
-          <el-table-column label="表实例号" width="120" align="center" prop="databaseInstance" />
+          <el-table-column label="表实例号" width="120" align="center" prop="tableInstance" />
 
           <el-table-column prop="description" label="描述" width="auto" align="center" />
 
           <el-table-column label="操作" fixed="right" width="auto">
             <template #default="{ row }">
-              <!-- <el-button link type="primary" @click="handleEdit(row)">编辑</el-button> -->
               <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
             </template>
           </el-table-column>
@@ -63,7 +61,6 @@
         />
       </el-card>
     </div>
-
     <!-- 资源弹窗 -->
     <ResourceDialog
       v-model:visible="resourceDialog"
@@ -232,7 +229,7 @@ const handleResourceSubmit = async (data: ResourceForm) => {
   try {
     let res;
     if (editResourceData.value) {
-      // 编辑模式 - 调用更新API
+      // 编辑模式
       res = await ResourceAPI.updateResource({
         id: editResourceData.value.id || "", // 需要从editResourceData中获取ID
         templateId: data.templateId,
@@ -273,7 +270,6 @@ const handleResourceSubmit = async (data: ResourceForm) => {
     } else {
       ElMessage.success(res.message || "操作成功");
     }
-
     await fetchData(); // 刷新数据
   } catch (error) {
     console.error("操作失败:", error);
@@ -287,7 +283,6 @@ onMounted(() => {
   if (templateId) {
     queryParams.templateIds = [templateId as string];
   }
-
   // 获取模板选项和资源数据
   fetchTemplateOptions();
   fetchData();
