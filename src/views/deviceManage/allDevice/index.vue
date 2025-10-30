@@ -222,10 +222,10 @@
             >
               删除
             </el-button>
-            <el-button type="primary" size="small" link @click="handleBindResource(scope.row.id)">
-              <div class="i-svg:binding" style="margin-right: 4px"></div>
-              绑定数据资源
-            </el-button>
+            <!--            <el-button type="primary" size="small" link @click="handleBindResource(scope.row.id)">-->
+            <!--              <div class="i-svg:binding" style="margin-right: 4px"></div>-->
+            <!--              绑定数据资源-->
+            <!--            </el-button>-->
           </template>
         </el-table-column>
       </el-table>
@@ -520,10 +520,10 @@ function handleOpenImportDialog() {
 /**
  * 打开绑定数据资源弹窗
  */
-function handleBindResource(deviceId: string | number) {
-  currentDeviceId.value = deviceId;
-  bindResourceDialogVisible.value = true;
-}
+// function handleBindResource(deviceId: string | number) {
+//   currentDeviceId.value = deviceId;
+//   bindResourceDialogVisible.value = true;
+// }
 
 /**
  * 处理绑定资源提交
