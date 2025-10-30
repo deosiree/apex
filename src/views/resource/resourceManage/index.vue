@@ -46,7 +46,9 @@
 
           <el-table-column label="操作" fixed="right" width="auto">
             <template #default="{ row }">
-              <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
+              <el-button link type="danger" icon="delete" @click="handleDelete(row.id)">
+                删除
+              </el-button>
             </template>
           </el-table-column>
         </el-table>

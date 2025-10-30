@@ -64,12 +64,18 @@
           </el-table-column>
           <el-table-column label="操作" fixed="right" min-width="200">
             <template #default="{ row }">
-              <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-              <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
+              <el-button link type="primary" icon="edit" @click="handleEdit(row)">编辑</el-button>
+              <el-button link type="danger" icon="delete" @click="handleDelete(row.id)">
+                删除
+              </el-button>
               <el-button v-if="row.type !== 3" link type="primary" @click="handleTableManage(row)">
+                <div class="i-svg:table-manage" style="margin-right: 4px"></div>
                 表管理
               </el-button>
-              <el-button link type="primary" @click="handleViewData(row)">分配数据资源</el-button>
+              <el-button link type="primary" @click="handleViewData(row)">
+                <div class="i-svg:share-database" style="margin-right: 4px"></div>
+                分配数据资源
+              </el-button>
             </template>
           </el-table-column>
         </el-table>
