@@ -23,7 +23,7 @@
               />
               <input ref="fileInput" type="file" style="display: none" @change="handleFileChange" />
             </div>
-            <el-button type="default" @click="triggerFileUpload">更换头像</el-button>
+            <!--            <el-button type="default" @click="triggerFileUpload">更换头像</el-button>-->
           </div>
 
           <!-- 右侧用户信息 -->
@@ -416,9 +416,9 @@ const handleCancel = () => {
 
 const fileInput = ref<HTMLInputElement | null>(null);
 
-const triggerFileUpload = () => {
-  fileInput.value?.click();
-};
+// const triggerFileUpload = () => {
+//   fileInput.value?.click();
+// };
 
 const handleFileChange = async (event: Event) => {
   const target = event.target as HTMLInputElement;

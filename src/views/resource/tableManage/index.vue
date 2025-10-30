@@ -544,23 +544,28 @@ const refreshTreeData = async () => {
 // 将数字类型转换为字符串类型名称
 const getFieldTypeName = (typeNumber: number): string => {
   const typeMap: Record<number, string> = {
-    1: "INTEGER",
-    2: "BIGINT",
-    3: "FLOAT",
-    4: "DOUBLE",
-    5: "DECIMAL",
-    6: "BOOLEAN",
-    7: "DATE",
-    8: "TIME",
-    9: "TIMESTAMP",
-    10: "CHAR",
-    11: "VARCHAR",
+    0: "UNKNOWN",
+    1: "BOOL",
+    2: "BYTE",
+    3: "OCTET",
+    4: "SHORT",
+    5: "USHORT",
+    6: "LONG",
+    7: "ULONG",
+    8: "LONGLONG",
+    9: "ULONGLONG",
+    10: "FLOAT",
+    11: "DOUBLE",
     12: "STRING",
-    13: "TEXT",
-    14: "BLOB",
-    15: "JSON",
+    13: "TIMESTAMP",
+    14: "TIME",
+    15: "RTIME",
+    16: "STIME",
+    17: "RSTIME",
+    18: "DATE",
+    19: "JSON",
   };
-  return typeMap[typeNumber] || "STRING";
+  return typeMap[typeNumber];
 };
 
 // 去掉表ID中的类型前缀，如 model- / history-
