@@ -182,28 +182,28 @@
               :inactive-value="0"
             />
           </el-form-item>
-          <el-form-item v-if="formData.id" label="关系库">
-            <el-tree-select
-              v-model="formData.tableId"
-              :data="treeDataFromRelation"
-              multiple
-              :props="relationProps"
-              placeholder="选择绑定的表"
-              :render-after-expand="false"
-              check-strictly
-            />
-          </el-form-item>
-          <el-form-item v-if="formData.id" label="时序库">
-            <el-tree-select
-              v-model="formData.histableId"
-              :data="treeDataFromHis"
-              multiple
-              :props="hisProps"
-              placeholder="选择绑定的表"
-              :render-after-expand="false"
-              check-strictly
-            />
-          </el-form-item>
+          <!--          <el-form-item v-if="formData.id" label="关系库">-->
+          <!--            <el-tree-select-->
+          <!--              v-model="formData.tableId"-->
+          <!--              :data="treeDataFromRelation"-->
+          <!--              multiple-->
+          <!--              :props="relationProps"-->
+          <!--              placeholder="选择绑定的表"-->
+          <!--              :render-after-expand="false"-->
+          <!--              check-strictly-->
+          <!--            />-->
+          <!--          </el-form-item>-->
+          <!--          <el-form-item v-if="formData.id" label="时序库">-->
+          <!--            <el-tree-select-->
+          <!--              v-model="formData.histableId"-->
+          <!--              :data="treeDataFromHis"-->
+          <!--              multiple-->
+          <!--              :props="hisProps"-->
+          <!--              placeholder="选择绑定的表"-->
+          <!--              :render-after-expand="false"-->
+          <!--              check-strictly-->
+          <!--            />-->
+          <!--          </el-form-item>-->
         </el-form>
 
         <template #footer>
@@ -236,24 +236,24 @@ defineOptions({
 // };
 
 // 关系库配置：只允许选择 RDB 开头的节点
-const relationProps = {
-  label: "name",
-  children: "children",
-  value: "id",
-  disabled: (data: any) => !data.id?.startsWith("RDB"),
-};
+// const relationProps = {
+//   label: "name",
+//   children: "children",
+//   value: "id",
+//   disabled: (data: any) => !data.id?.startsWith("RDB"),
+// };
 
 // 时序库配置：只允许选择 HISTDB 开头的节点
-const hisProps = {
-  label: "name",
-  children: "children",
-  value: "id",
-  disabled: (data: any) => !data.id?.startsWith("HISDB"),
-};
+// const hisProps = {
+//   label: "name",
+//   children: "children",
+//   value: "id",
+//   disabled: (data: any) => !data.id?.startsWith("HISDB"),
+// };
 
 import { ElMessage } from "element-plus";
-import dataManageApi from "@/api/dataManage/dataManage.api";
-import tenantApi from "@/api/system/tenant.api";
+// import dataManageApi from "@/api/dataManage/dataManage.api";
+// import tenantApi from "@/api/system/tenant.api";
 // import dataManageApi from "@/api/dataManage/dataManage.api";
 
 const userFormRef = ref();
@@ -285,8 +285,8 @@ const formData = reactive<TenantForm>({
   tableId: "",
 });
 //树的数据
-const treeDataFromRelation = ref();
-const treeDataFromHis = ref();
+// const treeDataFromRelation = ref();
+// const treeDataFromHis = ref();
 const rules = reactive({
   tenantName: [
     { required: true, message: "租户名不能为空", trigger: "blur" },
@@ -314,13 +314,13 @@ async function fetchData() {
     const data = await TenantAPI.getPage(queryParams);
     pageData.value = data.result;
     total.value = data.totalCount ?? 0;
-    const res = await dataManageApi.getHisResourceTree();
-    const res2 = await dataManageApi.getRelationResourceTree();
-    if (res && res2 && Array.isArray(res.instances) && Array.isArray(res2.instances)) {
-      // 更新连接数据
-      treeDataFromHis.value = res.instances;
-      treeDataFromRelation.value = res2.instances;
-    }
+    // const res = await dataManageApi.getHisResourceTree();
+    // const res2 = await dataManageApi.getRelationResourceTree();
+    // if (res && res2 && Array.isArray(res.instances) && Array.isArray(res2.instances)) {
+    //   // 更新连接数据
+    //   treeDataFromHis.value = res.instances;
+    //   treeDataFromRelation.value = res2.instances;
+    // }
   } finally {
     loading.value = false;
   }
@@ -366,25 +366,25 @@ async function handleOpenDialog(row?: TenantForm) {
         formData[key] = row[key];
       }
     });
-    const res = await tenantApi.getTenantBindInfo({ tenantId: row.id });
-    if (
-      (res as any)?.bindings &&
-      Array.isArray((res as any)?.bindings) &&
-      (res as any)?.bindings.length > 0
-    ) {
-      const hisTableIds: any[] = [];
-      const tableIds: any[] = [];
-
-      (res as any)?.bindings[0].tableIds.forEach((item: any) => {
-        if (item.startsWith("RDB")) {
-          tableIds.push(item);
-        } else {
-          hisTableIds.push(item);
-        }
-      });
-      formData.tableId = tableIds;
-      formData.histableId = hisTableIds;
-    }
+    // const res = await tenantApi.getTenantBindInfo({ tenantId: row.id });
+    // if (
+    //   (res as any)?.bindings &&
+    //   Array.isArray((res as any)?.bindings) &&
+    //   (res as any)?.bindings.length > 0
+    // ) {
+    //   const hisTableIds: any[] = [];
+    //   const tableIds: any[] = [];
+    //
+    //   (res as any)?.bindings[0].tableIds.forEach((item: any) => {
+    //     if (item.startsWith("RDB")) {
+    //       tableIds.push(item);
+    //     } else {
+    //       hisTableIds.push(item);
+    //     }
+    //   });
+    //   formData.tableId = tableIds;
+    //   formData.histableId = hisTableIds;
+    // }
   } else {
     dialog.title = t("tenant.addTenant");
     // 清空表单
@@ -427,25 +427,25 @@ const handleSubmit = useDebounceFn(() => {
           .finally(() => (loading.value = false));
 
         // 处理 histableId 和 tableId 的不同数据类型
-        const histableIds = Array.isArray(formData.histableId)
-          ? formData.histableId
-          : formData.histableId
-            ? [formData.histableId]
-            : [];
-        const relationTableIds = Array.isArray(formData.tableId)
-          ? formData.tableId
-          : formData.tableId
-            ? [formData.tableId]
-            : [];
-
-        const tableIds = [...histableIds, ...relationTableIds];
-        if (tableIds.length > 0) {
-          await TenantAPI.createTenantWithRes({
-            tenant_id: formData.id,
-            table_ids: tableIds,
-          });
-          ElMessage.success("租户绑定库成功");
-        }
+        // const histableIds = Array.isArray(formData.histableId)
+        //   ? formData.histableId
+        //   : formData.histableId
+        //     ? [formData.histableId]
+        //     : [];
+        // const relationTableIds = Array.isArray(formData.tableId)
+        //   ? formData.tableId
+        //   : formData.tableId
+        //     ? [formData.tableId]
+        //     : [];
+        //
+        // const tableIds = [...histableIds, ...relationTableIds];
+        // if (tableIds.length > 0) {
+        //   await TenantAPI.createTenantWithRes({
+        //     tenant_id: formData.id,
+        //     table_ids: tableIds,
+        //   });
+        //   ElMessage.success("租户绑定库成功");
+        // }
       } else {
         TenantAPI.create(formData)
           .then(() => {

@@ -192,6 +192,18 @@ html.sidebar-color-blue {
 }
 
 // 父菜单激活状态样式 - 当子菜单激活时，父菜单显示激活状态
+.el-menu-item.is-active {
+  color: var(--el-color-primary) !important; // 文本高亮
+  background-color: var(--el-color-primary-light-9) !important; // 点击后蓝色高亮背景
+  border-right: 3px solid $nav-background !important;
+
+  .menu-icon,
+  .svg-icon,
+  i {
+    color: var(--el-color-primary) !important; // 图标高亮
+  }
+}
+
 .el-sub-menu {
   // 当父菜单包含激活子菜单时的样式
   &.has-active-child .el-sub-menu__title {
@@ -226,8 +238,5 @@ html.sidebar-color-blue {
       }
     }
   }
-}
-.el-menu-item.is-active {
-  border-right: 3px solid $nav-background !important;
 }
 </style>

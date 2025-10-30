@@ -1936,28 +1936,28 @@ const handlePasteRow = () => {
  */
 async function getTreeData() {
   try {
-    const res = await dataManageApi.getHisResourceTree();
-    const res2 = await dataManageApi.getRelationResourceTree();
-    if (res && Array.isArray(res.instances)) {
-      const rootNode: TreeNode = {
-        id: "uuid-000",
-        name: "模型库",
-        type: "connections",
-        description: "",
-        children: res2.instances,
-      };
-      const rootNode2: TreeNode = {
-        id: "uuid-001",
-        name: "时序库",
-        type: "connections",
-        description: "",
-        children: res.instances,
-      };
-      // 更新连接数据
-      connectionData.value = [rootNode, rootNode2];
-    } else {
-      console.warn("接口返回数据格式不正确:", res);
-    }
+    // const res = await dataManageApi.getHisResourceTree();
+    // const res2 = await dataManageApi.getRelationResourceTree();
+    // if (res && Array.isArray(res.instances)) {
+    //   const rootNode: TreeNode = {
+    //     id: "uuid-000",
+    //     name: "模型库",
+    //     type: "connections",
+    //     description: "",
+    //     children: res2.instances,
+    //   };
+    //   const rootNode2: TreeNode = {
+    //     id: "uuid-001",
+    //     name: "时序库",
+    //     type: "connections",
+    //     description: "",
+    //     children: res.instances,
+    //   };
+    //   // 更新连接数据
+    //   connectionData.value = [rootNode, rootNode2];
+    // } else {
+    //   console.warn("接口返回数据格式不正确:", res);
+    // }
   } catch (error) {
     console.error("获取树形数据失败:", error);
   }
