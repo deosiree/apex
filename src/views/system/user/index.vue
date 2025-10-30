@@ -84,7 +84,7 @@
           <el-table-column type="selection" width="50" align="center" />
           <el-table-column label="用户名" prop="userName" />
           <el-table-column label="角色" prop="roleName" />
-          <el-table-column label="所属租户" prop="tenantName" />
+          <!--          <el-table-column label="所属租户" prop="tenantName" />-->
           <el-table-column label="手机号码" align="center" prop="phone" width="120" />
           <el-table-column label="邮箱" align="center" prop="email" min-width="180" />
           <el-table-column label="状态" align="center" prop="enable" width="80">
@@ -185,17 +185,17 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="所属组织" prop="orgId">
-          <el-cascader
-            v-model="formData.orgId"
-            :options="orgOptions"
-            :props="cascaderProps"
-            placeholder="请选择所属组织"
-            clearable
-            filterable
-            style="width: 100%"
-          />
-        </el-form-item>
+        <!--        <el-form-item label="所属组织" prop="orgId">-->
+        <!--          <el-cascader-->
+        <!--            v-model="formData.orgId"-->
+        <!--            :options="orgOptions"-->
+        <!--            :props="cascaderProps"-->
+        <!--            placeholder="请选择所属组织"-->
+        <!--            clearable-->
+        <!--            filterable-->
+        <!--            style="width: 100%"-->
+        <!--          />-->
+        <!--        </el-form-item>-->
 
         <el-form-item label="角色" prop="roleId">
           <el-select v-model="formData.roleId" placeholder="请选择">
@@ -249,7 +249,7 @@ import UserAPI, { UserForm, UserPageQuery, UserPageVO } from "@/api/system/user.
 import { formRules, requiredRule } from "@/utils/formRules";
 
 import RoleAPI from "@/api/system/role.api";
-import OrgAPI from "@/api/system/org.api";
+// import OrgAPI from "@/api/system/org.api";
 
 import UserImport from "./components/UserImport.vue";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
@@ -311,15 +311,15 @@ const roleOptions = ref<{ label: string; value: string }[]>();
 const tenantOptions = ref<{ label: string; value: string }[]>();
 
 //组织下拉数据
-const orgOptions = ref<any[]>([]);
+// const orgOptions = ref<any[]>([]);
 
 // 级联选择器配置
-const cascaderProps = {
-  value: "value",
-  label: "label",
-  children: "children",
-  checkStrictly: true, // 允许选择任意一级
-};
+// const cascaderProps = {
+//   value: "value",
+//   label: "label",
+//   children: "children",
+//   checkStrictly: true, // 允许选择任意一级
+// };
 
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
@@ -563,19 +563,19 @@ onMounted(async () => {
   }
 
   // 加载组织下拉数据源
-  try {
-    const res = await OrgAPI.getOptions();
-    console.log(res);
-    // 将组织数据转换为级联选择器需要的树形结构
-    orgOptions.value =
-      res?.map((item: any) => ({
-        label: item.label ?? "",
-        value: item.value?.toString() ?? "",
-        children: item.children || [],
-      })) || [];
-  } catch (error) {
-    console.error("获取组织选项失败:", error);
-  }
+  // try {
+  //   const res = await OrgAPI.getOptions();
+  //   console.log(res);
+  //   // 将组织数据转换为级联选择器需要的树形结构
+  //   orgOptions.value =
+  //     res?.map((item: any) => ({
+  //       label: item.label ?? "",
+  //       value: item.value?.toString() ?? "",
+  //       children: item.children || [],
+  //     })) || [];
+  // } catch (error) {
+  //   console.error("获取组织选项失败:", error);
+  // }
 
   handleQuery();
 });

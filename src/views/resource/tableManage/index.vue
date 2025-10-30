@@ -23,7 +23,7 @@
                     </template>
                   </el-input>
                   <el-button type="default" size="small" title="全部展开" @click="handleExpandAll">
-                    <el-icon><ArrowDown /></el-icon>
+                    <div class="i-svg:unfold"></div>
                   </el-button>
                   <el-button
                     type="default"
@@ -31,7 +31,7 @@
                     title="全部收起"
                     @click="handleCollapseAll"
                   >
-                    <el-icon><ArrowUp /></el-icon>
+                    <div class="i-svg:fold"></div>
                   </el-button>
                   <el-button type="default" size="small" title="刷新" @click="refreshTreeData">
                     <el-icon><Refresh /></el-icon>
@@ -164,7 +164,7 @@
                       <div class="table-name">{{ tab.name }}({{ tab.alias }})</div>
                       <div class="table-actions">
                         <el-button type="default" @click="handleSave(tab)">
-                          <el-icon class="mr-5px"><Check /></el-icon>
+                          <div class="i-svg:save mr-5px w-[14px]"></div>
                           保存
                         </el-button>
                         <el-button type="default" @click="handleAddField(tab)">
@@ -188,7 +188,7 @@
                           删除字段
                         </el-button>
                         <el-button type="default" :disabled="!canMoveUp" @click="handleMoveUp(tab)">
-                          <el-icon class="mr-5px"><ArrowUp /></el-icon>
+                          <div class="i-svg:moveup mr-5px w-[14px]"></div>
                           上移
                         </el-button>
                         <el-button
@@ -196,7 +196,7 @@
                           :disabled="!canMoveDown"
                           @click="handleMoveDown(tab)"
                         >
-                          <el-icon class="mr-5px"><ArrowDown /></el-icon>
+                          <div class="i-svg:movedown mr-5px w-[14px]"></div>
                           下移
                         </el-button>
                       </div>
@@ -318,16 +318,7 @@
 import { ref, onMounted, computed, reactive } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useRoute } from "vue-router";
-import {
-  Check,
-  Plus,
-  Delete,
-  Search,
-  ArrowDown,
-  ArrowUp,
-  Refresh,
-  Edit,
-} from "@element-plus/icons-vue";
+import { Plus, Delete, Search, Refresh, Edit } from "@element-plus/icons-vue";
 import { DATA_TYPE_OPTIONS } from "@/constants";
 import TemplateAPI from "@/api/resource/template.api";
 

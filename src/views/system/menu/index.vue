@@ -33,17 +33,19 @@
           border
           @row-click="handleRowClick"
         >
-          <el-table-column label="菜单名称" min-width="200">
+          <el-table-column label="菜单名称" min-width="150">
             <template #default="scope">
-              <template v-if="scope.row.icon && scope.row.icon.startsWith('el-icon')">
-                <el-icon>
-                  <component :is="scope.row.icon.replace('el-icon-', '')" />
-                </el-icon>
-              </template>
-              <template v-else-if="scope.row.icon">
-                <div :class="`i-svg:${scope.row.icon}`" />
-              </template>
-              {{ scope.row.menuName }}
+              <div class="menu-name-cell">
+                <template v-if="scope.row.icon && scope.row.icon.startsWith('el-icon')">
+                  <el-icon class="menu-name-icon">
+                    <component :is="scope.row.icon.replace('el-icon-', '')" />
+                  </el-icon>
+                </template>
+                <template v-else-if="scope.row.icon">
+                  <div :class="`i-svg:${scope.row.icon}`" class="menu-name-icon" />
+                </template>
+                <span class="menu-name-text">{{ scope.row.menuName }}</span>
+              </div>
             </template>
           </el-table-column>
 
@@ -54,11 +56,11 @@
               <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="primary">按钮</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="路由名称" align="left" width="150" prop="routeName" />
-          <el-table-column label="路由路径" align="left" width="150" prop="routePath" />
-          <el-table-column label="组件路径" align="left" width="250" prop="component" />
+          <el-table-column label="路由名称" align="left" width="auto" prop="routeName" />
+          <el-table-column label="路由路径" align="left" width="auto" prop="routePath" />
+          <el-table-column label="组件路径" align="left" width="auto" prop="component" />
           <el-table-column label="权限标识" align="center" min-width="220" prop="perm" />
-          <el-table-column label="排序" align="center" width="80" prop="sort" />
+          <el-table-column label="排序" align="center" width="auto" prop="sort" />
           <el-table-column fixed="right" align="center" label="操作" width="260">
             <template #default="scope">
               <el-button
@@ -665,6 +667,24 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
+.menu-name-cell {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.menu-name-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.menu-name-text {
+  line-height: 1;
+}
+
 .menu {
   .el-card__body {
     height: 100% !important;

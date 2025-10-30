@@ -36,8 +36,8 @@
         <el-table-column label="用户数量" prop="userCount" align="center"></el-table-column>
         <!--        <el-table-column label="角色状态" align="center">-->
         <!--          <template #default="scope">-->
-        <!--            <el-tag :type="scope.row.status == 1 ? 'success' : 'warning'">-->
-        <!--              {{ scope.row.status == 1 ? "启用" : "禁用" }}-->
+        <!--            <el-tag :type="scope.row.enable === 1 ? 'success' : 'warning'">-->
+        <!--              {{ scope.row.enable }}-->
         <!--            </el-tag>-->
         <!--          </template>-->
         <!--        </el-table-column>-->
