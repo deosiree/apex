@@ -107,7 +107,7 @@
               <!-- 节点编辑对话框 -->
               <el-dialog
                 v-model="editTableDialogVisible"
-                title="新增表"
+                :title="isEditMode ? '修改表' : '新增表'"
                 width="35%"
                 :close-on-click-modal="false"
                 :close-on-press-escape="false"
