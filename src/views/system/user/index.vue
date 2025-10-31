@@ -105,6 +105,7 @@
                 link
                 @click="handleRockUser(scope.row)"
               >
+                <div class="i-svg:unlock-user" style="margin-right: 4px"></div>
                 <span>锁定用户</span>
               </el-button>
               <el-button
@@ -115,6 +116,7 @@
                 link
                 @click="handleUnRockUser(scope.row)"
               >
+                <div class="i-svg:unlock-user" style="margin-right: 4px"></div>
                 <span>解锁用户</span>
               </el-button>
               <el-button
@@ -441,43 +443,43 @@ function handleCloseDialog() {
 }
 
 // 提交用户表单（防抖）
-const handleSubmit = useDebounceFn(() => {
-  userFormRef.value.validate((valid: boolean) => {
-    if (valid) {
-      const userId = formData.id;
-      loading.value = true;
-      try {
-        if (userId) {
-          // 编辑用户
-          if (formData.password) {
-            formData.password = encryptPasswordOrThrow(formData.password);
-          }
-          UserAPI.update(formData)
-            .then(() => {
-              ElMessage.success("修改用户成功");
-              handleCloseDialog();
-              handleResetQuery();
-            })
-            .finally(() => (loading.value = false));
-        } else {
-          // 新增用户
-          if (formData.password) {
-            formData.password = encryptPasswordOrThrow(formData.password);
-            UserAPI.create(formData)
-              .then(() => {
-                ElMessage.success("新增用户成功");
-                handleCloseDialog();
-                handleResetQuery();
-              })
-              .finally(() => (loading.value = false));
-          }
-        }
-      } catch (error) {
-        ElMessage.error(error instanceof Error ? error.message : "密码加密失败，请重试");
-        loading.value = false;
-      }
+const handleSubmit = useDebounceFn(async () => {
+  const isValid = await userFormRef.value?.validate();
+  if (!isValid) return;
+
+  const isEditMode = !!formData.id;
+  const submitData = { ...formData };
+
+  // 加密密码（如果存在）
+  if (submitData.password) {
+    try {
+      submitData.password = encryptPasswordOrThrow(submitData.password);
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : "密码加密失败，请重试");
+      return;
     }
-  });
+  }
+
+  // 新增模式下，密码为空则提示错误
+  if (!isEditMode && !submitData.password) {
+    ElMessage.warning("新增用户时密码不能为空");
+    return;
+  }
+
+  loading.value = true;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    isEditMode ? await UserAPI.update(submitData) : await UserAPI.create(submitData);
+
+    ElMessage.success(isEditMode ? "修改用户成功" : "新增用户成功");
+    handleCloseDialog();
+    handleQuery();
+  } catch (error) {
+    console.error("提交用户失败:", error);
+    ElMessage.error("操作失败，请重试");
+  } finally {
+    loading.value = false;
+  }
 }, 1000);
 
 /**
