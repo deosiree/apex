@@ -261,7 +261,7 @@ export function useStomp(options: UseStompOptions = {}) {
         console.warn("WebSocket连接超时");
         isConnecting = false;
         if (!isManualDisconnect && reconnectCount.value < maxReconnectAttempts) {
-          handleReconnect();
+          //   handleReconnect();
         }
       }
     }, connectionTimeout);
