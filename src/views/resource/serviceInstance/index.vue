@@ -147,8 +147,8 @@ interface ServiceItem {
   id: string;
   name: string;
   host: string;
-  type: number | string;
-  mode: number | string;
+  type: number | "";
+  mode: number | "";
   port: number | string;
   testAddress: string;
   description: string;
