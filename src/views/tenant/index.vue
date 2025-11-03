@@ -77,14 +77,14 @@
               >
                 删除
               </el-button>
-              <el-button @click="handleImportTenant">
-                <div class="i-svg:common-import" style="margin-right: 4px"></div>
-                导入
-              </el-button>
-              <el-button @click="handleExportTenant">
-                <div class="i-svg:common-export" style="margin-right: 4px"></div>
-                导出
-              </el-button>
+              <!--              <el-button @click="handleImportTenant">-->
+              <!--                <div class="i-svg:common-import" style="margin-right: 4px"></div>-->
+              <!--                导入-->
+              <!--              </el-button>-->
+              <!--              <el-button @click="handleExportTenant">-->
+              <!--                <div class="i-svg:common-export" style="margin-right: 4px"></div>-->
+              <!--                导出-->
+              <!--              </el-button>-->
             </div>
           </div>
         </div>
@@ -99,15 +99,31 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
-          <el-table-column label="租户名" prop="tenantName" />
-          <el-table-column label="联系人" prop="contactName" />
-          <el-table-column label="手机号码" align="center" prop="contactPhone" />
+          <el-table-column label="租户名" prop="tenantName" width="auto" />
+          <el-table-column label="联系人" prop="contactName" width="auto" />
+          <el-table-column label="手机号码" align="center" prop="contactPhone" width="auto" />
           <el-table-column label="邮箱" align="center" prop="contactEmail" min-width="170" />
           <el-table-column label="状态" align="center" prop="enable" width="100">
             <template #default="scope">
               <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
                 {{ scope.row.enable == 1 ? "开启" : "关闭" }}
               </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="数据资源" align="center" width="300">
+            <template #default="{ row }">
+              <div v-if="row.bindData.length > 0">
+                <el-tag
+                  v-for="table in row.bindData"
+                  :key="table"
+                  type="primary"
+                  size="small"
+                  class="mr-[2px]"
+                >
+                  {{ table?.resourceId }}
+                </el-tag>
+              </div>
+              <span v-else>-</span>
             </template>
           </el-table-column>
           <el-table-column label="创建时间" align="center" prop="createdAt" min-width="170" />
@@ -123,6 +139,26 @@
               >
                 编辑
               </el-button>
+              <!--              <el-button-->
+              <!--                type="primary"-->
+              <!--                link-->
+              <!--                size="small"-->
+              <!--                v-if="scope.row.bindData.length > 0"-->
+              <!--                @click="handleDeleteResource(scope.row)"-->
+              <!--              >-->
+              <!--                <div class="i-svg:tenant-bind-source mr-[2px]"></div>-->
+              <!--                资源解绑-->
+              <!--              </el-button>-->
+              <el-button
+                type="primary"
+                link
+                size="small"
+                @click="handleOpenResourceDialog(scope.row)"
+              >
+                <div class="i-svg:tenant-bind-source mr-[2px]"></div>
+                资源绑定
+              </el-button>
+
               <el-button
                 v-hasPerm="'security:tenant:delete'"
                 type="danger"
@@ -146,80 +182,29 @@
         />
       </el-card>
 
-      <!-- 用户表单 -->
-      <el-dialog
-        v-model="dialog.visible"
+      <!-- 租户表单对话框 -->
+      <TenantFormDialog
+        v-model:visible="dialog.visible"
+        v-model:form-data="formData"
         :title="dialog.title"
-        append-to-body
-        width="30%"
-        draggable
-        @close="handleCloseDialog"
-        @closed="handleDialogClosed"
-      >
-        <el-form ref="userFormRef" :model="formData" :rules="rules as any" label-width="80px">
-          <el-form-item label="租户名" prop="tenantName">
-            <el-input v-model="formData.tenantName" placeholder="请输入租户名" />
-          </el-form-item>
-          <el-form-item label="联系人" prop="contactName">
-            <el-input v-model="formData.contactName" placeholder="请输入联系人姓名" />
-          </el-form-item>
+        @submit="handleSubmitTenant"
+      />
 
-          <el-form-item label="手机号码" prop="contactPhone">
-            <el-input v-model="formData.contactPhone" placeholder="请输入手机号码" maxlength="11" />
-          </el-form-item>
-
-          <el-form-item label="邮箱" prop="contactEmail">
-            <el-input v-model="formData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
-          </el-form-item>
-
-          <el-form-item label="状态" prop="enable">
-            <el-switch
-              v-model="formData.enable"
-              inline-prompt
-              active-text="开启"
-              inactive-text="关闭"
-              :active-value="1"
-              :inactive-value="0"
-            />
-          </el-form-item>
-          <!--          <el-form-item v-if="formData.id" label="关系库">-->
-          <!--            <el-tree-select-->
-          <!--              v-model="formData.tableId"-->
-          <!--              :data="treeDataFromRelation"-->
-          <!--              multiple-->
-          <!--              :props="relationProps"-->
-          <!--              placeholder="选择绑定的表"-->
-          <!--              :render-after-expand="false"-->
-          <!--              check-strictly-->
-          <!--            />-->
-          <!--          </el-form-item>-->
-          <!--          <el-form-item v-if="formData.id" label="时序库">-->
-          <!--            <el-tree-select-->
-          <!--              v-model="formData.histableId"-->
-          <!--              :data="treeDataFromHis"-->
-          <!--              multiple-->
-          <!--              :props="hisProps"-->
-          <!--              placeholder="选择绑定的表"-->
-          <!--              :render-after-expand="false"-->
-          <!--              check-strictly-->
-          <!--            />-->
-          <!--          </el-form-item>-->
-        </el-form>
-
-        <template #footer>
-          <div class="dialog-footer">
-            <el-button @click="handleCloseDialog">取 消</el-button>
-            <el-button type="primary" @click="handleSubmit">确 定</el-button>
-          </div>
-        </template>
-      </el-dialog>
+      <!-- 数据资源绑定对话框 -->
+      <ResourceBindDialog
+        v-model:visible="resourceDialog.visible"
+        v-model:form-data="resourceFormData"
+        :tenant-name="resourceFormData.tenantName"
+        @success="handleResourceBindSuccess"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import TenantAPI, { TenantForm, TenantPageQuery, TenantPageVO } from "@/api/system/tenant.api";
-import { formRules } from "@/utils/formRules";
+import TenantFormDialog from "./components/TenantFormDialog.vue";
+import ResourceBindDialog from "./components/ResourceBindDialog.vue";
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
@@ -228,36 +213,7 @@ defineOptions({
   name: "Tenant",
   inheritAttrs: false,
 });
-
-// const props = {
-//   label: "name",
-//   children: "children",
-//   value: "id",
-// };
-
-// 关系库配置：只允许选择 RDB 开头的节点
-// const relationProps = {
-//   label: "name",
-//   children: "children",
-//   value: "id",
-//   disabled: (data: any) => !data.id?.startsWith("RDB"),
-// };
-
-// 时序库配置：只允许选择 HISTDB 开头的节点
-// const hisProps = {
-//   label: "name",
-//   children: "children",
-//   value: "id",
-//   disabled: (data: any) => !data.id?.startsWith("HISDB"),
-// };
-
 import { ElMessage } from "element-plus";
-// import dataManageApi from "@/api/dataManage/dataManage.api";
-// import tenantApi from "@/api/system/tenant.api";
-// import dataManageApi from "@/api/dataManage/dataManage.api";
-
-const userFormRef = ref();
-
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
   pageSize: 10,
@@ -276,6 +232,20 @@ const dialog = reactive({
   title: "新增租户",
 });
 
+// 数据资源绑定弹窗
+const resourceDialog = reactive({
+  visible: false,
+});
+
+const resourceFormData = reactive<{
+  tenantId?: string | number;
+  tenantName: string;
+  resourceIds: string[];
+}>({
+  tenantName: "",
+  resourceIds: [],
+});
+
 const formData = reactive<TenantForm>({
   tenantName: "",
   contactName: "",
@@ -283,25 +253,6 @@ const formData = reactive<TenantForm>({
   contactEmail: "",
   enable: 1,
   tableId: "",
-});
-//树的数据
-// const treeDataFromRelation = ref();
-// const treeDataFromHis = ref();
-const rules = reactive({
-  tenantName: [
-    { required: true, message: "租户名不能为空", trigger: "blur" },
-    { min: 2, max: 30, message: "长度在 2 到 30 个字符", trigger: "blur" },
-  ],
-  contactName: [
-    { required: true, message: "联系人不能为空", trigger: "blur" },
-    { min: 2, max: 30, message: "长度在 2 到 30 个字符", trigger: "blur" },
-  ],
-  contactPhone: [
-    { required: true, message: "手机号码不能为空", trigger: "blur" },
-    ...formRules.phone,
-  ],
-  contactEmail: [{ required: true, message: "邮箱不能为空", trigger: "blur" }, ...formRules.email],
-  enable: formRules.enable,
 });
 
 // 选中的用户ID
@@ -312,26 +263,51 @@ async function fetchData() {
   loading.value = true;
   try {
     const data = await TenantAPI.getPage(queryParams);
-    pageData.value = data.result;
+
+    // 获取租户列表后，循环查询每个租户的绑定信息
+    if (data.result && Array.isArray(data.result)) {
+      // 并行查询所有租户的绑定信息
+      const bindInfoPromises = data.result.map(async (tenant: any) => {
+        try {
+          const bindRes = await TenantAPI.getTenantBindInfo({
+            tenantIds: [Number(tenant.id)],
+            page: 1,
+            pageSize: 10,
+          });
+          const bindData = (bindRes as any)?.tenantBinds[0].binds;
+
+          // 将绑定信息添加到租户对象中
+          return {
+            ...tenant,
+            bindData,
+          };
+        } catch {
+          // 查询失败时返回空绑定信息
+          return {
+            ...tenant,
+            bindData: [],
+          };
+        }
+      });
+
+      // 等待所有绑定信息查询完成
+      pageData.value = await Promise.all(bindInfoPromises);
+    } else {
+      pageData.value = data.result;
+    }
+
     total.value = data.totalCount ?? 0;
-    // const res = await dataManageApi.getHisResourceTree();
-    // const res2 = await dataManageApi.getRelationResourceTree();
-    // if (res && res2 && Array.isArray(res.instances) && Array.isArray(res2.instances)) {
-    //   // 更新连接数据
-    //   treeDataFromHis.value = res.instances;
-    //   treeDataFromRelation.value = res2.instances;
-    // }
   } finally {
     loading.value = false;
   }
 }
 
-function handleImportTenant() {
-  ElMessage.info("功能开发中...");
-}
-function handleExportTenant() {
-  ElMessage.info("功能开发中...");
-}
+// function handleImportTenant() {
+//   ElMessage.info("功能开发中...");
+// }
+// function handleExportTenant() {
+//   ElMessage.info("功能开发中...");
+// }
 // 查询（重置页码后获取数据）
 function handleQuery() {
   queryParams.page = 1;
@@ -366,25 +342,6 @@ async function handleOpenDialog(row?: TenantForm) {
         formData[key] = row[key];
       }
     });
-    // const res = await tenantApi.getTenantBindInfo({ tenantId: row.id });
-    // if (
-    //   (res as any)?.bindings &&
-    //   Array.isArray((res as any)?.bindings) &&
-    //   (res as any)?.bindings.length > 0
-    // ) {
-    //   const hisTableIds: any[] = [];
-    //   const tableIds: any[] = [];
-    //
-    //   (res as any)?.bindings[0].tableIds.forEach((item: any) => {
-    //     if (item.startsWith("RDB")) {
-    //       tableIds.push(item);
-    //     } else {
-    //       hisTableIds.push(item);
-    //     }
-    //   });
-    //   formData.tableId = tableIds;
-    //   formData.histableId = hisTableIds;
-    // }
   } else {
     dialog.title = t("tenant.addTenant");
     // 清空表单
@@ -397,67 +354,62 @@ async function handleOpenDialog(row?: TenantForm) {
   }
 }
 
+/**
+ * 打开数据资源绑定弹窗
+ *
+ * @param row
+ */
+function handleOpenResourceDialog(row: TenantForm) {
+  if (!row?.id) {
+    ElMessage.warning("请选择租户");
+    return;
+  }
+
+  // 先设置数据，再打开对话框，确保数据正确传递
+  // 使用 Object.assign 确保响应式更新
+  Object.assign(resourceFormData, {
+    tenantId: row.id,
+    tenantName: row.tenantName || "",
+    resourceIds: [],
+  });
+
+  resourceDialog.visible = true;
+}
+
+/**
+ * 数据资源绑定成功回调
+ */
+async function handleResourceBindSuccess() {
+  await fetchData();
+}
+
 // 关闭弹窗
 function handleCloseDialog() {
   dialog.visible = false;
 }
 
-// 弹窗完全关闭后的回调
-function handleDialogClosed() {
-  userFormRef.value.resetFields();
-  userFormRef.value.clearValidate();
-  formData.id = undefined;
-  formData.histableId = undefined;
-  formData.tableId = undefined;
-}
-
-// 提交用户表单（防抖）
-const handleSubmit = useDebounceFn(() => {
-  userFormRef.value.validate(async (valid: boolean) => {
-    if (valid) {
-      const userId = formData.id;
-      loading.value = true;
-      if (userId) {
-        TenantAPI.update(formData)
-          .then(() => {
-            ElMessage.success("修改租户成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
-
-        // 处理 histableId 和 tableId 的不同数据类型
-        // const histableIds = Array.isArray(formData.histableId)
-        //   ? formData.histableId
-        //   : formData.histableId
-        //     ? [formData.histableId]
-        //     : [];
-        // const relationTableIds = Array.isArray(formData.tableId)
-        //   ? formData.tableId
-        //   : formData.tableId
-        //     ? [formData.tableId]
-        //     : [];
-        //
-        // const tableIds = [...histableIds, ...relationTableIds];
-        // if (tableIds.length > 0) {
-        //   await TenantAPI.createTenantWithRes({
-        //     tenant_id: formData.id,
-        //     table_ids: tableIds,
-        //   });
-        //   ElMessage.success("租户绑定库成功");
-        // }
-      } else {
-        TenantAPI.create(formData)
-          .then(() => {
-            ElMessage.success("新增租户成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
-      }
+/**
+ * 提交租户表单
+ */
+async function handleSubmitTenant(data: TenantForm) {
+  const userId = data.id;
+  loading.value = true;
+  try {
+    if (userId) {
+      await TenantAPI.update(data);
+      ElMessage.success("修改租户成功");
+      handleCloseDialog();
+      handleResetQuery();
+    } else {
+      await TenantAPI.create(data);
+      ElMessage.success("新增租户成功");
+      handleCloseDialog();
+      handleResetQuery();
     }
-  });
-}, 1000);
+  } finally {
+    loading.value = false;
+  }
+}
 
 /**
  * 删除用户

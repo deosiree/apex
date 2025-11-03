@@ -55,7 +55,15 @@ const TenantAPI = {
     });
   },
   //创建租户绑定信息
-  createTenantWithRes(data: any) {
+  createResourceBindInfo(data: any) {
+    return request({
+      url: `gtw/dbres/bind/create`,
+      method: "post",
+      data,
+    });
+  },
+  //更新租户绑定信息
+  updateResourceBindInfo(data: any) {
     return request({
       url: `gtw/dbres/bind/createOrUpdate`,
       method: "post",

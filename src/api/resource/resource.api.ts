@@ -22,7 +22,7 @@ const ResourceAPI = {
   //更新数据资源
   updateResource(data: any) {
     return request<any, any>({
-      url: `${DATA_MANAGE_BASE_URL}/resource/update`,
+      url: `${DATA_MANAGE_BASE_URL}/resource/createOrUpdate`,
       method: "post",
       data,
     });
