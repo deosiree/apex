@@ -128,6 +128,31 @@
                   <el-form-item label="描述">
                     <el-input v-model="editTableForm.description" placeholder="描述" />
                   </el-form-item>
+                  <el-form-item v-if="currentType === '2'" label="TAG标签">
+                    <div class="w-full flex flex-wrap">
+                      <div
+                        v-for="(item, rIdx) in editTableForm.tagNames"
+                        :key="`tag-row-${rIdx}`"
+                        style=" gap: 8px;width: 48%"
+                        class="mb-[10px] mr-[10px]"
+                      >
+                        <div class="flex items-center w-full" style="gap: 8px">
+                          <el-input
+                            v-model="editTableForm.tagNames[rIdx]"
+                            placeholder="仅支持英文与下划线"
+                            class="w-full"
+                          />
+                          <el-icon
+                            v-if="rIdx === editTableForm.tagNames.length - 1"
+                            @click="addTag"
+                          >
+                            <Plus />
+                          </el-icon>
+                          <el-icon @click="removeTag(rIdx)"><Delete /></el-icon>
+                        </div>
+                      </div>
+                    </div>
+                  </el-form-item>
                 </el-form>
                 <template #footer>
                   <span class="dialog-footer">
@@ -331,6 +356,7 @@ interface TreeNode {
   description: string;
   children?: TreeNode[];
   fields?: TableField[]; // 添加字段数据存储
+  tagNames?: string[]; // 可选：表的标签集合
 }
 
 interface TabItem {
@@ -628,6 +654,7 @@ const handleAddDirNode = (parentNode: TreeNode) => {
   editTableForm.alias = "";
   editTableForm.description = "";
   editTableForm.nodeType = "table"; // 默认选择目录
+  editTableForm.tagNames = [""];
   editTableDialogVisible.value = true;
 };
 
@@ -640,14 +667,30 @@ const editTableForm = reactive<{
   alias: string;
   description: string;
   nodeType: string; // 新增：节点类型选择
+  tagNames: string[];
 }>({
   id: "",
   name: "",
   alias: "",
   description: "",
   nodeType: "table", // 默认选择表
+  tagNames: [""],
 });
 const editTableFormRef = ref();
+
+const addTag = () => {
+  if (!Array.isArray(editTableForm.tagNames)) editTableForm.tagNames = [] as any;
+  editTableForm.tagNames.push("");
+};
+
+const removeTag = (index: number) => {
+  if (index >= 0 && index < editTableForm.tagNames.length) {
+    editTableForm.tagNames.splice(index, 1);
+    if (editTableForm.tagNames.length === 0) {
+      editTableForm.tagNames.push("");
+    }
+  }
+};
 
 // 通用表单校验规则：名称必填且英文（字母开头，字母数字下划线）
 const tableFormRules = reactive({
@@ -663,12 +706,16 @@ const tableFormRules = reactive({
 
 const handleRenameTableNode = (node: TreeNode) => {
   if (!node || node.type !== "table") return;
+  console.log(node);
   isEditMode.value = true;
   editingNode.value = node;
   editTableForm.id = node.id;
   editTableForm.name = node.name || "";
   editTableForm.alias = node.alias || "";
   editTableForm.description = node.description || "";
+  // 回填标签，若无则提供一个空输入位
+  editTableForm.tagNames =
+    (node as any).tagNames && (node as any).tagNames.length > 0 ? (node as any).tagNames : [""];
   editTableDialogVisible.value = true;
 };
 //确认新增表
@@ -678,11 +725,24 @@ const confirmEditTable = async () => {
   const isValid = await editTableFormRef.value.validate();
   if (!isValid) return;
 
+  // 仅在点击确定时校验 TAG（英文与下划线）
+  const normalizedTags = (editTableForm.tagNames || [])
+    .map((t) => (t || "").trim())
+    .filter((t) => t.length > 0);
+  const tagPattern = /^[A-Za-z_]+$/;
+  for (const t of normalizedTags) {
+    if (!tagPattern.test(t)) {
+      ElMessage.error("TAG 仅支持英文与下划线");
+      return;
+    }
+  }
+
   try {
     const formData = {
       name: editTableForm.name.trim(),
       alias: editTableForm.alias.trim(),
       description: editTableForm.description.trim(),
+      tagNames: normalizedTags,
     };
 
     if (isEditMode.value) {
@@ -697,7 +757,12 @@ const confirmEditTable = async () => {
 };
 
 // 编辑表节点
-const handleEditTable = async (formData: { name: string; alias: string; description: string }) => {
+const handleEditTable = async (formData: {
+  name: string;
+  alias: string;
+  description: string;
+  tagNames: string[];
+}) => {
   const node = editingNode.value!;
 
   // 更新节点数据
@@ -716,17 +781,22 @@ const handleEditTable = async (formData: { name: string; alias: string; descript
     name: formData.name,
     alias: formData.alias,
     description: formData.description,
-    tagNames: [],
+    tagNames: formData.tagNames,
   });
 
   if (res) {
-    ElMessage.success("已更新数据库层级信息");
+    ElMessage.success("修改成功");
     editTableDialogVisible.value = false;
   }
 };
 
 // 新增表节点
-const handleAddTable = async (formData: { name: string; alias: string; description: string }) => {
+const handleAddTable = async (formData: {
+  name: string;
+  alias: string;
+  description: string;
+  tagNames: string[];
+}) => {
   if (editTableForm.nodeType !== "table") return;
 
   const res = await TemplateAPI.addTableByTemplateId({
@@ -1177,6 +1247,7 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
             alias: table.alias || "",
             type: "table",
             description: table.description || "",
+            tagNames: table.tagNames || [],
             fields, // 保存字段数据到表节点
           };
           dbNode.children!.push(tableNode);
