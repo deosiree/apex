@@ -15,7 +15,7 @@ export const useAppStore = defineStore("app", () => {
   // 语言
   const language = useStorage("language", defaultSettings.language);
   // 侧边栏状态
-  const sidebarStatus = useStorage("sidebarStatus", SidebarStatus.CLOSED);
+  const sidebarStatus = useStorage("sidebarStatus", SidebarStatus.OPENED);
   const sidebar = reactive({
     opened: sidebarStatus.value === SidebarStatus.OPENED,
     withoutAnimation: false,
