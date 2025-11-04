@@ -2,9 +2,7 @@
   <div class="app-container">
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
-        <div class="data-table__toolbar--actions">
-          <div class="deviceList">产品列表</div>
-        </div>
+        <div class="flex-y-center">产品列表</div>
         <div class="data-table__toolbar--actions">
           <el-input
             v-model="queryParams.keywords"
@@ -13,19 +11,13 @@
             class="mr-12px"
             @keyup.enter="handleQuery"
           />
-          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button
-            v-hasPerm="'deviceManage:product:add'"
-            type="default"
-            icon="plus"
-            @click="handleOpenDialog(undefined, false)"
-          >
+          <el-button icon="search" @click="handleQuery">搜索</el-button>
+          <el-button v-hasPerm="'deviceManage:product:add'" icon="plus" @click="handleOpenDialog()">
             新增
           </el-button>
           <el-button
             v-hasPerm="'deviceManage:device:delete'"
-            type="default"
-            :disabled="ids.length === 0"
+            :disabled="!ids.length"
             icon="delete"
             @click="handleDelete()"
           >
@@ -45,17 +37,18 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="产品描述" prop="productDesc" width="auto" />
-        <el-table-column label="产品标识" prop="productKey" width="auto" />
-        <el-table-column fixed="right" label="操作" width="auto">
-          <template #default="scope">
+        <el-table-column label="产品名称" prop="productKey" />
+        <el-table-column label="产品别名" prop="productAlias" />
+        <el-table-column label="产品描述" prop="productDesc" />
+        <el-table-column fixed="right" label="操作" align="center" width="150">
+          <template #default="{ row }">
             <el-button
               v-hasPerm="'deviceManage:product:edit'"
               type="primary"
               size="small"
               link
               icon="edit"
-              @click="handleOpenDialog(scope.row, true)"
+              @click="handleOpenDialog(row)"
             >
               编辑
             </el-button>
@@ -74,7 +67,7 @@
               size="small"
               link
               icon="delete"
-              @click="handleDelete(scope.row.id)"
+              @click="handleDelete(row.id)"
             >
               删除
             </el-button>
@@ -98,13 +91,15 @@
       width="500px"
       draggable
       @close="handleCloseDialog"
-      @closed="handleDialogClosed"
+      @closed="resetForm"
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-        <el-form-item label="产品标识" prop="productKey">
-          <el-input v-model="formData.productKey" placeholder="请输入产品标识" clearable />
+        <el-form-item label="产品名称" prop="productKey">
+          <el-input v-model="formData.productKey" placeholder="请输入产品名称" clearable />
         </el-form-item>
-
+        <el-form-item label="产品别名" prop="productAlias">
+          <el-input v-model="formData.productAlias" placeholder="请输入产品别名" clearable />
+        </el-form-item>
         <el-form-item label="产品描述" prop="productDesc">
           <el-input v-model="formData.productDesc" placeholder="请输入产品描述" clearable />
         </el-form-item>
@@ -121,73 +116,66 @@
 </template>
 <script setup lang="ts">
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
-
 // import router from "@/router";
-
 defineOptions({
   name: "Product",
   inheritAttrs: false,
 });
 
 const productFormRef = ref();
-
 const loading = ref(false);
-const ids = ref<number[]>([]);
+const ids = ref<(number | string)[]>([]);
 const total = ref(0);
-
+// 产品表单
+const formData = reactive<ProductForm>({
+  id: undefined,
+  productKey: "",
+  productAlias: "",
+  productDesc: "",
+});
 const queryParams = reactive<ProductPageQuery>({
   page: 1,
   pageSize: 10,
+  keywords: "",
 });
-
-// 角色表格数据
-const productList = ref<[]>();
-
 // 弹窗
 const dialog = reactive({
   title: "",
   visible: false,
+  isEdit: false,
 });
-
-// 产品表单
-const formData = reactive<ProductForm>({});
-
 const rules = reactive({
-  productKey: [{ required: true, message: "产品标识不能为空", trigger: "blur" }],
+  productKey: [{ required: true, message: "产品名称不能为空", trigger: "blur" }],
   productDesc: [{ required: true, message: "产品描述不能为空", trigger: "blur" }],
 });
+// 角色表格数据
+const productList = ref<[]>();
 // 获取数据
-function fetchData() {
+const fetchData = async () => {
   loading.value = true;
-  productApi
-    .get({
+  try {
+    const res = await productApi.get({
       page: queryParams.page,
       pageSize: queryParams.pageSize,
       productDesc: queryParams.keywords,
-    })
-    .then((res) => {
-      loading.value = false;
-      productList.value = res.list;
-      total.value = Number(res.total);
     });
-}
+    productList.value = res.list || [];
+    total.value = Number(res.total || 0);
+  } finally {
+    loading.value = false;
+  }
+};
 
 // 查询（重置页码后获取数据）
-function handleQuery() {
+const handleQuery = () => {
   queryParams.page = 1;
   fetchData();
-}
-
-// 重置查询
-function handleResetQuery() {
-  queryParams.page = 1;
-  fetchData();
-}
+};
 
 // 行复选框选中
-function handleSelectionChange(selection: any) {
-  ids.value = selection.map((item: any) => item.id);
-}
+const handleSelectionChange = (selection: ProductForm[]) => {
+  ids.value = selection.map((item) => item.id as number | string);
+};
 //
 // function handleJumpToDevice(row?: ProductForm) {
 //   if (row && row.id) {
@@ -195,82 +183,59 @@ function handleSelectionChange(selection: any) {
 //   }
 // }
 // 打开弹窗
-function handleOpenDialog(row?: ProductForm, isEdit?: boolean) {
+const handleOpenDialog = (row?: ProductForm) => {
   dialog.visible = true;
-  if (isEdit) {
-    dialog.title = "修改产品";
-    Object.assign(formData, row);
-  } else {
-    dialog.title = "新建产品";
-    formData.id = undefined;
-    formData.productDesc = "";
-    formData.productKey = "";
-  }
-}
+  dialog.isEdit = !!row;
+  dialog.title = row ? "修改产品" : "新建产品";
+  Object.assign(
+    formData,
+    row || { id: undefined, productKey: "", productAlias: "", productDesc: "" }
+  );
+};
 
-function handleSubmit() {
-  productFormRef.value.validate((valid: any) => {
-    if (valid) {
-      loading.value = true;
-      if (dialog.title.includes("修改")) {
-        productApi
-          .update({
-            id: formData.id,
-            productKey: formData.productKey,
-            productDesc: formData.productDesc,
-          })
-          .then(() => {
-            ElMessage.success("修改成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
+const handleSubmit = () => {
+  productFormRef.value.validate(async (valid: boolean) => {
+    if (!valid) return;
+    loading.value = true;
+    try {
+      if (dialog.isEdit && formData.id) {
+        await productApi.update(formData);
+        ElMessage.success("修改成功");
       } else {
-        productApi
-          .create({ productKey: formData.productKey, productDesc: formData.productDesc })
-          .then(() => {
-            ElMessage.success({ type: "success", message: "新增成功" });
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
+        await productApi.create(formData);
+        ElMessage.success("新增成功");
       }
+      handleCloseDialog();
+      fetchData();
+    } finally {
+      loading.value = false;
     }
   });
-}
-
-// 关闭弹窗
-function handleCloseDialog() {
-  dialog.visible = false;
-}
-function handleDialogClosed() {
-  productFormRef.value.resetFields();
-  productFormRef.value.clearValidate();
-}
-
-function handleDelete(id?: string) {
+};
+const handleDelete = (id?: number | string) => {
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
+    // confirmButtonText: "确定",
+    // cancelButtonText: "取消",
     type: "warning",
-  }).then(
-    () => {
-      loading.value = true;
-      const deleteIds = id !== undefined ? [id] : ids.value;
-      productApi
-        .delete({
-          ids: deleteIds,
-        })
-        .then(() => {
-          ElMessage.success("删除成功");
-          handleResetQuery();
-        })
-        .finally(() => (loading.value = false));
-    },
-    () => {
-      ElMessage.info("已取消删除");
+  }).then(async () => {
+    loading.value = true;
+    try {
+      const deleteIds = id ? [id] : ids.value;
+      await productApi.delete({ ids: deleteIds });
+      ElMessage.success("删除成功");
+      fetchData();
+    } finally {
+      loading.value = false;
     }
-  );
+  });
+};
+// 关闭弹窗
+const handleCloseDialog = () => {
+  dialog.visible = false;
+};
+function resetForm() {
+  productFormRef.value?.resetFields();
+  // productFormRef.value.clearValidate();
 }
 
 onMounted(() => {
