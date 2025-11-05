@@ -29,7 +29,7 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
-          <el-table-column prop="id" label="模板ID" width="auto" align="center" />
+          <el-table-column prop="name" label="模板名" width="auto" align="center" />
           <el-table-column
             prop="type"
             label="库类型"
@@ -113,6 +113,7 @@ const router = useRouter();
 // 模板数据类型
 interface TemplateItem {
   id: string;
+  name?: string;
   type: number;
   libraryType: string;
   dbName: string;
@@ -125,6 +126,7 @@ interface TemplateItem {
 // 表单数据类型
 interface TemplateForm {
   id?: string;
+  name?: string;
   type: string;
   dbName: string;
   schemaName: string;
@@ -162,6 +164,7 @@ const dialog = reactive({
 
 // 表单数据
 const formData = reactive<TemplateForm>({
+  name: "",
   type: "",
   dbName: "",
   schemaName: "",
@@ -209,6 +212,7 @@ const handleEdit = (row: TemplateItem) => {
   // 回填数据
   Object.assign(formData, {
     id: row.id,
+    name: row.name || "",
     type: String(row.type),
     dbName: row.dbName,
     schemaName: row.schemaName,
@@ -222,6 +226,7 @@ const handleEdit = (row: TemplateItem) => {
 const resetForm = () => {
   Object.assign(formData, {
     id: undefined,
+    name: "",
     type: "",
     dbName: "",
     schemaName: "",
@@ -244,6 +249,7 @@ const handleDialogSubmit = async (data: TemplateForm) => {
       type: Number(data.type),
       dbName: data.dbName,
       schemaName: data.schemaName,
+      name: data.name,
       id: data.id,
     });
     if (res) {
@@ -254,6 +260,7 @@ const handleDialogSubmit = async (data: TemplateForm) => {
       type: Number(data.type),
       dbName: data.dbName,
       schemaName: data.schemaName,
+      name: data.name,
     });
     if (res) {
       ElMessage.success("新建模板成功");

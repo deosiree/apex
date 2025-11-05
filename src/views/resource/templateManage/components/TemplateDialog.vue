@@ -16,6 +16,10 @@
       label-width="100px"
       label-position="right"
     >
+      <el-form-item label="模板名" prop="name">
+        <el-input v-model="localFormData.name" placeholder="请输入模板名" clearable />
+      </el-form-item>
+
       <el-form-item label="库类型" prop="type">
         <el-select v-model="localFormData.type" placeholder="请选择库类型" style="width: 100%">
           <el-option
@@ -52,6 +56,7 @@ import type { FormRules } from "element-plus";
 // 模板表单数据类型
 interface TemplateForm {
   id?: string;
+  name?: string;
   type: string;
   dbName: string;
   schemaName: string;
@@ -81,6 +86,7 @@ const formRef = ref();
 
 //表单数据
 const localFormData = ref<TemplateForm>({
+  name: "",
   type: "",
   dbName: "",
   schemaName: "",
@@ -97,6 +103,7 @@ const libraryTypeOptions = [
 ];
 
 const rules = reactive<FormRules<TemplateForm>>({
+  name: [{ required: true, message: "请输入模板名", trigger: "blur" }],
   type: [{ required: true, message: "请选择库类型", trigger: "blur" }],
   dbName: [{ required: true, message: "请输入数据库名", trigger: "blur" }],
   schemaName: [{ required: true, message: "请输入模式名", trigger: "blur" }],
@@ -108,6 +115,7 @@ const handleClose = () => {
   formRef.value?.clearValidate();
   // 重置表单数据
   localFormData.value = {
+    name: "",
     type: "",
     dbName: "",
     schemaName: "",
@@ -156,6 +164,7 @@ watch(
     } else {
       // 重置为初始值（新建模式）
       localFormData.value = {
+        name: "",
         type: "",
         dbName: "",
         schemaName: "",

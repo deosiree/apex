@@ -26,9 +26,9 @@ export default {
     // 路由守卫
     setupPermission();
     // WebSocket服务
-    setupWebSocket();
+    // setupWebSocket();
     // vxe-table
-    setupVxeTable(app);
+    // setupVxeTable(app);
     setupSplitPanel(app);
     // 注册 CodeMirror
     app.use(InstallCodeMirror);
