@@ -151,9 +151,9 @@ const selectIds = ref<string[]>([]);
 
 // 库类型过滤选项
 const libraryTypeFilters = ref([
-  { text: "模型库", value: "1" },
-  { text: "历史库", value: "2" },
-  { text: "实时库", value: "3" },
+  { text: "关系库", value: "1" },
+  { text: "时序库", value: "2" },
+  { text: "缓存库", value: "3" },
 ]);
 
 // 弹窗相关

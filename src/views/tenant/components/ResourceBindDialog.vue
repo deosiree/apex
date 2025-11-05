@@ -13,9 +13,9 @@
       </el-form-item>
       <el-form-item label="数据库类型" prop="libraryType">
         <el-checkbox-group v-model="libraryTypeArray" @change="handleLibraryTypeChange">
-          <el-checkbox value="1">模型库</el-checkbox>
-          <el-checkbox value="2">历史库</el-checkbox>
-          <el-checkbox value="3">实时库</el-checkbox>
+          <el-checkbox value="1">关系库</el-checkbox>
+          <el-checkbox value="2">时序库</el-checkbox>
+          <el-checkbox value="3">缓存库</el-checkbox>
         </el-checkbox-group>
       </el-form-item>
       <el-form-item label="数据资源" prop="resourceIds">

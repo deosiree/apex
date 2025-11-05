@@ -1149,10 +1149,10 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
     currentType.value = "1";
     const modelRootNode: TreeNode = {
       id: "model-root",
-      name: "模型库",
+      name: "关系库",
       alias: "",
       type: "model",
-      description: "模型库",
+      description: "关系库",
       children: [],
     };
 
@@ -1217,10 +1217,10 @@ const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
     currentType.value = "2";
     const historyRootNode: TreeNode = {
       id: "history-root",
-      name: "历史库",
+      name: "时序库",
       alias: "",
       type: "history",
-      description: "历史库",
+      description: "时序库",
       children: [],
     };
     historyTemplates.forEach((template) => {
