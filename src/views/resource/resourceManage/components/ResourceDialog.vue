@@ -208,9 +208,9 @@ const confirmInfo = computed(() => {
     return `按照${levelName} 层级分配资源并且实例号都为0\n\n分配之后无法修改，请确认！`;
   }
   const templateNames = {
-    1: "模型库",
-    2: "历史库",
-    3: "实时库",
+    1: "关系库",
+    2: "时序库",
+    3: "，缓存库",
   };
   const templateName =
     templateNames[currentTemplateType.value as keyof typeof templateNames] || "未知";

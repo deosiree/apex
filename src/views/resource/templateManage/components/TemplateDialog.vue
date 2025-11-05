@@ -97,9 +97,9 @@ const localFormData = ref<TemplateForm>({
 
 // 库类型选项
 const libraryTypeOptions = [
-  { label: "模型库", value: "1" },
-  { label: "历史库", value: "2" },
-  { label: "实时库", value: "3" },
+  { label: "关系库", value: "1" },
+  { label: "时序库", value: "2" },
+  { label: "缓存库", value: "3" },
 ];
 
 const rules = reactive<FormRules<TemplateForm>>({
