@@ -243,9 +243,9 @@ const resourceDataCache = reactive<{
   "3": { options: [], idToTpl: {} },
 });
 
-// 租户绑定信息缓存（key: tenantId, value: resourceIds）
-const tenantBindInfoCache = ref<Record<string | number, string[]>>({});
-// 租户数据库类型缓存（key: tenantId, value: libraryType）
+// 租户绑定信息缓存（key: tenantId, value: { [libraryType]: resourceIds[] }）
+const tenantBindInfoCache = ref<Record<string | number, Record<string, string[]>>>({});
+// 租户数据库类型缓存（key: tenantId, value: libraryType）- 用于默认选中
 const tenantLibraryTypeCache = ref<Record<string | number, string>>({});
 
 const formData = reactive<TenantForm>({
@@ -280,33 +280,68 @@ async function fetchData() {
 
           // 缓存绑定信息的 resourceIds
           const resourceIds = bindData.map((item: any) => item.resourceId);
-          tenantBindInfoCache.value[tenant.id] = resourceIds;
 
           //根据资源类型还要获取绑定资源的库类型，弹窗的时候要回填
           if (resourceIds.length > 0) {
             const res = await ResourceAPI.getResourceList({
               page: 1,
-              pageSize: 10,
+              pageSize: 1000,
               returnTotal: true,
               ids: resourceIds,
             });
             if (res?.resources.length > 0) {
-              let libraryType = "1"; // 默认模型库
-              switch (res.resources[0].instanceNos.length) {
-                case 3:
-                  libraryType = "1"; // 模型库
-                  break;
-                case 2:
-                  libraryType = "2"; // 历史库
-                  break;
-                case 1:
-                  libraryType = "3"; // 实时库
-                  break;
+              // 遍历所有资源，按类型分组
+              const typeMap: Record<string, string> = {
+                "3": "1", // 模型库：instanceNos.length === 3
+                "2": "2", // 历史库：instanceNos.length === 2
+                "1": "3", // 实时库：instanceNos.length === 1
+              };
+
+              // 按类型分组缓存 resourceIds
+              const resourceIdsByType: Record<string, string[]> = {
+                "1": [],
+                "2": [],
+                "3": [],
+              };
+
+              res.resources.forEach((resource: any) => {
+                const instanceNosLength = resource.instanceNos?.length || 0;
+                const libraryType = typeMap[String(instanceNosLength)];
+                if (libraryType && resource.id) {
+                  resourceIdsByType[libraryType].push(String(resource.id));
+                }
+              });
+
+              // 缓存按类型分组的 resourceIds
+              tenantBindInfoCache.value[tenant.id] = resourceIdsByType;
+
+              // 设置默认的 libraryType（优先顺序：模型库 > 历史库 > 实时库）
+              let defaultLibraryType = "1"; // 默认模型库
+              if (resourceIdsByType["1"].length > 0) {
+                defaultLibraryType = "1"; // 模型库
+              } else if (resourceIdsByType["2"].length > 0) {
+                defaultLibraryType = "2"; // 历史库
+              } else if (resourceIdsByType["3"].length > 0) {
+                defaultLibraryType = "3"; // 实时库
               }
-              tenant.libraryType = libraryType;
-              // 缓存数据库类型
-              tenantLibraryTypeCache.value[tenant.id] = libraryType;
+              tenant.libraryType = defaultLibraryType;
+              // 缓存默认数据库类型（用于弹窗默认选中）
+              tenantLibraryTypeCache.value[tenant.id] = defaultLibraryType;
+            } else {
+              // 如果没有资源，初始化空缓存
+              tenantBindInfoCache.value[tenant.id] = {
+                "1": [],
+                "2": [],
+                "3": [],
+              };
             }
+          } else {
+            // 如果没有绑定资源，初始化空缓存
+            tenantBindInfoCache.value[tenant.id] = {
+              "1": [],
+              "2": [],
+              "3": [],
+            };
           }
 
           // 将绑定信息添加到租户对象中
@@ -316,7 +351,11 @@ async function fetchData() {
           };
         } catch {
           // 查询失败时返回空绑定信息
-          tenantBindInfoCache.value[tenant.id] = [];
+          tenantBindInfoCache.value[tenant.id] = {
+            "1": [],
+            "2": [],
+            "3": [],
+          };
           tenantLibraryTypeCache.value[tenant.id] = "1"; // 默认模型库
           return {
             ...tenant,

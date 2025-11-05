@@ -60,7 +60,7 @@ interface Props {
       idToTpl: Record<string, string>;
     };
   };
-  tenantBindInfoCache?: Record<string | number, string[]>;
+  tenantBindInfoCache?: Record<string | number, Record<string, string[]>>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -70,7 +70,7 @@ const props = withDefaults(defineProps<Props>(), {
     "2": { options: [], idToTpl: {} },
     "3": { options: [], idToTpl: {} },
   }),
-  tenantBindInfoCache: () => ({}),
+  tenantBindInfoCache: () => ({}) as Record<string | number, Record<string, string[]>>,
 });
 
 const emit = defineEmits<{
@@ -162,11 +162,13 @@ const rules = reactive({
 });
 
 /**
- * 加载租户的绑定信息（使用父组件传入的缓存数据）
+ * 加载租户的绑定信息（使用父组件传入的缓存数据，根据当前 libraryType 加载对应类型的资源）
  */
-function loadTenantBindInfo(tenantId: string | number) {
+function loadTenantBindInfo(tenantId: string | number, libraryType?: string) {
+  const currentType = libraryType || innerForm.libraryType || "1";
   if (props.tenantBindInfoCache && props.tenantBindInfoCache[tenantId]) {
-    innerForm.resourceIds = props.tenantBindInfoCache[tenantId];
+    const resourceIdsByType = props.tenantBindInfoCache[tenantId];
+    innerForm.resourceIds = resourceIdsByType[currentType] || [];
   } else {
     innerForm.resourceIds = [];
   }
@@ -207,9 +209,9 @@ watch(
         // 先加载对应类型的数据资源
         loadTemplateAndResources(libraryType);
 
-        // 然后加载租户绑定信息
+        // 然后加载租户绑定信息（根据当前类型加载对应类型的资源）
         if (innerForm.tenantId) {
-          loadTenantBindInfo(innerForm.tenantId);
+          loadTenantBindInfo(innerForm.tenantId, libraryType);
         }
 
         // 使用 nextTick 确保 resourceIdToTemplateId 已经更新
@@ -246,35 +248,27 @@ watch(
       return;
     }
 
-    // 只有在弹窗打开且不是初始化时（即用户主动切换类型时）才清空数据
-    if (newType && props.visible) {
-      // 保存当前选中的资源ID
-      const currentResourceIds = [...innerForm.resourceIds];
-
+    // 只有在弹窗打开且不是初始化时（即用户主动切换类型时）才重新加载
+    if (newType && props.visible && innerForm.tenantId) {
       // 重新加载对应类型的数据资源
       loadTemplateAndResources(newType);
 
       // 使用 nextTick 确保 resourceIdToTemplateId 已经更新
       await nextTick();
 
-      // 尝试回填当前类型下存在的资源
-      const validResourceIds = currentResourceIds.filter((rid) => {
-        return resourceIdToTemplateId.value[String(rid)] !== undefined;
-      });
+      // 根据新的类型加载对应类型的绑定资源
+      loadTenantBindInfo(innerForm.tenantId, newType);
 
-      if (validResourceIds.length > 0) {
-        innerForm.resourceIds = validResourceIds;
-        panelValue.value = validResourceIds
-          .map((rid: string) => {
-            const tplId = resourceIdToTemplateId.value[String(rid)];
-            return tplId ? [tplId, String(rid)] : undefined;
-          })
-          .filter(Boolean) as string[][];
-      } else {
-        // 如果没有有效的资源，清空
-        innerForm.resourceIds = [];
-        panelValue.value = [];
-      }
+      // 再次使用 nextTick 确保 resourceIdToTemplateId 已经更新
+      await nextTick();
+
+      // 回填当前类型下已绑定的资源
+      panelValue.value = (innerForm.resourceIds || [])
+        .map((rid: string) => {
+          const tplId = resourceIdToTemplateId.value[String(rid)];
+          return tplId ? [tplId, String(rid)] : undefined;
+        })
+        .filter(Boolean) as string[][];
     }
   }
 );
