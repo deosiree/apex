@@ -11,6 +11,13 @@
       <el-form-item label="租户名称">
         <el-input :value="localTenantName" disabled />
       </el-form-item>
+      <el-form-item label="数据库类型" prop="libraryType">
+        <el-checkbox-group v-model="libraryTypeArray" @change="handleLibraryTypeChange">
+          <el-checkbox value="1">模型库</el-checkbox>
+          <el-checkbox value="2">历史库</el-checkbox>
+          <el-checkbox value="3">实时库</el-checkbox>
+        </el-checkbox-group>
+      </el-form-item>
       <el-form-item label="数据资源" prop="resourceIds">
         <div style="width: 100%">
           <el-cascader-panel
@@ -33,24 +40,37 @@
 </template>
 
 <script setup lang="ts">
+import { ref, reactive, computed, watch, nextTick } from "vue";
 import TenantAPI from "@/api/system/tenant.api";
-import ResourceAPI from "@/api/resource/resource.api";
-import TemplateAPI from "@/api/resource/template.api";
 import { ElMessage } from "element-plus";
 
 interface ResourceFormData {
   tenantId?: string | number;
   resourceIds: string[];
+  libraryType?: string;
 }
 
 interface Props {
   visible: boolean;
   tenantName?: string;
   formData: ResourceFormData;
+  resourceData?: {
+    [key: string]: {
+      options: any[];
+      idToTpl: Record<string, string>;
+    };
+  };
+  tenantBindInfoCache?: Record<string | number, string[]>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   tenantName: "",
+  resourceData: () => ({
+    "1": { options: [], idToTpl: {} },
+    "2": { options: [], idToTpl: {} },
+    "3": { options: [], idToTpl: {} },
+  }),
+  tenantBindInfoCache: () => ({}),
 });
 
 const emit = defineEmits<{
@@ -60,36 +80,14 @@ const emit = defineEmits<{
   success: [];
 }>();
 
-function formatResourceLabel(resource: any): string {
-  const ins = Array.isArray(resource?.instanceNos) ? resource.instanceNos : [];
-  let instanceText = "";
-  if (ins.length === 3) {
-    instanceText = `数据库:${ins[0]} / 模式:${ins[1]} / 表:${ins[2]}`;
-  } else if (ins.length === 2) {
-    instanceText = `数据库:${ins[0]} / 表:${ins[1]}`;
-  } else if (ins.length === 1) {
-    instanceText = `数据库:${ins[0]}`;
-  } else {
-    instanceText = "实例:无";
-  }
-  return `${resource.id}【${instanceText}】`;
-}
-
 const formRef = ref();
-const loading = ref(false);
 const submitLoading = ref(false);
 // 级联面板数据
 const cascaderOptions = ref<any[]>([]);
 const panelValue = ref<string[][]>([]); // 每项为 [templateId, resourceId]
 const resourceIdToTemplateId = ref<Record<string, string>>({});
-
-// 简单缓存，避免每次打开都重新请求（页面存活期间有效）
-const cascaderCache = reactive<{
-  loaded: boolean;
-  options: any[];
-  idToTpl: Record<string, string>;
-  promise: Promise<void> | null;
-}>({ loaded: false, options: [], idToTpl: {}, promise: null });
+// 是否正在初始化，用于避免在初始化时触发 libraryType 的 watch
+const isInitializing = ref(false);
 
 const dialogVisible = computed({
   get: () => props.visible,
@@ -97,12 +95,57 @@ const dialogVisible = computed({
 });
 
 // 内部表单状态，避免直接两向绑定父级 reactive 对象
-const innerForm = reactive<ResourceFormData>({ tenantId: undefined, resourceIds: [] });
+const innerForm = reactive<ResourceFormData>({
+  tenantId: undefined,
+  resourceIds: [],
+  libraryType: "1", // 默认选中模型库
+});
+
+// 数据库类型数组（用于 checkbox-group，但只能单选）
+const libraryTypeArray = computed({
+  get: () => (innerForm.libraryType ? [innerForm.libraryType] : ["1"]),
+  set: (val: string[]) => {
+    // 确保只能选择一个
+    if (val.length > 1) {
+      // 保留最后一个选中的
+      innerForm.libraryType = val[val.length - 1];
+    } else if (val.length === 1) {
+      innerForm.libraryType = val[0];
+    } else {
+      // 至少保留一个
+      innerForm.libraryType = "1";
+    }
+  },
+});
+
+// 处理数据库类型变化（确保单选行为）
+function handleLibraryTypeChange(val: any[]) {
+  const stringVal = val.map((v) => String(v));
+  if (stringVal.length === 0) {
+    // 如果全部取消，重新选中第一个
+    libraryTypeArray.value = ["1"];
+    innerForm.libraryType = "1";
+  } else if (stringVal.length > 1) {
+    // 如果选择了多个，只保留最后一个
+    const lastSelected = stringVal[stringVal.length - 1];
+    libraryTypeArray.value = [lastSelected];
+    innerForm.libraryType = lastSelected;
+  } else {
+    innerForm.libraryType = stringVal[0];
+  }
+}
 
 // tenantName 只读，不从组件内部修改
 const localTenantName = computed(() => props.tenantName ?? "");
 
 const rules = reactive({
+  libraryType: [
+    {
+      required: true,
+      message: "请选择数据库类型",
+      trigger: "change",
+    },
+  ],
   resourceIds: [
     {
       required: true,
@@ -119,90 +162,31 @@ const rules = reactive({
 });
 
 /**
- * 加载租户的绑定信息
+ * 加载租户的绑定信息（使用父组件传入的缓存数据）
  */
-async function loadTenantBindInfo(tenantId: string | number) {
-  try {
-    const res = await TenantAPI.getTenantBindInfo({
-      tenantIds: [Number(tenantId)],
-      page: 1,
-      pageSize: 1000,
-    });
-    if ((res as any)?.tenantBinds?.[0]?.binds?.length > 0) {
-      const resourceIds = (res as any).tenantBinds[0].binds.map((item: any) => item.resourceId);
-      innerForm.resourceIds = resourceIds;
-    } else {
-      innerForm.resourceIds = [];
-    }
-  } catch (error) {
-    console.error("加载租户绑定信息失败:", error);
+function loadTenantBindInfo(tenantId: string | number) {
+  if (props.tenantBindInfoCache && props.tenantBindInfoCache[tenantId]) {
+    innerForm.resourceIds = props.tenantBindInfoCache[tenantId];
+  } else {
+    innerForm.resourceIds = [];
   }
 }
 
 /**
- * 加载数据资源列表
+ * 加载数据资源列表（使用父组件传入的数据）
  */
-async function loadTemplateAndResources() {
-  loading.value = true;
-  try {
-    // 命中已加载缓存
-    if (cascaderCache.loaded) {
-      cascaderOptions.value = cascaderCache.options;
-      resourceIdToTemplateId.value = cascaderCache.idToTpl;
-      return;
-    }
-    // 若正在加载，复用同一个请求
-    if (cascaderCache.promise) {
-      await cascaderCache.promise;
-      cascaderOptions.value = cascaderCache.options;
-      resourceIdToTemplateId.value = cascaderCache.idToTpl;
-      return;
-    }
+function loadTemplateAndResources(type?: string) {
+  const libraryType = type || innerForm.libraryType || "1";
 
-    cascaderCache.promise = (async () => {
-      // 获取模板列表
-      const tplRes = await TemplateAPI.getTemplateList({ page: 1, pageSize: 1000 });
-      const templates: any[] = tplRes?.templates ?? [];
-
-      const options: any[] = [];
-      const idToTpl: Record<string, string> = {};
-
-      // 并行获取每个模板的资源
-      await Promise.all(
-        templates.map(async (tpl: any) => {
-          const res = await ResourceAPI.getResourceList({
-            page: 1,
-            pageSize: 1000,
-            templateIds: [tpl.id],
-          });
-          const resources: any[] = res?.resources ?? [];
-          resources.forEach((r: any) => {
-            idToTpl[String(r.id)] = String(tpl.id);
-          });
-          options.push({
-            value: String(tpl.id),
-            label: `${tpl.id}`,
-            children: resources.map((r: any) => ({
-              value: String(r.id),
-              label: formatResourceLabel(r),
-            })),
-          });
-        })
-      );
-
-      cascaderCache.options = options;
-      cascaderCache.idToTpl = idToTpl;
-      cascaderCache.loaded = true;
-      cascaderOptions.value = cascaderCache.options;
-      resourceIdToTemplateId.value = cascaderCache.idToTpl;
-    })();
-
-    await cascaderCache.promise;
-    cascaderCache.promise = null;
-  } catch (error) {
-    ElMessage.error(error as any);
-  } finally {
-    loading.value = false;
+  // 使用父组件传入的数据
+  if (props.resourceData && props.resourceData[libraryType]) {
+    const data = props.resourceData[libraryType];
+    cascaderOptions.value = data.options;
+    resourceIdToTemplateId.value = data.idToTpl;
+  } else {
+    // 如果没有数据，使用空数组
+    cascaderOptions.value = [];
+    resourceIdToTemplateId.value = {};
   }
 }
 
@@ -211,31 +195,95 @@ watch(
   () => props.visible,
   async (val) => {
     if (val) {
-      // 打开时用父组件传入的值初始化内部表单
-      innerForm.tenantId = props.formData.tenantId;
-      innerForm.resourceIds = [];
+      // 设置初始化标志
+      isInitializing.value = true;
 
-      await loadTemplateAndResources();
+      try {
+        // 打开时用父组件传入的值初始化内部表单
+        innerForm.tenantId = props.formData.tenantId;
+        innerForm.resourceIds = [];
+        const libraryType = props.formData.libraryType || "1"; // 默认选中模型库
 
-      if (innerForm.tenantId) {
-        await loadTenantBindInfo(innerForm.tenantId);
+        // 先加载对应类型的数据资源
+        loadTemplateAndResources(libraryType);
+
+        // 然后加载租户绑定信息
+        if (innerForm.tenantId) {
+          loadTenantBindInfo(innerForm.tenantId);
+        }
+
+        // 使用 nextTick 确保 resourceIdToTemplateId 已经更新
+        await nextTick();
+
+        // 最后设置 libraryType（此时不会触发 watch 清空数据，因为 isInitializing 为 true）
+        innerForm.libraryType = libraryType;
+
+        // 再次使用 nextTick 确保所有响应式更新完成
+        await nextTick();
+
+        // 初始化级联面板选中值（根据租户已绑定的 resourceIds）
+        panelValue.value = (innerForm.resourceIds || [])
+          .map((rid: string) => {
+            const tplId = resourceIdToTemplateId.value[String(rid)];
+            return tplId ? [tplId, String(rid)] : undefined;
+          })
+          .filter(Boolean) as string[][];
+      } finally {
+        // 重置初始化标志
+        isInitializing.value = false;
       }
-      // 初始化级联面板选中值（根据租户已绑定的 resourceIds）
-      panelValue.value = (innerForm.resourceIds || [])
-        .map((rid: string) => {
-          const tplId = resourceIdToTemplateId.value[String(rid)];
-          return tplId ? [tplId, String(rid)] : undefined;
-        })
-        .filter(Boolean) as string[][];
     }
   },
   { flush: "post" }
+);
+
+// 监听数据库类型变化，重新加载数据资源
+watch(
+  () => innerForm.libraryType,
+  async (newType) => {
+    // 如果正在初始化，不执行此逻辑
+    if (isInitializing.value) {
+      return;
+    }
+
+    // 只有在弹窗打开且不是初始化时（即用户主动切换类型时）才清空数据
+    if (newType && props.visible) {
+      // 保存当前选中的资源ID
+      const currentResourceIds = [...innerForm.resourceIds];
+
+      // 重新加载对应类型的数据资源
+      loadTemplateAndResources(newType);
+
+      // 使用 nextTick 确保 resourceIdToTemplateId 已经更新
+      await nextTick();
+
+      // 尝试回填当前类型下存在的资源
+      const validResourceIds = currentResourceIds.filter((rid) => {
+        return resourceIdToTemplateId.value[String(rid)] !== undefined;
+      });
+
+      if (validResourceIds.length > 0) {
+        innerForm.resourceIds = validResourceIds;
+        panelValue.value = validResourceIds
+          .map((rid: string) => {
+            const tplId = resourceIdToTemplateId.value[String(rid)];
+            return tplId ? [tplId, String(rid)] : undefined;
+          })
+          .filter(Boolean) as string[][];
+      } else {
+        // 如果没有有效的资源，清空
+        innerForm.resourceIds = [];
+        panelValue.value = [];
+      }
+    }
+  }
 );
 
 function handleClose() {
   dialogVisible.value = false;
   // 重置内部表单，但不触碰父组件
   innerForm.resourceIds = [];
+  innerForm.libraryType = "1"; // 重置为默认值（模型库）
   formRef.value?.clearValidate();
 }
 

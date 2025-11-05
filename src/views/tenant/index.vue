@@ -110,20 +110,10 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="数据资源" align="center" width="300">
+          <el-table-column label="数据资源" align="center" width="auto">
             <template #default="{ row }">
-              <div v-if="row.bindData.length > 0">
-                <el-tag
-                  v-for="table in row.bindData"
-                  :key="table"
-                  type="primary"
-                  size="small"
-                  class="mr-[2px]"
-                >
-                  {{ table?.resourceId }}
-                </el-tag>
-              </div>
-              <span v-else>-</span>
+              <el-tag v-if="row.bindData.length > 0" type="primary" size="small">已绑定</el-tag>
+              <el-tag v-else type="info">未绑定</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="创建时间" align="center" prop="createdAt" min-width="170" />
@@ -139,16 +129,6 @@
               >
                 编辑
               </el-button>
-              <!--              <el-button-->
-              <!--                type="primary"-->
-              <!--                link-->
-              <!--                size="small"-->
-              <!--                v-if="scope.row.bindData.length > 0"-->
-              <!--                @click="handleDeleteResource(scope.row)"-->
-              <!--              >-->
-              <!--                <div class="i-svg:tenant-bind-source mr-[2px]"></div>-->
-              <!--                资源解绑-->
-              <!--              </el-button>-->
               <el-button
                 type="primary"
                 link
@@ -195,6 +175,8 @@
         v-model:visible="resourceDialog.visible"
         v-model:form-data="resourceFormData"
         :tenant-name="resourceFormData.tenantName"
+        :resource-data="resourceDataCache"
+        :tenant-bind-info-cache="tenantBindInfoCache"
         @success="handleResourceBindSuccess"
       />
     </div>
@@ -203,6 +185,8 @@
 
 <script setup lang="ts">
 import TenantAPI, { TenantForm, TenantPageQuery, TenantPageVO } from "@/api/system/tenant.api";
+import TemplateAPI from "@/api/resource/template.api";
+import ResourceAPI from "@/api/resource/resource.api";
 import TenantFormDialog from "./components/TenantFormDialog.vue";
 import ResourceBindDialog from "./components/ResourceBindDialog.vue";
 
@@ -241,10 +225,28 @@ const resourceFormData = reactive<{
   tenantId?: string | number;
   tenantName: string;
   resourceIds: string[];
+  libraryType?: string;
 }>({
   tenantName: "",
   resourceIds: [],
 });
+
+// 数据资源缓存（按类型分组）
+const resourceDataCache = reactive<{
+  [key: string]: {
+    options: any[];
+    idToTpl: Record<string, string>;
+  };
+}>({
+  "1": { options: [], idToTpl: {} },
+  "2": { options: [], idToTpl: {} },
+  "3": { options: [], idToTpl: {} },
+});
+
+// 租户绑定信息缓存（key: tenantId, value: resourceIds）
+const tenantBindInfoCache = ref<Record<string | number, string[]>>({});
+// 租户数据库类型缓存（key: tenantId, value: libraryType）
+const tenantLibraryTypeCache = ref<Record<string | number, string>>({});
 
 const formData = reactive<TenantForm>({
   tenantName: "",
@@ -272,9 +274,40 @@ async function fetchData() {
           const bindRes = await TenantAPI.getTenantBindInfo({
             tenantIds: [Number(tenant.id)],
             page: 1,
-            pageSize: 10,
+            pageSize: 1000,
           });
-          const bindData = (bindRes as any)?.tenantBinds[0].binds;
+          const bindData = (bindRes as any)?.tenantBinds?.[0]?.binds || [];
+
+          // 缓存绑定信息的 resourceIds
+          const resourceIds = bindData.map((item: any) => item.resourceId);
+          tenantBindInfoCache.value[tenant.id] = resourceIds;
+
+          //根据资源类型还要获取绑定资源的库类型，弹窗的时候要回填
+          if (resourceIds.length > 0) {
+            const res = await ResourceAPI.getResourceList({
+              page: 1,
+              pageSize: 10,
+              returnTotal: true,
+              ids: resourceIds,
+            });
+            if (res?.resources.length > 0) {
+              let libraryType = "1"; // 默认模型库
+              switch (res.resources[0].instanceNos.length) {
+                case 3:
+                  libraryType = "1"; // 模型库
+                  break;
+                case 2:
+                  libraryType = "2"; // 历史库
+                  break;
+                case 1:
+                  libraryType = "3"; // 实时库
+                  break;
+              }
+              tenant.libraryType = libraryType;
+              // 缓存数据库类型
+              tenantLibraryTypeCache.value[tenant.id] = libraryType;
+            }
+          }
 
           // 将绑定信息添加到租户对象中
           return {
@@ -283,6 +316,8 @@ async function fetchData() {
           };
         } catch {
           // 查询失败时返回空绑定信息
+          tenantBindInfoCache.value[tenant.id] = [];
+          tenantLibraryTypeCache.value[tenant.id] = "1"; // 默认模型库
           return {
             ...tenant,
             bindData: [],
@@ -364,15 +399,14 @@ function handleOpenResourceDialog(row: TenantForm) {
     ElMessage.warning("请选择租户");
     return;
   }
-
-  // 先设置数据，再打开对话框，确保数据正确传递
-  // 使用 Object.assign 确保响应式更新
+  // 从缓存中获取数据库类型，如果没有则使用默认值
+  const libraryType = tenantLibraryTypeCache.value[row.id] || "1";
   Object.assign(resourceFormData, {
     tenantId: row.id,
     tenantName: row.tenantName || "",
     resourceIds: [],
+    libraryType, // 使用缓存的值或租户对象中的值
   });
-
   resourceDialog.visible = true;
 }
 
@@ -380,6 +414,7 @@ function handleOpenResourceDialog(row: TenantForm) {
  * 数据资源绑定成功回调
  */
 async function handleResourceBindSuccess() {
+  // 刷新数据时会重新加载绑定信息，所以不需要单独更新缓存
   await fetchData();
 }
 
@@ -443,8 +478,86 @@ function handleDelete(id?: number) {
   );
 }
 
+// 加载所有类型的数据资源
+async function loadAllResourceData() {
+  try {
+    // 并行加载三种类型的数据资源
+    await Promise.all(
+      ["1", "2", "3"].map(async (type) => {
+        try {
+          // 获取该类型的模板列表
+          const tplRes = await TemplateAPI.getTemplateList({
+            page: 1,
+            pageSize: 1000,
+            type: Number(type),
+          });
+          const templates: any[] = tplRes?.templates ?? [];
+
+          const options: any[] = [];
+          const idToTpl: Record<string, string> = {};
+
+          // 并行获取每个模板的资源
+          await Promise.all(
+            templates.map(async (tpl: any) => {
+              try {
+                const res = await ResourceAPI.getResourceList({
+                  page: 1,
+                  pageSize: 1000,
+                  templateIds: [tpl.id],
+                  type: Number(type),
+                });
+                const resources: any[] = res?.resources ?? [];
+                resources.forEach((r: any) => {
+                  idToTpl[String(r.id)] = String(tpl.id);
+                });
+                options.push({
+                  value: String(tpl.id),
+                  label: `${tpl.name}`,
+                  children: resources.map((r: any) => ({
+                    value: String(r.id),
+                    label: `${r.name}【${formatResourceLabel(r)}】`,
+                  })),
+                });
+              } catch (error) {
+                console.error(`加载模板 ${tpl.id} 的资源失败:`, error);
+              }
+            })
+          );
+
+          resourceDataCache[type] = {
+            options,
+            idToTpl,
+          };
+        } catch (error) {
+          console.error(`加载类型 ${type} 的数据资源失败:`, error);
+        }
+      })
+    );
+  } catch (error) {
+    console.error("加载数据资源失败:", error);
+  }
+}
+
+// 格式化资源标签（用于级联选择器显示）
+function formatResourceLabel(resource: any): string {
+  const ins = Array.isArray(resource?.instanceNos) ? resource.instanceNos : [];
+  let instanceText = "";
+  if (ins.length === 3) {
+    instanceText = `数据库:${ins[0]} / 模式:${ins[1]} / 表:${ins[2]}`;
+  } else if (ins.length === 2) {
+    instanceText = `数据库:${ins[0]} / 表:${ins[1]}`;
+  } else if (ins.length === 1) {
+    instanceText = `数据库:${ins[0]}`;
+  } else {
+    instanceText = "实例:无";
+  }
+  return instanceText;
+}
+
 onMounted(() => {
   handleQuery();
+  // 初始化时加载所有类型的数据资源
+  loadAllResourceData();
 });
 </script>
 <style lang="scss">

@@ -30,8 +30,7 @@
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
-          <el-table-column prop="id" label="数据资源ID" width="auto" />
-          <el-table-column prop="templateId" label="模板ID" width="auto" />
+          <el-table-column prop="name" label="数据资源名称" width="auto" />
           <el-table-column prop="serviceId" label="绑定服务实例号" width="auto" align="center" />
           <el-table-column
             prop="databaseInstance"
@@ -88,6 +87,7 @@ const route = useRoute();
 // 资源数据类型
 interface ResourceItem {
   id: string;
+  name?: string;
   templateId: string;
   serviceId: string;
   instanceNos: number[];
@@ -126,7 +126,7 @@ async function fetchTemplateOptions() {
     const res = await TemplateAPI.getTemplateList({ type: 0, page: 1, pageSize: 1000 });
     if (res?.templates) {
       templateOptions.value = res.templates.map((template: any) => ({
-        label: template.id,
+        label: template.name || template.id,
         value: template.id,
         type: template.type,
       }));
@@ -238,6 +238,7 @@ const handleResourceSubmit = async (data: ResourceForm) => {
         serviceId: data.serviceId,
         instanceNos: data.instanceNos,
         description: data.description,
+        name: data.name,
       });
     } else {
       // 新增模式
@@ -264,6 +265,7 @@ const handleResourceSubmit = async (data: ResourceForm) => {
         serviceId: data.serviceId,
         instanceNos,
         description: data.description,
+        name: data.name,
       });
     }
 

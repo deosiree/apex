@@ -133,7 +133,7 @@
                       <div
                         v-for="(item, rIdx) in editTableForm.tagNames"
                         :key="`tag-row-${rIdx}`"
-                        style=" gap: 8px;width: 48%"
+                        style="gap: 8px; width: 48%"
                         class="mb-[10px] mr-[10px]"
                       >
                         <div class="flex items-center w-full" style="gap: 8px">
@@ -186,7 +186,7 @@
                   <!-- 表格内容 -->
                   <div class="table-editor">
                     <div class="table-header">
-                      <div class="table-name">{{ tab.name }}({{ tab.alias }})</div>
+                      <div class="table-name">{{ getTableDisplayName(tab) }}</div>
                       <div class="table-actions">
                         <el-button type="default" @click="handleSave(tab)">
                           <div class="i-svg:save mr-5px w-[14px]"></div>
@@ -718,6 +718,14 @@ const handleRenameTableNode = (node: TreeNode) => {
     (node as any).tagNames && (node as any).tagNames.length > 0 ? (node as any).tagNames : [""];
   editTableDialogVisible.value = true;
 };
+// 获取表名显示（别名不存在时不显示括号）
+const getTableDisplayName = (tab: { name?: string; alias?: string }) => {
+  if (!tab.alias || tab.alias.trim() === "") {
+    return tab.name || "";
+  }
+  return `${tab.name}(${tab.alias})`;
+};
+
 //确认新增表
 const confirmEditTable = async () => {
   if (!editTableFormRef.value || !editingNode.value) return;

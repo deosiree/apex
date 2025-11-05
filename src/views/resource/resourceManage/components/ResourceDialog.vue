@@ -10,6 +10,9 @@
     @close="handleClose"
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" label-position="right">
+      <el-form-item label="数据资源名称" prop="name">
+        <el-input v-model="form.name" placeholder="请输入数据资源名称" clearable />
+      </el-form-item>
       <el-form-item label="绑定的模板" prop="templateId">
         <el-select
           v-model="form.templateId"
@@ -139,6 +142,7 @@ import TemplateAPI from "@/api/resource/template.api";
 // 表单数据类型
 export interface ResourceForm {
   id?: string;
+  name?: string;
   templateId: string;
   serviceId: string;
   instanceNos: Array<number>;
@@ -263,6 +267,7 @@ const cascaderProps = {
 
 // 表单数据
 const form = reactive<ResourceForm>({
+  name: "",
   templateId: "",
   serviceId: "",
   instanceNos: [],
@@ -292,6 +297,7 @@ const databaseOptions = ref<Array<{ label: string; value: number }>>([
 
 // 表单验证规则
 const rules: FormRules = {
+  name: [{ required: true, message: "请输入数据资源名称", trigger: "blur" }],
   templateId: [{ required: true, message: "请选择绑定的模板", trigger: "blur" }],
   serviceId: [{ required: true, message: "请选择绑定的服务", trigger: "blur" }],
   dataBaseLevel: [{ required: true, message: "请选择实例化层级", trigger: "blur" }],
@@ -474,6 +480,7 @@ const resetForm = () => {
   // 只有在新增模式下才重置表单
   if (!props.editData) {
     Object.assign(form, {
+      name: "",
       instanceNos: [],
       description: "",
       dataBaseLevel: "",
