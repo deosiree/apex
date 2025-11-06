@@ -52,15 +52,6 @@
             >
               编辑
             </el-button>
-            <!--            <el-button-->
-            <!--              type="primary"-->
-            <!--              size="small"-->
-            <!--              link-->
-            <!--              icon="search"-->
-            <!--              @click="handleJumpToDevice(scope.row)"-->
-            <!--            >-->
-            <!--              查看设备-->
-            <!--            </el-button>-->
             <el-button
               v-hasPerm="'deviceManage:device:delete'"
               type="danger"
@@ -95,20 +86,43 @@
     >
       <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="产品名称" prop="productKey">
-          <el-input v-model="formData.productKey" placeholder="请输入产品名称" clearable />
-        </el-form-item>
-        <el-form-item label="产品别名" prop="productAlias">
-          <el-input v-model="formData.productAlias" placeholder="请输入产品别名" clearable />
+          <el-input
+            v-model="formData.productKey"
+            placeholder="请输入产品名称"
+            maxlength="32"
+            clearable
+            :disabled="dialog.isEdit"
+          />
         </el-form-item>
         <el-form-item label="产品描述" prop="productDesc">
-          <el-input v-model="formData.productDesc" placeholder="请输入产品描述" clearable />
+          <el-input
+            v-model="formData.productDesc"
+            placeholder="请输入产品描述"
+            maxlength="64"
+            clearable
+          />
+        </el-form-item>
+        <el-form-item label="产品别名" prop="productAlias">
+          <el-input
+            v-model="formData.productAlias"
+            placeholder="请输入产品别名"
+            maxlength="32"
+            clearable
+          />
         </el-form-item>
       </el-form>
 
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="handleCloseDialog">取 消</el-button>
-          <el-button type="primary" @click="handleSubmit">确 定</el-button>
+          <el-button
+            type="primary"
+            :loading="submitting"
+            :disabled="submitting"
+            @click="handleSubmit"
+          >
+            确 定
+          </el-button>
         </div>
       </template>
     </el-dialog>
@@ -116,14 +130,10 @@
 </template>
 <script setup lang="ts">
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
-// import router from "@/router";
-defineOptions({
-  name: "Product",
-  inheritAttrs: false,
-});
 
 const productFormRef = ref();
 const loading = ref(false);
+const submitting = ref(false);
 const ids = ref<(number | string)[]>([]);
 const total = ref(0);
 // 产品表单
@@ -149,7 +159,7 @@ const rules = reactive({
   productDesc: [{ required: true, message: "产品描述不能为空", trigger: "blur" }],
 });
 // 角色表格数据
-const productList = ref<[]>();
+const productList = ref<ProductForm[]>([]);
 // 获取数据
 const fetchData = async () => {
   loading.value = true;
@@ -176,27 +186,23 @@ const handleQuery = () => {
 const handleSelectionChange = (selection: ProductForm[]) => {
   ids.value = selection.map((item) => item.id as number | string);
 };
-//
-// function handleJumpToDevice(row?: ProductForm) {
-//   if (row && row.id) {
-//     router.push({ path: "/allDevice" });
-//   }
-// }
 // 打开弹窗
 const handleOpenDialog = (row?: ProductForm) => {
   dialog.visible = true;
   dialog.isEdit = !!row;
   dialog.title = row ? "修改产品" : "新建产品";
-  Object.assign(
-    formData,
-    row || { id: undefined, productKey: "", productAlias: "", productDesc: "" }
-  );
+  Object.assign(formData, {
+    id: row?.id ?? undefined,
+    productKey: row?.productKey ?? "",
+    productAlias: row?.productAlias ?? "",
+    productDesc: row?.productDesc ?? "",
+  });
 };
 
 const handleSubmit = () => {
   productFormRef.value.validate(async (valid: boolean) => {
     if (!valid) return;
-    loading.value = true;
+    submitting.value = true;
     try {
       if (dialog.isEdit && formData.id) {
         await productApi.update(formData);
@@ -208,35 +214,29 @@ const handleSubmit = () => {
       handleCloseDialog();
       fetchData();
     } finally {
-      loading.value = false;
+      submitting.value = false;
     }
   });
 };
 const handleDelete = (id?: number | string) => {
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
-    // confirmButtonText: "确定",
-    // cancelButtonText: "取消",
     type: "warning",
-  }).then(async () => {
-    loading.value = true;
-    try {
+  })
+    .then(async () => {
       const deleteIds = id ? [id] : ids.value;
       await productApi.delete({ ids: deleteIds });
       ElMessage.success("删除成功");
       fetchData();
-    } finally {
-      loading.value = false;
-    }
-  });
+    })
+    .catch(() => {});
 };
 // 关闭弹窗
 const handleCloseDialog = () => {
   dialog.visible = false;
 };
-function resetForm() {
+const resetForm = () => {
   productFormRef.value?.resetFields();
-  // productFormRef.value.clearValidate();
-}
+};
 
 onMounted(() => {
   handleQuery();

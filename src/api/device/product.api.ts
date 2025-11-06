@@ -14,7 +14,7 @@ const ProductAPI = {
   update(data: ProductForm) {
     return request<any, any>({
       url: `${PRODUCT_BASE_URL}/update`,
-      method: "put",
+      method: "post",
       data,
     });
   },
@@ -29,7 +29,7 @@ const ProductAPI = {
   delete(data: any) {
     return request<any, any>({
       url: `${PRODUCT_BASE_URL}/delete`,
-      method: "delete",
+      method: "post",
       data,
     });
   },

@@ -52,6 +52,7 @@
               v-model="queryParams.searchField"
               placeholder="选择字段"
               class="search-select"
+              clearable
               @change="handleFieldChange"
             >
               <el-option
@@ -169,24 +170,27 @@
           :filter-method="filterHandler"
         >
           <template #default="{ row }">
-            <div
-              v-if="row.status === 1"
-              class="color-[#FEAE22] border border-solid border-1 border-[#FFDCA0] p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
+            <el-tag
+              :type="
+                row.status === 1
+                  ? 'warning'
+                  : row.status === 2
+                    ? 'danger'
+                    : row.status === 3
+                      ? 'success'
+                      : 'info'
+              "
             >
-              未激活
-            </div>
-            <div
-              v-else-if="row.status === 2"
-              class="color-[#909399] border border-solid border-1 border-[#E4E7ED] p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
-            >
-              离线
-            </div>
-            <div
-              v-else-if="row.status === 3"
-              class="color-[#67C23A] border-[#B3E09C] border border-solid border-1 p-7px pt-0px pb-0px rounded-4px inline-block text-12px h-22px leading-22px"
-            >
-              在线
-            </div>
+              {{
+                row.status === 1
+                  ? "未激活"
+                  : row.status === 2
+                    ? "离线"
+                    : row.status === 3
+                      ? "在线"
+                      : "未知状态"
+              }}
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="最后上线时间" prop="lastOnlineTime" sortable />
@@ -211,6 +215,17 @@
               @click="handleOpenDialog(scope.row, true)"
             >
               编辑
+            </el-button>
+            <el-button
+              v-if="scope.row.status === 1"
+              v-hasPerm="'deviceManage:product:edit'"
+              type="primary"
+              size="small"
+              link
+              icon="pointer"
+              @click="handleActivate(scope.row)"
+            >
+              激活
             </el-button>
             <el-button
               v-hasPerm="'deviceManage:device:delete'"
@@ -306,11 +321,19 @@
     :device-id="currentDeviceId"
     @submit="handleBindResourceSubmit"
   />
+  <!-- 激活弹窗 -->
+  <ActivateDialog
+    :visible="activateDialogVisible"
+    :device-info="currentDeviceInfo"
+    @update:visible="(val) => (activateDialogVisible = val)"
+    @confirm="fetchData"
+  />
 </template>
 <script setup lang="ts">
 import DeviceImport from "@/views/deviceManage/allDevice/components/deviceImport.vue";
 import DeviceDetail from "@/views/deviceManage/allDevice/components/deviceDetail.vue";
 import BindResourceDialog from "@/views/deviceManage/allDevice/components/BindResourceDialog.vue";
+import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
 import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
 import productApi from "@/api/device/product.api";
 import { requiredRule } from "@/utils/formRules";
@@ -649,6 +672,14 @@ const filterHandler = (value: string, row: DeviceForm, column: TableColumnCtx<De
   const cell = row[property];
   if (typeof cell === "number") return cell === Number(value);
   return String(cell ?? "") === String(value);
+};
+/**
+ * 激活
+ */
+const activateDialogVisible = ref(false);
+const handleActivate = (row: DeviceForm) => {
+  activateDialogVisible.value = true;
+  currentDeviceInfo.value = row || {};
 };
 
 onMounted(() => {

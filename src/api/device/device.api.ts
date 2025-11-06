@@ -105,6 +105,14 @@ const DeviceAPI = {
       data,
     });
   },
+  //设备激活
+  deviceActivate(data: any) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/activate`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export interface DevicePageQuery extends PageQuery {
