@@ -12,7 +12,6 @@
               title="设备总数"
               :value="deviceOverView.total"
               :value-style="{
-                color: '#3a3636',
                 fontSize: '32px',
                 fontWeight: 'bold',
               }"
@@ -28,7 +27,6 @@
               title="激活设备"
               :value="deviceOverView.activated"
               :value-style="{
-                color: '#3a3636',
                 fontSize: '32px',
                 fontWeight: 'bold',
               }"
@@ -36,16 +34,14 @@
           </div>
         </div>
         <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-          <div class="icon-wrapper icon-wrapper-2 flex-center p-12px">
+          <div class="icon-wrapper flex-center p-12px">
             <div class="i-svg:common-circle-check w-full h-full"></div>
           </div>
-
           <div class="flex-col ml-32px">
             <el-statistic
               title="当前在线"
               :value="deviceOverView.online"
               :value-style="{
-                color: '#3a3636',
                 fontSize: '32px',
                 fontWeight: 'bold',
               }"
@@ -463,6 +459,7 @@ const handleResetQuery = () => {
  * 打开导入设备数据弹窗
  */
 const handleOpenImportDialog = () => {
+  fetchProductList();
   importDialogVisible.value = true;
 };
 
@@ -486,6 +483,7 @@ const handleSelectionChange = (selection: any) => {
  * @param isEdit 是否编辑模式
  */
 const handleOpenDialog = (row?: DeviceForm, isEdit?: boolean) => {
+  fetchProductList();
   isEditTag.value = isEdit ?? false;
   dialog.visible = true;
   if (isEdit && row) {
@@ -525,9 +523,7 @@ const handleDelete = (id?: any) => {
         })
         .finally(() => (loading.value = false));
     },
-    () => {
-      ElMessage.info("已取消删除");
-    }
+    () => {}
   );
 };
 /**
@@ -552,6 +548,19 @@ const handleActivate = (row: DeviceForm) => {
   currentDeviceInfo.value = row || {};
 };
 /**
+ * 获取产品列表
+ */
+const fetchProductList = async () => {
+  try {
+    const res = await productApi.get({
+      page: 1,
+    });
+    productList.value = res.list;
+  } catch {
+    productList.value = [];
+  }
+};
+/**
  * 路由入参监听：支持通过产品跳转带入 productId
  */
 watch(
@@ -565,14 +574,7 @@ watch(
 );
 onMounted(() => {
   handleQuery();
-  productApi
-    .get({
-      page: 1,
-    })
-    .then((res) => {
-      loading.value = false;
-      productList.value = res.list;
-    });
+  fetchProductList();
 });
 </script>
 

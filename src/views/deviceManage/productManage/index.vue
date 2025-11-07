@@ -203,24 +203,25 @@ const handleOpenDialog = (row?: ProductForm) => {
   });
 };
 
-const handleSubmit = () => {
-  productFormRef.value?.validate(async (valid: boolean) => {
-    if (!valid) return;
-    submitting.value = true;
-    try {
-      if (dialog.isEdit && formData.id) {
-        await productApi.update(formData);
-        ElMessage.success("修改成功");
-      } else {
-        await productApi.create(formData);
-        ElMessage.success("新增成功");
-      }
-      handleCloseDialog();
-      fetchData();
-    } finally {
-      submitting.value = false;
+const handleSubmit = async () => {
+  if (!productFormRef.value) return;
+  submitting.value = true;
+  try {
+    await productFormRef.value?.validate();
+    if (dialog.isEdit && formData.id) {
+      await productApi.update(formData);
+      ElMessage.success("修改成功");
+    } else {
+      await productApi.create(formData);
+      ElMessage.success("新增成功");
     }
-  });
+    handleCloseDialog();
+    fetchData();
+  } catch {
+    return;
+  } finally {
+    submitting.value = false;
+  }
 };
 const handleDelete = (id?: number | string) => {
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {

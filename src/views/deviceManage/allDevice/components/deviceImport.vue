@@ -3,6 +3,8 @@
     <el-dialog
       v-model="visible"
       :align-center="true"
+      draggable
+      :close-on-click-modal="false"
       title="导入数据"
       width="600px"
       @close="handleClose"
@@ -40,6 +42,7 @@
               :limit="1"
               :auto-upload="false"
               :on-exceed="handleFileExceed"
+              :on-change="handleFileChange"
             >
               <el-icon class="el-icon--upload"><upload-filled /></el-icon>
               <div class="el-upload__text">
@@ -69,13 +72,7 @@
             错误信息
           </el-button>
           <el-button @click="handleClose">取 消</el-button>
-          <el-button
-            type="primary"
-            :disabled="importFormData.files.length === 0"
-            @click="handleUpload"
-          >
-            确 定
-          </el-button>
+          <el-button type="primary" :loading="submitting" @click="handleUpload">确 定</el-button>
         </div>
       </template>
     </el-dialog>
@@ -131,6 +128,10 @@ watch([visible, () => props.productId], ([newVisible, newProductId]) => {
     invalidCount.value = 0;
     validCount.value = 0;
     importFormData.productId = newProductId;
+    // 重置表单验证
+    nextTick(() => {
+      importFormRef.value?.clearValidate();
+    });
   }
 });
 const resultVisible = ref(false);
@@ -138,7 +139,7 @@ const resultData = ref<string[]>([]);
 const invalidCount = ref(0);
 const validCount = ref(0);
 
-const importFormRef = ref(null);
+const importFormRef = ref<InstanceType<typeof ElForm>>();
 const uploadRef = ref(null);
 
 const importFormData = reactive<{
@@ -159,15 +160,56 @@ watch(visible, (newValue) => {
 });
 
 const importFormRules = {
-  files: [{ required: true, message: "文件不能为空", trigger: "blur" }],
   productId: [{ required: true, message: "所属产品不能为空", trigger: "blur" }],
+  files: [
+    {
+      required: true,
+      validator: (rule: any, value: any, callback: any) => {
+        if (!value || value.length === 0) {
+          callback(new Error("请上传文件"));
+        } else {
+          callback();
+        }
+      },
+      trigger: "change",
+    },
+  ],
 };
 
 // 文件超出个数限制
 const handleFileExceed = () => {
   ElMessage.warning("只能上传一个文件");
 };
+// 文件变化处理
+const handleFileChange = (file: UploadUserFile, fileList: UploadUserFile[]) => {
+  // 文件校验 - 只在有文件时校验
+  if (file.raw && file.name) {
+    const fileExtension = file.name.split(".").pop()?.toLowerCase();
+    const isExcel = ["xlsx", "xls"].includes(fileExtension || "");
+    const isLt10M = file.raw.size / 1024 / 1024 < 10;
 
+    if (!isExcel) {
+      ElMessage.error("只能上传 .xlsx 或 .xls 格式的 Excel 文件!");
+      importFormData.files = []; // 清空无效文件
+      return;
+    }
+    if (!isLt10M) {
+      ElMessage.error("文件大小不能超过 10MB!");
+      importFormData.files = []; // 清空无效文件
+      return;
+    }
+  } else if (file.raw && !file.name) {
+    // 处理没有文件名的情况
+    ElMessage.error("文件名称无效，请重新选择文件!");
+    importFormData.files = [];
+    return;
+  }
+
+  // 文件校验通过，更新文件列表
+  importFormData.files = fileList;
+  // 触发表单校验
+  importFormRef.value?.validateField("files");
+};
 // 下载导入模板
 const handleDownloadTemplate = () => {
   deviceApi.downloadTemplate().then((response: any) => {
@@ -190,28 +232,27 @@ const handleDownloadTemplate = () => {
     window.URL.revokeObjectURL(downloadUrl);
   });
 };
-
+const submitting = ref(false);
 // 上传文件
 const handleUpload = async () => {
-  if (!importFormData.files.length) {
-    ElMessage.warning("请选择文件");
-    return;
-  }
-
+  if (!importFormRef.value) return;
+  submitting.value = true;
   try {
+    await importFormRef.value.validate();
+    const file = importFormData.files[0]?.raw as File;
     await deviceApi.import({
-      file: importFormData.files[0].raw as File,
+      file,
       productId: Number(importFormData.productId),
     });
     ElMessage.success("设备批量导入成功");
     emit("import-success");
     handleClose();
-  } catch (error: any) {
-    console.error(error);
-    ElMessage.error("上传失败：" + error);
+  } catch {
+    return;
+  } finally {
+    submitting.value = false;
   }
 };
-
 // 显示错误信息
 const handleShowResult = () => {
   resultVisible.value = true;
@@ -219,7 +260,9 @@ const handleShowResult = () => {
 
 // 关闭弹窗
 const handleClose = () => {
-  importFormData.files.length = 0;
+  importFormData.files = [];
+  importFormData.productId = undefined;
   visible.value = false;
+  importFormRef.value?.resetFields();
 };
 </script>

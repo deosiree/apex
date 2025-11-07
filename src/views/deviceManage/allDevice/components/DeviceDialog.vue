@@ -93,26 +93,27 @@ const rules = reactive({
   machineCode: requiredRule("请输入机器码"),
 });
 
-function handleSubmit() {
-  formRef.value?.validate(async (valid) => {
-    if (!valid) return;
-    submitting.value = true;
-    try {
-      if (props.isEdit) {
-        await deviceApi.update(localForm);
-        ElMessage.success("修改成功");
-      } else {
-        await deviceApi.create(localForm);
-        ElMessage.success("新增成功");
-      }
-      emits("submit-success");
-    } finally {
-      submitting.value = false;
+const handleSubmit = async () => {
+  if (!formRef.value) return;
+  submitting.value = true;
+  try {
+    await formRef.value.validate();
+    if (props.isEdit) {
+      await deviceApi.update(localForm);
+      ElMessage.success("修改成功");
+    } else {
+      await deviceApi.create(localForm);
+      ElMessage.success("新增成功");
     }
-  });
-}
+    emits("submit-success");
+  } catch {
+    return;
+  } finally {
+    submitting.value = false;
+  }
+};
 
-function handleClosed() {
+const handleClosed = () => {
   formRef.value?.resetFields();
-}
+};
 </script>
