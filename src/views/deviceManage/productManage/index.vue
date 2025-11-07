@@ -9,7 +9,7 @@
             placeholder="产品描述"
             clearable
             class="mr-12px"
-            @keyup.enter="handleQuery"
+            @keyup.enter.prevent="handleQuery"
           />
           <el-button icon="search" @click="handleQuery">搜索</el-button>
           <el-button v-hasPerm="'deviceManage:product:add'" icon="plus" @click="handleOpenDialog()">
@@ -27,7 +27,6 @@
       </div>
 
       <el-table
-        ref="dataTableRef"
         v-loading="loading"
         :data="productList"
         highlight-current-row
@@ -81,6 +80,7 @@
       :title="dialog.title"
       width="500px"
       draggable
+      :close-on-click-modal="false"
       @close="handleCloseDialog"
       @closed="resetForm"
     >
@@ -129,9 +129,13 @@
   </div>
 </template>
 <script setup lang="ts">
+defineOptions({
+  name: "Product",
+  inheritAttrs: false,
+});
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
 
-const productFormRef = ref();
+const productFormRef = ref<InstanceType<typeof ElForm>>();
 const loading = ref(false);
 const submitting = ref(false);
 const ids = ref<(number | string)[]>([]);
@@ -200,7 +204,7 @@ const handleOpenDialog = (row?: ProductForm) => {
 };
 
 const handleSubmit = () => {
-  productFormRef.value.validate(async (valid: boolean) => {
+  productFormRef.value?.validate(async (valid: boolean) => {
     if (!valid) return;
     submitting.value = true;
     try {
@@ -236,6 +240,7 @@ const handleCloseDialog = () => {
 };
 const resetForm = () => {
   productFormRef.value?.resetFields();
+  productFormRef.value?.clearValidate();
 };
 
 onMounted(() => {

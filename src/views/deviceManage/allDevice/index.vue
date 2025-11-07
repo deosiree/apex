@@ -8,22 +8,31 @@
           </div>
 
           <div class="flex-col ml-32px">
-            <span class="text-color">设备总数</span>
-            <div class="text-32px font-700 color-[#3a3636] text-color">
-              {{ deviceOverView.total }}
-            </div>
+            <el-statistic
+              title="设备总数"
+              :value="deviceOverView.total"
+              :value-style="{
+                color: '#3a3636',
+                fontSize: '32px',
+                fontWeight: 'bold',
+              }"
+            />
           </div>
         </div>
         <div class="color-[#a5a5a5] text-12px flex-1 flex item">
           <div class="icon-wrapper flex-center p-12px">
             <div class="i-svg:common-unlock w-full h-full"></div>
           </div>
-
           <div class="flex-col ml-32px">
-            <span class="text-color">激活设备</span>
-            <div class="text-32px font-700 color-[#3a3636] text-color">
-              {{ deviceOverView.activated }}
-            </div>
+            <el-statistic
+              title="激活设备"
+              :value="deviceOverView.activated"
+              :value-style="{
+                color: '#3a3636',
+                fontSize: '32px',
+                fontWeight: 'bold',
+              }"
+            />
           </div>
         </div>
         <div class="color-[#a5a5a5] text-12px flex-1 flex item">
@@ -32,15 +41,19 @@
           </div>
 
           <div class="flex-col ml-32px">
-            <span class="text-color">当前在线</span>
-            <div class="text-32px font-700 color-[#3a3636] text-color">
-              {{ deviceOverView.online }}
-            </div>
+            <el-statistic
+              title="当前在线"
+              :value="deviceOverView.online"
+              :value-style="{
+                color: '#3a3636',
+                fontSize: '32px',
+                fontWeight: 'bold',
+              }"
+            />
           </div>
         </div>
       </div>
     </div>
-
     <el-card class="bg-white bottom-container data-table" shadow="hover">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">
@@ -50,9 +63,8 @@
           <div class="search-fields">
             <el-select
               v-model="queryParams.searchField"
-              placeholder="选择字段"
+              placeholder="请选择类型"
               class="search-select"
-              clearable
               @change="handleFieldChange"
             >
               <el-option
@@ -65,10 +77,10 @@
             <el-select
               v-if="queryParams.searchField === 'productId'"
               v-model="queryParams.keywords"
-              placeholder="请选择产品"
+              placeholder="请选择所属产品"
               filterable
               clearable
-              class="search-select"
+              class="search-select mr-12px"
             >
               <el-option
                 v-for="item in productList"
@@ -80,9 +92,10 @@
             <el-select
               v-if="queryParams.searchField === 'status'"
               v-model="queryParams.keywords"
+              placeholder="请选择设备状态"
               filterable
               clearable
-              class="search-select"
+              class="search-select mr-12px"
             >
               <el-option
                 v-for="(item, index) in statusList"
@@ -101,28 +114,21 @@
               @keyup.enter="handleQuery"
             />
           </div>
-
           <div class="action-buttons">
             <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
             <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
               新建
             </el-button>
-            <el-button
-              type="default"
-              :disabled="ids.length === 0"
-              icon="delete"
-              @click="handleDelete()"
-            >
+            <el-button type="default" :disabled="!ids.length" icon="delete" @click="handleDelete()">
               删除
             </el-button>
             <el-button @click="handleOpenImportDialog">
-              <div class="i-svg:common-import" style="margin-right: 4px"></div>
+              <div class="i-svg:common-import mr-6px"></div>
               导入
             </el-button>
           </div>
         </div>
       </div>
-
       <el-table
         ref="dataTableRef"
         v-loading="loading"
@@ -134,9 +140,9 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="设备标识" prop="deviceKey" width="auto" />
-        <el-table-column label="设备描述" prop="deviceDesc" width="auto" />
-        <el-table-column label="设备密钥" prop="deviceSecret" width="auto">
+        <el-table-column label="设备标识" prop="deviceKey" />
+        <el-table-column label="设备描述" prop="deviceDesc" />
+        <el-table-column label="设备密钥" prop="deviceSecret">
           <template #default="scope">
             <div class="secret-container flex items-center">
               <div v-if="!showSecretKeys[scope.row.id]" class="mr4">
@@ -152,16 +158,14 @@
         <el-table-column
           label="设备所属产品"
           prop="productDesc"
-          width="auto"
           :filters="productFilters"
           :filter-method="filterHandler"
         />
-        <el-table-column label="所属租户" prop="tenantName" width="auto" />
-        <el-table-column label="版本" prop="version" width="auto" />
+        <el-table-column label="所属租户" prop="tenantName" />
+        <el-table-column label="版本" prop="version" />
         <el-table-column
           label="设备状态"
           prop="status"
-          width="auto"
           :filters="[
             { text: '未激活', value: '1' },
             { text: '离线', value: '2' },
@@ -194,7 +198,7 @@
           </template>
         </el-table-column>
         <el-table-column label="最后上线时间" prop="lastOnlineTime" sortable />
-        <el-table-column fixed="right" label="操作" min-width="180" width="auto">
+        <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="scope">
             <el-button
               v-hasPerm="'deviceManage:device:detail'"
@@ -244,7 +248,6 @@
           </template>
         </el-table-column>
       </el-table>
-
       <pagination
         v-if="total > 0"
         v-model:total="total"
@@ -253,57 +256,15 @@
         @pagination="fetchData"
       />
     </el-card>
-    <!-- 新增弹窗 -->
-    <el-dialog
-      v-model="dialog.visible"
-      :title="dialog.title"
-      width="500px"
-      draggable
-      @close="handleCloseDialog"
-      @closed="handleDialogClosed"
-    >
-      <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-        <el-form-item label="设备描述" prop="deviceDesc" label-width="120">
-          <el-input v-model="formData.deviceDesc" placeholder="请输入设备描述" clearable />
-        </el-form-item>
-        <el-form-item label="设备密钥" prop="deviceSecret" label-width="120">
-          <el-input v-model="formData.deviceSecret" placeholder="请输入设备密钥" clearable />
-        </el-form-item>
-        <el-form-item label="机器码" prop="machineCode" label-width="120">
-          <el-input v-model="formData.machineCode" placeholder="请输入设备机器码" clearable />
-        </el-form-item>
-        <el-form-item
-          v-if="isEditTag === false"
-          label="设备所属产品"
-          prop="productId"
-          label-width="120"
-        >
-          <el-select
-            v-model="formData.productId"
-            placeholder="请选择设备所属产品"
-            filterable
-            clearable
-            style="width: 100%"
-            @change="handleQuery"
-          >
-            <el-option
-              v-for="item in productList"
-              :key="item.productId"
-              :label="item.productDesc"
-              :value="item.id ?? ''"
-            />
-          </el-select>
-        </el-form-item>
-      </el-form>
-
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="handleCloseDialog">取 消</el-button>
-          <el-button type="primary" @click="handleSubmit">确 定</el-button>
-        </div>
-      </template>
-    </el-dialog>
   </div>
+  <!-- 新增/编辑弹窗 -->
+  <DeviceDialog
+    v-model:visible="dialog.visible"
+    :is-edit="isEditTag"
+    :form-data="formData"
+    :product-list="productList"
+    @submit-success="handleSubmitSuccess"
+  />
   <!-- 用户导入 -->
   <DeviceImport
     v-model="importDialogVisible"
@@ -316,11 +277,11 @@
   <DeviceDetail v-model:visible="deviceDetailVisible" :device-info="currentDeviceInfo" />
 
   <!-- 绑定数据资源弹窗 -->
-  <BindResourceDialog
+  <!-- <BindResourceDialog
     v-model:visible="bindResourceDialogVisible"
     :device-id="currentDeviceId"
     @submit="handleBindResourceSubmit"
-  />
+  /> -->
   <!-- 激活弹窗 -->
   <ActivateDialog
     :visible="activateDialogVisible"
@@ -330,13 +291,13 @@
   />
 </template>
 <script setup lang="ts">
-import DeviceImport from "@/views/deviceManage/allDevice/components/deviceImport.vue";
-import DeviceDetail from "@/views/deviceManage/allDevice/components/deviceDetail.vue";
-import BindResourceDialog from "@/views/deviceManage/allDevice/components/BindResourceDialog.vue";
+import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImport.vue";
+import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetail.vue";
+// import BindResourceDialog from "@/views/deviceManage/allDevice/components/BindResourceDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
+import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
 import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
-import productApi from "@/api/device/product.api";
-import { requiredRule } from "@/utils/formRules";
+import productApi, { ProductForm } from "@/api/device/product.api";
 import { Device_STATUS } from "@/constants";
 import { TableColumnCtx } from "element-plus";
 
@@ -355,9 +316,9 @@ const showSecretKeys = reactive<{ [key: number]: boolean }>({});
  * 切换某设备密钥的显示/隐藏
  * @param id 设备ID
  */
-function toggleSecret(id: number) {
+const toggleSecret = (id: number) => {
   showSecretKeys[id] = !showSecretKeys[id];
-}
+};
 
 /**
  * 设备密钥脱敏显示
@@ -366,49 +327,41 @@ function toggleSecret(id: number) {
  * @param secret 原始密钥
  * @returns 脱敏后的密钥
  */
-function maskSecretKey(secret: string) {
+const maskSecretKey = (secret: string) => {
   if (!secret) return "";
   if (secret.length <= 4) return "****";
   return secret.slice(0, 2) + "****" + secret.slice(-2);
-}
+};
 
 const route = useRoute();
-
-const queryFormRef = ref();
-const productFormRef = ref();
-
 const loading = ref(false);
 const ids = ref<number[]>([]);
 const total = ref(0);
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
 const deviceDetailVisible = ref(false);
-const bindResourceDialogVisible = ref(false);
-const currentDeviceId = ref<string | number>("");
+// const bindResourceDialogVisible = ref(false);
+// const currentDeviceId = ref<string | number>("");
 const currentDeviceInfo = ref<DeviceForm>({});
-
 const deviceList = ref<Array<DeviceForm>>();
-const productList = ref();
+const productList = ref<ProductForm[]>([]);
 const productFilters = computed(() => {
   const list = productList.value || [];
   return list.map((p: any) => ({ text: p.productDesc, value: p.productDesc }));
 });
-
 /**
  * 新建/编辑设备弹窗状态
  */
 const dialog = reactive({
-  title: "",
   visible: false,
 });
+const isEditTag = ref(false);
 const deviceOverView = reactive({
   online: 0,
   total: 0,
   activated: 0,
 });
-
 const statusList = ref(Device_STATUS);
-
 /**
  * 设备表单模型
  */
@@ -423,16 +376,6 @@ const formData = reactive<DeviceForm>({
   status: 0,
   lastOnlineTime: "",
 });
-
-const rules = reactive({
-  // deviceName: [{ required: true, message: "请输入设备名称", trigger: "blur" }],
-  productId: [{ required: true, message: "请选择所属产品", trigger: "blur" }],
-  // status: [{ required: true, message: "请选择设备状态", trigger: "blur" }],
-  deviceDesc: requiredRule("设备描述不能为空"),
-  deviceSecret: requiredRule("设备密钥不能为空"),
-  machineCode: requiredRule("机器码不能为空"),
-});
-
 const queryParams = reactive<DevicePageQuery & { searchField?: string }>({
   page: 1,
   pageSize: 10,
@@ -444,43 +387,27 @@ const queryParams = reactive<DevicePageQuery & { searchField?: string }>({
 const tableColumns = [
   { prop: "deviceDesc", label: "设备描述" },
   { prop: "status", label: "设备状态" },
-  {
-    prop: "productId",
-    label: "所属产品",
-  },
+  { prop: "productId", label: "所属产品" },
 ];
-
-/**
- * 路由入参监听：支持通过产品跳转带入 productId
- */
-watch(
-  () => route.query.productId,
-  (newProductId) => {
-    if (newProductId) {
-      queryParams.productId = Number(newProductId);
-    }
-  },
-  { immediate: true }
-);
 /**
  * 根据列 prop 获取显示标签
  */
-function getFieldLabel(field: string) {
+const getFieldLabel = (field: string) => {
   const col = tableColumns.find((c) => c.prop === field);
   return col ? col.label : "";
-}
+};
 /**
  * 切换搜索字段时清空关键字
  */
-function handleFieldChange() {
+const handleFieldChange = () => {
   queryParams.keywords = "";
-}
+};
 /**
  * 拉取设备列表与概览数据
  * - 根据 queryParams 组装查询条件
  * - 支持产品、状态、设备描述筛选
  */
-function fetchData() {
+const fetchData = () => {
   loading.value = true;
   const data: any = {
     page: queryParams.page,
@@ -507,74 +434,63 @@ function fetchData() {
   deviceApi.overview().then((res) => {
     Object.assign(deviceOverView, res);
   });
-}
+};
 
 /**
  * 打开设备详情弹窗
  */
-function handleOpenDeviceDetail(row?: DeviceForm) {
+const handleOpenDeviceDetail = (row?: DeviceForm) => {
   deviceDetailVisible.value = true;
   currentDeviceInfo.value = row || {};
-}
+};
 
 /**
  * 查询：重置页码后获取数据
  */
-function handleQuery() {
+const handleQuery = () => {
   queryParams.page = 1;
   fetchData();
-}
+};
 
 /**
  * 重置查询条件并刷新
  */
-function handleResetQuery() {
-  queryFormRef.value.resetFields();
+const handleResetQuery = () => {
   queryParams.page = 1;
   fetchData();
-}
+};
 /**
  * 打开导入设备数据弹窗
  */
-function handleOpenImportDialog() {
+const handleOpenImportDialog = () => {
   importDialogVisible.value = true;
-}
-
-/**
- * 打开绑定数据资源弹窗
- */
-// function handleBindResource(deviceId: string | number) {
-//   currentDeviceId.value = deviceId;
-//   bindResourceDialogVisible.value = true;
-// }
+};
 
 /**
  * 处理绑定资源提交
  */
-function handleBindResourceSubmit(data: any) {
-  console.log("绑定资源数据:", data);
-  console.log("设备ID:", currentDeviceId.value);
-  // 这里可以调用API进行绑定操作
-}
+// const handleBindResourceSubmit = (data: any) => {
+//   console.log("绑定资源数据:", data);
+//   console.log("设备ID:", currentDeviceId.value);
+//   // 这里可以调用API进行绑定操作
+// };
 /**
  * 表格多选变化
  */
-function handleSelectionChange(selection: any) {
+const handleSelectionChange = (selection: any) => {
   ids.value = selection.map((item: any) => item.id);
-}
-const isEditTag = ref<boolean>();
+};
 /**
  * 打开新建/编辑设备弹窗
  * @param row 当前行数据（编辑）
  * @param isEdit 是否编辑模式
  */
-function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
-  isEditTag.value = isEdit;
-  if (isEdit) {
-    dialog.title = "修改设备";
+const handleOpenDialog = (row?: DeviceForm, isEdit?: boolean) => {
+  isEditTag.value = isEdit ?? false;
+  dialog.visible = true;
+  if (isEdit && row) {
     Object.assign(formData, row);
   } else {
-    dialog.title = "新建设备";
     formData.id = undefined;
     formData.deviceName = "";
     formData.deviceDesc = "";
@@ -586,58 +502,12 @@ function handleOpenDialog(row?: DeviceForm, isEdit?: boolean) {
     formData.deviceSecret = "";
     formData.machineCode = "";
   }
-  dialog.visible = true;
-}
-
-/**
- * 新建/编辑提交
- */
-function handleSubmit() {
-  productFormRef.value.validate((valid: any) => {
-    if (valid) {
-      loading.value = true;
-      if (dialog.title.includes("修改")) {
-        deviceApi
-          .update(formData)
-          .then(() => {
-            ElMessage.success("修改成功");
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
-      } else {
-        deviceApi
-          .create({
-            deviceDesc: formData.deviceDesc,
-            productId: formData.productId,
-            deviceSecret: formData.deviceSecret,
-            machineCode: formData.machineCode,
-          })
-          .then(() => {
-            ElMessage.success({ type: "success", message: "新增成功" });
-            handleCloseDialog();
-            handleResetQuery();
-          })
-          .finally(() => (loading.value = false));
-      }
-    }
-  });
-}
-
-/**
- * 关闭弹窗
- */
-function handleCloseDialog() {
+};
+const handleSubmitSuccess = () => {
   dialog.visible = false;
-}
-/**
- * 弹窗关闭后清理表单校验状态
- */
-function handleDialogClosed() {
-  productFormRef.value.resetFields();
-  productFormRef.value.clearValidate();
-}
-function handleDelete(id?: any) {
+  fetchData();
+};
+const handleDelete = (id?: any) => {
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -659,7 +529,7 @@ function handleDelete(id?: any) {
       ElMessage.info("已取消删除");
     }
   );
-}
+};
 /**
  * 列过滤方法
  * @param value 选中的筛选值（字符串）
@@ -681,7 +551,18 @@ const handleActivate = (row: DeviceForm) => {
   activateDialogVisible.value = true;
   currentDeviceInfo.value = row || {};
 };
-
+/**
+ * 路由入参监听：支持通过产品跳转带入 productId
+ */
+watch(
+  () => route.query.productId,
+  (newProductId) => {
+    if (newProductId) {
+      queryParams.productId = Number(newProductId);
+    }
+  },
+  { immediate: true }
+);
 onMounted(() => {
   handleQuery();
   productApi
@@ -704,6 +585,13 @@ onMounted(() => {
 .flex-col {
   display: flex;
   flex-direction: column;
+  .el-statistic {
+    position: relative;
+    top: 4px;
+    &_head {
+      margin-bottom: 0;
+    }
+  }
 }
 
 .top-content {
