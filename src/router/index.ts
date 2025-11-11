@@ -1,78 +1,78 @@
 import type { App } from "vue";
-import { createRouter, createWebHashHistory, type RouteRecordRaw } from "vue-router";
+import type { RouteRecordRaw } from "vue-router";
+import { createRouter, createWebHistory } from "vue-router";
+import { qiankunWindow } from "vite-plugin-qiankun/dist/helper";
 
 export const Layout = () => import("@/layouts/index.vue");
-
-// 静态路由
 export const constantRoutes: RouteRecordRaw[] = [
   {
-    path: "/redirect",
-    component: Layout,
-    meta: { hidden: true },
-    children: [
-      {
-        path: "/redirect/:path(.*)",
-        component: () => import("@/views/redirect/index.vue"),
-      },
-    ],
-  },
-
-  {
-    path: "/login",
-    component: () => import("@/views/login/index.vue"),
-    meta: { hidden: true },
-  },
-
-  {
     path: "/",
-    name: "/",
-    component: Layout,
-    redirect: "/profile",
+    redirect: "/tenant",
+  },
+  {
+    path: "/tenant",
+    component: () => import("@/layouts/index.vue"),
     children: [
       {
-        path: "401",
-        component: () => import("@/views/error/401.vue"),
-        meta: { hidden: true },
-      },
-      {
-        path: "404",
-        component: () => import("@/views/error/404.vue"),
-        meta: { hidden: true },
-      },
-      {
-        path: "profile",
-        name: "Profile",
-        component: () => import("@/views/profile/index.vue"),
-        meta: { title: "个人中心", icon: "user", hidden: true },
+        path: "",
+        name: "Tenant",
+        component: () => import("@/views/tenant/index.vue"),
+        meta: { title: "租户中心", isInSiderMenu: true, icon: "org_top" },
       },
     ],
   },
-
-  // Resource相关路由 - 隐藏菜单但可访问
   {
-    path: "/resource",
-    component: Layout,
-    meta: { hidden: true },
+    path: "/system",
+    component: () => import("@/layouts/index.vue"),
+    meta: { title: "安全管理", isInSiderMenu: true, icon: "system" },
     children: [
       {
-        path: "resourceManage",
-        name: "ResourceManage",
-        component: () => import("@/views/resource/resourceManage/index.vue"),
-        meta: {
-          title: "数据资源管理",
-          hidden: true,
-          showBack: true,
-        },
+        path: "user",
+        name: "User",
+        component: () => import("@/views/system/user/index.vue"),
+        meta: { title: "用户管理", isInSiderMenu: true, icon: "user" },
       },
       {
-        path: "tableManage",
-        name: "TableManage",
-        component: () => import("@/views/resource/tableManage/index.vue"),
-        meta: {
-          title: "表管理",
-          hidden: true,
-          showBack: true,
-        },
+        path: "role",
+        name: "Role",
+        component: () => import("@/views/system/role/index.vue"),
+        meta: { title: "角色管理", isInSiderMenu: true, icon: "role" },
+      },
+      {
+        path: "menu",
+        name: "Menu",
+        component: () => import("@/views/system/user/index.vue"),
+        meta: { title: "菜单管理", isInSiderMenu: true, icon: "menu" },
+      },
+    ],
+  },
+  {
+    path: "/device",
+    name: "device",
+    component: () => import("@/layouts/index.vue"), // 如果父级有自己的页面，也可以用现有组件
+    meta: {
+      title: "设备管理",
+      isInSiderMenu: true,
+      icon: "common-device",
+    },
+    children: [
+      {
+        path: "product", // 二级路由访问地址：/product/list
+        name: "product",
+        component: () => import("@/views/deviceManage/productManage/index.vue"),
+        meta: { title: "产品列表", isInSiderMenu: true, icon: "common-stack" },
+      },
+      {
+        path: "allDevice",
+        name: "deviceDetail",
+        component: () => import("@/views/deviceManage/allDevice/index.vue"),
+        meta: { title: "设备概览", isInSiderMenu: true, icon: "common-monitor" },
+      },
+      {
+        path: "otaUpgrade",
+        name: "otaUpgrade",
+        component: () => import("@/views/deviceManage/ota/index.vue"),
+        meta: { title: "OTA升级", isInSiderMenu: true, icon: "dataManager" },
       },
     ],
   },
@@ -82,12 +82,14 @@ export const constantRoutes: RouteRecordRaw[] = [
  * 创建路由
  */
 const router = createRouter({
-  history: createWebHashHistory(),
-  routes: constantRoutes,
+  // history: createWebHashHistory(),
+  history: qiankunWindow.__POWERED_BY_QIANKUN__
+    ? createWebHistory("/cloud/Apex") // base 路径与 vite.config.ts 保持一致
+    : createWebHistory("/Apex"),
+  routes: [...constantRoutes],
   // 刷新时，滚动条位置还原
   scrollBehavior: () => ({ left: 0, top: 0 }),
 });
-
 // 全局注册 router
 export function setupRouter(app: App<Element>) {
   app.use(router);

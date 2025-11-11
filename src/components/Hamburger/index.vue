@@ -1,5 +1,5 @@
 <template>
-  <div class="hamburger-wrapper" @click="toggleClick">
+  <div v-if="!isQiankun" class="hamburger-wrapper" @click="toggleClick">
     <div :class="['i-svg:collapse', { hamburger: true, 'is-active': isActive }, hamburgerClass]" />
   </div>
 </template>
@@ -8,7 +8,9 @@
 import { useSettingsStore } from "@/store";
 import { ThemeMode, SidebarColor } from "@/enums/settings/theme.enum";
 import { LayoutMode } from "@/enums/settings/layout.enum";
+import { isQiankunEnv } from "@/plugins/qiankun";
 
+const isQiankun = isQiankunEnv();
 defineProps({
   isActive: { type: Boolean, required: true },
 });

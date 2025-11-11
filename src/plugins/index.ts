@@ -10,6 +10,7 @@ import { setupWebSocket } from "./websocket";
 import { InstallCodeMirror } from "codemirror-editor-vue3";
 import { setupVxeTable } from "./vxeTable";
 import { setupSplitPanel } from "@/plugins/splitPanel";
+import { isQiankunEnv } from "@/plugins/qiankun";
 
 export default {
   install(app: App<Element>) {
@@ -24,7 +25,9 @@ export default {
     // Element-plus图标
     setupElIcons(app);
     // 路由守卫
-    setupPermission();
+    if (!isQiankunEnv()) {
+      //  setupPermission();
+    }
     // WebSocket服务
     // setupWebSocket();
     // vxe-table

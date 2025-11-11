@@ -24,14 +24,13 @@ const AuthAPI = {
   },
 
   /** 刷新 token 接口*/
-  refreshToken(refreshToken: string) {
+  refreshToken(data: any) {
     return request<any, LoginResult>({
-      url: `${AUTH_BASE_URL}/refreshToken`,
+      url: `${AUTH_BASE_URL}/refresh`,
       method: "post",
-      data: { refreshToken },
+      data,
       headers: {
         "Content-Type": "application/json",
-        Authorization: "no-auth",
       },
     });
   },

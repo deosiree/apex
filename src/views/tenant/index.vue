@@ -1,50 +1,47 @@
 <!-- 用户管理 -->
 <template>
   <div class="app-container">
-    <div class="flex flex-col h-full">
-      <div class="flex flex-col">
-        <div class="top-content flex gap-16px mb-16px">
-          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-            <div class="icon-wrapper flex-center p-12px">
-              <div class="i-svg:common-office-building w-full h-full"></div>
+    <div class="tenant-page">
+      <div class="tenant-header">
+        <div class="top-content">
+          <div class="top-content__item">
+            <div class="icon-wrapper">
+              <div class="icon-svg i-svg:common-office-building"></div>
             </div>
-            <div class="flex-col ml-32px">
-              <span class="text-color">租户总数</span>
-              <div class="text-32px font-700 color-[#3a3636] text-color">11</div>
-            </div>
-          </div>
-          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-            <div class="icon-wrapper flex-center p-12px">
-              <div class="i-svg:common-unlock w-full h-full"></div>
-            </div>
-
-            <div class="flex-col ml-32px">
-              <span class="text-color">激活用户</span>
-              <div class="text-32px font-700 color-[#3a3636] text-color">223</div>
+            <div class="stat-info">
+              <span class="stat-title">租户总数</span>
+              <div class="stat-value">11</div>
             </div>
           </div>
-          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-            <div class="icon-wrapper flex-center p-12px">
-              <div class="i-svg:common-user-1 w-full h-full"></div>
+          <div class="top-content__item">
+            <div class="icon-wrapper">
+              <div class="icon-svg i-svg:common-unlock"></div>
             </div>
-
-            <div class="flex-col ml-32px">
-              <span class="text-color">用户总数</span>
-              <div class="text-32px font-700 color-[#3a3636] text-color">334</div>
+            <div class="stat-info">
+              <span class="stat-title">激活用户</span>
+              <div class="stat-value">223</div>
             </div>
           </div>
-          <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-            <div class="icon-wrapper flex-center p-12px">
-              <div class="i-svg:common-device-org w-full h-full"></div>
+          <div class="top-content__item">
+            <div class="icon-wrapper">
+              <div class="icon-svg i-svg:common-user-1"></div>
             </div>
-            <div class="flex-col ml-32px">
-              <span class="text-color">设备总数</span>
-              <div class="text-32px font-700 color-[#3a3636] text-color">11</div>
+            <div class="stat-info">
+              <span class="stat-title">用户总数</span>
+              <div class="stat-value">334</div>
+            </div>
+          </div>
+          <div class="top-content__item">
+            <div class="icon-wrapper">
+              <div class="icon-svg i-svg:common-device-org"></div>
+            </div>
+            <div class="stat-info">
+              <span class="stat-title">设备总数</span>
+              <div class="stat-value">11</div>
             </div>
           </div>
         </div>
       </div>
-
       <el-card shadow="hover" class="data-table">
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">租户列表</div>
@@ -600,33 +597,71 @@ onMounted(() => {
 });
 </script>
 <style lang="scss">
-.top-content {
-  .item {
-    display: flex;
-    align-items: center;
-    height: 94px;
-    padding-left: 16px;
-    background-color: var(--menu-background);
-  }
+.tenant-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
+
+.tenant-header {
+  display: flex;
+  flex-direction: column;
+}
+
+.top-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.top-content__item {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  min-width: 200px;
+  height: 94px;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #a5a5a5;
+  background-color: var(--menu-background);
+}
+
 .icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 56px;
   height: 56px;
+  padding: 12px;
   background-color: var(--el-color-primary-light-9);
   border-radius: 4px;
 }
-.icon-wrapper-2 {
-  background-color: var(--el-color-success-light-9);
+
+.icon-svg {
+  width: 100%;
+  height: 100%;
 }
-.text-color {
+
+.stat-info {
+  display: flex;
+  flex-direction: column;
+  margin-left: 32px;
+}
+
+.stat-title {
   color: var(--el-text-color-primary);
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #3a3636;
 }
 
 /* 工具栏响应式布局 */
 .data-table__toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
   align-items: center;
   justify-content: space-between;
 }
@@ -646,13 +681,12 @@ onMounted(() => {
 
 .search-input {
   flex-shrink: 0;
-  width: 220px;
+  width: 150px;
   min-width: 200px;
 }
 
 .action-buttons {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
 }
 

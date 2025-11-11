@@ -1,7 +1,7 @@
 <template>
-  <div class="app-container flex flex-col">
-    <el-card shadow="hover" class="data-table">
-      <div class="data-table__toolbar">
+  <div class="app-container flex flex-col h-full">
+    <el-card shadow="hover" class="data-table h-full">
+      <div class="data-table__toolbar flex flex-justify-between mb-[10px]">
         <div class="data-table__toolbar--actions">
           <div class="roleList">角色列表</div>
         </div>
@@ -78,7 +78,7 @@
         </el-table-column>
       </el-table>
 
-      <pagination
+      <Pagination
         v-if="total > 0"
         v-model:total="total"
         v-model:page="queryParams.page"
@@ -91,7 +91,7 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
-      :width="drawerSize"
+      width="40%"
       draggable
       @close="handleCloseDialog"
       @closed="handleClosedDialog"
@@ -146,25 +146,16 @@
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "@/store/modules/app.store";
-import { DeviceEnum } from "@/enums/settings/device.enum";
-
-import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
-
-// import PermissionDialog from "./components/PermissionDialog.vue";
 import PermissionDialogWithTree from "./components/PermissionDialogWithTree.vue";
+import Pagination from "@/components/Pagination/index.vue";
 import type { PermNode, PermissionSubmitData } from "./components/types";
-
+import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import menuApi from "@/api/system/menu.api";
 defineOptions({
   name: "Role",
   inheritAttrs: false,
 });
-
-const appStore = useAppStore();
-
 const roleFormRef = ref();
-
 const loading = ref(false);
 const ids = ref<number[]>([]);
 const total = ref(0);
@@ -184,9 +175,6 @@ const dialog = reactive({
   title: "",
   visible: false,
 });
-
-const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "60%"));
-
 // 角色表单
 const formData = reactive({
   roleName: "",
@@ -363,3 +351,9 @@ onMounted(() => {
   handleQuery();
 });
 </script>
+<style lang="scss" scoped>
+.h-full {
+  width: 100%;
+  height: 100%;
+}
+</style>

@@ -14,10 +14,10 @@ export function useLayoutMenu() {
   const activeTopMenuPath = computed(() => appStore.activeTopMenuPath);
 
   // 常规路由（左侧菜单或顶部菜单）
-  const routes = computed(() => permissionStore.routes);
-
-  // 混合布局左侧菜单路由
-  const sideMenuRoutes = computed(() => permissionStore.sideMenuRoutes);
+  // const routes = computed(() => permissionStore.routes);
+  //
+  // // 混合布局左侧菜单路由
+  // const sideMenuRoutes = computed(() => permissionStore.sideMenuRoutes);
 
   // 当前激活的菜单
   const activeMenu = computed(() => {
@@ -32,8 +32,8 @@ export function useLayoutMenu() {
   });
 
   return {
-    routes,
-    sideMenuRoutes,
+    // routes,
+    // sideMenuRoutes,
     activeMenu,
     activeTopMenuPath,
   };

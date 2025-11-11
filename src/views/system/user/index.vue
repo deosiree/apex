@@ -1,46 +1,46 @@
 <!-- 用户管理 -->
 <template>
-  <div class="app-container">
+  <div class="app-container h-full">
     <div class="flex flex-col h-full">
-      <div class="search-container">
-        <div class="search-fields">
-          <el-input
-            v-model="queryParams.userName"
-            placeholder="请输入用户名称"
-            clearable
-            class="search-input"
-            @keyup.enter="handleQuery"
-          />
-          <el-select
-            v-model="queryParams.roleId"
-            placeholder="请选择角色"
-            clearable
-            class="search-select"
-          >
-            <el-option
-              v-for="item in roleOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-          <el-select
-            v-model="queryParams.enable"
-            placeholder="全部"
-            clearable
-            class="search-select status-select"
-          >
-            <el-option label="正常" :value="1" />
-            <el-option label="禁用" :value="0" />
-          </el-select>
-          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-        </div>
-      </div>
-      <el-card shadow="hover" class="data-table">
+      <el-card shadow="hover" class="data-table h-full">
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">用户列表</div>
           <div class="data-table__toolbar--tools">
             <div class="action-buttons">
+              <div class="search-fields">
+                <el-input
+                  v-model="queryParams.userName"
+                  placeholder="请输入用户名称"
+                  clearable
+                  class="search-input"
+                  @keyup.enter="handleQuery"
+                />
+                <el-select
+                  v-model="queryParams.roleId"
+                  placeholder="请选择角色"
+                  clearable
+                  class="search-select"
+                >
+                  <el-option
+                    v-for="item in roleOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+                <el-select
+                  v-model="queryParams.enable"
+                  placeholder="全部"
+                  clearable
+                  class="search-select status-select"
+                >
+                  <el-option label="正常" :value="1" />
+                  <el-option label="禁用" :value="0" />
+                </el-select>
+                <el-button type="default" icon="search" class="mr-[12px]" @click="handleQuery">
+                  搜索
+                </el-button>
+              </div>
               <el-button
                 v-hasPerm="['sys:user:add']"
                 type="default"
@@ -143,7 +143,7 @@
           </el-table-column>
         </el-table>
 
-        <pagination
+        <Pagination
           v-if="total > 0"
           v-model:total="total"
           v-model:page="queryParams.page"
@@ -158,7 +158,7 @@
       v-model="dialog.visible"
       :title="dialog.title"
       append-to-body
-      :width="drawerSize"
+      width="40%"
       draggable
       @close="handleCloseDialog"
     >
@@ -237,22 +237,16 @@
         </div>
       </template>
     </el-dialog>
-
     <!-- 用户导入 -->
     <UserImport v-model="importDialogVisible" @import-success="handleQuery()" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "@/store/modules/app.store";
-import { DeviceEnum } from "@/enums/settings/device.enum";
-
 import UserAPI, { UserForm, UserPageQuery, UserPageVO } from "@/api/system/user.api";
 import { formRules, requiredRule } from "@/utils/formRules";
-
 import RoleAPI from "@/api/system/role.api";
-// import OrgAPI from "@/api/system/org.api";
-
+import Pagination from "@/components/Pagination/index.vue";
 import UserImport from "./components/UserImport.vue";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
 
@@ -262,10 +256,8 @@ defineOptions({
 });
 import userApi from "@/api/system/user.api";
 import { ElMessage } from "element-plus";
-import { useI18n } from "vue-i18n";
+
 import TenantApi from "@/api/system/tenant.api";
-const { t } = useI18n();
-const appStore = useAppStore();
 
 const queryFormRef = ref();
 const userFormRef = ref();
@@ -283,7 +275,6 @@ const dialog = reactive({
   visible: false,
   title: "新增用户",
 });
-const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "60%"));
 
 const formData = reactive<UserForm & { roleId?: string | number; orgId?: string[] }>({
   enable: 1,
@@ -311,17 +302,6 @@ const roleOptions = ref<{ label: string; value: string }[]>();
 
 //租户下拉数据
 const tenantOptions = ref<{ label: string; value: string }[]>();
-
-//组织下拉数据
-// const orgOptions = ref<any[]>([]);
-
-// 级联选择器配置
-// const cascaderProps = {
-//   value: "value",
-//   label: "label",
-//   children: "children",
-//   checkStrictly: true, // 允许选择任意一级
-// };
 
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
@@ -374,27 +354,6 @@ function handleUnRockUser(row: UserPageVO) {
   });
 }
 
-// 重置密码
-// function handleResetPassword(row: UserPageVO) {
-//   ElMessageBox.prompt("请输入用户【" + row.userName + "】的新密码", "重置密码", {
-//     confirmButtonText: "确定",
-//     cancelButtonText: "取消",
-//   }).then(
-//     ({ value }) => {
-//       if (!value || value.length < 6) {
-//         ElMessage.warning("密码至少需要6位字符，请重新输入");
-//         return false;
-//       }
-//       UserAPI.resetPassword(row.id, value).then(() => {
-//         ElMessage.success("密码重置成功，新密码是：" + value);
-//       });
-//     },
-//     () => {
-//       ElMessage.info("已取消重置密码");
-//     }
-//   );
-// }
-
 /**
  * 打开弹窗
  *
@@ -403,7 +362,7 @@ function handleUnRockUser(row: UserPageVO) {
 async function handleOpenDialog(row?: UserForm) {
   dialog.visible = true;
   if (row && row.id) {
-    dialog.title = t("user.editUser");
+    dialog.title = "编辑用户";
     // 编辑时回填数据
     Object.assign(formData, {
       id: row.id,
@@ -417,7 +376,7 @@ async function handleOpenDialog(row?: UserForm) {
       password: row.password,
     });
   } else {
-    dialog.title = t("user.addUser");
+    dialog.title = "添加用户";
     // 新增时重置表单
     Object.assign(formData, {
       id: undefined,
@@ -584,6 +543,11 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
+.h-full {
+  width: 100%;
+  height: 100%;
+}
+
 /* 搜索区域响应式布局 */
 .search-container {
   padding-bottom: 16px;

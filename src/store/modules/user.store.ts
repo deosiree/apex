@@ -90,7 +90,7 @@ export const useUserStore = defineStore("user", () => {
 
     // 2. 重置其他模块状态
     // 重置路由
-    usePermissionStoreHook().resetRouter();
+    // usePermissionStoreHook().resetRouter();
     // 清除字典缓存
     useDictStoreHook().clearDictCache();
     // 清除标签视图
@@ -125,9 +125,10 @@ export const useUserStore = defineStore("user", () => {
     }
 
     return new Promise<void>((resolve, reject) => {
-      AuthAPI.refreshToken(refreshToken)
-        .then((data) => {
-          const { accessToken, refreshToken: newRefreshToken } = data;
+      AuthAPI.refreshToken({ refresh_token: refreshToken })
+        .then((res) => {
+          console.log(res, "刷新token");
+          const { accessToken, refreshToken: newRefreshToken } = res.result;
           // 更新令牌，保持当前记住我状态
           Auth.setTokens(accessToken, newRefreshToken, Auth.getRememberMe());
           resolve();

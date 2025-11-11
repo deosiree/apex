@@ -10,7 +10,7 @@ import fs from "fs";
 import UnoCSS from "unocss/vite";
 import { resolve } from "path";
 import { name, version, engines, dependencies, devDependencies } from "./package.json";
-
+import qiankun from "vite-plugin-qiankun";
 // 平台的名称、版本、运行所需的 node 版本、依赖、构建时间的类型提示
 const __APP_INFO__ = {
   pkg: { name, version, engines, dependencies, devDependencies },
@@ -31,7 +31,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
   const isProduction = mode === "production";
 
   return {
-    base: isProduction ? getBaseBuildUrl() : "/",
+    base: isProduction ? getBaseBuildUrl() : "/Apex/",
     resolve: {
       alias: {
         "@": pathSrc,
@@ -50,6 +50,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
       host: "0.0.0.0",
       port: +env.VITE_APP_PORT,
       open: true,
+      cors: true, // 开启跨域
       proxy: {
         // 代理 /dev-api 的请求
         [env.VITE_APP_BASE_API]: {
@@ -61,6 +62,11 @@ export default defineConfig(({ mode }: ConfigEnv) => {
     },
     plugins: [
       vue(),
+      // 配置 qiankun 插件
+      qiankun(__APP_INFO__.pkg.name, {
+        // 使用统一配置的子应用名称
+        useDevMode: true,
+      }),
       env.VITE_MOCK_DEV_SERVER === "true" ? mockDevServerPlugin() : null,
       UnoCSS(),
       // API 自动导入
@@ -78,8 +84,8 @@ export default defineConfig(({ mode }: ConfigEnv) => {
         },
         vueTemplate: true,
         // 导入函数类型声明文件路径 (false:关闭自动生成)
-        dts: false,
-        // dts: "src/types/auto-imports.d.ts",
+        // dts: false,
+        dts: "src/types/auto-imports.d.ts",
       }),
       // 组件自动导入
       Components({

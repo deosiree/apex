@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     :title="'【' + roleName + '】权限配置'"
-    :size="drawerSize"
+    width="40%"
     body-class="per-body"
     @close="handleClose"
   >
@@ -32,10 +32,9 @@
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "@/store/modules/app.store";
-import { DeviceEnum } from "@/enums/settings/device.enum";
 import type { PermNode, PermissionSubmitData } from "./types";
 import PermissionTree from "./PermissionTree.vue";
+import { computed, ref } from "vue";
 
 /**
  * 权限对话框组件属性
@@ -60,8 +59,6 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
-const appStore = useAppStore();
-
 // 权限树组件引用
 const permissionTreeRef = ref();
 
@@ -75,9 +72,6 @@ const selectedMenuIds = computed({
   get: () => props.selectedIds,
   set: (value) => emit("update:selectedIds", value),
 });
-
-const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
-
 /**
  * 处理选中ID变化
  * @param selectedIds 选中的权限ID列表
@@ -120,7 +114,6 @@ function handleClose(): void {
  */
 function handleSubmit(): void {
   if (props.roleId) {
-    console.log(selectedMenuIds.value, "selectedMenuIds.value");
     emit("submit", {
       roleId: props.roleId,
       menuIds: selectedMenuIds.value.map((id) => parseInt(id, 10)),

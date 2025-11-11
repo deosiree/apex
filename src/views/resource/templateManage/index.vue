@@ -38,9 +38,9 @@
             :filter-method="filterHandler"
           >
             <template #default="{ row }">
-              <span v-if="row.type == 1">模型库</span>
-              <span v-if="row.type == 2">历史库</span>
-              <span v-if="row.type == 3">实时库</span>
+              <span v-if="row.type == 1">关系库</span>
+              <span v-if="row.type == 2">时序库</span>
+              <span v-if="row.type == 3">缓存库</span>
             </template>
           </el-table-column>
 
