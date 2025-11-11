@@ -53,6 +53,10 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({
+  name: "ProductDetailDialog",
+  inheritAttrs: false,
+});
 // 定义组件属性
 interface Props {
   visible: boolean;

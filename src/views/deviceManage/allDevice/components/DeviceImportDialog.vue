@@ -6,7 +6,7 @@
       draggable
       :close-on-click-modal="false"
       title="导入数据"
-      width="600px"
+      width="500px"
       @close="handleClose"
     >
       <el-scrollbar max-height="60vh">

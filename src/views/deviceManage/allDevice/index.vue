@@ -208,12 +208,12 @@
   />
 </template>
 <script setup lang="ts">
-import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImport.vue";
+import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
 import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetail.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
 import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
 import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
-import productApi, { ProductForm } from "@/api/device/product.api";
+import productApi from "@/api/device/product.api";
 
 defineOptions({
   name: "Device",
@@ -229,7 +229,7 @@ const importDialogVisible = ref(false);
 const deviceDetailVisible = ref(false);
 const currentDeviceInfo = ref<DeviceForm>({});
 const deviceList = ref<Array<DeviceForm>>();
-const productList = ref<ProductForm[]>([]);
+const productList = ref<any[]>([]);
 /**
  * 新建/编辑设备弹窗状态
  */

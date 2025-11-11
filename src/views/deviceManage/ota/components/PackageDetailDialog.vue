@@ -112,7 +112,10 @@
 import { ref, reactive, watch } from "vue";
 import { ElMessage } from "element-plus";
 import otaUpgradeApi from "@/api/device/otaUpgrade.api";
-
+defineOptions({
+  name: "OtaPackageDetailDialog",
+  inheritAttrs: false,
+});
 // 定义组件属性
 interface Props {
   visible: boolean;
