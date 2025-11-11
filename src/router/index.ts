@@ -30,7 +30,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: "user",
         name: "User",
         component: () => import("@/views/system/user/index.vue"),
-        meta: { title: "用户管理", isInSiderMenu: true, icon: "user" },
+        meta: { title: "用户管理", isInSiderMenu: true, icon: "user-manage" },
       },
       {
         path: "role",
@@ -41,8 +41,20 @@ export const constantRoutes: RouteRecordRaw[] = [
       {
         path: "menu",
         name: "Menu",
-        component: () => import("@/views/system/user/index.vue"),
+        component: () => import("@/views/system/menu/index.vue"),
         meta: { title: "菜单管理", isInSiderMenu: true, icon: "menu" },
+      },
+      {
+        path: "/config",
+        name: "Config",
+        component: () => import("@/views/system/config/index.vue"),
+        meta: { title: "安全设置", isInSiderMenu: true, icon: "common-safe", alwaysShow: false },
+      },
+      {
+        path: "/profile",
+        name: "Profile",
+        component: () => import("@/views/profile/index.vue"),
+        meta: { title: "个人中心", isInSiderMenu: true, icon: "common-stack", alwaysShow: false },
       },
     ],
   },
