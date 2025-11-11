@@ -144,3 +144,9 @@ export interface DialogModel {
   title?: string;
   visible: boolean;
 }
+export interface OTAPageQuery extends PageQuery {
+  productId?: number;
+  packageName?: string;
+  packageDesc?: string;
+  packageVersion?: string;
+}
