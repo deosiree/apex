@@ -13,7 +13,8 @@ import {
   flattenRoutesBySlashRule,
   usePermissionStoreHook,
 } from "@/store/modules/permission.store";
-import { getLevelRoutes } from "@/router/utils";
+
+import { Auth } from "@/utils/auth";
 let instance: App | null = null;
 
 /**
@@ -49,6 +50,10 @@ export function registerQiankunLifecycle(createApp: () => App) {
       // 注册菜单到主应用
       if (props.registerMenu && props.menuList) {
         await registerMenuToMain(props.registerMenu, props.menuList);
+      }
+      //拦截到主应用传递的token
+      if (props.accessToken && props.refreshToken) {
+        Auth.setTokens(props.accessToken, props.refreshToken, false);
       }
 
       // 监听主应用下发的全局状态
