@@ -10,7 +10,7 @@
         <LangSelect />
       </div>
       <!-- 主题切换-->
-      <div class="flex align--center">
+      <div class="flex align--center" style="display: none">
         <button
           class="icon-btn cursor-pointer relative inline-flex h-7 w-40px items-center rounded-full border-2 border-transparent bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           @click="handleToggle"
@@ -112,7 +112,7 @@ const handleToggle = () => {
  * 打开个人中心页面
  */
 function handleProfileClick() {
-  router.push({ name: "Profile" });
+  router.push({ path: "/profile" });
 }
 
 // 根据主题和侧边栏配色方案选择样式类

@@ -16,7 +16,6 @@ function formatRoutes(routesList: [][]) {
 }
 
 function formatTwoStageRoutes(routesList: RouteRecordRaw[]) {
-  console.log(routesList, "routesList");
   if (routesList.length === 0) return routesList;
   const newRoutesList: RouteRecordRaw[] = [];
   const baseRoute: any = routesList.find((item) => item.path === "/");
