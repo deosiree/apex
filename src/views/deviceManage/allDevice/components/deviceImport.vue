@@ -213,21 +213,24 @@ const handleFileChange = (file: UploadUserFile, fileList: UploadUserFile[]) => {
 // 下载导入模板
 const handleDownloadTemplate = () => {
   deviceApi.downloadTemplate().then((response: any) => {
-    const fileData = response.data;
-    const fileName = decodeURI(response.headers["content-disposition"].split(";")[1].split("=")[1]);
-    const fileType =
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
-
-    const blob = new Blob([fileData], { type: fileType });
+    const fileData = response.content;
+    const fileName = response.fileName || "device_template.xlsx";
+    // 将 Base64 转为 Blob
+    const byteCharacters = atob(fileData);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
     const downloadUrl = window.URL.createObjectURL(blob);
-
     const downloadLink = document.createElement("a");
     downloadLink.href = downloadUrl;
     downloadLink.download = fileName;
-
     document.body.appendChild(downloadLink);
     downloadLink.click();
-
     document.body.removeChild(downloadLink);
     window.URL.revokeObjectURL(downloadUrl);
   });
@@ -242,7 +245,7 @@ const handleUpload = async () => {
     const file = importFormData.files[0]?.raw as File;
     await deviceApi.import({
       file,
-      productId: Number(importFormData.productId),
+      productId: importFormData.productId,
     });
     ElMessage.success("设备批量导入成功");
     emit("import-success");

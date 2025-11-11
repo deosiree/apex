@@ -39,8 +39,17 @@
         <el-table-column label="产品名称" prop="productKey" />
         <el-table-column label="产品别名" prop="productAlias" />
         <el-table-column label="产品描述" prop="productDesc" />
-        <el-table-column fixed="right" label="操作" align="center" width="150">
+        <el-table-column fixed="right" label="操作" align="center">
           <template #default="{ row }">
+            <el-button
+              type="primary"
+              size="small"
+              link
+              icon="files"
+              @click="handleUpgradeManage(row)"
+            >
+              升级包管理
+            </el-button>
             <el-button
               v-hasPerm="'deviceManage:product:edit'"
               type="primary"
@@ -126,6 +135,18 @@
         </div>
       </template>
     </el-dialog>
+    <!-- 升级包管理弹窗 -->
+    <el-dialog
+      v-model="upgradeDialog.visible"
+      title="升级包管理"
+      width="80%"
+      top="5vh"
+      :close-on-click-modal="false"
+      destroy-on-close
+      draggable
+    >
+      <UpgradePackageManager :product="upgradeDialog.product" />
+    </el-dialog>
   </div>
 </template>
 <script setup lang="ts">
@@ -134,7 +155,7 @@ defineOptions({
   inheritAttrs: false,
 });
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
-
+import UpgradePackageManager from "@/views/deviceManage/productManage/components/UpgradePackageManager.vue";
 const productFormRef = ref<InstanceType<typeof ElForm>>();
 const loading = ref(false);
 const submitting = ref(false);
@@ -151,6 +172,7 @@ const queryParams = reactive<ProductPageQuery>({
   page: 1,
   pageSize: 10,
   keywords: "",
+  productId: null,
 });
 // 弹窗
 const dialog = reactive({
@@ -172,6 +194,7 @@ const fetchData = async () => {
       page: queryParams.page,
       pageSize: queryParams.pageSize,
       productDesc: queryParams.keywords,
+      productId: formData.id,
     });
     productList.value = res.list || [];
     total.value = Number(res.total || 0);
@@ -243,7 +266,14 @@ const resetForm = () => {
   productFormRef.value?.resetFields();
   productFormRef.value?.clearValidate();
 };
-
+const upgradeDialog = reactive({
+  visible: false,
+  product: null as ProductForm | null,
+});
+const handleUpgradeManage = (row: ProductForm) => {
+  upgradeDialog.product = row;
+  upgradeDialog.visible = true;
+};
 onMounted(() => {
   handleQuery();
 });

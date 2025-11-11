@@ -126,9 +126,21 @@ export interface OTAForm {
   availableVersions?: any;
 }
 
-export interface OTAPageQuery extends PageQuery {
-  productId?: number;
+export interface UpgradePageQuery extends PageQuery {
+  productId?: string | number | undefined | null;
   packageName?: string;
-  packageDesc?: string;
-  packageVersion?: string;
+}
+
+export interface UpgradeFormData {
+  id: string;
+  packageName: string;
+  productId: string | number | undefined | null;
+  packageVersion: string;
+  targetVersion: string;
+  description: string;
+  packageFile: string;
+}
+export interface DialogModel {
+  title?: string;
+  visible: boolean;
 }

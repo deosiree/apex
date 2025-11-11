@@ -72,9 +72,9 @@ const DeviceAPI = {
   /** 下载用户导入模板 */
   downloadTemplate() {
     return request({
-      url: `${DEVICE_BASE_URL}/template`,
+      url: `${DEVICE_BASE_URL}/template/get`,
       method: "get",
-      responseType: "blob",
+      // responseType: "blob",
     });
   },
 

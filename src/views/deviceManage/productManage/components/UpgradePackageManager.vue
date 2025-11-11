@@ -1,0 +1,336 @@
+<template>
+  <div class="data-table__toolbar">
+    <div class="data-table__toolbar--tools">
+      <el-input
+        v-model="queryParams.packageName"
+        placeholder="请输入升级包名称"
+        clearable
+        class="search-input mr-12px"
+        @keyup.enter.prevent="handleQuery"
+      />
+      <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+      <el-button type="default" icon="plus" @click="handleOpenDialog()">新增</el-button>
+      <el-button type="default" :disabled="ids.length === 0" icon="delete" @click="handleDelete()">
+        删除
+      </el-button>
+    </div>
+  </div>
+
+  <el-table
+    ref="dataTableRef"
+    v-loading="loading"
+    :data="upgradePackageList"
+    highlight-current-row
+    stripe
+    border
+    class="data-table__content"
+    max-height="500"
+    @selection-change="handleSelectionChange"
+  >
+    <el-table-column type="selection" width="55" align="center" />
+    <el-table-column label="升级包名称" prop="packageName" />
+    <el-table-column label="版本号" prop="packageVersion" />
+    <el-table-column label="产品名称" prop="productDesc" />
+    <el-table-column label="状态">
+      <template #default="{ row }">
+        <el-tag type="success" size="small">
+          {{ row.packageStatus === 1 ? "草稿" : "发布" }}
+        </el-tag>
+      </template>
+    </el-table-column>
+    <el-table-column label="描述" prop="packageDesc" />
+    <el-table-column label="创建时间" prop="createTime" sortable />
+    <el-table-column fixed="right" label="操作" width="150">
+      <template #default="scope">
+        <el-button
+          type="primary"
+          size="small"
+          link
+          icon="search"
+          @click="handleViewDetails(scope.row)"
+        >
+          详情
+        </el-button>
+        <el-button
+          type="danger"
+          size="small"
+          link
+          icon="delete"
+          @click="handleDelete(scope.row.id)"
+        >
+          删除
+        </el-button>
+      </template>
+    </el-table-column>
+  </el-table>
+
+  <pagination
+    v-if="total > 0"
+    v-model:total="total"
+    v-model:page="queryParams.page"
+    v-model:limit="queryParams.pageSize"
+    @pagination="fetchData"
+  />
+  <!-- 新增升级包弹窗 -->
+  <NewPackageDialog
+    :product="product"
+    :visible="dialog.visible"
+    :title="'新建升级包'"
+    :edit-data="formData"
+    @update:visible="dialog.visible = $event"
+    @confirm="handleNewPackageConfirm"
+    @cancel="handleCloseDialog"
+  />
+
+  <!-- 查看详情弹窗 -->
+  <PackageDetailDialog
+    :visible="detailDialog.visible"
+    :detail-data="detailData"
+    @update:visible="detailDialog.visible = $event"
+  />
+</template>
+<script setup lang="ts">
+import { ref, reactive, onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import NewPackageDialog from "./components/NewPackageDrawer.vue";
+import PackageDetailDialog from "./components/PackageDetailDialog.vue";
+import { ProductForm } from "@/api/device/product.api";
+import otaUpgradeApi, {
+  UpgradeFormData,
+  UpgradePageQuery,
+  DialogModel,
+} from "@/api/device/otaUpgrade.api";
+import fileApi from "@/api/file.api";
+defineOptions({
+  name: "UpgradePackageManager",
+  inheritAttrs: false,
+});
+const props = defineProps<{ product: ProductForm | null }>();
+const productFormRef = ref();
+const loading = ref(false);
+const ids = ref<number[]>([]);
+const total = ref(0);
+
+const queryParams = reactive<UpgradePageQuery>({
+  page: 1,
+  pageSize: 10,
+  productId: undefined,
+  packageName: "",
+});
+
+const upgradePackageList = ref<[]>();
+
+// 弹窗
+const dialog = reactive<DialogModel>({
+  title: "",
+  visible: false,
+});
+
+// 查看详情弹窗
+const detailDialog = reactive<DialogModel>({
+  visible: false,
+});
+
+// 详情数据
+const detailData = ref<ProductForm>({});
+
+// 升级包表单
+const formData = reactive<UpgradeFormData>({
+  id: "",
+  packageName: "",
+  productId: undefined,
+  packageVersion: "",
+  targetVersion: "",
+  description: "",
+  packageFile: "",
+});
+// 获取数据
+const fetchData = async () => {
+  loading.value = true;
+  const res = await otaUpgradeApi.get(queryParams);
+  if (res.list && Array.isArray(res.list)) {
+    upgradePackageList.value = res.list;
+    loading.value = false;
+    total.value = Number(res.total);
+  }
+};
+
+// 查询（重置页码后获取数据）
+const handleQuery = () => {
+  queryParams.page = 1;
+  fetchData();
+};
+
+// 行复选框选中
+const handleSelectionChange = (selection: ProductForm[]) => {
+  ids.value = selection.map((item: any) => item.id);
+};
+
+// 打开弹窗
+const handleOpenDialog = () => {
+  dialog.visible = true;
+  dialog.title = "新建升级包";
+  // 设置 productId
+  resetForm();
+  if (props.product?.id) {
+    formData.productId = props.product.id;
+  }
+};
+
+// 重置表单
+const resetForm = () => {
+  Object.assign(formData, {
+    id: "",
+    packageName: "",
+    productId: undefined,
+    packageVersion: "",
+    targetVersion: "",
+    description: "",
+    packageFile: "",
+  });
+  productFormRef.value?.clearValidate();
+};
+
+// 新增升级包确认
+const handleNewPackageConfirm = async (data: any) => {
+  const dataReq = {
+    productId: data.productId,
+    packageVersion: "v" + data.packageVersion,
+    packageName: data.packageName,
+    packageDesc: data.description,
+    packageFileName: data.packageFileName,
+    supportAllVersions: data.supportAllVersions,
+    availableVersions: data.targetVersion,
+  };
+  const res = await otaUpgradeApi.create(dataReq);
+
+  if (res.fields) {
+    await fileApi.upload({
+      url: res.url,
+      payload: Object.assign(res.fields, { file: data.uploadFile }),
+      md5: data.packageFileMd5,
+    });
+    await otaUpgradeApi.packageConfirm({
+      productId: data.productId,
+      packageVersion: "v" + data.packageVersion,
+    });
+    ElMessage.success("升级包创建成功");
+    dialog.visible = false;
+    // 重新加载数据
+    handleQuery();
+  }
+};
+
+// 查看详情
+const handleViewDetails = (row: ProductForm) => {
+  // 合并行数据到详情数据，保留默认值作为后备
+  detailData.value = row;
+  detailDialog.visible = true;
+};
+
+// 关闭弹窗
+const handleCloseDialog = () => {
+  dialog.visible = false;
+};
+
+const handleDelete = (id?: string) => {
+  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(
+    () => {
+      loading.value = true;
+      const deleteIds = id !== undefined ? [id] : ids.value;
+      otaUpgradeApi
+        .delete({
+          ids: deleteIds,
+        })
+        .then(() => {
+          ElMessage.success("删除成功");
+          handleQuery();
+        })
+        .finally(() => (loading.value = false));
+    },
+    () => {
+      return;
+    }
+  );
+};
+
+onMounted(() => {
+  queryParams.productId = props.product?.id;
+  handleQuery();
+});
+</script>
+
+<style scoped lang="scss">
+.app-container {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 工具栏响应式，避免拥挤时变形 */
+.data-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: end;
+}
+
+.data-table__toolbar--tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-input {
+  width: 220px;
+}
+
+.upload-area {
+  :deep(.el-upload-dragger) {
+    width: 100%;
+    height: 200px;
+    background-color: var(--el-fill-color-light);
+    border: 2px dashed var(--el-border-color);
+    border-radius: 8px;
+    transition: all 0.3s;
+
+    &:hover {
+      background-color: var(--el-fill-color);
+      border-color: var(--el-color-primary);
+    }
+  }
+
+  :deep(.el-icon--upload) {
+    margin-bottom: 16px;
+    font-size: 48px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  :deep(.el-upload__text) {
+    font-size: 14px;
+    color: var(--el-text-color-regular);
+
+    em {
+      font-style: normal;
+      font-weight: 600;
+      color: var(--el-color-primary);
+    }
+  }
+
+  :deep(.el-upload__tip) {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.dialog-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+</style>

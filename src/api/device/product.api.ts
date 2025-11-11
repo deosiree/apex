@@ -69,7 +69,7 @@ export interface ProductForm {
   productAlias?: string;
   /** 产品描述 */
   productDesc?: string;
-  id?: string;
+  id?: string | number | undefined | null;
   Id?: string;
   Key?: string;
   Desc?: string;
@@ -83,4 +83,5 @@ export interface ProductPageVO {
 export interface ProductPageQuery extends PageQuery {
   /** 搜索关键字 */
   keywords?: string;
+  productId?: number | null | undefined;
 }
