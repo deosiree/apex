@@ -83,7 +83,7 @@
   />
 
   <!-- 查看详情弹窗 -->
-  <PackageDetailDialog
+  <PkgDetailDialog
     :visible="detailDialog.visible"
     :detail-data="detailData"
     @update:visible="detailDialog.visible = $event"
@@ -93,7 +93,7 @@
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import NewPackageDialog from "./components/NewPackageDrawer.vue";
-import PackageDetailDialog from "./components/PackageDetailDialog.vue";
+import PkgDetailDialog from "./components/PkgDetailDialog.vue";
 import { ProductForm } from "@/api/device/product.api";
 import otaUpgradeApi, {
   UpgradeFormData,

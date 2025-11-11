@@ -209,7 +209,7 @@
 </template>
 <script setup lang="ts">
 import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
-import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetail.vue";
+import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
 import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
 import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
