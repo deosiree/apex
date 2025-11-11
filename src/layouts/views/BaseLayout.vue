@@ -1,26 +1,45 @@
 <template>
-  <div class="layout" :class="layoutClass">
+  <div v-if="!isQiankun" class="topNav">
+    <div class="logo">Sieyuan</div>
+    <NavbarActions />
+  </div>
+  <div class="layout" :class="[layoutClass, { 'layout--qiankun': isQiankun }]">
     <!-- 布局内容插槽 -->
     <slot></slot>
-
-    <!-- 返回顶部按钮 -->
-    <el-backtop target=".app-main">
-      <div class="i-svg:backtop w-6 h-6" />
-    </el-backtop>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useLayout } from "../composables/useLayout";
-
 // 布局相关
 const { layoutClass } = useLayout();
+import { isQiankunEnv } from "@/plugins/qiankun";
+
+const isQiankun = isQiankunEnv();
 </script>
 
 <style lang="scss" scoped>
+.topNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 16px;
+  color: #fff;
+  background: #369fff;
+  .logo {
+    font-size: 20px;
+    font-weight: bold;
+  }
+}
 .layout {
+  display: flex;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 50px);
+
+  &--qiankun {
+    height: 100%;
+  }
 
   &__overlay {
     position: fixed;

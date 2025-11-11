@@ -15,28 +15,29 @@ export function setupPermission() {
   router.beforeEach(async (to, from, next) => {
     NProgress.start();
 
-    const isLoggedIn = Auth.isLoggedIn();
-
-    if (isLoggedIn) {
-      // 如果已登录但访问登录页，重定向到首页
-      if (to.path === "/login") {
-        next({ path: "/" });
-        return;
-      }
-
-      // 处理已登录用户的路由访问
-      await handleAuthenticatedUser(to, from, next);
-    } else {
-      console.log("❌ User not logged in");
-
-      // 未登录用户的处理
-      if (whiteList.includes(to.path)) {
-        next();
-      } else {
-        redirectToLogin(to, next);
-        NProgress.done();
-      }
-    }
+    // const isLoggedIn = Auth.isLoggedIn();
+    //
+    // if (isLoggedIn) {
+    //   // 如果已登录但访问登录页，重定向到首页
+    //   if (to.path === "/login") {
+    //     next({ path: "/" });
+    //     return;
+    //   }
+    //
+    //   // 处理已登录用户的路由访问
+    //   await handleAuthenticatedUser(to, from, next);
+    // } else {
+    //   console.log("❌ User not logged in");
+    //
+    //   // 未登录用户的处理
+    //   if (whiteList.includes(to.path)) {
+    //     next();
+    //   } else {
+    //     redirectToLogin(to, next);
+    //     NProgress.done();
+    //   }
+    // }
+    await handleAuthenticatedUser(to, from, next);
   });
 
   // 后置守卫，确保进度条关闭
@@ -58,32 +59,33 @@ async function handleAuthenticatedUser(
 
   try {
     // 白名单路由，已登录用户可以直接访问
-    const whiteList = ["/login"];
-    if (whiteList.includes(to.path)) {
-      next();
-      return;
-    }
-
-    // 检查用户信息是否存在
-    if (!userStore.userInfo.userName) {
-      await userStore.getUserInfo();
-    }
+    // const whiteList = ["/login"];
+    // if (whiteList.includes(to.path)) {
+    //   next();
+    //   return;
+    // }
+    //
+    // // 检查用户信息是否存在
+    // if (!userStore.userInfo.userName) {
+    //   await userStore.getUserInfo();
+    // }
 
     // 检查路由是否已生成
-    if (!permissionStore.routesLoaded) {
-      // 防止重复生成路由
-      if (isGeneratingRoutes) {
-        console.log("⏳ Routes already generating, waiting...");
-        // 等待当前路由生成完成
-        await waitForRoutesGeneration(permissionStore);
-      } else {
-        await generateAndAddRoutes(permissionStore);
-      }
-
-      // 路由生成完成后，重新导航到目标路由
-      next({ ...to, replace: true });
-      return;
-    }
+    // if (!permissionStore.routesLoaded) {
+    //   // 防止重复生成路由
+    //   if (isGeneratingRoutes) {
+    //     console.log("⏳ Routes already generating, waiting...");
+    //     // 等待当前路由生成完成
+    //     await waitForRoutesGeneration(permissionStore);
+    //   } else {
+    //     await generateAndAddRoutes(permissionStore);
+    //   }
+    //
+    //   // 路由生成完成后，重新导航到目标路由
+    //   next({ ...to, replace: true });
+    //   return;
+    // }
+    await generateAndAddRoutes(permissionStore);
 
     // 路由已加载，检查路由是否存在
     if (to.matched.length === 0) {

@@ -99,6 +99,7 @@ function handleTreeCheck(
   data: PermNode,
   checked: { checkedNodes: PermNode[]; halfCheckedNodes: PermNode[] }
 ) {
+  console.log(data);
   // 使用组件 API 精确获取：叶子完整选中的 keys + 半选中的父节点 keys
   const checkedLeafKeys = checked.checkedNodes.map((item) => String(item.id));
   const halfKeys = checked.halfCheckedNodes.map((item) => String(item.id));

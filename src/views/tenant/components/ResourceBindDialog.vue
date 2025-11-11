@@ -88,6 +88,12 @@ const panelValue = ref<string[][]>([]); // 每项为 [templateId, resourceId]
 const resourceIdToTemplateId = ref<Record<string, string>>({});
 // 是否正在初始化，用于避免在初始化时触发 libraryType 的 watch
 const isInitializing = ref(false);
+const DEFAULT_LIBRARY_TYPES = ["1", "2", "3"];
+const libraryTypes = computed(() =>
+  Array.from(new Set([...DEFAULT_LIBRARY_TYPES, ...Object.keys(props.resourceData || {})]))
+);
+const typeResourceCache = reactive<Record<string, string[]>>({});
+const typeInitialized = reactive<Record<string, boolean>>({});
 
 const dialogVisible = computed({
   get: () => props.visible,
@@ -166,12 +172,12 @@ const rules = reactive({
  */
 function loadTenantBindInfo(tenantId: string | number, libraryType?: string) {
   const currentType = libraryType || innerForm.libraryType || "1";
-  if (props.tenantBindInfoCache && props.tenantBindInfoCache[tenantId]) {
-    const resourceIdsByType = props.tenantBindInfoCache[tenantId];
-    innerForm.resourceIds = resourceIdsByType[currentType] || [];
-  } else {
-    innerForm.resourceIds = [];
+  const tenantCache = props.tenantBindInfoCache?.[tenantId] || {};
+  if (!typeInitialized[currentType]) {
+    typeResourceCache[currentType] = tenantCache[currentType] ? [...tenantCache[currentType]] : [];
+    typeInitialized[currentType] = true;
   }
+  innerForm.resourceIds = [...(typeResourceCache[currentType] || [])];
 }
 
 /**
@@ -192,6 +198,15 @@ function loadTemplateAndResources(type?: string) {
   }
 }
 
+function updatePanelValueFromResourceIds() {
+  panelValue.value = (innerForm.resourceIds || [])
+    .map((rid: string) => {
+      const tplId = resourceIdToTemplateId.value[String(rid)];
+      return tplId ? [tplId, String(rid)] : undefined;
+    })
+    .filter(Boolean) as string[][];
+}
+
 // 监听 visible 变化，打开时加载数据
 watch(
   () => props.visible,
@@ -203,8 +218,17 @@ watch(
       try {
         // 打开时用父组件传入的值初始化内部表单
         innerForm.tenantId = props.formData.tenantId;
-        innerForm.resourceIds = [];
         const libraryType = props.formData.libraryType || "1"; // 默认选中模型库
+
+        // 初始化各库类型的缓存（以父级缓存为基准）
+        const tenantCache = innerForm.tenantId
+          ? props.tenantBindInfoCache?.[innerForm.tenantId] || {}
+          : {};
+        libraryTypes.value.forEach((type) => {
+          const cachedIds = tenantCache[type] || [];
+          typeResourceCache[type] = [...cachedIds];
+          typeInitialized[type] = true;
+        });
 
         // 先加载对应类型的数据资源
         loadTemplateAndResources(libraryType);
@@ -224,12 +248,7 @@ watch(
         await nextTick();
 
         // 初始化级联面板选中值（根据租户已绑定的 resourceIds）
-        panelValue.value = (innerForm.resourceIds || [])
-          .map((rid: string) => {
-            const tplId = resourceIdToTemplateId.value[String(rid)];
-            return tplId ? [tplId, String(rid)] : undefined;
-          })
-          .filter(Boolean) as string[][];
+        updatePanelValueFromResourceIds();
       } finally {
         // 重置初始化标志
         isInitializing.value = false;
@@ -242,14 +261,19 @@ watch(
 // 监听数据库类型变化，重新加载数据资源
 watch(
   () => innerForm.libraryType,
-  async (newType) => {
+  async (newType, oldType) => {
     // 如果正在初始化，不执行此逻辑
     if (isInitializing.value) {
       return;
     }
 
     // 只有在弹窗打开且不是初始化时（即用户主动切换类型时）才重新加载
-    if (newType && props.visible && innerForm.tenantId) {
+    if (oldType) {
+      typeResourceCache[oldType] = [...(innerForm.resourceIds || [])];
+      typeInitialized[oldType] = true;
+    }
+
+    if (newType && props.visible) {
       // 重新加载对应类型的数据资源
       loadTemplateAndResources(newType);
 
@@ -257,18 +281,18 @@ watch(
       await nextTick();
 
       // 根据新的类型加载对应类型的绑定资源
-      loadTenantBindInfo(innerForm.tenantId, newType);
+      if (innerForm.tenantId) {
+        loadTenantBindInfo(innerForm.tenantId, newType);
+      } else {
+        innerForm.resourceIds = [...(typeResourceCache[newType] || [])];
+        typeInitialized[newType] = true;
+      }
 
       // 再次使用 nextTick 确保 resourceIdToTemplateId 已经更新
       await nextTick();
 
       // 回填当前类型下已绑定的资源
-      panelValue.value = (innerForm.resourceIds || [])
-        .map((rid: string) => {
-          const tplId = resourceIdToTemplateId.value[String(rid)];
-          return tplId ? [tplId, String(rid)] : undefined;
-        })
-        .filter(Boolean) as string[][];
+      updatePanelValueFromResourceIds();
     }
   }
 );
@@ -278,6 +302,10 @@ function handleClose() {
   // 重置内部表单，但不触碰父组件
   innerForm.resourceIds = [];
   innerForm.libraryType = "1"; // 重置为默认值（模型库）
+  libraryTypes.value.forEach((type) => {
+    typeResourceCache[type] = [];
+    typeInitialized[type] = false;
+  });
   formRef.value?.clearValidate();
 }
 
@@ -298,14 +326,26 @@ async function handleSubmit() {
 
     submitLoading.value = true;
     try {
+      const currentType = innerForm.libraryType || "1";
+      typeResourceCache[currentType] = [...(innerForm.resourceIds || [])];
+      const bindsPayload = libraryTypes.value.flatMap((type) => {
+        const ids = typeResourceCache[type] || [];
+        return ids.map((resourceId) => ({
+          resourceId,
+          dataNum: 0,
+          type,
+        }));
+      });
+
+      if (!bindsPayload.length) {
+        ElMessage.warning("请至少选择一个数据资源");
+        submitLoading.value = false;
+        return;
+      }
+
       const bindData = {
         tenantId: Number(innerForm.tenantId),
-        binds: innerForm.resourceIds.map((item) => {
-          return {
-            resourceId: item,
-            dataNum: 0,
-          };
-        }),
+        binds: bindsPayload,
         isUpdate: true,
       };
 
@@ -337,6 +377,9 @@ watch(
     }
     // 同步到内部 resourceIds
     innerForm.resourceIds = panelValue.value.map((arr) => arr[1]);
+    const currentType = innerForm.libraryType || "1";
+    typeResourceCache[currentType] = [...innerForm.resourceIds];
+    typeInitialized[currentType] = true;
   }
 );
 </script>

@@ -34,5 +34,6 @@ function toggleSideBar() {
   align-items: center;
   justify-content: space-between;
   height: $navbar-height;
+  margin-left: 13px;
 }
 </style>

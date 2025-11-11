@@ -1,7 +1,7 @@
 <template>
   <div class="app-container flex flex-col menu">
     <el-card shadow="hover" class="data-table h-full">
-      <div class="data-table__toolbar">
+      <div class="data-table__toolbar mb-[10px]">
         <div class="data-table__toolbar--actions">菜单列表</div>
         <div class="data-table__toolbar--tools">
           <el-input
@@ -103,7 +103,7 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
-      :size="drawerSize"
+      size="40%"
       draggable
       @close="handleCloseDialog"
     >
@@ -255,41 +255,6 @@
             <el-radio :value="0">隐藏</el-radio>
           </el-radio-group>
         </el-form-item>
-
-        <!--        <el-form-item-->
-        <!--          v-if="formData.type === MenuTypeEnum.CATALOG || formData.type === MenuTypeEnum.MENU"-->
-        <!--        >-->
-        <!--          <template #label>-->
-        <!--            <div class="flex-y-center">-->
-        <!--              始终显示-->
-        <!--              <el-tooltip placement="bottom" effect="light">-->
-        <!--                <template #content>-->
-        <!--                  选择"是"，即使目录或菜单下只有一个子节点，也会显示父节点。-->
-        <!--                  <br />-->
-        <!--                  选择"否"，如果目录或菜单下只有一个子节点，则只显示该子节点，隐藏父节点。-->
-        <!--                  <br />-->
-        <!--                  如果是叶子节点，请选择"否"。-->
-        <!--                </template>-->
-        <!--                <el-icon class="ml-1 cursor-pointer">-->
-        <!--                  <QuestionFilled />-->
-        <!--                </el-icon>-->
-        <!--              </el-tooltip>-->
-        <!--            </div>-->
-        <!--          </template>-->
-
-        <!--          <el-radio-group v-model="formData.alwaysShow">-->
-        <!--            <el-radio :value="1">是</el-radio>-->
-        <!--            <el-radio :value="0">否</el-radio>-->
-        <!--          </el-radio-group>-->
-        <!--        </el-form-item>-->
-
-        <!--        <el-form-item v-if="formData.type === MenuTypeEnum.MENU" label="缓存页面">-->
-        <!--          <el-radio-group v-model="formData.keepAlive">-->
-        <!--            <el-radio :value="1">开启</el-radio>-->
-        <!--            <el-radio :value="0">关闭</el-radio>-->
-        <!--          </el-radio-group>-->
-        <!--        </el-form-item>-->
-
         <el-form-item label="排序" prop="sort">
           <el-input-number
             v-model="formData.sort"
@@ -325,20 +290,13 @@
 </template>
 
 <script setup lang="ts">
-import { useAppStore } from "@/store/modules/app.store";
-import { DeviceEnum } from "@/enums/settings/device.enum";
-
 import MenuAPI, { MenuQuery, MenuForm, MenuVO } from "@/api/system/menu.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
-
 defineOptions({
-  name: "SysMenu",
+  name: "SystemMenu",
   inheritAttrs: false,
 });
 
-const appStore = useAppStore();
-
-// const queryFormRef = ref();
 const menuFormRef = ref();
 const props = {
   label: "name",
@@ -351,7 +309,6 @@ const dialog = reactive({
   visible: false,
 });
 
-const drawerSize = computed(() => (appStore.device === DeviceEnum.DESKTOP ? "600px" : "90%"));
 // 查询参数
 const queryParams = reactive<MenuQuery>({
   types: [0, 1, 2] as any,
@@ -399,13 +356,6 @@ function handleQuery() {
       loading.value = false;
     });
 }
-
-// 重置查询
-// function handleResetQuery() {
-//   queryFormRef.value.resetFields();
-//   handleQuery();
-// }
-
 // 行点击事件
 function handleRowClick(row: MenuVO) {
   selectedMenuId.value = row.id;
@@ -719,13 +669,11 @@ onMounted(() => {
 .data-table__toolbar--tools {
   display: flex;
   flex-wrap: wrap;
-
   align-items: center;
 }
 
 .search-input {
-  width: 360px;
-  min-width: 200px;
+  width: 200px;
 }
 
 @media (max-width: 1200px) {
@@ -747,5 +695,9 @@ onMounted(() => {
     width: 100%;
     min-width: auto;
   }
+}
+.h-full {
+  width: 100%;
+  height: 100%;
 }
 </style>

@@ -5,7 +5,6 @@
 @import url("./vxe-table.css");
 .app-container {
   height: 100%;
-  padding: 16px;
 }
 
 // 进度条颜色
@@ -96,8 +95,6 @@ html.sidebar-color-blue .layout-mix .layout__sidebar--left .el-menu {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  //padding: 20px;
-  margin-bottom: 16px;
 
   // 表格工具栏区域
   &__toolbar {

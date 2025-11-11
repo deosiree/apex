@@ -5,6 +5,7 @@ import router from "@/router";
 
 import MenuAPI, { type RouteVO } from "@/api/system/menu.api";
 import roleApi from "@/api/system/role.api";
+import { formatRoutes, formatTwoStageRoutes } from "@/router/utils";
 const modules = import.meta.glob("../../views/**/**.vue");
 const Layout = () => import("@/layouts/index.vue");
 const viewModules = {
@@ -112,13 +113,16 @@ export function flattenRoutesBySlashRule(routes: any[]): any[] {
   return result;
 }
 
-export const usePermissionStore = defineStore("permission", () => {
+export const usePermissionStore = defineStore("permission", async () => {
   // 存储所有路由，包括静态路由和动态路由
   const routes = ref<RouteRecordRaw[]>([]);
   // 混合模式左侧菜单路由
   const sideMenuRoutes = ref<RouteRecordRaw[]>([]);
   // 路由是否加载完成
   const routesLoaded = ref(false);
+  routes.value = await generateRoutes();
+
+  console.log(routes, "routes");
 
   function generateRoutes() {
     return new Promise<RouteRecordRaw[]>((resolve, reject) => {

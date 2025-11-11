@@ -1,7 +1,7 @@
 <!-- 系统配置 -->
 <template>
-  <div class="app-container-1">
-    <el-card shadow="hover" class="h-full">
+  <div class="app-container">
+    <el-card shadow="hover" class="config-card">
       <el-tabs v-model="activeName" class="security-tabs" @tab-click="handleTabClick">
         <el-tab-pane label="登录策略" name="LoginMethod">
           <el-form
@@ -392,10 +392,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.app-container-1 {
-  height: calc(100% - 16px);
-  padding: 16px;
+.config-card {
+  height: 100%;
 }
+
 .login-form,
 .password-form {
   max-width: 600px;

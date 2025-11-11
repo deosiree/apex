@@ -1,12 +1,11 @@
 <template>
   <div class="app-container">
-    <div class="flex flex-col">
-      <div class="top-content flex gap-16px mb-16px">
-        <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-          <div class="icon-wrapper flex-center p-12px">
-            <div class="i-svg:common-monitor-blue w-full h-full"></div>
+    <div class="device-overview">
+      <div class="overview-cards">
+        <div class="overview-card">
+          <div class="overview-card__icon">
+            <div class="icon-svg i-svg:common-monitor-blue"></div>
           </div>
-
           <div class="flex-col ml-32px">
             <el-statistic
               title="设备总数"
@@ -18,10 +17,11 @@
             />
           </div>
         </div>
-        <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-          <div class="icon-wrapper flex-center p-12px">
-            <div class="i-svg:common-unlock w-full h-full"></div>
+        <div class="overview-card">
+          <div class="overview-card__icon">
+            <div class="icon-svg i-svg:common-unlock"></div>
           </div>
+
           <div class="flex-col ml-32px">
             <el-statistic
               title="激活设备"
@@ -410,8 +410,7 @@ onMounted(() => {
   font-family: "iconfont", sans-serif;
   content: "\ea20";
 }
-.app-container,
-.flex-col {
+.app-container {
   display: flex;
   flex-direction: column;
   .el-statistic {
@@ -422,15 +421,56 @@ onMounted(() => {
     }
   }
 }
-
-.top-content {
-  .item {
-    display: flex;
-    align-items: center;
-    height: 94px;
-    padding-left: 16px;
-    background-color: var(--menu-background);
-  }
+.device-overview {
+  display: flex;
+  flex-direction: column;
+}
+.overview-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.overview-card {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  min-width: 200px;
+  height: 94px;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #a5a5a5;
+  background-color: var(--menu-background);
+}
+.overview-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 12px;
+  background-color: var(--el-color-primary-light-9);
+  border-radius: 4px;
+}
+.overview-card__icon--success {
+  background-color: var(--el-color-success-light-9);
+}
+.icon-svg {
+  width: 100%;
+  height: 100%;
+}
+.overview-card__info {
+  display: flex;
+  flex-direction: column;
+  margin-left: 32px;
+}
+.overview-card__title {
+  color: var(--el-text-color-primary);
+}
+.overview-card__value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #3a3636;
 }
 .bottom-container {
   display: flex;
@@ -438,20 +478,6 @@ onMounted(() => {
   flex-direction: column;
   min-height: 0;
 }
-.icon-wrapper {
-  width: 56px;
-  height: 56px;
-  background-color: var(--el-color-primary-light-9);
-  border-radius: 4px;
-}
-.icon-wrapper-2 {
-  background-color: var(--el-color-success-light-9);
-}
-
-.text-color {
-  color: var(--el-text-color-primary);
-}
-
 /* 工具栏响应式布局，避免拥挤时变形 */
 .data-table__toolbar {
   display: flex;
