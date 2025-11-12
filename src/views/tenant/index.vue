@@ -10,34 +10,34 @@
             </div>
             <div class="stat-info">
               <span class="stat-title">租户总数</span>
-              <div class="stat-value">11</div>
+              <div class="stat-value">{{ total }}</div>
             </div>
           </div>
-          <div class="top-content__item">
-            <div class="icon-wrapper">
-              <div class="icon-svg i-svg:common-unlock"></div>
-            </div>
-            <div class="stat-info">
-              <span class="stat-title">激活用户</span>
-              <div class="stat-value">223</div>
-            </div>
-          </div>
-          <div class="top-content__item">
-            <div class="icon-wrapper">
-              <div class="icon-svg i-svg:common-user-1"></div>
-            </div>
-            <div class="stat-info">
-              <span class="stat-title">用户总数</span>
-              <div class="stat-value">334</div>
-            </div>
-          </div>
+          <!--          <div class="top-content__item">-->
+          <!--            <div class="icon-wrapper">-->
+          <!--              <div class="icon-svg i-svg:common-unlock"></div>-->
+          <!--            </div>-->
+          <!--            <div class="stat-info">-->
+          <!--              <span class="stat-title">激活用户</span>-->
+          <!--              <div class="stat-value">223</div>-->
+          <!--            </div>-->
+          <!--          </div>-->
+          <!--          <div class="top-content__item">-->
+          <!--            <div class="icon-wrapper">-->
+          <!--              <div class="icon-svg i-svg:common-user-1"></div>-->
+          <!--            </div>-->
+          <!--            <div class="stat-info">-->
+          <!--              <span class="stat-title">用户总数</span>-->
+          <!--              <div class="stat-value">334</div>-->
+          <!--            </div>-->
+          <!--          </div>-->
           <div class="top-content__item">
             <div class="icon-wrapper">
               <div class="icon-svg i-svg:common-device-org"></div>
             </div>
             <div class="stat-info">
               <span class="stat-title">设备总数</span>
-              <div class="stat-value">11</div>
+              <div class="stat-value">{{ deviceNum }}</div>
             </div>
           </div>
         </div>
@@ -195,6 +195,7 @@ defineOptions({
   inheritAttrs: false,
 });
 import { ElMessage } from "element-plus";
+import deviceApi from "@/api/device/device.api";
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
   pageSize: 10,
@@ -256,12 +257,16 @@ const formData = reactive<TenantForm>({
 
 // 选中的用户ID
 const selectIds = ref<number[]>([]);
-
+//设备总数
+const deviceNum = ref(0);
 // 获取数据
 async function fetchData() {
   loading.value = true;
   try {
     const data = await TenantAPI.getPage(queryParams);
+    deviceApi.overview().then((res) => {
+      deviceNum.value = res.total || 0;
+    });
 
     // 获取租户列表后，循环查询每个租户的绑定信息
     if (data.result && Array.isArray(data.result)) {

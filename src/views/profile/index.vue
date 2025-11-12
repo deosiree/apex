@@ -458,8 +458,11 @@ const loadRoleOptions = async () => {
 
 /** 加载用户信息 */
 const loadUserProfile = async () => {
-  const res = await UserAPI.getProfile({ id: Number(userStore.userInfo.id) });
-  userProfile.value = res.result;
+  //有用户信息菜拿详情
+  if (userStore?.userInfo?.id) {
+    const res = await UserAPI.getProfile({ id: Number(userStore.userInfo.id) });
+    userProfile.value = res.result;
+  }
 };
 
 onMounted(async () => {
@@ -475,9 +478,11 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
+.basic-info-card {
+  margin-bottom: 13px;
+}
 .basic-info-card,
 .security-card {
-  margin-bottom: 20px;
   border-radius: 8px;
 
   .card-header {

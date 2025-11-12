@@ -48,7 +48,7 @@ function toggleClick() {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 15px;
+  padding-right: 15px;
   cursor: pointer;
 
   .hamburger {
