@@ -93,7 +93,7 @@
       @close="handleCloseDialog"
       @closed="resetForm"
     >
-      <el-form ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
+      <ElForm ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="产品名称" prop="productKey">
           <el-input
             v-model="formData.productKey"
@@ -119,7 +119,7 @@
             clearable
           />
         </el-form-item>
-      </el-form>
+      </ElForm>
 
       <template #footer>
         <div class="dialog-footer">
@@ -156,6 +156,7 @@ defineOptions({
 });
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
 import UpgradePackageManager from "@/views/deviceManage/productManage/components/UpgradePackageManager.vue";
+import { ElForm } from "element-plus";
 const productFormRef = ref<InstanceType<typeof ElForm>>();
 const loading = ref(false);
 const submitting = ref(false);

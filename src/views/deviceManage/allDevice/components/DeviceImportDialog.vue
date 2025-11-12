@@ -10,7 +10,7 @@
       @close="handleClose"
     >
       <el-scrollbar max-height="60vh">
-        <el-form
+        <ElForm
           ref="importFormRef"
           style="padding-right: var(--el-dialog-padding-primary)"
           :model="importFormData"
@@ -64,7 +64,7 @@
               </template>
             </el-upload>
           </el-form-item>
-        </el-form>
+        </ElForm>
       </el-scrollbar>
       <template #footer>
         <div style="padding-right: var(--el-dialog-padding-primary)">
@@ -101,7 +101,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ElMessage, type UploadUserFile } from "element-plus";
+import { ElForm, ElMessage, type UploadUserFile } from "element-plus";
 import deviceApi from "@/api/device/device.api";
 
 const emit = defineEmits(["import-success"]);

@@ -7,7 +7,7 @@
     :close-on-click-modal="false"
     @closed="handleClosed"
   >
-    <el-form ref="formRef" :model="localForm" :rules="rules" label-width="120px">
+    <ElForm ref="formRef" :model="localForm" :rules="rules" label-width="120px">
       <el-form-item label="机器码" prop="machineCode">
         <el-input
           v-model="localForm.machineCode"
@@ -46,7 +46,7 @@
           />
         </el-select>
       </el-form-item>
-    </el-form>
+    </ElForm>
 
     <template #footer>
       <div class="dialog-footer">
@@ -60,6 +60,7 @@
 <script setup lang="ts">
 import deviceApi, { DeviceForm } from "@/api/device/device.api";
 import { requiredRule } from "@/utils/formRules";
+import { ElForm } from "element-plus";
 
 const props = defineProps<{
   visible: boolean;
