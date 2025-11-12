@@ -11,7 +11,6 @@ declare global {
   const ElCheckbox: (typeof import("element-plus/es"))["ElCheckbox"];
   const ElCheckboxGroup: (typeof import("element-plus/es"))["ElCheckboxGroup"];
   const ElDatePicker: (typeof import("element-plus/es"))["ElDatePicker"];
-  const ElForm: (typeof import("element-plus/es"))["ElForm"];
   const ElInput: (typeof import("element-plus/es"))["ElInput"];
   const ElInputNumber: (typeof import("element-plus/es"))["ElInputNumber"];
   const ElInputTag: (typeof import("element-plus/es"))["ElInputTag"];
@@ -26,7 +25,6 @@ declare global {
   const ElText: (typeof import("element-plus/es"))["ElText"];
   const ElTimePicker: (typeof import("element-plus/es"))["ElTimePicker"];
   const ElTimeSelect: (typeof import("element-plus/es"))["ElTimeSelect"];
-  const ElTree: (typeof import("element-plus/es"))["ElTree"];
   const ElTreeSelect: (typeof import("element-plus/es"))["ElTreeSelect"];
   const acceptHMRUpdate: (typeof import("pinia"))["acceptHMRUpdate"];
   const asyncComputed: (typeof import("@vueuse/core"))["asyncComputed"];
@@ -358,9 +356,25 @@ declare module "vue" {
   interface GlobalComponents {}
   interface ComponentCustomProperties {
     readonly EffectScope: UnwrapRef<(typeof import("vue"))["EffectScope"]>;
+    readonly ElCascader: UnwrapRef<(typeof import("element-plus/es"))["ElCascader"]>;
+    readonly ElCheckbox: UnwrapRef<(typeof import("element-plus/es"))["ElCheckbox"]>;
+    readonly ElCheckboxGroup: UnwrapRef<(typeof import("element-plus/es"))["ElCheckboxGroup"]>;
+    readonly ElDatePicker: UnwrapRef<(typeof import("element-plus/es"))["ElDatePicker"]>;
+    readonly ElInput: UnwrapRef<(typeof import("element-plus/es"))["ElInput"]>;
+    readonly ElInputNumber: UnwrapRef<(typeof import("element-plus/es"))["ElInputNumber"]>;
+    readonly ElInputTag: UnwrapRef<(typeof import("element-plus/es"))["ElInputTag"]>;
     readonly ElMessage: UnwrapRef<(typeof import("element-plus/es"))["ElMessage"]>;
     readonly ElMessageBox: UnwrapRef<(typeof import("element-plus/es"))["ElMessageBox"]>;
     readonly ElNotification: UnwrapRef<(typeof import("element-plus/es"))["ElNotification"]>;
+    readonly ElOption: UnwrapRef<(typeof import("element-plus/es"))["ElOption"]>;
+    readonly ElRadio: UnwrapRef<(typeof import("element-plus/es"))["ElRadio"]>;
+    readonly ElRadioGroup: UnwrapRef<(typeof import("element-plus/es"))["ElRadioGroup"]>;
+    readonly ElSelect: UnwrapRef<(typeof import("element-plus/es"))["ElSelect"]>;
+    readonly ElSwitch: UnwrapRef<(typeof import("element-plus/es"))["ElSwitch"]>;
+    readonly ElText: UnwrapRef<(typeof import("element-plus/es"))["ElText"]>;
+    readonly ElTimePicker: UnwrapRef<(typeof import("element-plus/es"))["ElTimePicker"]>;
+    readonly ElTimeSelect: UnwrapRef<(typeof import("element-plus/es"))["ElTimeSelect"]>;
+    readonly ElTreeSelect: UnwrapRef<(typeof import("element-plus/es"))["ElTreeSelect"]>;
     readonly acceptHMRUpdate: UnwrapRef<(typeof import("pinia"))["acceptHMRUpdate"]>;
     readonly asyncComputed: UnwrapRef<(typeof import("@vueuse/core"))["asyncComputed"]>;
     readonly autoResetRef: UnwrapRef<(typeof import("@vueuse/core"))["autoResetRef"]>;
