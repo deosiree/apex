@@ -33,10 +33,11 @@
             />
           </div>
         </div>
-        <div class="color-[#a5a5a5] text-12px flex-1 flex item">
-          <div class="icon-wrapper flex-center p-12px">
-            <div class="i-svg:common-circle-check w-full h-full"></div>
+        <div class="overview-card">
+          <div class="overview-card__icon">
+            <div class="icon-svg i-svg:common-circle-check"></div>
           </div>
+
           <div class="flex-col ml-32px">
             <el-statistic
               title="当前在线"
