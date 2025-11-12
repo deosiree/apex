@@ -11,7 +11,7 @@
     @closed="handleClosed"
   >
     <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px">
-      <el-form-item label="所属产品" prop="productId">
+      <el-form-item label="产品名称" prop="productId">
         <el-select
           v-model="formData.productId"
           disabled
@@ -232,7 +232,6 @@ const formRules = {
     {
       required: true,
       validator: (rule: any, value: any, callback: any) => {
-        console.log(value);
         if (!uploadFile.value) {
           callback(new Error("请上传升级包"));
         } else {

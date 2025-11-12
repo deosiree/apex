@@ -9,6 +9,7 @@ export function useProductData() {
 
   // 获取产品列表
   const loadProductOptions = async (): Promise<void> => {
+    productOptions.value = [];
     try {
       const res = await productApi.get({
         page: 1,
@@ -19,9 +20,8 @@ export function useProductData() {
           value: product.id,
         }));
       }
-    } catch (error) {
-      console.error("获取产品列表失败:", error);
-      ElMessage.error("获取产品列表失败");
+    } catch {
+      return;
     }
   };
 
@@ -41,9 +41,7 @@ export function useProductData() {
       } else {
         versionOptions.value = [];
       }
-    } catch (error) {
-      console.error("获取版本列表失败:", error);
-      ElMessage.error("获取版本列表失败");
+    } catch {
       versionOptions.value = [];
     }
   };

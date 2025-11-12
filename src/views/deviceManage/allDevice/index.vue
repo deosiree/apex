@@ -57,6 +57,13 @@
         </div>
         <div class="data-table__toolbar--tools">
           <div class="search-fields">
+            <div class="device-status">
+              <b>设备状态：</b>
+              <el-checkbox-group v-model="checkList" @change="handleDeviceStatus">
+                <el-checkbox label="已激活" value="1" />
+                <el-checkbox label="未激活" value="0" />
+              </el-checkbox-group>
+            </div>
             <el-input
               v-model="queryParams.keywords"
               placeholder="请输入搜索关键字"
@@ -208,6 +215,7 @@
   />
 </template>
 <script setup lang="ts">
+import type { CheckboxValueType } from "element-plus";
 import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
 import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
@@ -242,6 +250,7 @@ const deviceOverView = reactive({
   total: 0,
   activated: 0,
 });
+const checkList = ref(["1", "0"]);
 /**
  * 设备表单模型
  */
@@ -260,22 +269,26 @@ const queryParams = reactive<DevicePageQuery>({
   page: 1,
   pageSize: 10,
   keywords: "",
+  status: [],
 });
 /**
  * 拉取设备列表与概览数据
  * - 根据 queryParams 组装查询条件
  * - 支持产品、状态、设备描述筛选
  */
-const fetchData = () => {
+const fetchData = async () => {
   loading.value = true;
-  deviceApi.get(queryParams).then((res) => {
+  try {
+    const deviceRes = await deviceApi.get(queryParams);
+    deviceList.value = deviceRes.list;
+    total.value = Number(deviceRes.total);
+    const viewRes = await deviceApi.overview();
+    Object.assign(deviceOverView, viewRes);
+  } catch {
+    return;
+  } finally {
     loading.value = false;
-    deviceList.value = res.list;
-    total.value = Number(res.total);
-  });
-  deviceApi.overview().then((res) => {
-    Object.assign(deviceOverView, res);
-  });
+  }
 };
 
 /**
@@ -386,6 +399,23 @@ const fetchProductList = async () => {
   } catch {
     productList.value = [];
   }
+};
+const handleDeviceStatus = (val: CheckboxValueType[]) => {
+  const statusArray = val.map((item) => String(item));
+  // 根据规则设置 queryParams.status
+  if (statusArray.length === 0) {
+    // 空数组 或 同时包含 '1' 和 '0'
+    queryParams.status = [];
+  } else if (statusArray.includes("0") && statusArray.length === 1) {
+    // 只有 '0'
+    queryParams.status = [1];
+  } else if (statusArray.includes("1") && statusArray.length === 1) {
+    // 只有 '1'
+    queryParams.status = [2, 3];
+  } else {
+    queryParams.status = [1, 2, 3];
+  }
+  handleQuery();
 };
 /**
  * 路由入参监听：支持通过产品跳转带入 productId
@@ -498,6 +528,17 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  .device-status {
+    b {
+      margin-right: 5px;
+      font-weight: 400;
+    }
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 250px;
+    font-size: 14px;
+  }
 }
 
 .search-select {

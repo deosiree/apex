@@ -41,7 +41,7 @@
           <el-option
             v-for="item in productList"
             :key="item.id"
-            :label="item.productDesc"
+            :label="item.productKey"
             :value="item.id"
           />
         </el-select>

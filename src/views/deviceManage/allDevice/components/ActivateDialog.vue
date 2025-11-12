@@ -27,7 +27,13 @@
       </el-form-item>
 
       <el-form-item label="租户" prop="tenantId">
-        <el-select v-model="formData.tenantId" placeholder="请选择租户" filterable clearable>
+        <el-select
+          v-model="formData.tenantId"
+          placeholder="请选择租户"
+          filterable
+          clearable
+          @change="handleTenantSelectedChange"
+        >
           <el-option
             v-for="item in tenantList"
             :key="item.id"
@@ -76,6 +82,7 @@ const formData = reactive({
   deviceSecret: "",
   machineCode: "",
   tenantId: "",
+  tenantName: "",
 });
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
@@ -89,19 +96,6 @@ const rules = {
   tenantId: [{ required: true, message: "请选择租户", trigger: "change" }],
 };
 
-// 当弹窗打开时：同步设备信息 + 加载租户列表
-watch(
-  () => props.visible,
-  async (val) => {
-    if (val && props.deviceInfo) {
-      formData.deviceSecret = props.deviceInfo.deviceSecret || "";
-      formData.machineCode = props.deviceInfo.machineCode || "";
-      formData.tenantId = "";
-      await loadTenantList();
-    }
-  }
-);
-
 // 加载租户列表
 const loadTenantList = async () => {
   loading.value = true;
@@ -112,6 +106,10 @@ const loadTenantList = async () => {
   } finally {
     loading.value = false;
   }
+};
+const handleTenantSelectedChange = (val: number) => {
+  const tenant = tenantList.value.find((item) => item.id === val);
+  formData.tenantName = tenant?.tenantName || "";
 };
 
 const handleClose = () => {
@@ -135,6 +133,19 @@ const handleSubmit = async () => {
     submitting.value = false;
   }
 };
+// 当弹窗打开时：同步设备信息 + 加载租户列表
+watch(
+  () => props.visible,
+  async (val) => {
+    if (val && props.deviceInfo) {
+      formData.deviceSecret = props.deviceInfo.deviceSecret || "";
+      formData.machineCode = props.deviceInfo.machineCode || "";
+      formData.tenantId = "";
+      formData.tenantName = "";
+      await loadTenantList();
+    }
+  }
+);
 </script>
 
 <style scoped>
