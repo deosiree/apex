@@ -1,6 +1,6 @@
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 export const config = {
-  baseBuildUrl: '/Apex', //部署在二级目录，要加一个前缀
+  baseBuildUrl: '/cloud/Apex', //部署在二级目录，要加一个前缀
   publicKey: '-----BEGIN PUBLIC KEY-----\n' +
     'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy8Oa5SHANPCI3tjmCz0b\n' +
     'TMV7PQpqFUxz6So+BDg5rdkTSIvDsvDkUYI/jwdl3w5pUz+NTgTAjZ8ZZLLWMGoD\n' +
