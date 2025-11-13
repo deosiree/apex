@@ -93,11 +93,12 @@ export const constantRoutes: RouteRecordRaw[] = [
 /**
  * 创建路由
  */
+
+const basePath = qiankunWindow.__POWERED_BY_QIANKUN__
+  ? "/cloud/Apex"
+  : import.meta.env.VITE_BASE_PATH || "/Apex";
 const router = createRouter({
-  // history: createWebHashHistory(),
-  history: qiankunWindow.__POWERED_BY_QIANKUN__
-    ? createWebHistory("/cloud/Apex") // base 路径与 vite.config.ts 保持一致
-    : createWebHistory("/Apex"),
+  history: createWebHistory(basePath),
   routes: [...constantRoutes],
   // 刷新时，滚动条位置还原
   scrollBehavior: () => ({ left: 0, top: 0 }),
