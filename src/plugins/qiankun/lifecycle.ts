@@ -103,6 +103,13 @@ async function registerMenuToMain(registerMenu: Function, menuList: any) {
     console.error(`[${APP_NAME}] 根据菜单生成路由失败:`, error);
   }
   const rootRoutes = flattenRoutesBySlashRule(dynamicRoutes) as RouteRecordRaw[];
+
+  // 清空独立模式下注册过的路由，避免与主应用下发的冲突
+  router.getRoutes().forEach((route) => {
+    if (route.path) {
+      router.removeRoute(route.path);
+    }
+  });
   rootRoutes.forEach((route) => {
     console.log("即将 addRoute 的记录：", route);
     router.addRoute(route);
