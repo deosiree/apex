@@ -41,6 +41,13 @@ const DeviceAPI = {
       data,
     });
   },
+  forbidden(data: { ids: number[]; disabled: boolean }) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/disable`,
+      method: "post",
+      data,
+    });
+  },
   /**
    * 查询设备总览
    */
@@ -157,4 +164,5 @@ export const DEVICE_STATUS_CONFIG: Record<
   1: { label: "未激活", type: "warning" },
   2: { label: "离线", type: "info" },
   3: { label: "在线", type: "success" },
+  4: { label: "禁用", type: "danger" },
 };

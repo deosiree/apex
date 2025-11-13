@@ -122,13 +122,13 @@
         </el-table-column>
         <el-table-column label="最后上线时间" prop="lastOnlineTime" sortable width="160" />
         <el-table-column fixed="right" label="操作" min-width="180">
-          <template #default="scope">
+          <template #default="{ row }">
             <el-button
               v-hasPerm="'deviceManage:device:detail'"
               type="primary"
               size="small"
               link
-              @click="handleOpenDeviceDetail(scope.row)"
+              @click="handleOpenDeviceDetail(row)"
             >
               <div class="i-svg:look-detail" style="margin-right: 4px"></div>
               查看
@@ -139,20 +139,29 @@
               size="small"
               link
               icon="edit"
-              @click="handleOpenDialog(scope.row, true)"
+              @click="handleOpenDialog(row, true)"
             >
               编辑
             </el-button>
             <el-button
-              v-if="scope.row.status === 1"
+              v-if="row.status === 1"
               v-hasPerm="'deviceManage:product:edit'"
               type="primary"
               size="small"
               link
               icon="pointer"
-              @click="handleActivate(scope.row)"
+              @click="handleActivate(row)"
             >
               分配
+            </el-button>
+            <el-button
+              type="warning"
+              size="small"
+              link
+              icon="removeFilled"
+              @click="handleForbidden(row.id, row.status !== 4)"
+            >
+              {{ row.status === 4 ? "启用" : "禁用" }}
             </el-button>
             <el-button
               v-hasPerm="'deviceManage:device:delete'"
@@ -160,7 +169,7 @@
               size="small"
               link
               icon="delete"
-              @click="handleDelete(scope.row.id)"
+              @click="handleDelete(row.id)"
             >
               删除
             </el-button>
@@ -350,26 +359,40 @@ const handleSubmitSuccess = () => {
   dialog.visible = false;
   fetchData();
 };
-const handleDelete = (id?: any) => {
+const handleForbidden = (id?: number, disable?: boolean) => {
+  const forbiddenIds = id ? [id] : ids.value;
+  if (!forbiddenIds.length) return;
+  const action = disable ? "禁用" : "启用";
+  ElMessageBox.confirm(`确认${action}已选中的数据项？`, "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(async () => {
+    try {
+      await deviceApi.forbidden({ ids: forbiddenIds, disabled: disable! });
+      ElMessage.success(`${action}成功`);
+      handleResetQuery();
+    } catch {
+      return;
+    }
+  });
+};
+const handleDelete = (id?: number) => {
+  const deleteIds = id ? [id] : ids.value;
+  if (!deleteIds.length) return;
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
-  }).then(
-    () => {
-      loading.value = true;
-      // 如果传入 id，则删除单个，否则删除多选
-      const deleteIds = id !== undefined ? [id] : ids.value;
-      deviceApi
-        .delete({ ids: deleteIds })
-        .then(() => {
-          ElMessage.success("删除成功");
-          handleResetQuery();
-        })
-        .finally(() => (loading.value = false));
-    },
-    () => {}
-  );
+  }).then(async () => {
+    try {
+      await deviceApi.delete({ ids: deleteIds });
+      ElMessage.success("删除成功");
+      handleResetQuery();
+    } catch {
+      return;
+    }
+  });
 };
 /**
  * 激活
