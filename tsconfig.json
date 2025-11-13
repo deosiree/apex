@@ -34,7 +34,8 @@
     "src/**/*.vue",
     "src/**/*.d.ts",
     "vite.config.ts",
-    "eslint.config.ts"
+    "eslint.config.ts",
+    "uno.config.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }

@@ -55,3 +55,7 @@ $border: 1px solid var(--el-border-color-light);
 .el-card {
   overflow: scroll !important;
 }
+
+.el-menu-item:hover {
+  background-color: #ecf5ff !important;
+}
