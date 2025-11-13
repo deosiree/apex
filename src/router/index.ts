@@ -17,7 +17,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: "",
         name: "Tenant",
         component: () => import("@/views/tenant/index.vue"),
-        meta: { title: "租户中心", isInSiderMenu: true, icon: "org_top" },
+        meta: { title: "租户管理", isInSiderMenu: true, icon: "org_top" },
       },
     ],
   },
