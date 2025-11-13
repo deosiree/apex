@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     title="设备详情"
-    width="45%"
+    width="50%"
     :close-on-click-modal="false"
     :close-on-press-escape="false"
     draggable
@@ -11,96 +11,61 @@
     <el-tabs v-model="activeTab" type="border-card">
       <!-- 设备信息标签页 -->
       <el-tab-pane label="设备信息" name="deviceInfo">
-        <div class="device-info-container">
-          <div class="info-row">
-            <div class="info-item">
-              <label>设备描述</label>
-              <span>{{ deviceInfo?.deviceDesc }}</span>
-            </div>
-            <div class="info-item">
-              <label>设备标识</label>
-              <span>{{ deviceInfo?.deviceKey }}</span>
-            </div>
-          </div>
-
-          <div class="info-row">
-            <div class="info-item">
-              <label>设备密钥</label>
-              <span>
-                {{ deviceInfo?.deviceSecret }}
-                <el-button type="primary" link size="small" @click="handleCopySecret">
-                  复制
-                </el-button>
-              </span>
-            </div>
-            <div class="info-item">
-              <label>当前状态</label>
-              <span :class="['status-text', getStatusClass(deviceInfo?.status)]">
-                {{ getStatusText(deviceInfo?.status) }}
-              </span>
-            </div>
-          </div>
-
-          <div class="info-row">
-            <div class="info-item">
-              <label>产品描述</label>
-              <span>{{ deviceInfo?.productDesc }}</span>
-            </div>
-            <div class="info-item">
-              <label>产品标识</label>
-              <span>{{ deviceInfo?.productKey }}</span>
-            </div>
-          </div>
-
-          <div class="info-row">
-            <div class="info-item">
-              <label>租户名称</label>
-              <span>{{ deviceInfo?.tenantName }}</span>
-            </div>
-            <div class="info-item">
-              <label>租户ID</label>
-              <span>{{ deviceInfo?.tenantId }}</span>
-            </div>
-          </div>
-
-          <div class="info-row">
-            <div class="info-item">
-              <label>机器码</label>
-              <span>
-                {{ deviceInfo?.machineCode }}
-                <el-button type="primary" link size="small" @click="handleCopyMachineCode">
-                  复制
-                </el-button>
-              </span>
-            </div>
-            <div class="info-item">
-              <label>固件版本</label>
-              <span>{{ deviceInfo?.version }}</span>
-            </div>
-          </div>
-
-          <div class="info-row">
-            <div class="info-item">
-              <label>创建时间</label>
-              <span>{{ deviceInfo?.create_time }}</span>
-            </div>
-            <div class="info-item">
-              <label>激活时间</label>
-              <span>{{ deviceInfo?.activate_time }}</span>
-            </div>
-          </div>
-
-          <div class="info-row">
-            <div class="info-item">
-              <label>地域</label>
-              <span>{{ deviceInfo?.address }}</span>
-            </div>
-            <div class="info-item">
-              <label>最后上线时间</label>
-              <span>{{ deviceInfo?.lastOnlineTime }}</span>
-            </div>
-          </div>
-        </div>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="设备描述">
+            {{ deviceInfo?.deviceDesc ?? "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="设备标识">
+            {{ deviceInfo?.deviceKey || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="设备密钥">
+            {{ deviceInfo?.deviceSecret || "-" }}
+            <el-button type="primary" link size="small" @click="handleCopySecret">复制</el-button>
+          </el-descriptions-item>
+          <el-descriptions-item label="当前状态">
+            <el-tag
+              v-if="DEVICE_STATUS_CONFIG[deviceInfo?.status]"
+              :type="DEVICE_STATUS_CONFIG[deviceInfo?.status].type"
+              size="small"
+            >
+              {{ DEVICE_STATUS_CONFIG[deviceInfo?.status].label }}
+            </el-tag>
+            <el-tag v-else type="info" size="small">未知状态</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="产品描述">
+            {{ deviceInfo?.productDesc || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="产品标识">
+            {{ deviceInfo?.productKey || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="租户名称">
+            {{ deviceInfo?.tenantName || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="租户ID">
+            {{ deviceInfo?.tenantId || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="机器码">
+            {{ deviceInfo?.machineCode || "-" }}
+            <el-button type="primary" link size="small" @click="handleCopyMachineCode">
+              复制
+            </el-button>
+          </el-descriptions-item>
+          <el-descriptions-item label="固件版本">
+            {{ deviceInfo?.version || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="创建时间">
+            {{ deviceInfo?.create_time || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="激活时间">
+            {{ deviceInfo?.activate_time || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="地域">
+            {{ deviceInfo?.address || "-" }}
+          </el-descriptions-item>
+          <el-descriptions-item label="最后上线时间">
+            {{ deviceInfo?.lastOnlineTime || "-" }}
+          </el-descriptions-item>
+        </el-descriptions>
       </el-tab-pane>
 
       <!-- 在线调试标签页 -->
@@ -183,7 +148,7 @@
 import { ref, computed, watch, reactive } from "vue";
 import { ElMessage } from "element-plus";
 
-import deviceApi, { DeviceForm } from "@/api/device/device.api";
+import deviceApi, { DeviceForm, DEVICE_STATUS_CONFIG } from "@/api/device/device.api";
 
 // Props
 interface Props {
@@ -239,34 +204,6 @@ const dialogVisible = computed({
   get: () => props.visible,
   set: (value) => emit("update:visible", value),
 });
-
-// 获取状态文本
-const getStatusText = (status?: number) => {
-  switch (status) {
-    case 0:
-      return "未激活";
-    case 1:
-      return "离线";
-    case 2:
-      return "在线";
-    default:
-      return "在线";
-  }
-};
-
-// 获取状态样式类
-const getStatusClass = (status?: number) => {
-  switch (status) {
-    case 0:
-      return "status-inactive";
-    case 1:
-      return "status-offline";
-    case 2:
-      return "status-online";
-    default:
-      return "status-online";
-  }
-};
 
 // 复制设备密钥
 const handleCopySecret = () => {
@@ -394,7 +331,6 @@ watch(dialogVisible, (newVisible) => {
     // 弹窗打开时获取调试命令列表
     fetchDebugCommands();
   } else {
-    console.log("关闭弹窗");
     // 弹窗关闭时清空调试命令和参数
     debugForm.value.debugCommand = "";
     debugForm.value.commandParams = "";
@@ -427,46 +363,19 @@ const handleClose = () => {
 </script>
 
 <style lang="scss" scoped>
-.device-info-container {
-  padding: 20px;
+.status-text {
+  font-weight: 500;
 
-  .info-row {
-    display: flex;
-    margin-bottom: 16px;
+  &.status-online {
+    color: #67c23a;
+  }
 
-    .info-item {
-      display: flex;
-      flex: 1;
-      align-items: center;
+  &.status-offline {
+    color: #f56c6c;
+  }
 
-      label {
-        width: 100px;
-        //color: #606266;
-        margin-right: 12px;
-        font-weight: 500;
-      }
-
-      span {
-        flex: 1;
-        //color: #303133;
-      }
-
-      .status-text {
-        font-weight: 500;
-
-        &.status-online {
-          color: #67c23a;
-        }
-
-        &.status-offline {
-          color: #f56c6c;
-        }
-
-        &.status-inactive {
-          color: #909399;
-        }
-      }
-    }
+  &.status-inactive {
+    color: #909399;
   }
 }
 

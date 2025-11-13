@@ -148,3 +148,13 @@ export interface DeviceForm {
   deviceKey?: string;
 }
 export default DeviceAPI;
+
+// 设备状态配置
+export const DEVICE_STATUS_CONFIG: Record<
+  number,
+  { label: string; type: "success" | "warning" | "primary" | "danger" | "info" }
+> = {
+  1: { label: "未激活", type: "warning" },
+  2: { label: "离线", type: "info" },
+  3: { label: "在线", type: "success" },
+};

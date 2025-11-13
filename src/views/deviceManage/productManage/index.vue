@@ -39,7 +39,7 @@
         <el-table-column label="产品名称" prop="productKey" />
         <el-table-column label="产品别名" prop="productAlias" />
         <el-table-column label="产品描述" prop="productDesc" />
-        <el-table-column fixed="right" label="操作" align="center">
+        <el-table-column fixed="right" label="操作" align="center" width="240px">
           <template #default="{ row }">
             <el-button
               type="primary"

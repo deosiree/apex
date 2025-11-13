@@ -10,9 +10,9 @@
       />
       <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
       <el-button type="default" icon="plus" @click="handleOpenDialog()">新增</el-button>
-      <el-button type="default" :disabled="ids.length === 0" icon="delete" @click="handleDelete()">
+      <!-- <el-button type="default" :disabled="ids.length === 0" icon="delete" @click="handleDelete()">
         删除
-      </el-button>
+      </el-button> -->
     </div>
   </div>
 
@@ -40,7 +40,7 @@
     </el-table-column>
     <el-table-column label="描述" prop="packageDesc" />
     <el-table-column label="创建时间" prop="createTime" sortable />
-    <el-table-column fixed="right" label="操作" width="150">
+    <el-table-column fixed="right" label="操作" width="80">
       <template #default="scope">
         <el-button
           type="primary"
@@ -51,7 +51,7 @@
         >
           详情
         </el-button>
-        <el-button
+        <!-- <el-button
           type="danger"
           size="small"
           link
@@ -59,7 +59,7 @@
           @click="handleDelete(scope.row.id)"
         >
           删除
-        </el-button>
+        </el-button> -->
       </template>
     </el-table-column>
   </el-table>
@@ -91,7 +91,7 @@
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
 import NewPackageDialog from "./components/NewPackageDrawer.vue";
 import PkgDetailDialog from "./components/PkgDetailDialog.vue";
 import { ProductForm } from "@/api/device/product.api";
@@ -233,30 +233,30 @@ const handleCloseDialog = () => {
   dialog.visible = false;
 };
 
-const handleDelete = (id?: string) => {
-  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(
-    () => {
-      loading.value = true;
-      const deleteIds = id !== undefined ? [id] : ids.value;
-      otaUpgradeApi
-        .delete({
-          ids: deleteIds,
-        })
-        .then(() => {
-          ElMessage.success("删除成功");
-          handleQuery();
-        })
-        .finally(() => (loading.value = false));
-    },
-    () => {
-      return;
-    }
-  );
-};
+// const handleDelete = (id?: string) => {
+//   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
+//     confirmButtonText: "确定",
+//     cancelButtonText: "取消",
+//     type: "warning",
+//   }).then(
+//     () => {
+//       loading.value = true;
+//       const deleteIds = id !== undefined ? [id] : ids.value;
+//       otaUpgradeApi
+//         .delete({
+//           ids: deleteIds,
+//         })
+//         .then(() => {
+//           ElMessage.success("删除成功");
+//           handleQuery();
+//         })
+//         .finally(() => (loading.value = false));
+//     },
+//     () => {
+//       return;
+//     }
+//   );
+// };
 
 onMounted(() => {
   queryParams.productId = props.product?.id;

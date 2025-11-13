@@ -107,33 +107,20 @@
         <el-table-column label="设备描述" prop="deviceDesc" />
         <el-table-column label="产品类型" prop="productDesc" />
         <el-table-column label="租户名" prop="tenantName" />
-        <el-table-column label="版本" prop="version" />
-        <el-table-column label="设备状态" prop="status">
+        <el-table-column label="版本" prop="version" width="100" />
+        <el-table-column label="设备状态" prop="status" width="100">
           <template #default="{ row }">
             <el-tag
-              :type="
-                row.status === 1
-                  ? 'warning'
-                  : row.status === 2
-                    ? 'danger'
-                    : row.status === 3
-                      ? 'success'
-                      : 'info'
-              "
+              v-if="DEVICE_STATUS_CONFIG[row.status]"
+              :type="DEVICE_STATUS_CONFIG[row.status].type"
+              size="small"
             >
-              {{
-                row.status === 1
-                  ? "未激活"
-                  : row.status === 2
-                    ? "离线"
-                    : row.status === 3
-                      ? "在线"
-                      : "未知状态"
-              }}
+              {{ DEVICE_STATUS_CONFIG[row.status].label }}
             </el-tag>
+            <el-tag v-else type="info" size="small">未知状态</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="最后上线时间" prop="lastOnlineTime" sortable />
+        <el-table-column label="最后上线时间" prop="lastOnlineTime" sortable width="160" />
         <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="scope">
             <el-button
@@ -221,7 +208,11 @@ import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImport
 import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
 import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
-import deviceApi, { DeviceForm, DevicePageQuery } from "@/api/device/device.api";
+import deviceApi, {
+  DeviceForm,
+  DevicePageQuery,
+  DEVICE_STATUS_CONFIG,
+} from "@/api/device/device.api";
 import productApi from "@/api/device/product.api";
 
 defineOptions({
@@ -323,7 +314,7 @@ const handleOpenImportDialog = () => {
   importDialogVisible.value = true;
 };
 const handleOpenExportDialog = () => {
-  console.log("导出");
+  ElMessage.info("导出功能开发中...");
 };
 /**
  * 表格多选变化
