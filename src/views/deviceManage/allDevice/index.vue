@@ -4,7 +4,7 @@
       <div class="overview-cards">
         <div class="overview-card">
           <div class="overview-card__icon">
-            <div class="icon-svg i-svg:common-monitor-blue"></div>
+            <div class="icon-svg i-svg:common-monitor-blue" color="#369FFF"></div>
           </div>
           <div class="flex-col ml-32px">
             <el-statistic
@@ -19,7 +19,7 @@
         </div>
         <div class="overview-card">
           <div class="overview-card__icon">
-            <div class="icon-svg i-svg:common-unlock"></div>
+            <div class="icon-svg i-svg:common-unlock" color="#67C23A"></div>
           </div>
 
           <div class="flex-col ml-32px">
@@ -35,7 +35,7 @@
         </div>
         <div class="overview-card">
           <div class="overview-card__icon">
-            <div class="icon-svg i-svg:common-circle-check"></div>
+            <div class="icon-svg i-svg:common-circle-check" color="#67C23A"></div>
           </div>
 
           <div class="flex-col ml-32px">

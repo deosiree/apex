@@ -60,12 +60,23 @@ export default defineConfig({
       extraProperties: {
         display: "inline-block",
       },
-      // 图表集合
       collections: {
         // svg 是图标集合名称，使用 `i-svg:图标名` 调用
         svg: FileSystemIconLoader(iconsDir, (svg) => {
-          // 如果 `fill` 没有定义，则添加 `fill="currentColor"`
-          return svg.includes('fill="') ? svg : svg.replace(/^<svg /, '<svg fill="currentColor" ');
+          if (/data-keep-color/i.test(svg)) {
+            return svg.replace(/\sdata-keep-color="[^"]*"/gi, "");
+          }
+
+          const normalized = svg.replace(
+            /(fill|stroke)="(?!none)(?!currentColor)([^"]+)"/gi,
+            '$1="currentColor"'
+          );
+
+          if (/fill="/.test(normalized) || /stroke="/.test(normalized)) {
+            return normalized;
+          }
+
+          return normalized.replace(/^<svg /, '<svg fill="currentColor" ');
         }),
       },
     }),
