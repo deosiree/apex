@@ -59,8 +59,6 @@ export default defineConfig({
       // 额外属性
       extraProperties: {
         display: "inline-block",
-        width: "1em",
-        height: "1em",
       },
       // 图表集合
       collections: {
