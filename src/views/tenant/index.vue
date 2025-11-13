@@ -6,7 +6,7 @@
         <div class="top-content">
           <div class="top-content__item">
             <div class="icon-wrapper">
-              <div class="icon-svg i-svg:common-office-building"></div>
+              <div class="icon-svg i-svg:common-office-building" color="#369FFF"></div>
             </div>
             <div class="stat-info">
               <span class="stat-title">租户总数</span>
@@ -33,7 +33,7 @@
           <!--          </div>-->
           <div class="top-content__item">
             <div class="icon-wrapper">
-              <div class="icon-svg i-svg:common-device-org"></div>
+              <div class="icon-svg i-svg:common-device-org" color="#67C23A"></div>
             </div>
             <div class="stat-info">
               <span class="stat-title">设备总数</span>
