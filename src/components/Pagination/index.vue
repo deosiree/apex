@@ -8,6 +8,7 @@
         :layout="layout"
         :page-sizes="pageSizes"
         :total="total"
+        size="small"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
       />

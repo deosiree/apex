@@ -6,13 +6,15 @@
         placeholder="请输入升级包名称"
         clearable
         class="search-input mr-12px"
+        size="small"
         @keyup.enter.prevent="handleQuery"
       />
-      <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-      <el-button type="default" icon="plus" @click="handleOpenDialog()">新增</el-button>
-      <!-- <el-button type="default" :disabled="!ids.length" icon="delete" @click="handleDelete()">
-        删除
-      </el-button> -->
+
+      <el-button type="default" icon="search" size="small" @click="handleQuery">搜索</el-button>
+      <el-button type="default" icon="plus" size="small" @click="handleOpenDialog()">
+        新增
+      </el-button>
+      <!--      <el-button type="default" :disabled="!ids.length" icon="delete" @click="handleDelete()">-->
     </div>
   </div>
 

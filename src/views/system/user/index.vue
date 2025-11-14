@@ -13,6 +13,7 @@
                   placeholder="请输入用户名称"
                   clearable
                   class="search-input"
+                  size="small"
                   @keyup.enter="handleQuery"
                 />
                 <el-select
@@ -20,6 +21,7 @@
                   placeholder="请选择角色"
                   clearable
                   class="search-select"
+                  size="small"
                 >
                   <el-option
                     v-for="item in roleOptions"
@@ -33,40 +35,43 @@
                   placeholder="全部"
                   clearable
                   class="search-select status-select"
+                  size="small"
                 >
                   <el-option label="正常" :value="1" />
                   <el-option label="禁用" :value="0" />
                 </el-select>
-                <el-button type="default" icon="search" class="mr-[12px]" @click="handleQuery">
-                  搜索
-                </el-button>
               </div>
+              <el-button type="primary" icon="search" size="small" @click="handleQuery">
+                搜索
+              </el-button>
               <el-button
                 v-hasPerm="['sys:user:add']"
-                type="default"
+                type="primary"
                 icon="plus"
+                size="small"
                 @click="handleOpenDialog()"
               >
                 新增
               </el-button>
               <el-button
                 v-hasPerm="'sys:user:delete'"
-                type="default"
+                type="primary"
+                size="small"
                 icon="delete"
                 :disabled="selectIds.length === 0"
                 @click="handleDelete()"
               >
                 删除
               </el-button>
-              <el-button v-hasPerm="'sys:user:batchImport'" @click="handleOpenImportDialog">
-                <div class="i-svg:common-import" style="margin-right: 4px"></div>
-                导入
-              </el-button>
+              <!--              <el-button v-hasPerm="'sys:user:batchImport'" @click="handleOpenImportDialog">-->
+              <!--                <div class="i-svg:common-import" style="margin-right: 4px"></div>-->
+              <!--                导入-->
+              <!--              </el-button>-->
 
-              <el-button v-hasPerm="'sys:user:batchExport'" @click="handleExport">
-                <div class="i-svg:common-export" style="margin-right: 4px"></div>
-                导出
-              </el-button>
+              <!--              <el-button v-hasPerm="'sys:user:batchExport'" @click="handleExport">-->
+              <!--                <div class="i-svg:common-export" style="margin-right: 4px"></div>-->
+              <!--                导出-->
+              <!--              </el-button>-->
             </div>
 
             <div class="import-export-buttons"></div>
@@ -162,7 +167,13 @@
       draggable
       @close="handleCloseDialog"
     >
-      <el-form ref="userFormRef" :model="formData" :rules="rules" label-width="80px">
+      <el-form
+        ref="userFormRef"
+        :model="formData"
+        :rules="rules"
+        label-width="80px"
+        :validate-on-rule-change="false"
+      >
         <el-form-item label="用户名" prop="userName">
           <el-input v-model="formData.userName" placeholder="请输入用户名" />
         </el-form-item>
@@ -174,17 +185,6 @@
             type="password"
             show-password
           />
-        </el-form-item>
-
-        <el-form-item label="所属租户" prop="tenantId">
-          <el-select v-model="formData.tenantId" placeholder="请选择所属租户">
-            <el-option
-              v-for="item in tenantOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
         </el-form-item>
 
         <!--        <el-form-item label="所属组织" prop="orgId">-->
@@ -200,9 +200,19 @@
         <!--        </el-form-item>-->
 
         <el-form-item label="角色" prop="roleId">
-          <el-select v-model="formData.roleId" placeholder="请选择">
+          <el-select v-model="formData.roleId" placeholder="请选择" @change="handleRoleChange">
             <el-option
               v-for="item in roleOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="!isSpecialRole" label="所属租户" prop="tenantId">
+          <el-select v-model="formData.tenantId" placeholder="请选择所属租户">
+            <el-option
+              v-for="item in tenantOptions"
               :key="item.value"
               :label="item.label"
               :value="item.value"
@@ -232,8 +242,8 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmit">确 定</el-button>
-          <el-button @click="handleCloseDialog">取 消</el-button>
+          <el-button size="small" @click="handleCloseDialog">取 消</el-button>
+          <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
         </div>
       </template>
     </el-dialog>
@@ -283,6 +293,15 @@ const formData = reactive<UserForm & { roleId?: string | number; orgId?: string[
   orgId: [],
 });
 
+// 判断当前选择的角色是否是特殊角色（超级管理员、运维管理员）
+const isSpecialRole = computed(() => {
+  if (!formData.roleId || !roleOptions.value) return false;
+  const selectedRole = roleOptions.value.find((item) => item.value === formData.roleId?.toString());
+  if (!selectedRole) return false;
+  const roleName = selectedRole.label;
+  return roleName === "超级管理员" || roleName === "运维管理员";
+});
+
 const rules = computed(() => ({
   userName: formRules.userName,
   roleIds: formRules.roleIds,
@@ -291,7 +310,8 @@ const rules = computed(() => ({
   email: [...formRules.email, requiredRule("邮箱不能为空")],
   phone: [...formRules.phone, requiredRule("手机号不能为空")],
   roleId: requiredRule("角色必选"),
-  tenantId: requiredRule("租户必选"),
+  // 特殊角色不需要选择租户
+  tenantId: isSpecialRole.value ? [] : requiredRule("租户必选"),
 }));
 
 // 选中的用户ID
@@ -340,6 +360,19 @@ function handleResetQuery() {
 function handleSelectionChange(selection: any[]) {
   selectIds.value = selection.map((item) => item.id);
 }
+
+// 角色变化处理
+function handleRoleChange() {
+  // 如果选择的是特殊角色，清空租户选择
+  if (isSpecialRole.value) {
+    formData.tenantId = undefined;
+    // 清除租户字段的验证错误
+    nextTick(() => {
+      userFormRef.value?.clearValidate("tenantId");
+    });
+  }
+}
+
 //锁定用户
 function handleRockUser(row: UserPageVO) {
   userApi.lockUser({ id: row.id }).then(() => {
@@ -472,33 +505,33 @@ function handleDelete(id?: number) {
   );
 }
 
-// 打开导入弹窗
-function handleOpenImportDialog() {
-  importDialogVisible.value = true;
-}
-
-// 导出用户
-function handleExport() {
-  UserAPI.export(queryParams).then((response: any) => {
-    const fileData = response.data;
-    const fileName = decodeURI(response.headers["content-disposition"].split(";")[1].split("=")[1]);
-    const fileType =
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
-
-    const blob = new Blob([fileData], { type: fileType });
-    const downloadUrl = window.URL.createObjectURL(blob);
-
-    const downloadLink = document.createElement("a");
-    downloadLink.href = downloadUrl;
-    downloadLink.download = fileName;
-
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-
-    document.body.removeChild(downloadLink);
-    window.URL.revokeObjectURL(downloadUrl);
-  });
-}
+// // 打开导入弹窗
+// function handleOpenImportDialog() {
+//   importDialogVisible.value = true;
+// }
+//
+// // 导出用户
+// function handleExport() {
+//   UserAPI.export(queryParams).then((response: any) => {
+//     const fileData = response.data;
+//     const fileName = decodeURI(response.headers["content-disposition"].split(";")[1].split("=")[1]);
+//     const fileType =
+//       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
+//
+//     const blob = new Blob([fileData], { type: fileType });
+//     const downloadUrl = window.URL.createObjectURL(blob);
+//
+//     const downloadLink = document.createElement("a");
+//     downloadLink.href = downloadUrl;
+//     downloadLink.download = fileName;
+//
+//     document.body.appendChild(downloadLink);
+//     downloadLink.click();
+//
+//     document.body.removeChild(downloadLink);
+//     window.URL.revokeObjectURL(downloadUrl);
+//   });
+// }
 
 onMounted(async () => {
   // 加载角色下拉数据源
@@ -565,6 +598,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 16px;
   align-items: flex-end;
+  margin-right: 12px;
 }
 
 .search-input {

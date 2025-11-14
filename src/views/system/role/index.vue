@@ -6,10 +6,13 @@
           <div class="roleList">角色列表</div>
         </div>
         <div class="data-table__toolbar--actions">
-          <el-button type="default" icon="plus" @click="handleOpenDialog">新增</el-button>
+          <el-button type="primary" size="small" icon="plus" @click="handleOpenDialog">
+            新增
+          </el-button>
           <el-button
             v-hasPerm="'sys:role:delete'"
-            type="default"
+            type="primary"
+            size="small"
             :disabled="ids.length === 0"
             icon="delete"
             @click="handleDelete()"
@@ -119,8 +122,8 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmit">确 定</el-button>
-          <el-button @click="handleCloseDialog">取 消</el-button>
+          <el-button size="small" @click="handleCloseDialog">取 消</el-button>
+          <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
         </div>
       </template>
     </el-dialog>

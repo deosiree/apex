@@ -96,10 +96,13 @@
                     type="textarea"
                     :rows="6"
                     placeholder="请输入命令参数"
+                    size="small"
                   />
                 </el-form-item>
                 <el-form-item>
-                  <el-button type="primary" @click="handleDebugCommand">调试</el-button>
+                  <el-button type="primary" size="small" @click="handleDebugCommand">
+                    调试
+                  </el-button>
                 </el-form-item>
               </el-form>
             </div>
@@ -119,7 +122,7 @@
                     {{ getExecStatusText(executeStatus) }}
                   </span>
                 </div>
-                <el-button type="default" @click="handleClickRefresh">
+                <el-button type="primary" size="small" @click="handleClickRefresh">
                   <el-icon class="mr-4px"><RefreshRight /></el-icon>
                   刷新
                 </el-button>

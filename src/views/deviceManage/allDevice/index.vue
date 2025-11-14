@@ -70,22 +70,36 @@
               placeholder="请输入搜索关键字"
               class="search-input mr-12px"
               clearable
+              size="small"
               @keyup.enter="handleQuery"
             />
           </div>
           <div class="action-buttons">
-            <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-            <el-button type="default" icon="plus" @click="handleOpenDialog(undefined, false)">
+            <el-button type="primary" icon="search" size="small" @click="handleQuery">
+              搜索
+            </el-button>
+            <el-button
+              type="primary"
+              icon="plus"
+              size="small"
+              @click="handleOpenDialog(undefined, false)"
+            >
               新建
             </el-button>
-            <el-button type="default" :disabled="!ids.length" icon="delete" @click="handleDelete()">
+            <el-button
+              type="primary"
+              :disabled="!ids.length"
+              icon="delete"
+              size="small"
+              @click="handleDelete()"
+            >
               删除
             </el-button>
-            <el-button @click="handleOpenImportDialog">
+            <el-button type="primary" size="small" @click="handleOpenImportDialog">
               <div class="i-svg:common-import mr-6px"></div>
               导入
             </el-button>
-            <el-button @click="handleOpenExportDialog">
+            <el-button type="primary" size="small" @click="handleOpenExportDialog">
               <div class="i-svg:common-export mr-6px"></div>
               导出
             </el-button>
