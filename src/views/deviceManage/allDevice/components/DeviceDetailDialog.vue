@@ -62,7 +62,7 @@
           <el-descriptions-item label="地域">
             {{ deviceInfo?.address || "-" }}
           </el-descriptions-item>
-          <el-descriptions-item label="最后上线时间">
+          <el-descriptions-item label="在线时间">
             {{ deviceInfo?.lastOnlineTime || "-" }}
           </el-descriptions-item>
         </el-descriptions>

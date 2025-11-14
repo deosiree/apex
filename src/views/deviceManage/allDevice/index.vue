@@ -103,11 +103,14 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="设备标识" prop="deviceKey" />
+        <el-table-column label="机器码" prop="machineCode" />
         <el-table-column label="设备描述" prop="deviceDesc" />
-        <el-table-column label="产品类型" prop="productDesc" />
+        <el-table-column label="产品类型" prop="productDesc" min-width="200">
+          <template #default="{ row }">
+            {{ row.productDesc + (row.version ? `（版本:${row.version}）` : "") }}
+          </template>
+        </el-table-column>
         <el-table-column label="租户名" prop="tenantName" />
-        <el-table-column label="版本" prop="version" width="100" />
         <el-table-column label="设备状态" prop="status" width="100">
           <template #default="{ row }">
             <el-tag
@@ -120,7 +123,7 @@
             <el-tag v-else type="info" size="small">未知状态</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="最后上线时间" prop="lastOnlineTime" sortable width="160" />
+        <el-table-column label="在线时间" prop="lastOnlineTime" sortable width="160" />
         <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="{ row }">
             <el-button
@@ -149,7 +152,7 @@
               type="primary"
               size="small"
               link
-              icon="pointer"
+              icon="switch"
               @click="handleActivate(row)"
             >
               分配
@@ -212,7 +215,7 @@
   />
 </template>
 <script setup lang="ts">
-import type { CheckboxValueType } from "element-plus";
+import { type CheckboxValueType } from "element-plus";
 import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
 import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
