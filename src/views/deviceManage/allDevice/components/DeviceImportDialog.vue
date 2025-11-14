@@ -165,7 +165,7 @@ const importFormRules = {
     {
       required: true,
       validator: (rule: any, value: any, callback: any) => {
-        if (!value || value.length === 0) {
+        if (!value || !value.length) {
           callback(new Error("请上传文件"));
         } else {
           callback();

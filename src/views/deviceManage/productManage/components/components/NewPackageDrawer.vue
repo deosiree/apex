@@ -182,7 +182,7 @@ const formData = reactive<FormData>({
 
 // 版本格式校验函数
 const validateVersionFormat = (rule: any, value: string, callback: any) => {
-  if (!value || value.trim() === "") {
+  if (!value || !value.trim()) {
     callback(new Error("请输入升级包版本"));
     return;
   }
@@ -217,7 +217,7 @@ const formRules = {
   targetVersion: [
     {
       validator: (rule: any, value: string[], callback: any) => {
-        if (!formData.supportAllVersions && (!value || value.length === 0)) {
+        if (!formData.supportAllVersions && (!value || !value.length)) {
           callback(new Error("请选择待升级版本"));
         } else {
           callback();

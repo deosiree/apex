@@ -156,13 +156,17 @@ export interface DeviceForm {
 }
 export default DeviceAPI;
 
+export enum DEVICE_STATUS {
+  UNACTIVATED = 1, // 未激活
+  OFFLINE = 2, // 离线
+  ONLINE = 3, // 在线
+  DISABLED = 4, // 禁用
+}
+type StatusTagType = "success" | "warning" | "primary" | "danger" | "info";
 // 设备状态配置
-export const DEVICE_STATUS_CONFIG: Record<
-  number,
-  { label: string; type: "success" | "warning" | "primary" | "danger" | "info" }
-> = {
-  1: { label: "未激活", type: "warning" },
-  2: { label: "离线", type: "info" },
-  3: { label: "在线", type: "success" },
-  4: { label: "禁用", type: "danger" },
+export const DEVICE_STATUS_CONFIG: Record<number, { label: string; type: StatusTagType }> = {
+  [DEVICE_STATUS.UNACTIVATED]: { label: "未激活", type: "warning" },
+  [DEVICE_STATUS.OFFLINE]: { label: "离线", type: "info" },
+  [DEVICE_STATUS.ONLINE]: { label: "在线", type: "success" },
+  [DEVICE_STATUS.DISABLED]: { label: "禁用", type: "danger" },
 };

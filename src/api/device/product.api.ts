@@ -85,3 +85,7 @@ export interface ProductPageQuery extends PageQuery {
   keywords?: string;
   productId?: number | null | undefined;
 }
+
+export enum PACKAGE_STATUS {
+  DRAFT = 1, // 草稿
+}

@@ -10,7 +10,7 @@
       />
       <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
       <el-button type="default" icon="plus" @click="handleOpenDialog()">新增</el-button>
-      <!-- <el-button type="default" :disabled="ids.length === 0" icon="delete" @click="handleDelete()">
+      <!-- <el-button type="default" :disabled="!ids.length" icon="delete" @click="handleDelete()">
         删除
       </el-button> -->
     </div>
@@ -34,7 +34,7 @@
     <el-table-column label="状态">
       <template #default="{ row }">
         <el-tag type="success" size="small">
-          {{ row.packageStatus === 1 ? "草稿" : "发布" }}
+          {{ row.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "发布" }}
         </el-tag>
       </template>
     </el-table-column>
@@ -94,7 +94,7 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import NewPackageDialog from "./components/NewPackageDrawer.vue";
 import PkgDetailDialog from "./components/PkgDetailDialog.vue";
-import { ProductForm } from "@/api/device/product.api";
+import { ProductForm, PACKAGE_STATUS } from "@/api/device/product.api";
 import otaUpgradeApi, {
   UpgradeFormData,
   UpgradePageQuery,

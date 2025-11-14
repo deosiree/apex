@@ -147,24 +147,23 @@
               编辑
             </el-button>
             <el-button
-              v-if="row.status === 1"
               v-hasPerm="'deviceManage:product:edit'"
               type="primary"
               size="small"
               link
               icon="switch"
-              @click="handleActivate(row)"
+              @click="handleToggleActivate(row)"
             >
-              分配
+              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定" : "解绑" }}
             </el-button>
             <el-button
               type="warning"
               size="small"
               link
               icon="removeFilled"
-              @click="handleForbidden(row.id, row.status !== 4)"
+              @click="handleForbidden(row.id, row.status !== DEVICE_STATUS.DISABLED)"
             >
-              {{ row.status === 4 ? "启用" : "禁用" }}
+              {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
             </el-button>
             <el-button
               v-hasPerm="'deviceManage:device:delete'"
@@ -220,7 +219,8 @@ import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImport
 import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
 import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
-import deviceApi, {
+import DeviceAPI, {
+  DEVICE_STATUS,
   DeviceForm,
   DevicePageQuery,
   DEVICE_STATUS_CONFIG,
@@ -283,10 +283,10 @@ const queryParams = reactive<DevicePageQuery>({
 const fetchData = async () => {
   loading.value = true;
   try {
-    const deviceRes = await deviceApi.get(queryParams);
+    const deviceRes = await DeviceAPI.get(queryParams);
     deviceList.value = deviceRes.list;
     total.value = Number(deviceRes.total);
-    const viewRes = await deviceApi.overview();
+    const viewRes = await DeviceAPI.overview();
     Object.assign(deviceOverView, viewRes);
   } catch {
     return;
@@ -372,7 +372,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
     type: "warning",
   }).then(async () => {
     try {
-      await deviceApi.forbidden({ ids: forbiddenIds, disabled: disable! });
+      await DeviceAPI.forbidden({ ids: forbiddenIds, disabled: disable! });
       ElMessage.success(`${action}成功`);
       handleResetQuery();
     } catch {
@@ -389,7 +389,7 @@ const handleDelete = (id?: number) => {
     type: "warning",
   }).then(async () => {
     try {
-      await deviceApi.delete({ ids: deleteIds });
+      await DeviceAPI.delete({ ids: deleteIds });
       ElMessage.success("删除成功");
       handleResetQuery();
     } catch {
@@ -398,12 +398,50 @@ const handleDelete = (id?: number) => {
   });
 };
 /**
- * 激活
+ * 绑定/解绑
  */
 const activateDialogVisible = ref(false);
-const handleActivate = (row: DeviceForm) => {
-  activateDialogVisible.value = true;
-  currentDeviceInfo.value = row || {};
+const handleToggleActivate = (row: DeviceForm) => {
+  currentDeviceInfo.value = row;
+  if (row.status === DEVICE_STATUS.UNACTIVATED) {
+    // 未激活状态，绑定
+    activateDialogVisible.value = true;
+  } else {
+    // 解绑
+    handleUnbindConfirm(row);
+  }
+};
+/**
+ * 确认解绑
+ */
+const handleUnbindConfirm = async (row: DeviceForm) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要解绑设备 "${row.deviceDesc || row.machineCode}" 吗？`,
+      "解绑确认",
+      {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      }
+    );
+
+    // 调用解绑接口
+    await DeviceAPI.deviceActivate({
+      machineCode: row.machineCode,
+      deviceSecret: row.deviceSecret,
+      tenantId: row.tenantId,
+      tenantName: row.tenantName,
+      isDeactivate: true,
+    });
+
+    ElMessage.success("设备解绑成功");
+    fetchData();
+  } catch (error) {
+    if (error !== "cancel") {
+      ElMessage.error("解绑失败");
+    }
+  }
 };
 /**
  * 获取产品列表
@@ -421,7 +459,7 @@ const fetchProductList = async () => {
 const handleDeviceStatus = (val: CheckboxValueType[]) => {
   const statusArray = val.map((item) => String(item));
   // 根据规则设置 queryParams.status
-  if (statusArray.length === 0) {
+  if (!statusArray.length) {
     // 空数组 或 同时包含 '1' 和 '0'
     queryParams.status = [];
   } else if (statusArray.includes("0") && statusArray.length === 1) {

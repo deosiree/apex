@@ -16,7 +16,7 @@
       </el-descriptions-item>
       <el-descriptions-item label="状态">
         <el-tag type="success" size="small">
-          {{ detailData.packageStatus === 1 ? "草稿" : "发布" }}
+          {{ detailData.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "发布" }}
         </el-tag>
       </el-descriptions-item>
       <el-descriptions-item label="签名">
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { PACKAGE_STATUS } from "@/api/device/product.api";
 defineOptions({
   name: "ProductDetailDialog",
   inheritAttrs: false,
