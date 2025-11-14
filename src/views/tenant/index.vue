@@ -3,7 +3,7 @@
   <div class="app-container">
     <div class="tenant-page">
       <div class="tenant-header">
-        <div class="top-content">
+        <div class="top-content" style="display: none">
           <div class="top-content__item">
             <div class="icon-wrapper">
               <div class="icon-svg i-svg:common-office-building" color="#369FFF"></div>
@@ -54,22 +54,27 @@
                 placeholder="请输入关键字进行查询"
                 clearable
                 class="search-input mr-12px"
+                size="small"
                 @keyup.enter="handleQuery"
               />
-              <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
+              <el-button type="primary" icon="search" size="small" @click="handleQuery">
+                搜索
+              </el-button>
               <el-button
                 v-hasPerm="'security:tenant:add'"
-                type="default"
+                size="small"
                 icon="plus"
+                type="primary"
                 @click="() => handleOpenDialog()"
               >
                 新建
               </el-button>
               <el-button
                 v-hasPerm="'security:tenant:delete'"
-                type="default"
+                size="small"
                 :disabled="selectIds.length === 0"
                 icon="delete"
+                type="primary"
                 @click="handleDelete()"
               >
                 删除

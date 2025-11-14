@@ -9,10 +9,13 @@
             placeholder="请输入关键字搜索"
             clearable
             class="search-input mr-12px"
+            size="small"
             @keyup.enter="handleQuery"
           />
-          <el-button type="default" icon="search" @click="handleQuery">搜索</el-button>
-          <el-button type="default" icon="plus" @click="handleOpenDialog('0')">新增</el-button>
+          <el-button icon="search" type="primary" size="small" @click="handleQuery">搜索</el-button>
+          <el-button type="primary" size="small" icon="plus" @click="handleOpenDialog('0')">
+            新增
+          </el-button>
         </div>
       </div>
 
@@ -281,8 +284,8 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleSubmit">确 定</el-button>
-          <el-button @click="handleCloseDialog">取 消</el-button>
+          <el-button size="small" @click="handleCloseDialog">取 消</el-button>
+          <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
         </div>
       </template>
     </el-dialog>

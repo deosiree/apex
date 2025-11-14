@@ -2,23 +2,32 @@
   <div class="app-container">
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
-        <div class="flex-y-center">产品列表</div>
+        <div class="flex-y-center" style="font-size: 14px">产品列表</div>
         <div class="data-table__toolbar--actions">
           <el-input
             v-model="queryParams.keywords"
             placeholder="产品描述"
             clearable
             class="mr-12px"
+            size="small"
             @keyup.enter.prevent="handleQuery"
           />
-          <el-button icon="search" @click="handleQuery">搜索</el-button>
-          <el-button v-hasPerm="'deviceManage:product:add'" icon="plus" @click="handleOpenDialog()">
+          <el-button icon="search" size="small" @click="handleQuery">搜索</el-button>
+          <el-button
+            v-hasPerm="'deviceManage:product:add'"
+            size="small"
+            icon="plus"
+            type="primary"
+            @click="handleOpenDialog()"
+          >
             新增
           </el-button>
           <el-button
             v-hasPerm="'deviceManage:device:delete'"
             :disabled="!ids.length"
             icon="delete"
+            size="small"
+            type="primary"
             @click="handleDelete()"
           >
             删除
@@ -123,11 +132,12 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="handleCloseDialog">取 消</el-button>
+          <el-button size="small" @click="handleCloseDialog">取 消</el-button>
           <el-button
             type="primary"
             :loading="submitting"
             :disabled="submitting"
+            size="small"
             @click="handleSubmit"
           >
             确 定

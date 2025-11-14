@@ -50,8 +50,10 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="visible = false">取 消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">确 定</el-button>
+        <el-button size="small" @click="visible = false">取 消</el-button>
+        <el-button type="primary" size="small" :loading="submitting" @click="handleSubmit">
+          确 定
+        </el-button>
       </div>
     </template>
   </el-dialog>

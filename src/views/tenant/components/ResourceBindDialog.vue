@@ -32,8 +32,10 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取 消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确 定</el-button>
+        <el-button size="small" @click="handleClose">取 消</el-button>
+        <el-button type="primary" :loading="submitLoading" size="small" @click="handleSubmit">
+          确 定
+        </el-button>
       </div>
     </template>
   </el-dialog>

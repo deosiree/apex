@@ -68,11 +68,18 @@
       </el-scrollbar>
       <template #footer>
         <div style="padding-right: var(--el-dialog-padding-primary)">
-          <el-button v-if="resultData.length > 0" type="primary" @click="handleShowResult">
+          <el-button
+            v-if="resultData.length > 0"
+            type="primary"
+            size="small"
+            @click="handleShowResult"
+          >
             错误信息
           </el-button>
-          <el-button @click="handleClose">取 消</el-button>
-          <el-button type="primary" :loading="submitting" @click="handleUpload">确 定</el-button>
+          <el-button size="small" @click="handleClose">取 消</el-button>
+          <el-button type="primary" :loading="submitting" size="small" @click="handleUpload">
+            确 定
+          </el-button>
         </div>
       </template>
     </el-dialog>
