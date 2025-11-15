@@ -110,7 +110,7 @@
 <script lang="ts" setup>
 import { ElForm, ElMessage, type UploadUserFile } from "element-plus";
 import deviceApi from "@/api/device/device.api";
-
+import { downloadFile } from "@/utils/file";
 const emit = defineEmits(["import-success"]);
 const visible = defineModel("modelValue", {
   type: Boolean,
@@ -218,29 +218,19 @@ const handleFileChange = (file: UploadUserFile, fileList: UploadUserFile[]) => {
   importFormRef.value?.validateField("files");
 };
 // 下载导入模板
-const handleDownloadTemplate = () => {
-  deviceApi.downloadTemplate().then((response: any) => {
-    const fileData = response.content;
-    const fileName = response.fileName || "device_template.xlsx";
-    // 将 Base64 转为 Blob
-    const byteCharacters = atob(fileData);
-    const byteNumbers = new Array(byteCharacters.length);
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteNumbers[i] = byteCharacters.charCodeAt(i);
-    }
-    const byteArray = new Uint8Array(byteNumbers);
-    const blob = new Blob([byteArray], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+const handleDownloadTemplate = async () => {
+  try {
+    const response = await deviceApi.downloadTemplate();
+    const { content, fileName = "device_template.xlsx" } = response;
+    // 使用公共方法下载文件
+    downloadFile(content, fileName, {
+      onSuccess: () => {
+        ElMessage.success("模板下载成功");
+      },
     });
-    const downloadUrl = window.URL.createObjectURL(blob);
-    const downloadLink = document.createElement("a");
-    downloadLink.href = downloadUrl;
-    downloadLink.download = fileName;
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-    window.URL.revokeObjectURL(downloadUrl);
-  });
+  } catch {
+    return;
+  }
 };
 const submitting = ref(false);
 // 上传文件

@@ -78,13 +78,23 @@ const DeviceAPI = {
   },
   /** 下载用户导入模板 */
   downloadTemplate() {
-    return request({
+    return request<any, any>({
       url: `${DEVICE_BASE_URL}/template/get`,
       method: "get",
       // responseType: "blob",
     });
   },
-
+  /**
+   * 批量导出设备配置
+   *
+   */
+  exportDeviceConfig(data: any) {
+    return request<any, any>({
+      url: `${DEVICE_BASE_URL}/export`,
+      method: "post",
+      data,
+    });
+  },
   /**
    * 查询调试命令列表
    *
@@ -123,6 +133,7 @@ const DeviceAPI = {
 };
 
 export interface DevicePageQuery extends PageQuery {
+  deviceDesc?: string;
   /** 搜索关键字 */
   keywords?: string;
   //产品id

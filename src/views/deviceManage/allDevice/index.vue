@@ -66,7 +66,7 @@
               </el-checkbox-group>
             </div>
             <el-input
-              v-model="queryParams.keywords"
+              v-model="queryParams.deviceDesc"
               placeholder="请输入搜索关键字"
               class="search-input mr-12px"
               clearable
@@ -99,9 +99,14 @@
               <div class="i-svg:common-import mr-6px"></div>
               导入
             </el-button>
-            <el-button type="primary" size="small" @click="handleOpenExportDialog">
+            <el-button
+              type="primary"
+              size="small"
+              :loading="exportLoading"
+              @click="handleOpenExportDialog"
+            >
               <div class="i-svg:common-export mr-6px"></div>
-              导出
+              {{ exportLoading ? "导出中..." : "导出" }}
             </el-button>
           </div>
         </div>
@@ -240,7 +245,7 @@ import DeviceAPI, {
   DEVICE_STATUS_CONFIG,
 } from "@/api/device/device.api";
 import productApi from "@/api/device/product.api";
-
+import { downloadFile } from "@/utils/file";
 defineOptions({
   name: "Device",
   inheritAttrs: false,
@@ -286,8 +291,8 @@ const formData = reactive<DeviceForm>({
 const queryParams = reactive<DevicePageQuery>({
   page: 1,
   pageSize: 10,
-  keywords: "",
-  status: [],
+  deviceDesc: "",
+  status: [1, 2, 3],
 });
 /**
  * 拉取设备列表与概览数据
@@ -339,8 +344,27 @@ const handleOpenImportDialog = () => {
   fetchProductList();
   importDialogVisible.value = true;
 };
-const handleOpenExportDialog = () => {
-  ElMessage.info("导出功能开发中...");
+const exportLoading = ref(false);
+const handleOpenExportDialog = async () => {
+  exportLoading.value = true;
+  try {
+    const params = {
+      status: queryParams.status,
+      key: queryParams.deviceDesc,
+    };
+    const response = await DeviceAPI.exportDeviceConfig(params);
+    const { content, fileName } = response;
+    // 使用公共方法下载文件
+    downloadFile(content, fileName, {
+      onSuccess: () => {
+        ElMessage.success("导出成功");
+      },
+    });
+  } catch {
+    return;
+  } finally {
+    exportLoading.value = false;
+  }
 };
 /**
  * 表格多选变化
