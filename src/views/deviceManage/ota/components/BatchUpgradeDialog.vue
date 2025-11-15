@@ -115,8 +115,10 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">确认</el-button>
+        <el-button size="small" @click="handleClose">取消</el-button>
+        <el-button type="primary" size="small" :loading="submitting" @click="handleSubmit">
+          确认
+        </el-button>
       </div>
     </template>
   </el-dialog>

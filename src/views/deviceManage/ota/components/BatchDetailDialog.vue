@@ -32,6 +32,7 @@
             <el-form-item v-if="[1, 2, 3, 4].includes(activeStatusFilter)">
               <el-button
                 type="default"
+                size="small"
                 :disabled="selectedDevices.length === 0"
                 @click.prevent="handleCancelBatchUpgrade"
               >
@@ -42,6 +43,7 @@
             <el-form-item v-if="[6, 7].includes(activeStatusFilter)">
               <el-button
                 type="default"
+                size="small"
                 :disabled="selectedDevices.length === 0"
                 @click.prevent="handleRetryBatchUpgrade"
               >
@@ -105,13 +107,14 @@
 
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" @click.prevent="handleViewDeviceLog(row)">
+              <el-button link type="primary" size="small" @click.prevent="handleViewDeviceLog(row)">
                 查看日志
               </el-button>
               <el-button
                 v-if="[1, 2, 3, 4].includes(Number(row.upgradeStatus))"
                 link
                 type="danger"
+                size="small"
                 @click.prevent="handleCancelBatchUpgrade(row)"
               >
                 取消升级
@@ -119,6 +122,7 @@
               <el-button
                 v-if="[6, 7].includes(Number(row.upgradeStatus))"
                 link
+                size="small"
                 type="danger"
                 @click.prevent="handleRetryBatchUpgrade(row)"
               >
@@ -139,7 +143,7 @@
         <div v-if="showLogTable" class="log-section mt-20px">
           <div class="log-header">
             <h4>日志</h4>
-            <el-button type="text" @click="showLogTable = false">
+            <el-button type="text" size="small" @click="showLogTable = false">
               <el-icon><Close /></el-icon>
             </el-button>
           </div>
@@ -180,6 +184,7 @@
             <el-button
               v-if="batchDetailData.batchId"
               link
+              size="small"
               type="primary"
               @click.prevent="handleCopyBatchId"
             >

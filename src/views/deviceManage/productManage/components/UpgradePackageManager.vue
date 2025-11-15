@@ -14,7 +14,7 @@
       <el-button type="default" icon="plus" size="small" @click="handleOpenDialog()">
         新增
       </el-button>
-      <!--      <el-button type="default" :disabled="!ids.length" icon="delete" @click="handleDelete()">-->
+      <!--      <el-button type="default" size="small" :disabled="!ids.length" icon="delete" @click="handleDelete()">-->
     </div>
   </div>
 
