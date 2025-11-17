@@ -94,7 +94,6 @@ async function registerMenuToMain(registerMenu: Function, menuList: any) {
   const permissionStore = usePermissionStoreHook() as any;
   let dynamicRoutes: RouteRecordRaw[] = [];
   try {
-    console.log(menuList, "menuList");
     if (Array.isArray(menuList) && menuList.length > 0) {
       dynamicRoutes = buildRoutesFromMenus(menuList) as RouteRecordRaw[];
     } else {
@@ -103,9 +102,7 @@ async function registerMenuToMain(registerMenu: Function, menuList: any) {
   } catch (error) {
     console.error(`[${APP_NAME}] 根据菜单生成路由失败:`, error);
   }
-  console.log(dynamicRoutes, "dynamicRoutes");
   const rootRoutes = flattenRoutesBySlashRule(dynamicRoutes) as RouteRecordRaw[];
-  console.log(rootRoutes, "rootRoutes");
   // 清空独立模式下注册过的路由，避免与主应用下发的冲突
   router.getRoutes().forEach((route) => {
     if (route.path) {
@@ -113,13 +110,11 @@ async function registerMenuToMain(registerMenu: Function, menuList: any) {
     }
   });
   rootRoutes.forEach((route) => {
-    console.log("即将 addRoute 的记录：", route);
     router.addRoute(route);
   });
   const allRoutes = [...rootRoutes];
   permissionStore.routes = allRoutes;
   permissionStore.routesLoaded = true;
-  console.log(`[${APP_NAME}] 注册菜单到主应用:`, allRoutes);
   registerMenu(allRoutes);
 }
 

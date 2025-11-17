@@ -64,8 +64,10 @@
             </template>
           </el-table-column>
           <el-table-column label="路由名称" align="left" width="auto" prop="routeName" />
+
           <el-table-column label="路由路径" align="left" width="auto" prop="routePath" />
           <el-table-column label="组件路径" align="left" width="auto" prop="component" />
+          <el-table-column label="跳转路径" align="left" width="auto" prop="redirect" />
           <el-table-column label="权限标识" align="center" min-width="220" prop="perm" />
           <el-table-column label="排序" align="center" width="auto" prop="sort" />
           <el-table-column fixed="right" align="center" label="操作" width="260">
@@ -367,6 +369,34 @@ function handleQuery() {
 function handleRowClick(row: MenuVO) {
   selectedMenuId.value = row.id;
 }
+/**
+ * 递归处理菜单项，支持多级菜单
+ * @param item 菜单项
+ * @returns 处理后的菜单项或 null
+ */
+const processMenuItem = (item: any): any | null => {
+  // 基础数据校验
+  if (!item?.id || !item?.menuName) {
+    console.warn("菜单项数据不完整:", item);
+    return null;
+  }
+
+  const processedItem = {
+    id: item.id,
+    name: item.menuName,
+    children: [] as any[],
+  };
+
+  // 递归处理子菜单
+  if (Array.isArray(item.children) && item.children.length > 0) {
+    processedItem.children = item.children
+      .map((child: any) => processMenuItem(child)) // 递归处理子项
+      .filter(Boolean); // 过滤掉 null 项
+  }
+
+  return processedItem;
+};
+
 const processMenuData = (result: any) => {
   if (!result?.result || !Array.isArray(result.result)) {
     console.warn("菜单数据格式不正确或为空");
@@ -374,28 +404,7 @@ const processMenuData = (result: any) => {
   }
 
   try {
-    const list = result.result
-      .map((item: any) => {
-        // 基础数据校验
-        if (!item?.id || !item?.menuName) {
-          console.warn("菜单项数据不完整:", item);
-          return null;
-        }
-
-        return {
-          id: item.id,
-          name: item.menuName,
-          children: Array.isArray(item.children)
-            ? item.children
-                .filter((child: any) => child?.id && child?.menuName) // 过滤无效子项
-                .map((child: any) => ({
-                  id: child.id,
-                  name: child.menuName,
-                }))
-            : [],
-        };
-      })
-      .filter(Boolean); // 过滤掉 null 项
+    const list = result.result.map((item: any) => processMenuItem(item)).filter(Boolean); // 过滤掉 null 项
 
     return list;
   } catch (error) {
