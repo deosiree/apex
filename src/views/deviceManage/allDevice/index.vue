@@ -166,6 +166,7 @@
               编辑
             </el-button>
             <el-button
+              v-if="row.status !== DEVICE_STATUS.OFFLINE && row.status !== DEVICE_STATUS.DISABLED"
               v-hasPerm="'deviceManage:product:edit'"
               type="primary"
               size="small"
@@ -176,6 +177,7 @@
               {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定" : "解绑" }}
             </el-button>
             <el-button
+              v-if="row.status !== DEVICE_STATUS.OFFLINE"
               type="warning"
               size="small"
               link
@@ -292,7 +294,7 @@ const queryParams = reactive<DevicePageQuery>({
   page: 1,
   pageSize: 10,
   deviceDesc: "",
-  status: [1, 2, 3],
+  status: [1, 2, 3, 4],
 });
 /**
  * 拉取设备列表与概览数据
@@ -505,9 +507,9 @@ const handleDeviceStatus = (val: CheckboxValueType[]) => {
     queryParams.status = [1];
   } else if (statusArray.includes("1") && statusArray.length === 1) {
     // 只有 '1'
-    queryParams.status = [2, 3];
+    queryParams.status = [2, 3, 4];
   } else {
-    queryParams.status = [1, 2, 3];
+    queryParams.status = [1, 2, 3, 4];
   }
   handleQuery();
 };
