@@ -1,21 +1,25 @@
 <template>
   <div class="app-container flex flex-col menu">
     <el-card shadow="hover" class="data-table h-full">
-      <div class="data-table__toolbar mb-[10px]">
+      <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">菜单列表</div>
         <div class="data-table__toolbar--tools">
-          <el-input
-            v-model="queryParams.keywords"
-            placeholder="请输入关键字搜索"
-            clearable
-            class="search-input mr-12px"
-            size="small"
-            @keyup.enter="handleQuery"
-          />
-          <el-button icon="search" type="primary" size="small" @click="handleQuery">搜索</el-button>
-          <el-button type="primary" size="small" icon="plus" @click="handleOpenDialog('0')">
-            新增
-          </el-button>
+          <div class="action-buttons">
+            <el-input
+              v-model="queryParams.keywords"
+              placeholder="请输入关键字搜索"
+              clearable
+              class="search-input mr-12px"
+              size="small"
+              @keyup.enter="handleQuery"
+            />
+            <el-button icon="search" type="primary" size="small" @click="handleQuery">
+              搜索
+            </el-button>
+            <el-button type="primary" size="small" icon="plus" @click="handleOpenDialog('0')">
+              新增
+            </el-button>
+          </div>
         </div>
       </div>
 
