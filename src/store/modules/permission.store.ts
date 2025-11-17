@@ -3,9 +3,9 @@ import { constantRoutes } from "@/router";
 import { store, useUserStoreHook } from "@/store";
 import router from "@/router";
 
-import MenuAPI, { type RouteVO } from "@/api/system/menu.api";
+import type { RouteVO } from "@/api/system/menu.api";
 import roleApi from "@/api/system/role.api";
-import { formatRoutes, formatTwoStageRoutes } from "@/router/utils";
+
 const modules = import.meta.glob("../../views/**/**.vue");
 const Layout = () => import("@/layouts/index.vue");
 const viewModules = {
