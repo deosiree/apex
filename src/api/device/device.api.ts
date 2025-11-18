@@ -63,7 +63,7 @@ const DeviceAPI = {
    * @param deptId 部门ID
    * @param file 导入文件
    */
-  import({ file, productId }: { file: File; productId: any }) {
+  import({ file, productId }: { file: any; productId: any }) {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("productId", productId);
@@ -71,9 +71,6 @@ const DeviceAPI = {
       url: `${DEVICE_BASE_URL}/import`,
       method: "post",
       data: formData,
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
     });
   },
   /** 下载用户导入模板 */
@@ -81,7 +78,6 @@ const DeviceAPI = {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/template/get`,
       method: "get",
-      // responseType: "blob",
     });
   },
   /**

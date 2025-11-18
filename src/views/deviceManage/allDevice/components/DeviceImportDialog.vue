@@ -233,6 +233,23 @@ const handleDownloadTemplate = async () => {
   }
 };
 const submitting = ref(false);
+// 通用文件转 Base64 函数
+const fileToBase64 = (file: File) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      // reader.result 包含 base64 字符串
+      const base64 = (reader.result as string)?.split(",")[1];
+      resolve(base64);
+    };
+    reader.onerror = (error) => {
+      reject(error);
+    };
+    // 读取文件为 Data URL (base64)
+    reader.readAsDataURL(file);
+  });
+};
+
 // 上传文件
 const handleUpload = async () => {
   if (!importFormRef.value) return;
@@ -240,11 +257,12 @@ const handleUpload = async () => {
   try {
     await importFormRef.value.validate();
     const file = importFormData.files[0]?.raw as File;
+    const base64 = await fileToBase64(file);
     await deviceApi.import({
-      file,
+      file: base64,
       productId: importFormData.productId,
     });
-    ElMessage.success("设备批量导入成功");
+    ElMessage.success("设备导入成功");
     emit("import-success");
     handleClose();
   } catch {
