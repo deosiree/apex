@@ -577,14 +577,14 @@ watch(
  * @param row 设备表单数据
  */
 function handleOpenResourceDialog(row: DeviceForm) {
-  if (!row?.id) {
-    ElMessage.warning("该设备没有设备ID,无法进行资源绑定");
+  if (!row?.deviceKey) {
+    ElMessage.warning("该设备没有设备Key,无法进行资源绑定");
     return;
   }
   // 初始化表单数据并传递给弹窗组件
   // 弹窗打开时会实时从接口加载绑定信息，不使用缓存
   Object.assign(resourceFormData, {
-    deviceId: String(row.id), // 设备ID（字符串类型）
+    deviceId: String(row.deviceKey), // 设备ID（字符串类型）
     tenantId: row.tenantId, // 租户ID（用于显示）
     tenantName: row.tenantName || "", // 租户名称（用于显示）
     resourceIds: [], // 资源ID列表（弹窗内部会从接口实时加载并回填）
