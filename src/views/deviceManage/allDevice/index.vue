@@ -186,6 +186,10 @@
             >
               {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
             </el-button>
+            <el-button type="primary" link size="small" @click="handleOpenResourceDialog(row)">
+              <div class="i-svg:tenant-bind-source mr-[2px]"></div>
+              资源绑定
+            </el-button>
             <el-button
               v-hasPerm="'deviceManage:device:delete'"
               type="danger"
@@ -233,13 +237,22 @@
     @update:visible="(val) => (activateDialogVisible = val)"
     @confirm="fetchData"
   />
+  <!-- 数据资源绑定对话框 -->
+  <ResourceBindDialog
+    v-model:visible="resourceDialog.visible"
+    v-model:form-data="resourceFormData"
+    :tenant-name="resourceFormData.tenantName"
+    :resource-data="resourceDataCache"
+    @success="handleResourceBindSuccess"
+  />
 </template>
 <script setup lang="ts">
-import { type CheckboxValueType } from "element-plus";
+import { type CheckboxValueType, ElMessage, ElMessageBox } from "element-plus";
 import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
 import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
 import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
+import ResourceBindDialog from "@/views/deviceManage/allDevice/components/ResourceBindDialog.vue";
 import DeviceAPI, {
   DEVICE_STATUS,
   DeviceForm,
@@ -248,6 +261,9 @@ import DeviceAPI, {
 } from "@/api/device/device.api";
 import productApi from "@/api/device/product.api";
 import { downloadFile } from "@/utils/file";
+import TemplateAPI from "@/api/resource/template.api";
+import ResourceAPI from "@/api/resource/resource.api";
+
 defineOptions({
   name: "Device",
   inheritAttrs: false,
@@ -441,13 +457,42 @@ const handleDelete = (id?: number) => {
  * 绑定/解绑
  */
 const activateDialogVisible = ref(false);
+
+// 数据资源绑定弹窗
+const resourceDialog = reactive({
+  visible: false,
+});
+
+const resourceFormData = reactive<{
+  tenantId?: string | number;
+  tenantName: string;
+  resourceIds: string[];
+  libraryType?: string;
+  deviceId: number | string;
+}>({
+  deviceId: "",
+  tenantName: "",
+  resourceIds: [],
+});
+
+// 数据资源缓存（按类型分组）
+const resourceDataCache = reactive<{
+  [key: string]: {
+    options: any[];
+    idToTpl: Record<string, string>;
+  };
+}>({
+  "1": { options: [], idToTpl: {} },
+  "2": { options: [], idToTpl: {} },
+  "3": { options: [], idToTpl: {} },
+});
+
 const handleToggleActivate = (row: DeviceForm) => {
   currentDeviceInfo.value = row;
   if (row.status === DEVICE_STATUS.UNACTIVATED) {
     // 未激活状态，绑定
     activateDialogVisible.value = true;
   } else {
-    // 解绑
     handleUnbindConfirm(row);
   }
 };
@@ -525,9 +570,117 @@ watch(
   },
   { immediate: true }
 );
+/**
+ * 打开数据资源绑定弹窗
+ * 弹窗内部会实时从接口加载设备绑定信息，不使用缓存
+ *
+ * @param row 设备表单数据
+ */
+function handleOpenResourceDialog(row: DeviceForm) {
+  if (!row?.id) {
+    ElMessage.warning("该设备没有设备ID,无法进行资源绑定");
+    return;
+  }
+  // 初始化表单数据并传递给弹窗组件
+  // 弹窗打开时会实时从接口加载绑定信息，不使用缓存
+  Object.assign(resourceFormData, {
+    deviceId: String(row.id), // 设备ID（字符串类型）
+    tenantId: row.tenantId, // 租户ID（用于显示）
+    tenantName: row.tenantName || "", // 租户名称（用于显示）
+    resourceIds: [], // 资源ID列表（弹窗内部会从接口实时加载并回填）
+    libraryType: "1", // 数据库类型（默认关系库，弹窗内部会根据实际数据调整）
+  });
+  resourceDialog.visible = true;
+}
+
+/**
+ * 数据资源绑定成功回调
+ */
+async function handleResourceBindSuccess() {
+  fetchData();
+}
+
+// 加载所有类型的数据资源
+async function loadAllResourceData() {
+  try {
+    // 并行加载三种类型的数据资源
+    await Promise.all(
+      ["1", "2", "3"].map(async (type) => {
+        try {
+          // 获取该类型的模板列表
+          const tplRes = await TemplateAPI.getTemplateList({
+            page: 1,
+            pageSize: 1000,
+            type: Number(type),
+          });
+          const templates: any[] = tplRes?.templates ?? [];
+
+          const options: any[] = [];
+          const idToTpl: Record<string, string> = {};
+
+          // 并行获取每个模板的资源
+          await Promise.all(
+            templates.map(async (tpl: any) => {
+              try {
+                const res = await ResourceAPI.getResourceList({
+                  page: 1,
+                  pageSize: 1000,
+                  templateIds: [tpl.id],
+                  type: Number(type),
+                });
+                const resources: any[] = res?.resources ?? [];
+                resources.forEach((r: any) => {
+                  idToTpl[String(r.id)] = String(tpl.id);
+                });
+                options.push({
+                  value: String(tpl.id),
+                  label: `${tpl.name}`,
+                  children: resources.map((r: any) => ({
+                    value: String(r.id),
+                    label: `${r.name}【${formatResourceLabel(r)}】`,
+                  })),
+                });
+              } catch (error) {
+                console.error(`加载模板 ${tpl.id} 的资源失败:`, error);
+              }
+            })
+          );
+
+          resourceDataCache[type] = {
+            options,
+            idToTpl,
+          };
+        } catch (error) {
+          console.error(`加载类型 ${type} 的数据资源失败:`, error);
+        }
+      })
+    );
+  } catch (error) {
+    console.error("加载数据资源失败:", error);
+  }
+}
+
+// 格式化资源标签（用于级联选择器显示）
+function formatResourceLabel(resource: any): string {
+  const ins = Array.isArray(resource?.instanceNos) ? resource.instanceNos : [];
+  let instanceText = "";
+  if (ins.length === 3) {
+    instanceText = `数据库:${ins[0]} / 模式:${ins[1]} / 表:${ins[2]}`;
+  } else if (ins.length === 2) {
+    instanceText = `数据库:${ins[0]} / 表:${ins[1]}`;
+  } else if (ins.length === 1) {
+    instanceText = `数据库:${ins[0]}`;
+  } else {
+    instanceText = "实例:无";
+  }
+  return instanceText;
+}
+
 onMounted(() => {
   handleQuery();
   fetchProductList();
+  // 初始化时加载所有类型的数据资源
+  loadAllResourceData();
 });
 </script>
 
