@@ -109,7 +109,6 @@
             placeholder="请输入产品名称"
             maxlength="32"
             clearable
-            :disabled="dialog.isEdit"
           />
         </el-form-item>
         <el-form-item label="产品描述" prop="productDesc">
