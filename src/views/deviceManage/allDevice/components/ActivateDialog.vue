@@ -85,6 +85,7 @@ const formData = reactive({
   machineCode: "",
   tenantId: "",
   tenantName: "",
+  activateDeviceKeys: <string[]>[],
 });
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
@@ -124,7 +125,7 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     // 调用后端接口提交升级任务
-    await DeviceAPI.deviceActivate({ ...formData, isDeactivate: false });
+    await DeviceAPI.deviceActivate({ ...formData });
     // 成功后提示并关闭弹窗
     ElMessage.success("设备激活成功");
     emit("confirm");
@@ -144,6 +145,7 @@ watch(
       formData.machineCode = props.deviceInfo.machineCode || "";
       formData.tenantId = "";
       formData.tenantName = "";
+      formData.activateDeviceKeys = props.deviceInfo.deviceKey ? [props.deviceInfo.deviceKey] : [];
       await loadTenantList();
     }
   }

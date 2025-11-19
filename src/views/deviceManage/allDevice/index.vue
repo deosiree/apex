@@ -174,7 +174,7 @@
               icon="switch"
               @click="handleToggleActivate(row)"
             >
-              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定" : "解绑" }}
+              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定用户" : "解绑用户" }}
             </el-button>
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE"
@@ -310,7 +310,12 @@ const queryParams = reactive<DevicePageQuery>({
   page: 1,
   pageSize: 10,
   deviceDesc: "",
-  status: [1, 2, 3, 4],
+  status: [
+    DEVICE_STATUS.UNACTIVATED,
+    DEVICE_STATUS.OFFLINE,
+    DEVICE_STATUS.ONLINE,
+    DEVICE_STATUS.DISABLED,
+  ],
 });
 /**
  * 拉取设备列表与概览数据
@@ -517,7 +522,7 @@ const handleUnbindConfirm = async (row: DeviceForm) => {
       deviceSecret: row.deviceSecret,
       tenantId: row.tenantId,
       tenantName: row.tenantName,
-      isDeactivate: true,
+      deactivateDeviceKeys: [row.deviceKey],
     });
 
     ElMessage.success("设备解绑成功");
@@ -549,12 +554,17 @@ const handleDeviceStatus = (val: CheckboxValueType[]) => {
     queryParams.status = [];
   } else if (statusArray.includes("0") && statusArray.length === 1) {
     // 只有 '0'
-    queryParams.status = [1];
+    queryParams.status = [DEVICE_STATUS.UNACTIVATED];
   } else if (statusArray.includes("1") && statusArray.length === 1) {
     // 只有 '1'
-    queryParams.status = [2, 3, 4];
+    queryParams.status = [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE, DEVICE_STATUS.DISABLED];
   } else {
-    queryParams.status = [1, 2, 3, 4];
+    queryParams.status = [
+      DEVICE_STATUS.UNACTIVATED,
+      DEVICE_STATUS.OFFLINE,
+      DEVICE_STATUS.ONLINE,
+      DEVICE_STATUS.DISABLED,
+    ];
   }
   handleQuery();
 };
