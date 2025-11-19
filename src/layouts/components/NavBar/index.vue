@@ -1,10 +1,12 @@
 <template>
   <div class="navbar">
-    <div class="flex-y-center">
-      <!-- 菜单折叠按钮 -->
-      <Hamburger :is-active="isSidebarOpened" @toggle-click="toggleSideBar" />
-      <!-- 面包屑导航 -->
-      <Breadcrumb />
+    <div class="navbar-container">
+      <div class="left-item">
+        <!-- 菜单折叠按钮 -->
+        <Hamburger :is-active="isSidebarOpened" @toggle-click="toggleSideBar" />
+        <!-- 面包屑导航 -->
+        <Breadcrumb />
+      </div>
     </div>
   </div>
 </template>
@@ -32,8 +34,22 @@ function toggleSideBar() {
 .navbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: $navbar-height;
+  height: 50px;
   margin-left: 13px;
+}
+
+.navbar-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding-right: 13px;
+}
+
+.left-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 </style>

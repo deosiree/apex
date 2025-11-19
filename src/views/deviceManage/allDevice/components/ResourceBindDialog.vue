@@ -8,12 +8,8 @@
     @close="handleClose"
   >
     <el-form ref="formRef" :model="innerForm" :rules="rules as any" label-width="100px">
-      <el-form-item label="数据库类型" prop="libraryType">
-        <el-checkbox-group v-model="libraryTypeArray" @change="handleLibraryTypeChange">
-          <el-checkbox value="1">关系库</el-checkbox>
-          <el-checkbox value="2">时序库</el-checkbox>
-          <el-checkbox value="3">缓存库</el-checkbox>
-        </el-checkbox-group>
+      <el-form-item label="" prop="libraryType">
+        <el-segmented v-model="innerForm.libraryType" :options="libraryTypeOptions" />
       </el-form-item>
       <el-form-item label="数据资源" prop="resourceIds">
         <div style="width: 100%">
@@ -122,42 +118,15 @@ const innerForm = reactive<ResourceFormData>({
   tenantId: undefined,
   deviceId: undefined,
   resourceIds: [],
-  libraryType: "1", // 默认选中模型库
+  libraryType: "1", // 默认选中关系库
 });
 
-// 数据库类型数组（用于 checkbox-group，但只能单选）
-const libraryTypeArray = computed({
-  get: () => (innerForm.libraryType ? [innerForm.libraryType] : ["1"]),
-  set: (val: string[]) => {
-    // 确保只能选择一个
-    if (val.length > 1) {
-      // 保留最后一个选中的
-      innerForm.libraryType = val[val.length - 1];
-    } else if (val.length === 1) {
-      innerForm.libraryType = val[0];
-    } else {
-      // 至少保留一个
-      innerForm.libraryType = "1";
-    }
-  },
-});
-
-// 处理数据库类型变化（确保单选行为）
-function handleLibraryTypeChange(val: any[]) {
-  const stringVal = val.map((v) => String(v));
-  if (stringVal.length === 0) {
-    // 如果全部取消，重新选中第一个
-    libraryTypeArray.value = ["1"];
-    innerForm.libraryType = "1";
-  } else if (stringVal.length > 1) {
-    // 如果选择了多个，只保留最后一个
-    const lastSelected = stringVal[stringVal.length - 1];
-    libraryTypeArray.value = [lastSelected];
-    innerForm.libraryType = lastSelected;
-  } else {
-    innerForm.libraryType = stringVal[0];
-  }
-}
+// 数据库类型选项（用于 el-segmented）
+const libraryTypeOptions = [
+  { label: "关系库", value: "1" },
+  { label: "时序库", value: "2" },
+  { label: "缓存库", value: "3" },
+];
 
 const rules = reactive({
   libraryType: [

@@ -237,7 +237,6 @@ defineExpose({
   max-height: 400px;
   padding: 16px;
   overflow-y: auto;
-  background-color: var(--el-bg-color-page);
   border-radius: 4px;
 }
 
