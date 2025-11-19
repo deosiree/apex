@@ -274,8 +274,8 @@ async function handleSubmit() {
     }
 
     .el-transfer-panel__list {
-      height: 100%;
-      max-height: 100%;
+      height: 85%;
+      max-height: 90%;
     }
   }
 
