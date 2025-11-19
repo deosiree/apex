@@ -12,7 +12,7 @@
                   v-model="queryParams.userName"
                   placeholder="请输入用户名称"
                   clearable
-                  class="search-input"
+                  class="search-select"
                   size="small"
                   @keyup.enter="handleQuery"
                 />
@@ -34,7 +34,7 @@
                   v-model="queryParams.enable"
                   placeholder="全部"
                   clearable
-                  class="search-select status-select"
+                  class="search-select"
                   size="small"
                 >
                   <el-option label="正常" :value="1" />
@@ -110,7 +110,11 @@
                 link
                 @click="handleRockUser(scope.row)"
               >
-                <div class="i-svg:unlock-user" style="margin-right: 4px"></div>
+                <div
+                  class="i-svg:unlock-user"
+                  color="#369fff"
+                  style=" width: 14px; height: 14px;margin-right: 4px"
+                ></div>
                 <span>锁定用户</span>
               </el-button>
               <el-button
@@ -269,7 +273,6 @@ import { ElMessage } from "element-plus";
 
 import TenantApi from "@/api/system/tenant.api";
 
-const queryFormRef = ref();
 const userFormRef = ref();
 
 const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
@@ -341,18 +344,6 @@ async function fetchData() {
 // 查询（重置页码后获取数据）
 function handleQuery() {
   queryParams.page = 1;
-  fetchData();
-}
-
-// 重置查询
-function handleResetQuery() {
-  queryFormRef.value.resetFields();
-  queryParams.page = 1;
-  queryParams.deptId = undefined;
-  queryParams.createTime = undefined;
-  queryParams.userName = undefined;
-  queryParams.roleId = undefined;
-  queryParams.status = undefined;
   fetchData();
 }
 
@@ -495,7 +486,7 @@ function handleDelete(id?: number) {
       UserAPI.deleteByIds({ ids: userIds })
         .then(() => {
           ElMessage.success("删除成功");
-          handleResetQuery();
+          handleQuery();
         })
         .finally(() => (loading.value = false));
     },
@@ -608,7 +599,6 @@ onMounted(async () => {
 
 .search-select {
   width: 150px;
-  min-width: 120px;
 }
 
 .status-select {

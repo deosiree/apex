@@ -88,6 +88,30 @@ export const constantRoutes: RouteRecordRaw[] = [
       },
     ],
   },
+  {
+    path: "/dataSearch",
+    name: "dataSearch",
+    component: () => import("@/layouts/index.vue"),
+    meta: {
+      title: "数据查询",
+      isInSiderMenu: true,
+      icon: "common-device",
+    },
+    children: [
+      {
+        path: "/dataSearch/deviceData", // 二级路由访问地址：/product/list
+        name: "deviceData",
+        component: () => import("@/views/dataSearch/deviceData/index.vue"),
+        meta: { title: "设备数据", isInSiderMenu: true, icon: "common-stack" },
+      },
+      {
+        path: "/dataSearch/paramsData", // 二级路由访问地址：/product/list
+        name: "paramsData",
+        component: () => import("@/views/dataSearch/deviceData/index.vue"),
+        meta: { title: "参数数据", isInSiderMenu: true, icon: "common-stack" },
+      },
+    ],
+  },
 ];
 
 /**

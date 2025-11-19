@@ -1,7 +1,6 @@
 <template>
   <div class="breadcrumb-container">
-    <el-button v-if="showBack" link class="back-button" @click="handleBack">返回</el-button>
-    <el-breadcrumb v-else class="flex-y-center">
+    <el-breadcrumb class="flex-y-center">
       <el-breadcrumb-item v-for="(item, index) in breadcrumbs" :key="item.path">
         <span
           v-if="item.redirect === 'noredirect' || index === breadcrumbs.length - 1"
@@ -31,21 +30,6 @@ const pathCompile = (path: string) => {
 };
 
 const breadcrumbs = ref<Array<RouteLocationMatched>>([]);
-
-const showBack = computed(() => {
-  // 显示返回按钮的规则：
-  // 1) 路由元信息显式声明需要返回按钮
-  return Boolean(currentRoute.meta?.showBack);
-});
-
-function handleBack() {
-  // 优先后退，若无可退记录则回到首页
-  if (history.length > 1) {
-    router.back();
-  } else {
-    router.push("/");
-  }
-}
 
 function getBreadcrumb() {
   let matched = currentRoute.matched.filter((item) => item.meta && item.meta.title);

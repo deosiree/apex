@@ -2,46 +2,6 @@
 <template>
   <div class="app-container">
     <div class="tenant-page">
-      <div class="tenant-header">
-        <div class="top-content" style="display: none">
-          <div class="top-content__item">
-            <div class="icon-wrapper">
-              <div class="icon-svg i-svg:common-office-building" color="#369FFF"></div>
-            </div>
-            <div class="stat-info">
-              <span class="stat-title">租户总数</span>
-              <div class="stat-value">{{ total }}</div>
-            </div>
-          </div>
-          <!--          <div class="top-content__item">-->
-          <!--            <div class="icon-wrapper">-->
-          <!--              <div class="icon-svg i-svg:common-unlock"></div>-->
-          <!--            </div>-->
-          <!--            <div class="stat-info">-->
-          <!--              <span class="stat-title">激活用户</span>-->
-          <!--              <div class="stat-value">223</div>-->
-          <!--            </div>-->
-          <!--          </div>-->
-          <!--          <div class="top-content__item">-->
-          <!--            <div class="icon-wrapper">-->
-          <!--              <div class="icon-svg i-svg:common-user-1"></div>-->
-          <!--            </div>-->
-          <!--            <div class="stat-info">-->
-          <!--              <span class="stat-title">用户总数</span>-->
-          <!--              <div class="stat-value">334</div>-->
-          <!--            </div>-->
-          <!--          </div>-->
-          <div class="top-content__item">
-            <div class="icon-wrapper">
-              <div class="icon-svg i-svg:common-device-org" color="#67C23A"></div>
-            </div>
-            <div class="stat-info">
-              <span class="stat-title">设备总数</span>
-              <div class="stat-value">{{ deviceNum }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
       <el-card shadow="hover" class="data-table">
         <div class="data-table__toolbar">
           <div class="data-table__toolbar--actions">租户列表</div>
@@ -79,14 +39,6 @@
               >
                 删除
               </el-button>
-              <!--              <el-button @click="handleImportTenant">-->
-              <!--                <div class="i-svg:common-import" style="margin-right: 4px"></div>-->
-              <!--                导入-->
-              <!--              </el-button>-->
-              <!--              <el-button @click="handleExportTenant">-->
-              <!--                <div class="i-svg:common-export" style="margin-right: 4px"></div>-->
-              <!--                导出-->
-              <!--              </el-button>-->
             </div>
           </div>
         </div>
@@ -98,6 +50,7 @@
           stripe
           highlight-current-row
           class="data-table__content"
+          :max-height="tableMaxHeight"
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
@@ -105,6 +58,11 @@
           <el-table-column label="联系人" prop="contactName" width="auto" />
           <el-table-column label="手机号码" align="center" prop="contactPhone" width="auto" />
           <el-table-column label="邮箱" align="center" prop="contactEmail" min-width="170" />
+          <el-table-column label="绑定设备数量" align="center" width="120">
+            <template #default="scope">
+              <span>{{ tenantDeviceCountMap[scope.row.id] || 0 }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="状态" align="center" prop="enable" width="100">
             <template #default="scope">
               <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
@@ -112,7 +70,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createdAt" min-width="170" />
+          <el-table-column label="创建时间" align="center" prop="createdAt" min-width="140" />
           <el-table-column label="操作" fixed="right" width="280">
             <template #default="scope">
               <el-button
@@ -135,12 +93,20 @@
               >
                 删除
               </el-button>
+              <el-button
+                icon="switch"
+                type="primary"
+                link
+                size="small"
+                @click="handleOpenBindDeviceDialog(scope.row)"
+              >
+                绑定设备
+              </el-button>
             </template>
           </el-table-column>
         </el-table>
 
-        <pagination
-          v-if="total > 0"
+        <Pagination
           v-model:total="total"
           v-model:page="queryParams.page"
           v-model:limit="queryParams.pageSize"
@@ -155,6 +121,14 @@
         :title="dialog.title"
         @submit="handleSubmitTenant"
       />
+
+      <!-- 绑定设备对话框 -->
+      <BindDeviceDialog
+        v-model:visible="bindDeviceDialog.visible"
+        :tenant-id="bindDeviceDialog.currentTenant?.id"
+        :tenant-name="bindDeviceDialog.currentTenant?.tenantName"
+        @success="handleBindDeviceSuccess"
+      />
     </div>
   </div>
 </template>
@@ -162,7 +136,8 @@
 <script setup lang="ts">
 import TenantAPI, { TenantForm, TenantPageQuery, TenantPageVO } from "@/api/system/tenant.api";
 import TenantFormDialog from "./components/TenantFormDialog.vue";
-
+import BindDeviceDialog from "./components/BindDeviceDialog.vue";
+import Pagination from "@/components/Pagination/index.vue";
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
 
@@ -170,8 +145,8 @@ defineOptions({
   name: "Tenant",
   inheritAttrs: false,
 });
-import { ElMessage } from "element-plus";
-import deviceApi from "@/api/device/device.api";
+import { ElMessage, ElNotification, ElMessageBox } from "element-plus";
+import DeviceAPI from "@/api/device/device.api";
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
   pageSize: 10,
@@ -184,6 +159,8 @@ const queryParams = reactive<TenantPageQuery>({
 const pageData = ref<TenantPageVO[]>();
 const total = ref(0);
 const loading = ref(false);
+// 表格最大高度（根据屏幕大小动态计算）
+const tableMaxHeight = ref<number>(600);
 
 const dialog = reactive({
   visible: false,
@@ -201,32 +178,49 @@ const formData = reactive<TenantForm>({
 
 // 选中的用户ID
 const selectIds = ref<number[]>([]);
-//设备总数
-const deviceNum = ref(0);
+
+// 租户设备绑定状态映射（租户ID -> 设备数量）
+const tenantDeviceCountMap = ref<Record<number, number>>({});
+
+// 绑定设备对话框
+const bindDeviceDialog = reactive({
+  visible: false,
+  currentTenant: null as TenantPageVO | null,
+});
+
 // 获取数据
 async function fetchData() {
   loading.value = true;
   try {
     const data = await TenantAPI.getPage(queryParams);
-    deviceApi.overview().then((res) => {
-      deviceNum.value = res.total || 0;
-    });
-
     pageData.value = data.result;
+    total.value = data.totalCount || 0;
+    // 查询每个租户的设备绑定状态
+    if (data.result && Array.isArray(data.result)) {
+      const deviceCheckPromises = data.result.map(async (item) => {
+        try {
+          const res = await DeviceAPI.get({
+            page: 1,
+            pageSize: 200,
+            productId: 0,
+            status: [],
+            tenantId: Number(item.id),
+          });
+          // 存储设备数量，如果返回的list长度大于0，表示绑定过设备
+          const deviceCount = res?.list?.length || 0;
+          tenantDeviceCountMap.value[item.id] = deviceCount;
+        } catch (error) {
+          console.error(`查询租户 ${item.id} 的设备绑定状态失败:`, error);
+          tenantDeviceCountMap.value[item.id] = 0;
+        }
+      });
 
-    total.value = data.totalCount ?? 0;
+      await Promise.all(deviceCheckPromises);
+    }
   } finally {
     loading.value = false;
   }
 }
-
-// function handleImportTenant() {
-//   ElMessage.info("功能开发中...");
-// }
-// function handleExportTenant() {
-//   ElMessage.info("功能开发中...");
-// }
-// 查询（重置页码后获取数据）
 function handleQuery() {
   queryParams.page = 1;
   fetchData();
@@ -305,10 +299,36 @@ async function handleSubmitTenant(data: TenantForm) {
  *
  * @param id  用户ID
  */
-function handleDelete(id?: number) {
+async function handleDelete(id?: number) {
   const userIds = id !== undefined ? [id] : selectIds.value;
-  if (!userIds) {
+  if (!userIds || userIds.length === 0) {
     ElMessage.warning("请勾选删除项");
+    return;
+  }
+
+  // 检查是否有租户绑定了设备
+  const tenantsWithDevices: number[] = [];
+  for (const tenantId of userIds) {
+    const deviceCount = tenantDeviceCountMap.value[tenantId] || 0;
+    if (deviceCount > 0) {
+      tenantsWithDevices.push(tenantId);
+    }
+  }
+
+  // 如果有租户绑定了设备，提示不能删除
+  if (tenantsWithDevices.length > 0) {
+    const tenantNames =
+      pageData.value
+        ?.filter((item) => tenantsWithDevices.includes(item.id))
+        .map((item) => item.tenantName)
+        .join("、") || "";
+    ElNotification({
+      title: "删除失败",
+      message: `租户"${tenantNames}"已绑定设备，请先解绑设备后再删除`,
+      type: "warning",
+      position: "top-right",
+      duration: 4500,
+    });
     return;
   }
 
@@ -322,6 +342,10 @@ function handleDelete(id?: number) {
       TenantAPI.deleteByIds({ ids: userIds })
         .then(() => {
           ElMessage.success("删除成功");
+          // 清理已删除租户的设备绑定状态
+          userIds.forEach((tenantId) => {
+            delete tenantDeviceCountMap.value[tenantId];
+          });
           handleResetQuery();
         })
         .finally(() => (loading.value = false));
@@ -332,8 +356,46 @@ function handleDelete(id?: number) {
   );
 }
 
+// 打开绑定设备对话框
+function handleOpenBindDeviceDialog(row: TenantPageVO) {
+  bindDeviceDialog.visible = true;
+  bindDeviceDialog.currentTenant = row;
+}
+
+// 绑定设备成功回调
+async function handleBindDeviceSuccess() {
+  // 刷新数据
+  await fetchData();
+}
+
+// 计算表格最大高度
+function calculateTableMaxHeight() {
+  // 视口高度
+  const viewportHeight = window.innerHeight;
+  // 顶部导航栏高度（50px）
+  const navbarHeight = 50;
+  // 预留一些边距（20px）
+  const margin = 20;
+
+  // 计算可用高度
+  const availableHeight = viewportHeight - navbarHeight - margin;
+  // 设置最小高度为 400px，最大高度不超过计算值
+  tableMaxHeight.value = Math.max(400, availableHeight);
+}
+
 onMounted(() => {
+  // 初始化计算表格高度
+  calculateTableMaxHeight();
+
+  // 监听窗口大小变化
+  window.addEventListener("resize", calculateTableMaxHeight);
+
   handleQuery();
+});
+
+onUnmounted(() => {
+  // 移除窗口大小变化监听
+  window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
 <style lang="scss">

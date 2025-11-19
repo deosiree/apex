@@ -118,6 +118,7 @@
         highlight-current-row
         stripe
         border
+        :max-height="tableMaxHeight"
         class="data-table__content deviceManage"
         @selection-change="handleSelectionChange"
       >
@@ -152,7 +153,7 @@
               link
               @click="handleOpenDeviceDetail(row)"
             >
-              <div class="i-svg:look-detail" style="margin-right: 4px"></div>
+              <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
               查看
             </el-button>
             <el-button
@@ -167,7 +168,6 @@
             </el-button>
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE && row.status !== DEVICE_STATUS.DISABLED"
-              v-hasPerm="'deviceManage:product:edit'"
               type="primary"
               size="small"
               link
@@ -187,7 +187,7 @@
               {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
             </el-button>
             <el-button type="primary" link size="small" @click="handleOpenResourceDialog(row)">
-              <div class="i-svg:tenant-bind-source mr-[2px]"></div>
+              <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
               资源绑定
             </el-button>
             <el-button
@@ -273,6 +273,8 @@ const route = useRoute();
 const loading = ref(false);
 const ids = ref<number[]>([]);
 const total = ref(0);
+// 表格最大高度（根据屏幕大小动态计算）
+const tableMaxHeight = ref<number>(600);
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
 const deviceDetailVisible = ref(false);
@@ -686,11 +688,56 @@ function formatResourceLabel(resource: any): string {
   return instanceText;
 }
 
+// 计算表格最大高度
+function calculateTableMaxHeight() {
+  // 视口高度
+  const viewportHeight = window.innerHeight;
+  // 顶部导航栏高度（50px）
+  const navbarHeight = 50;
+  // app-container 的 padding（13px * 2 = 26px）
+  const containerPadding = 26;
+  // 顶部概览卡片高度（94px + 16px margin = 110px）
+  const overviewHeight = 110;
+  // 卡片内边距（约 20px * 2 = 40px）
+  const cardPadding = 40;
+  // 工具栏高度（约 60px）
+  const toolbarHeight = 60;
+  // 分页器高度（约 60px）
+  const paginationHeight = 65;
+  // 预留一些边距（20px）
+  const margin = 20;
+
+  // 计算可用高度
+  const availableHeight =
+    viewportHeight -
+    navbarHeight -
+    containerPadding -
+    overviewHeight -
+    cardPadding -
+    toolbarHeight -
+    paginationHeight -
+    margin;
+
+  // 设置最小高度为 300px，最大高度不超过计算值
+  tableMaxHeight.value = Math.max(400, availableHeight);
+}
+
 onMounted(() => {
+  // 初始化计算表格高度
+  calculateTableMaxHeight();
+
+  // 监听窗口大小变化
+  window.addEventListener("resize", calculateTableMaxHeight);
+
   handleQuery();
   fetchProductList();
   // 初始化时加载所有类型的数据资源
   loadAllResourceData();
+});
+
+onUnmounted(() => {
+  // 移除窗口大小变化监听
+  window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
 
