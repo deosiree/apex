@@ -203,6 +203,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
     // 构建配置
     build: {
       chunkSizeWarningLimit: 2000, // 消除打包大小超过500kb警告
+      cssCodeSplit: true, // 启用 CSS 代码分割，但确保所有导入的组件样式都被包含
       minify: isProduction ? "terser" : false, // 只在生产环境启用压缩
       terserOptions: isProduction
         ? {
