@@ -1,11 +1,7 @@
 <template>
   <BaseLayout>
     <!-- 左侧菜单栏 -->
-    <div
-      v-if="!isQiankun"
-      class="layout__sidebar"
-      :class="{ 'layout__sidebar--collapsed': !isSidebarOpen }"
-    >
+    <div class="layout__sidebar" :class="{ 'layout__sidebar--collapsed': !isSidebarOpen }">
       <div class="layout-sidebar">
         <!-- 主菜单内容 -->
         <el-scrollbar>
@@ -18,7 +14,7 @@
     <div
       :class="{
         hasTagsView: isShowTagsView,
-        'layout__main--collapsed': !isSidebarOpen && !isQiankun,
+        'layout__main--collapsed': !isSidebarOpen,
       }"
       class="layout__main"
     >
@@ -34,15 +30,13 @@ import BaseLayout from "./BaseLayout.vue";
 import NavBar from "../components/NavBar/index.vue";
 import AppMain from "../components/AppMain/index.vue";
 import BasicMenu from "../components/Menu/BasicMenu.vue";
-import { isQiankunEnv } from "@/plugins/qiankun";
+
 import { constantRoutes } from "@/router";
 
 // 布局相关参数
 const { isShowTagsView, isSidebarOpen } = useLayout();
 
 const routes = constantRoutes;
-
-const isQiankun = isQiankunEnv();
 </script>
 
 <style lang="scss" scoped>
