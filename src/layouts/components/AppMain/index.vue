@@ -1,21 +1,12 @@
 <template>
   <section class="app-main">
-    <router-view>
-      <template #default="{ Component, route }">
-        <keep-alive :include="cachedViews">
-          <component :is="Component" :key="route.path" />
-        </keep-alive>
-      </template>
-    </router-view>
+    <div class="app-main__inner">
+      <router-view />
+    </div>
   </section>
 </template>
 
-<script setup lang="ts">
-import { useTagsViewStore } from "@/store";
-
-// 缓存页面集合
-const cachedViews = computed(() => useTagsViewStore().cachedViews);
-</script>
+<script setup lang="ts"></script>
 
 <style lang="scss" scoped>
 .app-main {
@@ -24,5 +15,9 @@ const cachedViews = computed(() => useTagsViewStore().cachedViews);
   padding: 13px;
   overflow-y: auto;
   background-color: var(--el-bg-color-page);
+
+  .app-main__inner {
+    height: 100%;
+  }
 }
 </style>
