@@ -52,7 +52,7 @@
                   @click="selectIcon(icon)"
                 >
                   <el-tooltip :content="icon" placement="bottom" effect="light">
-                    <div :class="`i-svg:${icon}`" />
+                    <div :class="`i-svg:${icon} w-[14px] h-[14px]`" />
                   </el-tooltip>
                 </li>
               </ul>

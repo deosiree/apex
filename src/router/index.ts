@@ -11,19 +11,12 @@ export const constantRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/tenant",
-    component: () => import("@/layouts/index.vue"),
-    children: [
-      {
-        path: "",
-        name: "Tenant",
-        component: () => import("@/views/tenant/index.vue"),
-        meta: { title: "租户管理", isInSiderMenu: true, icon: "org_top" },
-      },
-    ],
+    name: "Tenant",
+    component: () => import("@/views/tenant/index.vue"),
+    meta: { title: "租户管理", isInSiderMenu: true, icon: "org_top" },
   },
   {
     path: "/system",
-    component: () => import("@/layouts/index.vue"),
     meta: { title: "安全管理", isInSiderMenu: true, icon: "system" },
     children: [
       {
@@ -61,7 +54,6 @@ export const constantRoutes: RouteRecordRaw[] = [
   {
     path: "/device",
     name: "device",
-    component: () => import("@/layouts/index.vue"), // 如果父级有自己的页面，也可以用现有组件
     meta: {
       title: "设备管理",
       isInSiderMenu: true,
@@ -80,18 +72,11 @@ export const constantRoutes: RouteRecordRaw[] = [
         component: () => import("@/views/deviceManage/allDevice/index.vue"),
         meta: { title: "设备概览", isInSiderMenu: true, icon: "common-monitor" },
       },
-      {
-        path: "otaUpgrade",
-        name: "otaUpgrade",
-        component: () => import("@/views/deviceManage/ota/index.vue"),
-        meta: { title: "OTA升级", isInSiderMenu: true, icon: "dataManager" },
-      },
     ],
   },
   {
     path: "/dataSearch",
     name: "dataSearch",
-    component: () => import("@/layouts/index.vue"),
     meta: {
       title: "数据查询",
       isInSiderMenu: true,
@@ -102,7 +87,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: "/dataSearch/deviceData", // 二级路由访问地址：/product/list
         name: "deviceData",
         component: () => import("@/views/dataSearch/deviceData/index.vue"),
-        meta: { title: "设备数据", isInSiderMenu: true, icon: "common-stack" },
+        meta: { title: "设备数据", isInSiderMenu: true, icon: "tenant-bind-source" },
       },
       {
         path: "/dataSearch/paramsData", // 二级路由访问地址：/product/list

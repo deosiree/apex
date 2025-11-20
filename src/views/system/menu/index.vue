@@ -232,7 +232,7 @@
           </div>
 
           <div v-else>
-            <div v-for="(item, index) in formData.params" :key="index">
+            <div v-for="(item, index) in formData.params" :key="index" class="mb-[5px]">
               <el-input v-model="item.key" placeholder="参数名" style="width: 100px" />
 
               <span class="mx-1">=</span>
@@ -487,7 +487,7 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
             keepAlive: typeof node.keepAlive === "number" ? node.keepAlive : node.keepAlive ? 1 : 0,
             alwaysShow:
               typeof node.alwaysShow === "number" ? node.alwaysShow : node.alwaysShow ? 1 : 0,
-            params: Array.isArray(node.params) ? node.params : [],
+            params: node.params ? JSON.parse(node.params) : [],
           };
         };
 
@@ -547,13 +547,13 @@ function handleSubmit() {
           route_name: formData.value.routeName,
           enable: Number(formData.value.visible),
           perm: formData.value.perm,
+          params: JSON.stringify(formData.value.params),
         }).then(() => {
           ElMessage.success("修改成功");
           handleCloseDialog();
           handleQuery();
         });
       } else {
-        console.log(formData.value, "formData.value");
         const requestData = {
           parent_id: Number(formData.value.parentId),
           menuName: formData.value.name,
@@ -566,6 +566,7 @@ function handleSubmit() {
           route_name: formData.value.routeName,
           enable: Number(formData.value.visible),
           perm: formData.value.perm,
+          params: JSON.stringify(formData.value.params),
         };
         MenuAPI.create(requestData).then(() => {
           ElMessage.success("新增成功");
