@@ -392,6 +392,9 @@ watch(
 
     // 保存旧类型的资源ID到缓存（用户切换类型时保存当前选择）
     if (oldType) {
+      // 从 panelValue 同步最新的 resourceIds 到 innerForm.resourceIds
+      innerForm.resourceIds = panelValue.value.map((arr) => arr[1]);
+      // 保存到缓存
       typeResourceCache[oldType] = [...(innerForm.resourceIds || [])];
       typeInitialized[oldType] = true;
     }
@@ -404,11 +407,15 @@ watch(
       // 等待 resourceIdToTemplateId 映射关系更新完成
       await nextTick();
 
-      // 加载新类型的设备绑定信息并回填
-      if (innerForm.deviceId) {
+      // 优先使用缓存中的数据（如果用户之前选择过），否则从接口加载已绑定的资源
+      if (typeInitialized[newType]) {
+        // 如果该类型已经初始化过，使用缓存的数据（包括用户新选择的）
+        innerForm.resourceIds = [...(typeResourceCache[newType] || [])];
+      } else if (innerForm.deviceId) {
+        // 如果该类型未初始化且有设备ID，从接口加载已绑定的资源
         await loadTenantBindInfo(innerForm.tenantId || 0, newType);
       } else {
-        // 如果没有设备ID，从缓存中恢复该类型的资源ID
+        // 如果没有设备ID，从缓存中恢复该类型的资源ID（可能为空）
         innerForm.resourceIds = [...(typeResourceCache[newType] || [])];
         typeInitialized[newType] = true;
       }
