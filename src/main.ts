@@ -18,9 +18,6 @@ import "default-passive-events";
 import "@/assets/iconfont/iconfont.css";
 import { registerQiankunLifecycle, renderStandalone } from "@/plugins/qiankun"; // 引入阿里云字体图标css
 
-// 显式导入布局组件，确保样式在打包时被包含（side-effect import）
-import "@/layouts/views/QianKunLayout.vue";
-import "@/layouts/views/LeftLayout.vue";
 // 将原有配置逻辑封装成函数
 function createAppInstance() {
   const app = createApp(App);
