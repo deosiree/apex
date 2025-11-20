@@ -1,7 +1,7 @@
 <template>
   <el-config-provider :locale="locale" :size="size">
-    <QianKunLayout v-if="isQiankunEnv()"></QianKunLayout>
-    <LeftLayout v-else></LeftLayout>
+    <QianKunLayout v-show="isQiankunEnv()"></QianKunLayout>
+    <LeftLayout v-show="!isQiankunEnv()"></LeftLayout>
   </el-config-provider>
 </template>
 
