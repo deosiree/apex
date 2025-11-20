@@ -1,22 +1,15 @@
 <template>
-  <div v-if="!isQiankun" class="topNav">
+  <div class="topNav">
     <div class="logo">Sieyuan</div>
     <NavbarActions />
   </div>
-  <div class="layout" :class="[layoutClass, { 'layout--qiankun': isQiankun }]">
+  <div class="layout">
     <!-- 布局内容插槽 -->
     <slot></slot>
   </div>
 </template>
 
-<script setup lang="ts">
-import { useLayout } from "../composables/useLayout";
-// 布局相关
-const { layoutClass } = useLayout();
-import { isQiankunEnv } from "@/plugins/qiankun";
-
-const isQiankun = isQiankunEnv();
-</script>
+<script setup lang="ts"></script>
 
 <style lang="scss" scoped>
 .topNav {
