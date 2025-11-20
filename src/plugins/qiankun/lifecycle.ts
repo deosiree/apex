@@ -8,11 +8,7 @@ import type { QiankunProps } from "vite-plugin-qiankun/dist/helper";
 import { handleGlobalStateChange } from "./actions";
 import { APP_NAME } from "./config";
 import router from "@/router";
-import {
-  buildRoutesFromMenus,
-  flattenRoutesBySlashRule,
-  usePermissionStoreHook,
-} from "@/store/modules/permission.store";
+import { buildRoutesFromMenus, usePermissionStoreHook } from "@/store/modules/permission.store";
 
 import { Auth } from "@/utils/auth";
 let instance: App | null = null;
