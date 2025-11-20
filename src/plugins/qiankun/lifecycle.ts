@@ -47,9 +47,11 @@ export function registerQiankunLifecycle(createApp: () => App) {
     async mount(props: QiankunProps) {
       console.log(`[${APP_NAME}] 子应用 mount`, props);
 
+      const manageMenu = props.menuList?.find((menu: any) => menu.menuName === "管理中心");
+      const newMenu: any[] = manageMenu?.children || [];
       // 注册菜单到主应用
       if (props.registerMenu && props.menuList) {
-        await registerMenuToMain(props.registerMenu, props.menuList);
+        await registerMenuToMain(props.registerMenu, newMenu);
       }
       //拦截到主应用传递的token
       if (props.accessToken && props.refreshToken) {
@@ -102,17 +104,17 @@ async function registerMenuToMain(registerMenu: Function, menuList: any) {
   } catch (error) {
     console.error(`[${APP_NAME}] 根据菜单生成路由失败:`, error);
   }
-  const rootRoutes = flattenRoutesBySlashRule(dynamicRoutes) as RouteRecordRaw[];
+  // const rootRoutes = flattenRoutesBySlashRule(dynamicRoutes) as RouteRecordRaw[];
   // 清空独立模式下注册过的路由，避免与主应用下发的冲突
   router.getRoutes().forEach((route) => {
     if (route.path) {
       router.removeRoute(route.path);
     }
   });
-  rootRoutes.forEach((route) => {
+  dynamicRoutes.forEach((route) => {
     router.addRoute(route);
   });
-  const allRoutes = [...rootRoutes];
+  const allRoutes = [...dynamicRoutes];
   permissionStore.routes = allRoutes;
   permissionStore.routesLoaded = true;
   registerMenu(allRoutes);

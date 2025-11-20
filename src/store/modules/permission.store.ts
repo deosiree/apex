@@ -5,6 +5,7 @@ import router from "@/router";
 
 import type { RouteVO } from "@/api/system/menu.api";
 import roleApi from "@/api/system/role.api";
+import EmptyLayout from "@/layouts/views/EmptyLayout.vue";
 
 const modules = import.meta.glob("../../views/**/**.vue");
 const Layout = () => import("@/layouts/index.vue");
@@ -12,17 +13,19 @@ const viewModules = {
   ...import.meta.glob("/src/views/**/*.vue"),
   ...import.meta.glob("@/src/views/**/*.vue"),
 };
-
-/**
- * 将后端菜单转为前端路由
- * @param menus 后端返回的菜单数组
- */
 export function buildRoutesFromMenus(menus: any[] = []): any[] {
   const toBool = (n: any) => n === 1 || n === true;
   const safeJSON = (s: any) => {
     if (typeof s !== "string" || !s) return s ?? null;
     try {
-      return JSON.parse(s.replace(/'/g, '"'));
+      //返回的是一个key,value的数组
+      const keyValueArray = JSON.parse(s.replace(/'/g, '"'));
+      //遍历数组 把key当成对象的key,value 当成对象的value,最终返回一个对象
+      const result: any = {};
+      keyValueArray.forEach((item: any) => {
+        result[item.key] = item.value;
+      });
+      return result;
     } catch {
       return s;
     }
@@ -32,19 +35,32 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
     // 后端可能给 component 或 routePath，如: 'system/user' | '/system/user' | 'system/user/index'
     let p = String(raw || "").replace(/^\/+/, "");
     if (!p) return null;
-    if (!p.endsWith(".vue")) {
-      if (!p.endsWith("/index")) p += "/index";
-      p += ".vue";
+
+    // 如果已经以 .vue 结尾，直接查找
+    if (p.endsWith(".vue")) {
+      const k1 = `/src/views/${p}`;
+      const k2 = `src/views/${p}`;
+      return viewModules[k1] || viewModules[k2] || null;
     }
-    const k1 = `/src/views/${p}`;
-    const k2 = `src/views/${p}`;
+
+    // 先尝试直接查找 .vue 文件（如: dataCenter/components/templateManage.vue）
+    const directPath = `${p}.vue`;
+    let k1 = `/src/views/${directPath}`;
+    let k2 = `src/views/${directPath}`;
+    const result = viewModules[k1] || viewModules[k2];
+    if (result) return result;
+
+    // 如果找不到，再尝试 /index.vue（如: dataCenter/components/templateManage/index.vue）
+    if (!p.endsWith("/index")) p += "/index";
+    p += ".vue";
+    k1 = `/src/views/${p}`;
+    k2 = `src/views/${p}`;
     return viewModules[k1] || viewModules[k2] || null;
   }
 
   const resolveComponent = (node: any, isTop: boolean) => {
-    if (isTop) return Layout;
     const mod = pickView(node.component || node.routePath || "");
-    return mod ?? (() => import("@/views/error/404.vue"));
+    return mod ?? EmptyLayout;
   };
 
   const walk = (nodes: any[], isTop = false): any[] =>
@@ -52,10 +68,38 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
       .filter((n) => n && n.enable === 1) // 只保留启用菜单
       .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
       .map((n) => {
+        // 确保路径以 "/" 开头
+        const routePath = n.routePath ? ensureRootPath(n.routePath) : "/";
+        // 先处理子路由
+        const children = walk(n.children || [], false);
+
+        // 确定 redirect
+        let redirect: string | undefined = undefined;
+        if (n.redirect) {
+          redirect = ensureRootPath(n.redirect);
+        } else if (isTop && children.length > 0) {
+          // 一级菜单且有子菜单时，如果没有设置 redirect，自动重定向到第一个子路由
+          const firstChild = children[0];
+          if (firstChild) {
+            // 如果第一个子路由的 path 是空字符串或相对路径，需要拼接父路径
+            if (firstChild.path === "" || firstChild.path === routePath) {
+              // 默认子路由，直接使用父路径
+              redirect = routePath;
+            } else if (firstChild.path.startsWith("/")) {
+              // 绝对路径，直接使用
+              redirect = firstChild.path;
+            } else {
+              // 相对路径，需要拼接
+              redirect =
+                routePath === "/" ? `/${firstChild.path}` : `${routePath}/${firstChild.path}`;
+            }
+          }
+        }
+
         const route = {
-          path: n.routePath || "/",
+          path: routePath,
           name: n.routeName || n.id,
-          redirect: n.redirect || undefined,
+          redirect,
           component: resolveComponent(n, isTop),
           meta: {
             title: n.menuName,
@@ -63,25 +107,23 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
             hidden: false, // 如需后端控制显示，可改为: n.enable !== 1
             keepAlive: toBool(n.keepAlive),
             alwaysShow: toBool(n.alwaysShow),
-            params: safeJSON(n.params),
+            pathParams: safeJSON(n.params),
             id: n.id,
             code: n.code || "",
             type: n.type,
           },
-          children: walk(n.children || [], false),
+          children,
         };
+        console.log(route, "route");
         return route;
       });
 
-  // 顶层（parentId=0）的作为一级路由，统一挂 Layout
-  const roots = menus.filter((m) => m.parentId === "0" || m.parentId === 0);
-  return walk(roots, true);
+  return walk(menus, true);
 }
 function ensureRootPath(p: string) {
   const s = String(p || "");
   return s.startsWith("/") ? s : `/${s}`;
 }
-
 function needsLayout(r: any) {
   // 有子路由且自身不是具体页面组件时，给一个容器
   return Array.isArray(r.children) && r.children.length > 0 && !r.component;
@@ -122,8 +164,6 @@ export const usePermissionStore = defineStore("permission", async () => {
   const routesLoaded = ref(false);
   routes.value = await generateRoutes();
 
-  console.log(routes, "routes");
-
   function generateRoutes() {
     return new Promise<RouteRecordRaw[]>((resolve, reject) => {
       roleApi
@@ -134,8 +174,8 @@ export const usePermissionStore = defineStore("permission", async () => {
         .then((menus: any) => {
           // const dynamicRoutes = parseDynamicRoutes(menus.result);
           const dynamicRoutes = buildRoutesFromMenus(menus.result);
-          const rootRoutes = flattenRoutesBySlashRule(dynamicRoutes);
-          routes.value = [...constantRoutes, ...rootRoutes];
+          // const rootRoutes = flattenRoutesBySlashRule(dynamicRoutes);
+          routes.value = [...constantRoutes, ...dynamicRoutes];
           routesLoaded.value = true;
           resolve(dynamicRoutes);
         })
