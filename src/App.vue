@@ -4,9 +4,13 @@
     <!--      <LeftLayout></LeftLayout>-->
     <!--    </div>-->
     <!--    <div v-else>-->
-    <QianKunLayout></QianKunLayout>
+    <!--    <QianKunLayout></QianKunLayout>-->
     <!--    </div>-->
     <!--    <router-view></router-view>-->
+    <div class="layout-main">
+      <NavBar />
+      <router-view></router-view>
+    </div>
   </el-config-provider>
 </template>
 
@@ -19,7 +23,8 @@ import { useAppStore } from "@/store";
 // import { isQiankunEnv } from "@/plugins/qiankun";
 // // 显式导入两个组件，确保打包工具识别到它们被使用
 // import LeftLayout from "@/layouts/views/LeftLayout.vue";
-import QianKunLayout from "@/layouts/views/QianKunLayout.vue";
+// import QianKunLayout from "@/layouts/views/QianKunLayout.vue";
+import NavBar from "@/layouts/components/NavBar/index.vue";
 //
 const appStore = useAppStore();
 //
@@ -32,8 +37,10 @@ const locale = computed(() => appStore.locale);
 // });
 </script>
 <style>
-.layout-wrapper {
+.layout-main {
   width: 100%;
   height: 100%;
+  overflow-y: hidden;
+  transition: 0.28s;
 }
 </style>
