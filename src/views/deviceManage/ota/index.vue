@@ -12,10 +12,13 @@
             size="small"
             @keyup.enter="handleQuery"
           />
-          <el-button type="primary" size="small" icon="search" @click="handleQuery">搜索</el-button>
+          <el-button type="primary" plain size="small" icon="search" @click="handleQuery">
+            搜索
+          </el-button>
           <!--          <el-button icon="refresh" @click="handleResetQuery">重置</el-button>-->
           <el-button
             type="primary"
+            plain
             size="small"
             icon="plus"
             @click="handleOpenDialog(undefined, false)"
@@ -24,6 +27,7 @@
           </el-button>
           <el-button
             type="primary"
+            plain
             size="small"
             :disabled="ids.length === 0"
             icon="delete"
@@ -61,6 +65,7 @@
             <el-button
               v-hasPerm="'deviceManage:ota:upgrade'"
               type="primary"
+              plain
               size="small"
               link
               icon="edit"

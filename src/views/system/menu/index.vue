@@ -13,10 +13,10 @@
               size="small"
               @keyup.enter="handleQuery"
             />
-            <el-button icon="search" type="primary" size="small" @click="handleQuery">
+            <el-button icon="search" type="primary" plain size="small" @click="handleQuery">
               搜索
             </el-button>
-            <el-button type="primary" size="small" icon="plus" @click="handleOpenDialog('0')">
+            <el-button type="primary" size="small" plain icon="plus" @click="handleOpenDialog('0')">
               新增
             </el-button>
           </div>
@@ -633,7 +633,11 @@ onMounted(() => {
 });
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
+.action-buttons {
+  display: flex;
+  align-items: center;
+}
 .menu-name-cell {
   display: inline-flex;
   gap: 8px;

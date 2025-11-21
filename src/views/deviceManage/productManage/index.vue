@@ -12,22 +12,18 @@
             size="small"
             @keyup.enter.prevent="handleQuery"
           />
-          <el-button icon="search" size="small" @click="handleQuery">搜索</el-button>
-          <el-button
-            v-hasPerm="'deviceManage:product:add'"
-            size="small"
-            icon="plus"
-            type="primary"
-            @click="handleOpenDialog()"
-          >
+          <el-button icon="search" size="small" plain type="primary" @click="handleQuery">
+            搜索
+          </el-button>
+          <el-button size="small" icon="plus" plain type="primary" @click="handleOpenDialog()">
             新增
           </el-button>
           <el-button
-            v-hasPerm="'deviceManage:device:delete'"
             :disabled="!ids.length"
             icon="delete"
             size="small"
             type="primary"
+            plain
             @click="handleDelete()"
           >
             删除

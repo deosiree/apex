@@ -75,13 +75,14 @@
             />
           </div>
           <div class="action-buttons">
-            <el-button type="primary" icon="search" size="small" @click="handleQuery">
+            <el-button type="primary" icon="search" plain size="small" @click="handleQuery">
               搜索
             </el-button>
             <el-button
               type="primary"
               icon="plus"
               size="small"
+              plain
               @click="handleOpenDialog(undefined, false)"
             >
               新建
@@ -91,21 +92,23 @@
               :disabled="!ids.length"
               icon="delete"
               size="small"
+              plain
               @click="handleDelete()"
             >
               删除
             </el-button>
-            <el-button type="primary" size="small" @click="handleOpenImportDialog">
-              <div class="i-svg:common-import mr-6px"></div>
+            <el-button type="primary" size="small" plain @click="handleOpenImportDialog">
+              <div class="i-svg:common-import mr-6px w-[14px] h-[14px]"></div>
               导入
             </el-button>
             <el-button
               type="primary"
               size="small"
               :loading="exportLoading"
+              plain
               @click="handleOpenExportDialog"
             >
-              <div class="i-svg:common-export mr-6px"></div>
+              <div class="i-svg:common-export mr-6px w-[14px] h-[14px]"></div>
               {{ exportLoading ? "导出中..." : "导出" }}
             </el-button>
           </div>

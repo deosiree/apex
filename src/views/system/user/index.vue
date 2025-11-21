@@ -41,7 +41,7 @@
                   <el-option label="禁用" :value="0" />
                 </el-select>
               </div>
-              <el-button type="primary" icon="search" size="small" @click="handleQuery">
+              <el-button type="primary" icon="search" size="small" plain @click="handleQuery">
                 搜索
               </el-button>
               <el-button
@@ -49,6 +49,7 @@
                 type="primary"
                 icon="plus"
                 size="small"
+                plain
                 @click="handleOpenDialog()"
               >
                 新增
@@ -59,6 +60,7 @@
                 size="small"
                 icon="delete"
                 :disabled="selectIds.length === 0"
+                plain
                 @click="handleDelete()"
               >
                 删除
@@ -113,7 +115,7 @@
                 <div
                   class="i-svg:unlock-user"
                   color="#369fff"
-                  style=" width: 14px; height: 14px;margin-right: 4px"
+                  style="width: 14px; height: 14px; margin-right: 4px"
                 ></div>
                 <span>锁定用户</span>
               </el-button>

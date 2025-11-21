@@ -11,8 +11,8 @@
             v-hasPerm="btn.perm ?? '*:*:*'"
             v-bind="btn.attrs"
             :disabled="btn.name === 'delete' && removeIds.length === 0"
-            @click="handleToolbar(btn.name)"
             size="default"
+            @click="handleToolbar(btn.name)"
           >
             {{ btn.text }}
           </el-button>
@@ -248,7 +248,7 @@
       <!-- 弹窗底部操作按钮 -->
       <template #footer>
         <div style="padding-right: var(--el-dialog-padding-primary)">
-          <el-button type="primary" @click="handleExportsSubmit">确 定</el-button>
+          <el-button plain type="primary" @click="handleExportsSubmit">确 定</el-button>
           <el-button @click="handleCloseExportsModal">取 消</el-button>
         </div>
       </template>
