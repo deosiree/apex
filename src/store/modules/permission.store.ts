@@ -58,9 +58,14 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
     return viewModules[k1] || viewModules[k2] || null;
   }
 
-  const resolveComponent = (node: any, isTop: boolean) => {
-    const mod = pickView(node.component || node.routePath || "");
-    return mod ?? EmptyLayout;
+  const resolveComponent = (node: any, type: any) => {
+    //0 是目录 1是菜单 2是按钮
+    if (Number(type) === 0) {
+      return EmptyLayout;
+    } else if (Number(type) === 1) {
+      const mod = pickView(node.component || node.routePath || "");
+      return mod ?? EmptyLayout;
+    }
   };
 
   const walk = (nodes: any[], isTop = false): any[] =>
@@ -100,7 +105,7 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
           path: routePath,
           name: n.routeName || n.id,
           redirect,
-          component: resolveComponent(n, isTop),
+          component: resolveComponent(n, n.type),
           meta: {
             title: n.menuName,
             icon: n.icon || "",
@@ -123,36 +128,6 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
 function ensureRootPath(p: string) {
   const s = String(p || "");
   return s.startsWith("/") ? s : `/${s}`;
-}
-function needsLayout(r: any) {
-  // 有子路由且自身不是具体页面组件时，给一个容器
-  return Array.isArray(r.children) && r.children.length > 0 && !r.component;
-}
-
-export function flattenRoutesBySlashRule(routes: any[]): any[] {
-  const result: any[] = [];
-
-  for (const r of routes || []) {
-    const isRootShown = String(r.name || "").startsWith("/");
-
-    if (isRootShown) {
-      // 顶层展示：补容器
-      if (needsLayout(r)) r.component = Layout;
-      result.push(r);
-      continue;
-    }
-
-    // 顶层不展示：提升子路由为根
-    if (Array.isArray(r.children)) {
-      for (const c of r.children) {
-        c.path = ensureRootPath(c.path);
-        if (needsLayout(c)) c.component = Layout;
-        result.push(c);
-      }
-    }
-  }
-
-  return result;
 }
 
 export const usePermissionStore = defineStore("permission", async () => {
