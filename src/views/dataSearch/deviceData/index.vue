@@ -51,8 +51,8 @@
               :value="item.value"
             />
           </el-select>
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
-          <el-button type="primary" @click="handleNewQuery">新建查询</el-button>
+          <el-button type="primary" plain @click="handleSearch">搜索</el-button>
+          <el-button type="primary" plain @click="handleNewQuery">新建查询</el-button>
         </div>
         <!-- 主内容区域 -->
 
@@ -85,7 +85,11 @@
                           />
                           <span class="node-label">{{ getDisplayName(data) }}</span>
                         </div>
-                        <div v-if="data.type === 'table'" class="node-actions">
+                        <div
+                          v-if="data.type === 'table'"
+                          class="node-actions"
+                          style="display: none"
+                        >
                           <el-button
                             link
                             size="small"
@@ -104,7 +108,11 @@
                           </el-button>
                         </div>
                         <!-- 模式节点下面可以新增模型库 -->
-                        <div v-else-if="data.type === 'schema'" class="node-actions">
+                        <div
+                          v-else-if="data.type === 'schema'"
+                          class="node-actions"
+                          style="display: none"
+                        >
                           <el-button
                             link
                             size="small"
@@ -120,6 +128,7 @@
                             data.type === 'database' && data?.children[0]?.type != 'schema'
                           "
                           class="node-actions"
+                          style="display: none"
                         >
                           <el-button
                             link
@@ -232,25 +241,27 @@
                         <div class="table-header">
                           <div class="table-name">{{ getTableDisplayName(tab) }}</div>
                           <div class="table-actions">
-                            <el-button type="default" @click="handleSaveOpenTable(tab)">
+                            <el-button type="primary" plain @click="handleSaveOpenTable(tab)">
                               <div class="i-svg:save mr-5px w-[14px] h-[14px]"></div>
                               保存
                             </el-button>
-                            <el-button type="default" @click="handleAddRow(tab)">
+                            <el-button type="primary" plain @click="handleAddRow(tab)">
                               <el-icon class="mr-5px"><Plus /></el-icon>
                               添加行
                             </el-button>
                             <el-button
-                              type="default"
+                              type="primary"
                               :disabled="!canInsertRow"
+                              plain
                               @click="handleInsertRow(tab)"
                             >
                               <div class="i-svg:common-insert mr-5px w-[14px] h-[14px]"></div>
                               插入行
                             </el-button>
                             <el-button
-                              type="default"
+                              type="primary"
                               :disabled="!canDeleteRow"
+                              plain
                               @click="handleDeleteRow(tab)"
                             >
                               <el-icon class="mr-5px"><Delete /></el-icon>
@@ -393,7 +404,8 @@
                                         <div class="query-results-title">查询结果</div>
                                         <div class="query-results-actions">
                                           <el-button
-                                            type="default"
+                                            type="primary"
+                                            plain
                                             @click="handleSaveQueryResults(tab)"
                                           >
                                             <div
@@ -402,12 +414,17 @@
                                             ></div>
                                             保存
                                           </el-button>
-                                          <el-button type="default" @click="handleAddQueryRow(tab)">
+                                          <el-button
+                                            type="primary"
+                                            plain
+                                            @click="handleAddQueryRow(tab)"
+                                          >
                                             <el-icon class="mr-5px"><Plus /></el-icon>
                                             添加行
                                           </el-button>
                                           <el-button
-                                            type="default"
+                                            type="primary"
+                                            plain
                                             :disabled="!canDeleteQueryRow(tab)"
                                             @click="handleDeleteQueryRow(tab)"
                                           >

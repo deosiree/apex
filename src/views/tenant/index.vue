@@ -17,7 +17,7 @@
                 size="small"
                 @keyup.enter="handleQuery"
               />
-              <el-button type="primary" icon="search" size="small" @click="handleQuery">
+              <el-button type="primary" plain icon="search" size="small" @click="handleQuery">
                 搜索
               </el-button>
               <el-button
@@ -25,6 +25,7 @@
                 size="small"
                 icon="plus"
                 type="primary"
+                plain
                 @click="() => handleOpenDialog()"
               >
                 新建
@@ -35,6 +36,7 @@
                 :disabled="selectIds.length === 0"
                 icon="delete"
                 type="primary"
+                plain
                 @click="handleDelete()"
               >
                 删除

@@ -6,7 +6,7 @@
           <div class="roleList">角色列表</div>
         </div>
         <div class="data-table__toolbar--actions">
-          <el-button type="primary" size="small" icon="plus" @click="handleOpenDialog">
+          <el-button type="primary" size="small" icon="plus" plain @click="handleOpenDialog">
             新增
           </el-button>
           <el-button
@@ -15,6 +15,7 @@
             size="small"
             :disabled="ids.length === 0"
             icon="delete"
+            plain
             @click="handleDelete()"
           >
             删除
