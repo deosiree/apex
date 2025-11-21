@@ -398,7 +398,7 @@ onUnmounted(() => {
   window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
-<style lang="scss">
+<style lang="scss" scoped>
 .tenant-page {
   display: flex;
   flex-direction: column;

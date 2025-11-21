@@ -88,3 +88,26 @@
 .data-table__toolbar--actions {
   font-size: 14px;
 }
+
+// App.vue 的样式 - 提取到全局样式文件以确保在 qiankun 环境中生效
+// 使用 #app 选择器确保样式能正确应用到 DOM
+#app {
+  .layout-main {
+    width: 100% !important;
+    height: 100% !important;
+    overflow-y: hidden;
+    transition: 0.28s;
+  }
+
+  .app-main {
+    position: relative !important;
+    height: calc(100% - 50px) !important;
+    padding: 13px !important;
+    overflow-y: auto !important;
+    background-color: var(--el-bg-color-page) !important;
+
+    .app-main__inner {
+      height: 100% !important;
+    }
+  }
+}
