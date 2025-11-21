@@ -30,8 +30,8 @@ function toggleSideBar() {
 }
 </script>
 
-<style lang="scss">
-:deep(.navbar) {
+<style lang="scss" scoped>
+.navbar {
   display: flex;
   align-items: center;
   height: 50px;

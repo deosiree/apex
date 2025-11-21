@@ -1,6 +1,8 @@
 <template>
   <el-config-provider :locale="locale" :size="size">
-    <QianKunLayout v-if="isQiankunEnv()" />
+    <QianKunLayout v-if="isQiankunEnv()">
+      <router-view />
+    </QianKunLayout>
     <LeftLayout v-else />
   </el-config-provider>
 </template>
