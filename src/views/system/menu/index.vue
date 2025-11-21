@@ -23,7 +23,7 @@
         </div>
       </div>
 
-      <div class="h-94%">
+      <div class="table-wrapper">
         <el-table
           ref="dataTableRef"
           v-loading="loading"
@@ -34,7 +34,7 @@
             children: 'children',
             hasChildren: 'hasChildren',
           }"
-          height="100%"
+          :max-height="tableMaxHeight"
           class="data-table__content"
           stripe
           border
@@ -299,6 +299,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import { useWindowSize } from "@vueuse/core";
 import MenuAPI, { MenuQuery, MenuForm, MenuVO } from "@/api/system/menu.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
 defineOptions({
@@ -339,6 +341,9 @@ const initialMenuFormData = ref<MenuForm>({
 });
 // 菜单表单数据
 const formData = ref({ ...initialMenuFormData.value });
+const { height: windowHeight } = useWindowSize();
+const TABLE_OFFSET_HEIGHT = 200;
+const tableMaxHeight = computed(() => Math.max(windowHeight.value - TABLE_OFFSET_HEIGHT, 320));
 // 表单验证规则
 const rules = reactive({
   parentId: [{ required: true, message: "请选择父级菜单", trigger: "blur" }],
@@ -691,6 +696,10 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+}
+
+.table-wrapper {
+  width: 100%;
 }
 
 .search-input {
