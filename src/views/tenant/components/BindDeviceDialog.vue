@@ -302,6 +302,10 @@ async function handleSubmit() {
   }
 }
 
+:deep(.el-transfer-panel .el-checkbox__inner::after) {
+  left: 6px;
+}
+
 .transfer-item {
   display: flex;
   gap: 10px;
