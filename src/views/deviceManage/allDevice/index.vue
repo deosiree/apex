@@ -118,6 +118,7 @@
         ref="dataTableRef"
         v-loading="loading"
         :data="deviceList"
+        :row-key="(row) => row.id"
         highlight-current-row
         stripe
         border
@@ -149,18 +150,11 @@
         <el-table-column label="在线时间" prop="lastOnlineTime" sortable width="160" />
         <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="{ row }">
-            <el-button
-              v-hasPerm="'deviceManage:device:detail'"
-              type="primary"
-              size="small"
-              link
-              @click="handleOpenDeviceDetail(row)"
-            >
+            <el-button type="primary" size="small" link @click="handleOpenDeviceDetail(row)">
               <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
               查看
             </el-button>
             <el-button
-              v-hasPerm="'deviceManage:device:edit'"
               type="primary"
               size="small"
               link
@@ -171,7 +165,6 @@
             </el-button>
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE && row.status !== DEVICE_STATUS.DISABLED"
-              v-hasPerm="'deviceManage:device:activate'"
               type="primary"
               size="small"
               link
@@ -182,7 +175,6 @@
             </el-button>
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE"
-              v-hasPerm="'deviceManage:device:forbidden'"
               type="warning"
               size="small"
               link
@@ -191,24 +183,11 @@
             >
               {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
             </el-button>
-            <el-button
-              v-hasPerm="'deviceManage:device:resource'"
-              type="primary"
-              link
-              size="small"
-              @click="handleOpenResourceDialog(row)"
-            >
+            <el-button type="primary" link size="small" @click="handleOpenResourceDialog(row)">
               <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
               资源绑定
             </el-button>
-            <el-button
-              v-hasPerm="'deviceManage:device:delete'"
-              type="danger"
-              size="small"
-              link
-              icon="delete"
-              @click="handleDelete(row.id)"
-            >
+            <el-button type="danger" size="small" link icon="delete" @click="handleDelete(row.id)">
               删除
             </el-button>
           </template>
@@ -290,7 +269,7 @@ const tableMaxHeight = ref<number>(600);
 const importDialogVisible = ref(false);
 const deviceDetailVisible = ref(false);
 const currentDeviceInfo = ref<DeviceForm>({});
-const deviceList = ref<Array<DeviceForm>>();
+const deviceList = ref<Array<DeviceForm>>([]);
 const productList = ref<any[]>([]);
 /**
  * 新建/编辑设备弹窗状态
@@ -339,6 +318,7 @@ const fetchData = async () => {
   loading.value = true;
   try {
     const deviceRes = await DeviceAPI.get(queryParams);
+    console.log(deviceRes, "deviceRes");
     deviceList.value = deviceRes.list;
     total.value = Number(deviceRes.total);
     const viewRes = await DeviceAPI.overview();
