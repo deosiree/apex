@@ -160,7 +160,7 @@
               查看
             </el-button>
             <el-button
-              v-hasPerm="'deviceManage:product:edit'"
+              v-hasPerm="'deviceManage:device:edit'"
               type="primary"
               size="small"
               link
@@ -171,6 +171,7 @@
             </el-button>
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE && row.status !== DEVICE_STATUS.DISABLED"
+              v-hasPerm="'deviceManage:device:activate'"
               type="primary"
               size="small"
               link
@@ -181,6 +182,7 @@
             </el-button>
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE"
+              v-hasPerm="'deviceManage:device:forbidden'"
               type="warning"
               size="small"
               link
@@ -189,7 +191,13 @@
             >
               {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
             </el-button>
-            <el-button type="primary" link size="small" @click="handleOpenResourceDialog(row)">
+            <el-button
+              v-hasPerm="'deviceManage:device:resource'"
+              type="primary"
+              link
+              size="small"
+              @click="handleOpenResourceDialog(row)"
+            >
               <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
               资源绑定
             </el-button>
