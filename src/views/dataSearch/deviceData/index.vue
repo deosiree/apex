@@ -51,6 +51,19 @@
               :value="item.value"
             />
           </el-select>
+          <el-date-picker
+            v-if="selectedTemplateInfo?.type === 2"
+            v-model="dateRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            class="filter-select"
+            format="YYYY-MM-DD HH:mm:ss"
+            style="max-width: 400px"
+            @change="handleDateRangeChange"
+          />
+
           <el-button type="primary" plain @click="handleSearch">搜索</el-button>
           <el-button type="primary" plain @click="handleNewQuery">新建查询</el-button>
         </div>
@@ -81,7 +94,7 @@
                         <div class="node-content">
                           <div
                             :class="`i-svg:${getNodeIcon(data)} mr-5px`"
-                            style="width: 18px; height: 18px"
+                            style="width: 16px; height: 16px"
                           />
                           <span class="node-label">{{ getDisplayName(data) }}</span>
                         </div>
@@ -144,7 +157,7 @@
                   </el-tree>
                   <!-- 右键菜单 -->
                   <div
-                    v-if="contextMenu.visible && contextMenu.node?.type === 'table'"
+                    v-if="contextMenu.visible && contextMenu.node?.type === '表'"
                     class="context-menu"
                     :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }"
                     @click.stop
@@ -279,7 +292,7 @@
                           <el-table
                             :key="`open-table-${tab.id}`"
                             :data="getTableOpenData(tab.id)"
-                            height="100%"
+                            :max-height="getTableMaxHeight()"
                             border
                             class="open-table"
                           >
@@ -289,7 +302,7 @@
                               v-for="(column, colIndex) in getExcelColumns(tab.id)"
                               :key="column.prop"
                               :prop="column.prop"
-                              min-width="120"
+                              width="auto"
                             >
                               <template #header>
                                 <div class="table-header-cell">
@@ -330,6 +343,17 @@
                               </template>
                             </el-table-column>
                           </el-table>
+                        </div>
+                        <!-- 分页组件 -->
+                        <div class="table-pagination">
+                          <Pagination
+                            v-if="openTablePagination[tab.id]"
+                            v-model:total="openTablePagination[tab.id].total"
+                            v-model:page="openTablePagination[tab.id].page"
+                            v-model:limit="openTablePagination[tab.id].limit"
+                            :page-sizes="[10, 20, 50, 100]"
+                            @pagination="(pagination) => handlePaginationChange(tab.id, pagination)"
+                          />
                         </div>
                       </div>
                       <!-- 查询页面：SQL编辑器 -->
@@ -395,7 +419,6 @@
                                         </el-table-column>
                                       </el-table>
                                     </div>
-                                    <!-- 成功结果表格（可编辑） -->
                                     <div
                                       v-else-if="tab.queryResults && tab.queryColumns"
                                       class="query-results-table"
@@ -584,13 +607,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, reactive, nextTick } from "vue";
+import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useRoute } from "vue-router";
 import { Plus, Delete, Edit, Document } from "@element-plus/icons-vue";
 import TemplateAPI from "@/api/resource/template.api";
 import TenantAPI from "@/api/system/tenant.api";
 import DeviceAPI from "@/api/device/device.api";
+import Pagination from "@/components/Pagination/index.vue";
 import CodeMirror from "codemirror-editor-vue3";
 import "codemirror/mode/sql/sql.js";
 import "codemirror/lib/codemirror.css";
@@ -616,9 +640,7 @@ interface QueryColumn {
 interface TabItem {
   id: string;
   name: string;
-  type: "model" | "history";
-  nodeId: string;
-  alias?: string;
+  type: string;
   tabType: "open" | "query"; // 打开表或查询页面
   queryContent?: string; // 查询页面的SQL内容
   queryResults?: any[]; // 查询结果数据
@@ -641,6 +663,8 @@ interface TableField {
   isKey?: boolean;
   isNullable?: boolean;
   description: string;
+  dataType?: number;
+  isIndex?: boolean;
 }
 
 // 响应式数据
@@ -653,12 +677,18 @@ const activeTabId = ref("");
 // 搜索条件相关
 const selectedTenant = ref<string | number | undefined>();
 const selectedDevice = ref<string | number | undefined>();
-const selectedTemplate = ref<string | number | undefined>();
+const selectedTemplate = ref<string | undefined>(); // 存储模板名字，用于显示
+const selectedTemplateInfo = ref<{ type: number; name: string } | undefined>(); // 存储完整的模板信息
+const dateRange = ref<any>(null);
+const startTime = ref<string>("");
+const endTime = ref<string>("");
 
 // 选择器选项数据
 const tenantOptions = ref<Array<{ label: string; value: string | number }>>([]);
 const deviceOptions = ref<Array<{ label: string; value: string | number }>>([]);
-const templateOptions = ref<Array<{ label: string; value: string | number }>>([]);
+const templateOptions = ref<Array<{ label: string; value: string; type: number; name: string }>>(
+  []
+);
 
 // 加载租户选项
 async function loadTenantOptions() {
@@ -707,14 +737,16 @@ async function loadTemplateOptions(deviceId?: string | number) {
     return;
   }
   try {
-    const res = await TemplateAPI.getTemplateList({
-      page: 1,
-      pageSize: 200,
+    const res = await TemplateAPI.getDeviceBindInfo({
+      deviceId: String(deviceId),
     });
-    if (res?.result) {
-      templateOptions.value = res.result.map((item: any) => ({
-        label: item.templateName || item.name || "",
-        value: item.id || "",
+    console.log(res);
+    if (res?.templates && res.templates.length > 0) {
+      templateOptions.value = res.templates.map((item: any) => ({
+        label: item.name,
+        value: item.name, // 使用名字作为 value
+        type: item.type,
+        name: item.name,
       }));
     }
   } catch (error) {
@@ -728,6 +760,7 @@ function handleTenantChange(value: string | number | undefined) {
   // 清空设备和模板选择
   selectedDevice.value = undefined;
   selectedTemplate.value = undefined;
+  selectedTemplateInfo.value = undefined;
   deviceOptions.value = [];
   templateOptions.value = [];
   // 加载设备选项
@@ -741,6 +774,7 @@ function handleDeviceChange(value: string | number | undefined) {
   selectedDevice.value = value;
   // 清空模板选择
   selectedTemplate.value = undefined;
+  selectedTemplateInfo.value = undefined;
   templateOptions.value = [];
   // 加载模板选项
   if (value) {
@@ -749,142 +783,132 @@ function handleDeviceChange(value: string | number | undefined) {
 }
 
 // 模板选择变化
-function handleTemplateChange(value: string | number | undefined) {
+function handleTemplateChange(value: string | undefined) {
   selectedTemplate.value = value;
+  // 根据名字找到对应的模板信息
+  if (value) {
+    const template = templateOptions.value.find((item) => item.name === value);
+    if (template) {
+      selectedTemplateInfo.value = {
+        type: template.type,
+        name: template.name,
+      };
+      // 如果不是 type 2，清空时间范围
+      if (template.type !== 2) {
+        dateRange.value = null;
+        startTime.value = "";
+        endTime.value = "";
+      }
+    }
+  } else {
+    selectedTemplateInfo.value = undefined;
+    dateRange.value = null;
+    startTime.value = "";
+    endTime.value = "";
+  }
+}
+
+// 时间范围变化处理
+function handleDateRangeChange(value: any) {
+  if (value && Array.isArray(value) && value.length === 2) {
+    // 将时间转换为 ISO 8601 格式
+    const start = new Date(value[0]).toISOString();
+    const end = new Date(value[1]).toISOString();
+    startTime.value = start;
+    endTime.value = end;
+    console.log("时间范围:", { startTime: start, endTime: end });
+  } else {
+    startTime.value = "";
+    endTime.value = "";
+  }
 }
 
 // 搜索
-function handleSearch() {
+async function handleSearch() {
+  // 验证必填项
+  if (!selectedTenant.value) {
+    ElMessage.warning("请选择所属租户");
+    return;
+  }
+  if (!selectedDevice.value) {
+    ElMessage.warning("请选择设备");
+    return;
+  }
+  if (!selectedTemplateInfo.value) {
+    ElMessage.warning("请选择模板");
+    return;
+  }
+
+  // 当时序数据库（type === 2）时，必须选择时间范围
+  if (selectedTemplateInfo.value.type === 2) {
+    if (!dateRange.value || !startTime.value || !endTime.value) {
+      ElMessage.warning("时序数据库必须选择时间范围");
+      return;
+    }
+  }
+
+  // 清空所有已打开的 tab 页面，因为搜索条件已切换
+  const allTabIds = activeTabs.value.map((tab) => tab.id);
+  activeTabs.value = [];
+  activeTabId.value = "";
+
+  // 清理所有 tab 相关的数据
+  allTabIds.forEach((tabId) => {
+    delete openTableDataMap.value[tabId];
+    delete openTablePagination.value[tabId];
+    delete openTableSelection.value[tabId];
+    delete openTableSelectedRows.value[tabId];
+    delete isSelecting.value[tabId];
+    delete currentEditingCell.value[tabId];
+    delete queryEditingCell.value[tabId];
+    delete querySelectedRows.value[tabId];
+
+    // 清理编辑相关的原始值
+    Object.keys(editingOriginalValue.value).forEach((key) => {
+      if (key.startsWith(`${tabId}-`)) {
+        delete editingOriginalValue.value[key];
+      }
+    });
+
+    // 清理查询编辑状态
+    Object.keys(queryEditingOriginalValue.value).forEach((key) => {
+      if (key.startsWith(`${tabId}-`)) {
+        delete queryEditingOriginalValue.value[key];
+      }
+    });
+  });
+
   console.log("搜索", {
     tenant: selectedTenant.value,
     device: selectedDevice.value,
     template: selectedTemplate.value,
   });
-  // TODO: 实现搜索逻辑
+  const tree = await DeviceAPI.getDeviceTreeByTemplateNameAndDeviceId({
+    deviceId: String(selectedDevice.value),
+    templateName: selectedTemplateInfo.value?.name || "",
+  });
+  treeData.value[0] = tree;
+  console.log(tree, "tree");
 }
 const queryCounter = ref(0); // 查询页面计数器
 // 按 tab 维护选中行
 
 // 树形数据
-const treeData = ref<TreeNode[]>([
-  {
-    id: "test-db-1",
-    name: "测试数据库1",
-    alias: "test_db_1",
-    type: "database",
-    description: "测试数据库1的描述",
-    children: [
-      {
-        id: "test-schema-1",
-        name: "测试模式1",
-        alias: "test_schema_1",
-        type: "schema",
-        description: "测试模式1的描述",
-        children: [
-          {
-            id: "test-table-1",
-            name: "测试表1",
-            alias: "test_table_1",
-            type: "table",
-            description: "测试表1的描述",
-            fields: [
-              {
-                id: "field-1",
-                name: "id",
-                type: "INTEGER",
-                length: 11,
-                isKey: true,
-                isNullable: false,
-                description: "主键ID",
-              },
-              {
-                id: "field-2",
-                name: "name",
-                type: "VARCHAR",
-                length: 255,
-                isKey: false,
-                isNullable: true,
-                description: "名称",
-              },
-              {
-                id: "field-3",
-                name: "create_time",
-                type: "DATETIME",
-                isKey: false,
-                isNullable: true,
-                description: "创建时间",
-              },
-            ],
-          },
-          {
-            id: "test-table-2",
-            name: "测试表2",
-            alias: "test_table_2",
-            type: "table",
-            description: "测试表2的描述",
-            fields: [
-              {
-                id: "field-4",
-                name: "id",
-                type: "INTEGER",
-                length: 11,
-                isKey: true,
-                isNullable: false,
-                description: "主键ID",
-              },
-              {
-                id: "field-5",
-                name: "value",
-                type: "TEXT",
-                isKey: false,
-                isNullable: true,
-                description: "值",
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "test-db-2",
-    name: "测试数据库2",
-    alias: "test_db_2",
-    type: "database",
-    description: "测试数据库2的描述",
-    children: [
-      {
-        id: "test-table-3",
-        name: "测试表3",
-        alias: "test_table_3",
-        type: "table",
-        description: "测试表3的描述（直接挂在数据库下）",
-        fields: [
-          {
-            id: "field-6",
-            name: "id",
-            type: "INTEGER",
-            length: 11,
-            isKey: true,
-            isNullable: false,
-            description: "主键ID",
-          },
-          {
-            id: "field-7",
-            name: "data",
-            type: "JSON",
-            isKey: false,
-            isNullable: true,
-            description: "JSON数据",
-          },
-        ],
-      },
-    ],
-  },
-]);
+const treeData = ref<TreeNode[]>([]);
 
 // 打开表的数据映射（Excel风格）
 const openTableDataMap = ref<Record<string, any[]>>({});
+
+// 打开表的分页信息（每个 tab 对应自己的分页信息）
+interface TablePagination {
+  page: number;
+  limit: number;
+  total: number;
+}
+const openTablePagination = ref<Record<string, TablePagination>>({});
+
+// 表格最大高度（统一计算，所有表格共用）
+const tableMaxHeight = ref<number>(400);
 
 // 打开表的选中行索引（每个 tab 对应选中的行索引数组）
 const openTableSelectedRows = ref<Record<string, number[]>>({});
@@ -927,14 +951,22 @@ const treeProps = {
 
 // 获取节点图标
 const getNodeIcon = (data: any) => {
+  if (data?.isKey && data?.isKey === true) {
+    return "table-key";
+  }
+  if (data?.isIndex && data?.isIndex === true) {
+    return "isIndex";
+  }
   const iconMap: Record<string, string> = {
-    history: "influxDB",
-    model: "postgres",
-    table: "table",
-    database: "database", // 目录节点图标
-    schema: "schema",
+    表: "table",
+    数据库: "tenant-bind-source",
+    模式: "schema",
+    字段: "table-fields",
+    缓存数据库: "redis",
+    关系数据库: "postgres",
+    时序数据库: "influxDB",
   };
-  return iconMap[data.type];
+  return iconMap[data.type] || iconMap["表"];
 };
 
 // 树节点过滤方法
@@ -945,11 +977,125 @@ const filterNode = (value: string, data: any) => {
   return nodeName.includes(keyword);
 };
 
+// 加载表格数据
+async function loadTableData(data: TreeNode, page: number = 1, pageSize: number = 10) {
+  if (!selectedTemplateInfo.value || !selectedDevice.value) {
+    ElMessage.warning("请先选择设备和模板");
+    return;
+  }
+
+  const templateType = selectedTemplateInfo.value.type;
+  const dataId = data.id;
+
+  // 获取当前tab的分页信息，如果没有则初始化
+  if (!openTablePagination.value[data.id]) {
+    openTablePagination.value[data.id] = {
+      page,
+      limit: pageSize,
+      total: 0,
+    };
+  } else {
+    openTablePagination.value[data.id].page = page;
+    openTablePagination.value[data.id].limit = pageSize;
+  }
+
+  // 根据页码决定是否返回总数：page >= 2 时传 false，其他情况传 true
+  const returnTotal = page >= 2 ? false : true;
+
+  // 基础请求参数（所有接口共有）
+  const baseParams = {
+    dataId,
+    page,
+    pageSize,
+    returnTotal,
+  };
+
+  try {
+    let response: any;
+
+    switch (templateType) {
+      case 1: // 关系数据库
+        response = await DeviceAPI.getRdbData(baseParams);
+        break;
+      case 2: // 时序数据库
+        if (!startTime.value || !endTime.value) {
+          ElMessage.warning("时序数据库需要选择时间范围");
+          return;
+        }
+        response = await DeviceAPI.getTsdbData({
+          ...baseParams,
+          start_time: startTime.value,
+          end_time: endTime.value,
+        });
+        break;
+      case 3: // 缓存库
+        response = await DeviceAPI.getCdbData(baseParams);
+        break;
+      default:
+        ElMessage.warning("未知的模板类型");
+        return;
+    }
+    console.log(response, "response");
+
+    // 将返回的数据存储到 openTableDataMap
+    let tableData: any[] = [];
+    let total = 0;
+
+    if (response?.datas && Array.isArray(response.datas)) {
+      tableData = response.datas.map((item: any) => {
+        return {
+          ...item?.fieldsMap,
+          ...item?.values,
+        };
+      });
+      // 只有在返回总数时才更新，否则保持之前的总数
+      if (returnTotal) {
+        total = response.total || 0;
+      } else {
+        // 如果不是第一页，保持之前的总数
+        total = openTablePagination.value[data.id]?.total || 0;
+      }
+    }
+
+    openTableDataMap.value[data.id] = tableData;
+
+    // 更新分页信息
+    if (openTablePagination.value[data.id]) {
+      openTablePagination.value[data.id].total = total;
+    }
+
+    // if (tableData.length === 0) {
+    //   ElMessage.info("暂无数据");
+    // }
+  } catch (error: any) {
+    console.error("加载表格数据失败:", error);
+    ElMessage.error(error?.message || "加载表格数据失败");
+    openTableDataMap.value[data.id] = [];
+    if (openTablePagination.value[data.id]) {
+      openTablePagination.value[data.id].total = 0;
+    }
+  }
+}
+
+// 处理分页变化
+function handlePaginationChange(tabId: string, pagination: { page: number; limit: number }) {
+  const tab = activeTabs.value.find((t) => t.id === tabId);
+  if (!tab) return;
+
+  const node = findNodeById(treeData.value, tabId);
+  if (!node) return;
+
+  loadTableData(node, pagination.page, pagination.limit);
+}
+
 // 处理树节点点击 - 现在只选中节点，不自动打开tab
 const handleNodeClick = async (data: TreeNode) => {
+  console.log(data, "data");
   selectedNode.value = data;
+  //表格的数据根据selectedTemplateInfo.type 从接口请求，1代表关系数据库(读deviceApi.getRdbData) 2代表时序数据库，3代表缓存库
+
   //点击节点默认打开表
-  handleOpenTable(data);
+  await handleOpenTable(data);
 };
 
 // 处理树节点右键菜单
@@ -972,48 +1118,37 @@ const handleTreeNodeContextMenu = (event: MouseEvent, data: TreeNode) => {
 };
 
 // 打开表（Excel风格）
-const handleOpenTable = (data: TreeNode) => {
-  if (!data || data.type !== "table") return;
+const handleOpenTable = async (data: TreeNode) => {
+  if (!data || data.type !== "表") return;
   contextMenu.visible = false;
 
-  const tabType = data.id.startsWith("model-") ? "model" : "history";
-
   // 检查是否已经存在该打开表tab
-  const existingTab = activeTabs.value.find(
-    (tab) => tab.nodeId === data.id && tab.tabType === "open"
-  );
+  const existingTab = activeTabs.value.find((tab) => tab.id === data.id && tab.tabType === "open");
   if (existingTab) {
     activeTabId.value = existingTab.id;
-    return;
+    // 如果数据已存在，不再重新加载
+    if (openTableDataMap.value[existingTab.id]) {
+      return;
+    }
   }
 
   // 创建新的打开表tab
   const newTab: TabItem = {
-    id: `tab-open-${Date.now()}`,
+    id: data.id,
     name: data.name,
-    type: tabType,
-    nodeId: data.id,
-    alias: data.alias,
+    type: data.type,
     tabType: "open",
   };
 
   activeTabs.value.push(newTab);
   activeTabId.value = newTab.id;
 
-  // 初始化打开表数据 - 至少初始化一行空数据以便显示表格
-  if (!openTableDataMap.value[newTab.id]) {
-    const fields = data.fields || [];
-    // 初始化一行空数据，字段值都为空字符串
-    const initialRow: Record<string, string> = {};
-    fields.forEach((field: TableField) => {
-      initialRow[field.name] = "";
-    });
-    openTableDataMap.value[newTab.id] = [initialRow];
-  }
+  // 加载表格数据
+  await loadTableData(data);
 };
 
 // 将数字类型转换为字符串类型名称
-const getFieldTypeName = (typeNumber: number): string => {
+function getFieldTypeName(typeNumber: number): string {
   const typeMap: Record<number, string> = {
     0: "UNKNOWN",
     1: "BOOL",
@@ -1036,11 +1171,8 @@ const getFieldTypeName = (typeNumber: number): string => {
     18: "DATE",
     19: "JSON",
   };
-  return typeMap[typeNumber];
-};
-
-// 去掉表ID中的类型前缀，如 model- / history-
-const stripTypePrefix = (id?: string) => (id ? id.replace(/^(model|history)-/, "") : "");
+  return typeMap[typeNumber] || "无";
+}
 
 // 处理新建查询
 const handleNewQuery = () => {
@@ -1051,7 +1183,6 @@ const handleNewQuery = () => {
   activeTabs.value.push({
     id: newTabId,
     name: newTabName,
-    nodeId: "", // 查询页面不需要关联树节点
     type: "model", // 默认类型，不影响查询功能
     tabType: "query",
     queryContent: "", // 初始化空的SQL内容
@@ -1158,6 +1289,7 @@ const handleTabRemove = (tabId: string) => {
   if (index > -1) {
     activeTabs.value.splice(index, 1);
     delete openTableDataMap.value[tabId];
+    delete openTablePagination.value[tabId];
     delete openTableSelection.value[tabId];
     delete openTableSelectedRows.value[tabId];
     delete isSelecting.value[tabId];
@@ -1205,7 +1337,7 @@ const handleTabClick = (tab: any) => {
       return null;
     };
 
-    const targetNode = findNodeById(treeData.value, currentTab.nodeId);
+    const targetNode = findNodeById(treeData.value, currentTab.id);
     if (targetNode) {
       selectedNode.value = targetNode;
     }
@@ -1215,8 +1347,11 @@ const handleTabClick = (tab: any) => {
 // ===== 表节点内联操作（重命名 / 删除） =====
 const getDisplayName = (node: TreeNode) => {
   const name = (node?.name || "").trim();
-  const alias = (node?.alias || "").trim();
-  return alias ? `${name}(${alias})` : name;
+  //有描述的加上括号展示设备描述，没有就只展示名字
+  if (node.description) {
+    return `${name} (${node.description})`;
+  }
+  return name;
 };
 
 // 新增目录节点
@@ -1343,15 +1478,14 @@ const handleEditTable = async (formData: {
   Object.assign(node, formData);
 
   // 更新对应的tab名称
-  const tab = activeTabs.value.find((t) => t.nodeId === node.id);
+  const tab = activeTabs.value.find((t) => t.id === node.id);
   if (tab) {
     tab.name = node.name;
-    tab.alias = node.alias;
   }
 
   // 更新
   const res = await TemplateAPI.updateTableInfoById({
-    tableId: stripTypePrefix(node.id),
+    tableId: node.id,
     name: formData.name,
     alias: formData.alias,
     description: formData.description,
@@ -1424,14 +1558,14 @@ const handleDeleteTableNode = async (node: TreeNode) => {
     const res = findNodeParentAndIndex(treeData.value, node.id);
     if (res) {
       //先删除库里面的结构
-      const result = await TemplateAPI.deleteTemplate({ ids: [stripTypePrefix(node.id)] });
+      const result = await TemplateAPI.deleteTemplate({ ids: [node.id] });
       if (result) {
         //再从前端的树上删除
         const { parent, index } = res;
         if (parent && parent.children) parent.children.splice(index, 1);
         else treeData.value.splice(index, 1);
         // 关闭对应tab
-        const idx = activeTabs.value.findIndex((t) => t.nodeId === node.id);
+        const idx = activeTabs.value.findIndex((t) => t.id === node.id);
         if (idx > -1) {
           const removed = activeTabs.value.splice(idx, 1)[0];
           if (activeTabId.value === removed.id) activeTabId.value = activeTabs.value[0]?.id || "";
@@ -1450,22 +1584,59 @@ const getTableOpenData = (tabId: string) => {
   return openTableDataMap.value[tabId] || [];
 };
 
-// 获取Excel表格列配置
+// 计算表格最大高度（统一计算，根据屏幕自适应）
+const calculateTableHeight = () => {
+  nextTick(() => {
+    // 查找第一个可见的表格容器作为参考
+    const wrapper = document.querySelector(".tab-container");
+    if (!wrapper) return;
+
+    const wrapperRect = wrapper.getBoundingClientRect();
+    // 计算可用高度：容器高度 - 表头高度 - 分页高度
+    const header = wrapper.querySelector(".table-header");
+    const pagination = wrapper.querySelector(".table-pagination");
+    const headerHeight = header?.getBoundingClientRect().height || 0;
+    const paginationHeight = pagination?.getBoundingClientRect().height || 0;
+    const padding = 16; // 容器的 padding
+    const maxHeight = wrapperRect.height - headerHeight - paginationHeight - padding * 4;
+    tableMaxHeight.value = Math.max(maxHeight, 400); // 最小高度 400px
+  });
+};
+
+// 获取表格最大高度
+const getTableMaxHeight = (): number => {
+  return tableMaxHeight.value;
+};
+
+// 监听窗口大小变化，重新计算表格高度
+const handleResize = () => {
+  calculateTableHeight();
+};
+
+// 获取表格列配置
 const getExcelColumns = (tabId: string) => {
   const tab = activeTabs.value.find((t) => t.id === tabId);
   if (!tab) return [];
 
   // 从表节点中获取字段信息作为列
-  const node = findNodeById(treeData.value, tab.nodeId);
-  if (!node || !node.fields) return [];
+  const node = findNodeById(treeData.value, tab.id);
+  if (!node || !node.children) return [];
 
-  return node.fields.map((field: TableField) => {
+  return node.children.map((field: TableField) => {
+    console.log(field);
     // 类型显示：如果有长度则显示长度
-    const typeDisplay = field.length ? `${field.type}(${field.length})` : field.type || "STRING";
+    // 如果 dataType 不存在，就不展示类型
+    const typeDisplay =
+      field.dataType !== undefined
+        ? field.length
+          ? `${getFieldTypeName(field.dataType)}(${field.length})`
+          : getFieldTypeName(field.dataType)
+        : "";
     return {
       prop: field.name,
       name: field.name, // 字段名（第一行显示）
       type: typeDisplay, // 类型（第二行显示）
+      description: field.description, // 字段描述（用于 tooltip）
     };
   });
 };
@@ -2046,11 +2217,31 @@ const queryParams = reactive({
   pageSize: 1000,
   returnTotal: true,
 });
+onUnmounted(() => {
+  // 清理窗口大小变化监听
+  window.removeEventListener("resize", handleResize);
+});
+
+onUnmounted(() => {
+  // 清理窗口大小变化监听
+  window.removeEventListener("resize", handleResize);
+});
+
 onMounted(async () => {
   // 加载租户选项
   if (tenantOptions.value.length === 0) {
     loadTenantOptions();
   }
+  // 监听窗口大小变化
+  window.addEventListener("resize", handleResize);
+
+  // 监听 tab 切换，重新计算表格高度
+  watch(activeTabId, () => {
+    calculateTableHeight();
+  });
+
+  // 初始计算表格高度
+  calculateTableHeight();
 
   // 获取URL中的templateId参数
   const templateId = route.query.templateId as string;
@@ -2117,15 +2308,8 @@ onMounted(async () => {
   .filter-select {
     margin-right: 12px;
   }
-
-  // 按钮使用 Element Plus 的默认间距，不需要额外设置
-  // 移除按钮的默认右边距，让 gap 或手动间距控制
   .el-button {
     margin-left: 12px;
-
-    &:first-of-type {
-      margin-left: 0;
-    }
   }
 }
 
@@ -2529,6 +2713,14 @@ th {
   :deep(.el-select .el-select__wrapper) {
     padding: 0 !important;
     box-shadow: none !important;
+  }
+
+  .table-pagination {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px;
+    background-color: var(--el-bg-color);
+    border-top: 1px solid var(--el-border-color-lighter);
   }
   :deep(.el-input .el-input__wrapper.is-focus) {
     box-shadow: none !important;

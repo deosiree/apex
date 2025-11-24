@@ -126,6 +126,38 @@ const DeviceAPI = {
       data,
     });
   },
+  //获取数据上下文--根据设备ID和模板获取一颗表树
+  getDeviceTreeByTemplateNameAndDeviceId(data: any) {
+    return request<any, any>({
+      url: `/gtw/devicedata/context`,
+      method: "post",
+      data,
+    });
+  },
+  //获取关系数据库数据
+  getRdbData(data: any) {
+    return request<any, any>({
+      url: `/gtw/devicedata/rdb/get`,
+      method: "post",
+      data,
+    });
+  },
+  //获取时序数据库
+  getTsdbData(data: any) {
+    return request<any, any>({
+      url: `/gtw/devicedata/tsdb/get`,
+      method: "post",
+      data,
+    });
+  },
+  //获取缓存库数据
+  getCdbData(data: any) {
+    return request<any, any>({
+      url: `/gtw/devicedata/cdb/get`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export interface DevicePageQuery extends PageQuery {
