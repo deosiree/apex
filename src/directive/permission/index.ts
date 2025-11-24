@@ -1,6 +1,8 @@
 import type { Directive, DirectiveBinding } from "vue";
 
 import { useUserStore } from "@/store";
+import { Storage } from "@/utils/storage";
+import { ROLE_ROOT } from "@/constants";
 //import { ROLE_ROOT } from "@/constants";
 
 /**
@@ -16,7 +18,7 @@ export const hasPerm: Directive = {
       );
     }
 
-    const { roles, perms, authorityId } = useUserStore().userInfo;
+    const { perms } = Storage.get("userInfo");
     // console.log(roles, "roles", perms, authorityId);
 
     //超级管理员拥有所有权限，如果是"*:*:*"权限标识，则不需要进行权限校验

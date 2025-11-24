@@ -16,8 +16,8 @@ import "animate.css";
 // 自动为某些默认事件（如 touchstart、wheel 等）添加 { passive: true },提升滚动性能并消除控制台的非被动事件监听警告
 import "default-passive-events";
 import "@/assets/iconfont/iconfont.css";
-import { registerQiankunLifecycle, renderStandalone } from "@/plugins/qiankun"; // 引入阿里云字体图标css
-
+import { registerQiankunLifecycle, renderStandalone } from "@/plugins/qiankun";
+import { setupDirective } from "@/directive"; // 引入阿里云字体图标css
 // 将原有配置逻辑封装成函数
 function createAppInstance() {
   const app = createApp(App);
