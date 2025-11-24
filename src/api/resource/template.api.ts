@@ -59,6 +59,14 @@ const TemplateAPI = {
       data,
     });
   },
+  //获取设备已绑定模板信息
+  getDeviceBindInfo(data: any) {
+    return request<any, any>({
+      url: `${DATA_MANAGE_BASE_URL}/bind/templates`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export default TemplateAPI;
