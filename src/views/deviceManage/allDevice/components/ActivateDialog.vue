@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="visible"
-    title="设备激活"
+    title="绑定租户"
     width="500px"
     draggable
     :close-on-click-modal="false"

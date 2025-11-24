@@ -178,7 +178,7 @@
               icon="switch"
               @click="handleToggleActivate(row)"
             >
-              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定用户" : "解绑用户" }}
+              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定租户" : "解绑租户" }}
             </el-button>
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE"
@@ -521,7 +521,7 @@ const handleUnbindConfirm = async (row: DeviceForm) => {
   try {
     await ElMessageBox.confirm(
       `确定要解绑设备 "${row.deviceDesc || row.machineCode}" 吗？`,
-      "解绑确认",
+      "解绑租户",
       {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
