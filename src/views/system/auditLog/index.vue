@@ -77,6 +77,11 @@
           highlight-current-row
           class="data-table__content w-full"
         >
+          <el-table-column label="序号" width="60" align="center">
+            <template #default="{ $index }">
+              {{ $index + 1 + (queryParams.page - 1) * queryParams.pageSize }}
+            </template>
+          </el-table-column>
           <!-- <el-table-column label="租户ID" prop="tenantId" align="center" />
           <el-table-column label="主体类型" prop="subjectType" align="center" />
           <el-table-column label="主体Id" prop="subjectId" align="center" /> -->
