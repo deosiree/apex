@@ -431,7 +431,7 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
       if (list.length > 0) {
         menuOptions.value = [
           {
-            id: "0",
+            id: "-1",
             name: "顶级菜单",
             children: list,
           },
@@ -440,7 +440,7 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
         // 如果没有有效数据，设置默认值
         menuOptions.value = [
           {
-            id: "0",
+            id: "-1",
             name: "顶级菜单",
             children: [],
           },

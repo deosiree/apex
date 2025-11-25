@@ -285,7 +285,6 @@
                           </div>
                         </div>
                         <div
-                          :ref="(el) => setTableWrapperRef(el, tab.id)"
                           class="table-wrapper"
                           @mousedown="handleTableMouseDown($event, tab.id)"
                           @mousemove="handleTableMouseMove($event, tab.id)"
@@ -300,6 +299,7 @@
                             border
                             :max-height="getTableMaxHeight()"
                             class="open-table"
+                            native-scrollbar="true"
                           >
                             <!-- 选择列 -->
                             <!-- <el-table-column type="selection" width="55" /> -->
@@ -627,16 +627,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  ref,
-  onMounted,
-  computed,
-  reactive,
-  nextTick,
-  onUnmounted,
-  watch,
-  type ComponentPublicInstance,
-} from "vue";
+import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus, Delete, Edit, Document } from "@element-plus/icons-vue";
 import TemplateAPI from "@/api/resource/template.api";
@@ -741,14 +732,14 @@ async function loadDeviceOptions(tenantId?: string | number) {
   try {
     const res = await DeviceAPI.get({
       page: 1,
-      pageSize: 200,
+      pageSize: 10000,
       productId: 0,
       status: [],
       tenantId: Number(tenantId),
     });
     if (res?.list) {
       deviceOptions.value = res.list.map((item: any) => ({
-        label: item.deviceDesc || item.deviceName || "",
+        label: item.deviceName || item.deviceDesc,
         value: item.deviceKey || "",
       }));
     }
@@ -941,8 +932,6 @@ const openTablePagination = ref<Record<string, TablePagination>>({});
 // 表格最大高度（统一计算，所有表格共用）
 const tableMaxHeight = ref<number>(500);
 
-// 表格容器和表格引用（用于同步滚动）
-const tableWrapperRefs = ref<Record<string, HTMLElement>>({});
 const tableRefs = ref<Record<string, any>>({});
 
 // 打开表的选中行索引（每个 tab 对应选中的行索引数组）
@@ -1674,16 +1663,16 @@ const getTableMaxHeight = (): number => {
 };
 
 // 设置表格容器引用
-const setTableWrapperRef = (el: Element | ComponentPublicInstance | null, tabId: string) => {
-  if (el) {
-    const element = el instanceof HTMLElement ? el : (el as any).$el || el;
-    if (element instanceof HTMLElement) {
-      tableWrapperRefs.value[tabId] = element;
-    }
-  } else {
-    delete tableWrapperRefs.value[tabId];
-  }
-};
+// const setTableWrapperRef = (el: Element | ComponentPublicInstance | null, tabId: string) => {
+//   if (el) {
+//     const element = el instanceof HTMLElement ? el : (el as any).$el || el;
+//     if (element instanceof HTMLElement) {
+//       tableWrapperRefs.value[tabId] = element;
+//     }
+//   } else {
+//     delete tableWrapperRefs.value[tabId];
+//   }
+// };
 
 // 设置表格引用
 const setTableRef = (el: any, tabId: string) => {
@@ -1701,8 +1690,7 @@ const handleTableWrapperScroll = (event: Event, tabId: string) => {
 
   const table = tableRefs.value[tabId];
   if (table && table.$el) {
-    // 由于表头和表体设置为 overflow: hidden，它们不会单独滚动
-    // 使用 transform 来同步它们的视觉位置，跟随外层容器滚动
+    // 使用 transform 来同步表头和表体的视觉位置
     const headerWrapper = table.$el.querySelector(".el-table__header-wrapper") as HTMLElement;
     if (headerWrapper) {
       headerWrapper.style.transform = `translateX(-${scrollLeft}px)`;
@@ -1715,7 +1703,7 @@ const handleTableWrapperScroll = (event: Event, tabId: string) => {
   }
 };
 
-// 确保表头和表体宽度一致
+// 确保表头和表体宽度一致，并且每列宽度对齐
 const syncTableWidth = (tabId: string) => {
   nextTick(() => {
     const table = tableRefs.value[tabId];
@@ -1724,15 +1712,47 @@ const syncTableWidth = (tabId: string) => {
       const bodyTable = table.$el.querySelector(".el-table__body-wrapper table") as HTMLElement;
 
       if (headerTable && bodyTable) {
-        // 计算表头和表体的实际宽度（包括所有列）
-        const headerWidth = headerTable.scrollWidth;
-        const bodyWidth = bodyTable.scrollWidth;
+        // 获取表头和表体的所有列
+        const headerCells = headerTable.querySelectorAll("th");
+        const bodyCells = bodyTable.querySelectorAll("tbody tr:first-child td");
 
-        // 使用较大的宽度确保所有内容都能显示
-        const maxWidth = Math.max(headerWidth, bodyWidth);
-        if (maxWidth > 0) {
-          headerTable.style.width = `${maxWidth}px`;
-          bodyTable.style.width = `${maxWidth}px`;
+        // 确保列数一致
+        if (headerCells.length === bodyCells.length && headerCells.length > 0) {
+          // 先计算每列的最大宽度
+          const columnWidths: number[] = [];
+
+          headerCells.forEach((headerCell, index) => {
+            const bodyCell = bodyCells[index] as HTMLElement;
+            if (bodyCell) {
+              // 获取实际渲染宽度
+              const headerWidth = headerCell.getBoundingClientRect().width;
+              const bodyWidth = bodyCell.getBoundingClientRect().width;
+              // 使用较大的宽度，确保内容完整显示
+              const maxWidth = Math.max(headerWidth, bodyWidth, 100); // 最小宽度100px
+              columnWidths.push(maxWidth);
+            }
+          });
+
+          // 应用计算出的宽度到所有列
+          headerCells.forEach((headerCell, index) => {
+            const bodyCell = bodyCells[index] as HTMLElement;
+            if (bodyCell && columnWidths[index]) {
+              const width = columnWidths[index];
+              headerCell.style.width = `${width}px`;
+              headerCell.style.minWidth = `${width}px`;
+              headerCell.style.maxWidth = `${width}px`;
+              bodyCell.style.width = `${width}px`;
+              bodyCell.style.minWidth = `${width}px`;
+              bodyCell.style.maxWidth = `${width}px`;
+            }
+          });
+
+          // 确保表格总宽度一致
+          const totalWidth = columnWidths.reduce((sum, width) => sum + width, 0);
+          if (totalWidth > 0) {
+            headerTable.style.width = `${totalWidth}px`;
+            bodyTable.style.width = `${totalWidth}px`;
+          }
         }
       }
     }
@@ -2956,32 +2976,33 @@ th {
   }
 
   // 表头和表体不允许单独滚动，由外层容器控制滚动
-  // 确保表头内容完全显示，不被截断
   :deep(.el-table__header-wrapper) {
-    // 禁止表头容器滚动，完全由外层容器控制
     position: relative;
     width: 100%;
     overflow: hidden !important;
 
     table {
-      width: max-content !important;
-      min-width: 100%;
+      width: 100% !important;
       table-layout: auto !important;
     }
   }
 
   :deep(.el-table__body-wrapper) {
-    // 禁止表体容器滚动，完全由外层容器控制
     position: relative;
     width: 100%;
     overflow: hidden !important;
     user-select: none;
 
     table {
-      width: max-content !important;
-      min-width: 100%;
+      width: 100% !important;
       table-layout: auto !important;
     }
+  }
+
+  // 确保表头和表体的列对齐
+  :deep(.el-table__header),
+  :deep(.el-table__body) {
+    table-layout: auto !important;
   }
 
   // 表头单元格和内容单元格自动宽度
