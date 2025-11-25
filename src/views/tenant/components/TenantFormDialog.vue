@@ -83,7 +83,12 @@ const localFormData = computed({
 const rules = reactive({
   tenantName: [
     { required: true, message: "租户名不能为空", trigger: "blur" },
-    { min: 2, max: 30, message: "长度在 2 到 30 个字符", trigger: "blur" },
+    { min: 1, max: 8, message: "长度在 1 到 8 个字符", trigger: "blur" },
+    {
+      pattern: /^[^\u4e00-\u9fa5]+$/,
+      message: "租户名不能包含中文",
+      trigger: ["blur", "change"],
+    },
   ],
   contactName: [
     { required: true, message: "联系人不能为空", trigger: "blur" },
