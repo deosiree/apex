@@ -202,14 +202,14 @@ async function fetchData() {
       const deviceCheckPromises = data.result.map(async (item) => {
         try {
           const res = await DeviceAPI.get({
-            page: 1,
-            pageSize: 200,
+            page: queryParams.page,
+            pageSize: queryParams.pageSize,
             productId: 0,
             status: [],
             tenantId: Number(item.id),
           });
           // 存储设备数量，如果返回的list长度大于0，表示绑定过设备
-          const deviceCount = res?.list?.length || 0;
+          const deviceCount = res.total;
           tenantDeviceCountMap.value[item.id] = deviceCount;
         } catch (error) {
           console.error(`查询租户 ${item.id} 的设备绑定状态失败:`, error);
