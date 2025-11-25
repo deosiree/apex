@@ -715,8 +715,8 @@ function calculateTableMaxHeight() {
   const toolbarHeight = 60;
   // 分页器高度（约 60px）
   const paginationHeight = 65;
-  // 预留一些边距（20px）
-  const margin = 20;
+  // 预留一些边距（30px）
+  const margin = 40;
 
   // 计算可用高度
   const availableHeight =

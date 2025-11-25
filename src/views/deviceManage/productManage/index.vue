@@ -38,6 +38,7 @@
         stripe
         border
         class="data-table__content"
+        :max-height="tableMaxHeight"
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
@@ -167,6 +168,38 @@ const loading = ref(false);
 const submitting = ref(false);
 const ids = ref<(number | string)[]>([]);
 const total = ref(0);
+// 表格最大高度（根据屏幕大小动态计算）
+const tableMaxHeight = ref<number>(600);
+// 计算表格最大高度
+function calculateTableMaxHeight() {
+  // 视口高度
+  const viewportHeight = window.innerHeight;
+  // 顶部导航栏高度（50px）
+  const navbarHeight = 50;
+  // app-container 的 padding（13px * 2 = 26px）
+  const containerPadding = 26;
+  // 卡片内边距（约 20px * 2 = 40px）
+  const cardPadding = 40;
+  // 工具栏高度（约 60px）
+  const toolbarHeight = 60;
+  // 分页器高度（约 60px）
+  const paginationHeight = 65;
+  // 预留一些边距（30px）
+  const margin = 40;
+
+  // 计算可用高度
+  const availableHeight =
+    viewportHeight -
+    navbarHeight -
+    containerPadding -
+    cardPadding -
+    toolbarHeight -
+    paginationHeight -
+    margin;
+
+  // 设置最小高度为 300px，最大高度不超过计算值
+  tableMaxHeight.value = Math.max(400, availableHeight);
+}
 // 产品表单
 const formData = reactive<ProductForm>({
   id: undefined,
@@ -281,7 +314,15 @@ const handleUpgradeManage = (row: ProductForm) => {
   upgradeDialog.visible = true;
 };
 onMounted(() => {
+  // 初始化计算表格高度
+  calculateTableMaxHeight();
+  // 监听窗口大小变化
+  window.addEventListener("resize", calculateTableMaxHeight);
   handleQuery();
+});
+onUnmounted(() => {
+  // 移除窗口大小变化监听
+  window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
 
