@@ -2,33 +2,31 @@
   <el-dialog
     v-model="dialogVisible"
     title="绑定设备"
-    width="800px"
+    width="1000px"
     :close-on-click-modal="false"
     draggable
     @close="handleClose"
   >
-    <el-transfer
-      ref="transferRef"
-      v-model="selectedDeviceKeys"
-      :data="transferData"
-      :titles="['待绑定设备', '已绑定设备']"
-      :button-texts="['解绑', '绑定']"
-      :format="{
-        noChecked: '${total}',
-        hasChecked: '${checked}/${total}',
-      }"
-      filterable
-      :filter-method="filterMethod"
-      filter-placeholder="请输入设备描述或机器码"
-      class="full-height-transfer"
-    >
-      <template #default="{ option }">
-        <div class="transfer-item">
-          <div class="transfer-item__name">{{ option.label }}</div>
-          <div class="transfer-item__desc">{{ option.desc }}</div>
-        </div>
-      </template>
-    </el-transfer>
+    <div v-loading="loading" class="transfer-container">
+      <el-transfer
+        ref="transferRef"
+        v-model="selectedDeviceKeys"
+        :data="transferData"
+        :titles="transferTitles"
+        :button-texts="['解绑', '绑定']"
+        filterable
+        :filter-method="filterMethod"
+        filter-placeholder="请输入设备描述或机器码"
+        class="full-height-transfer"
+      >
+        <template #default="{ option }">
+          <div class="transfer-item">
+            <div class="transfer-item__name">{{ option.label }}</div>
+            <div class="transfer-item__desc">{{ option.desc }}</div>
+          </div>
+        </template>
+      </el-transfer>
+    </div>
 
     <template #footer>
       <div class="dialog-footer">
@@ -78,6 +76,19 @@ const selectedDeviceKeys = ref<string[]>([]); // 穿梭框选中的设备key数�
 const transferData = ref<any[]>([]); // 穿梭框数据源
 const transferRef = ref<any>(); // 穿梭框组件引用
 
+// 未绑定设备总数
+const unboundTotal = ref(0);
+// 已绑定设备总数
+const boundTotal = ref(0);
+
+// 每页加载数量
+const pageSize = 100;
+
+// 动态生成穿梭框标题，显示总数
+const transferTitles = computed<[string, string]>(() => {
+  return [`待绑定设备 (${unboundTotal.value})`, `已绑定设备 (${boundTotal.value})`];
+});
+
 // 监听 visible 变化，打开时加载设备列表
 watch(
   () => props.visible,
@@ -89,43 +100,142 @@ watch(
   }
 );
 
+// 分批加载未绑定设备列表（自动加载所有数据）
+async function loadUnboundDeviceList() {
+  if (!props.tenantId) return;
+
+  try {
+    // 先获取第一页，获取总数
+    const firstRes = await DeviceAPI.get({
+      page: 1,
+      pageSize,
+      productId: 0,
+      status: [DEVICE_STATUS.UNACTIVATED],
+    });
+
+    const total = firstRes?.total || 0;
+    unboundTotal.value = total;
+
+    if (total === 0) {
+      unboundDeviceList.value = [];
+      buildTransferData();
+      return;
+    }
+
+    // 计算需要加载的页数
+    const totalPages = Math.ceil(total / pageSize);
+    const allDevices: any[] = [...(firstRes?.list || [])];
+
+    // 如果有多页，继续加载剩余页
+    if (totalPages > 1) {
+      const promises = [];
+      for (let page = 2; page <= totalPages; page++) {
+        promises.push(
+          DeviceAPI.get({
+            page,
+            pageSize,
+            productId: 0,
+            status: [DEVICE_STATUS.UNACTIVATED],
+          })
+        );
+      }
+
+      const results = await Promise.all(promises);
+      results.forEach((res) => {
+        if (res?.list) {
+          allDevices.push(...res.list);
+        }
+      });
+    }
+
+    unboundDeviceList.value = allDevices;
+    buildTransferData();
+  } catch (error) {
+    console.error("加载未绑定设备列表失败:", error);
+    ElMessage.error("加载未绑定设备列表失败");
+    unboundDeviceList.value = [];
+    unboundTotal.value = 0;
+  }
+}
+
+// 分批加载已绑定设备列表（自动加载所有数据）
+async function loadBoundDeviceList() {
+  if (!props.tenantId) return;
+
+  try {
+    const tenantId = typeof props.tenantId === "string" ? Number(props.tenantId) : props.tenantId;
+
+    // 先获取第一页，获取总数
+    const firstRes = await DeviceAPI.get({
+      page: 1,
+      pageSize,
+      productId: 0,
+      status: [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE],
+      tenantId,
+    });
+
+    const total = firstRes?.total || 0;
+    boundTotal.value = total;
+
+    if (total === 0) {
+      boundDeviceList.value = [];
+      buildTransferData();
+      return;
+    }
+
+    // 计算需要加载的页数
+    const totalPages = Math.ceil(total / pageSize);
+    const allDevices: any[] = [...(firstRes?.list || [])];
+
+    // 如果有多页，继续加载剩余页
+    if (totalPages > 1) {
+      const promises = [];
+      for (let page = 2; page <= totalPages; page++) {
+        promises.push(
+          DeviceAPI.get({
+            page,
+            pageSize,
+            productId: 0,
+            status: [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE],
+            tenantId,
+          })
+        );
+      }
+
+      const results = await Promise.all(promises);
+      results.forEach((res) => {
+        if (res?.list) {
+          allDevices.push(...res.list);
+        }
+      });
+    }
+
+    boundDeviceList.value = allDevices;
+    buildTransferData();
+  } catch (error) {
+    console.error("加载已绑定设备列表失败:", error);
+    ElMessage.error("加载已绑定设备列表失败");
+    boundDeviceList.value = [];
+    boundTotal.value = 0;
+  }
+}
+
 // 加载设备列表（加载未绑定和已绑定的设备）
 async function loadDeviceList() {
   if (!props.tenantId) return;
 
   loading.value = true;
   try {
-    const tenantId = typeof props.tenantId === "string" ? Number(props.tenantId) : props.tenantId;
-
-    // 加载未绑定的设备（未激活状态）
-    const unboundRes = await DeviceAPI.get({
-      page: 1,
-      pageSize: 1000,
-      productId: 0,
-      status: [DEVICE_STATUS.UNACTIVATED],
-    });
-    console.log(unboundRes, "unboundRes");
-    unboundDeviceList.value = unboundRes?.list || [];
-
-    // 加载已绑定的设备（已激活且属于当前租户）
-    const boundRes = await DeviceAPI.get({
-      page: 1,
-      pageSize: 1000,
-      productId: 0,
-      status: [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE],
-      tenantId,
-    });
-    console.log(boundRes, "boundRes");
-    boundDeviceList.value = boundRes?.list || [];
-
-    // 构建穿梭框数据源
-    buildTransferData();
+    // 并行加载未绑定和已绑定设备
+    await Promise.all([loadUnboundDeviceList(), loadBoundDeviceList()]);
   } catch (error) {
     console.error("加载设备列表失败:", error);
     ElMessage.error("加载设备列表失败");
     unboundDeviceList.value = [];
     boundDeviceList.value = [];
     transferData.value = [];
+    unboundTotal.value = 0;
+    boundTotal.value = 0;
   } finally {
     loading.value = false;
   }
@@ -178,6 +288,8 @@ function handleClose() {
   unboundDeviceList.value = [];
   boundDeviceList.value = [];
   transferData.value = [];
+  unboundTotal.value = 0;
+  boundTotal.value = 0;
 
   // 清空搜索框的值
   nextTick(() => {
@@ -218,20 +330,19 @@ async function handleSubmit() {
     // 获取需要绑定的设备（在右侧但原本是未绑定的）
     const devicesToBind = transferData.value
       .filter((item) => selectedDeviceKeys.value.includes(item.key) && item.type === "unbound")
-      .map((item) => item.device.deviceKey);
+      .map((item) => item.device.id);
 
     // 获取需要解绑的设备（在左侧但原本是已绑定的）
     const devicesToUnbind = transferData.value
       .filter((item) => !selectedDeviceKeys.value.includes(item.key) && item.type === "bound")
-      .map((item) => item.device.deviceKey);
-
+      .map((item) => item.device.id);
     // 批量绑定和解绑设备
     const res = await DeviceAPI.deviceActivate({
       tenantId,
       // 绑定的所有设备key
-      activateDeviceKeys: devicesToBind,
+      activateDeviceIds: devicesToBind,
       // 解绑的所有设备key
-      deactivateDeviceKeys: devicesToUnbind,
+      deactivateDeviceIds: devicesToUnbind,
     });
     if (res) {
       ElMessage.success("操作成功");
@@ -255,10 +366,18 @@ async function handleSubmit() {
   margin-top: 16px;
 }
 
-.full-height-transfer {
+.transfer-container {
   display: flex;
+  flex-direction: column;
   width: 100%;
   height: 500px;
+}
+
+.full-height-transfer {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
 
   :deep(.el-transfer) {
     display: flex;

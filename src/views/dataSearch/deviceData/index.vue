@@ -298,7 +298,7 @@
                             :ref="(el) => setTableRef(el, tab.id)"
                             :data="getTableOpenData(tab.id)"
                             border
-                            :height="getTableMaxHeight()"
+                            :max-height="getTableMaxHeight()"
                             class="open-table"
                           >
                             <!-- 选择列 -->
@@ -939,7 +939,7 @@ interface TablePagination {
 const openTablePagination = ref<Record<string, TablePagination>>({});
 
 // 表格最大高度（统一计算，所有表格共用）
-const tableMaxHeight = ref<number>(400);
+const tableMaxHeight = ref<number>(500);
 
 // 表格容器和表格引用（用于同步滚动）
 const tableWrapperRefs = ref<Record<string, HTMLElement>>({});
@@ -1100,9 +1100,10 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
       openTablePagination.value[data.id].total = total;
     }
 
-    // 数据加载完成后，同步表头和表体宽度
+    // 数据加载完成后，同步表头和表体宽度，并重新计算表格高度
     await nextTick(() => {
       syncTableWidth(data.id);
+      calculateTableHeight();
     });
   } catch (error: any) {
     console.error("加载表格数据失败:", error);
@@ -1623,19 +1624,47 @@ const getTableOpenData = (tabId: string) => {
 // 计算表格最大高度（统一计算，根据屏幕自适应）
 const calculateTableHeight = () => {
   nextTick(() => {
-    // 查找第一个可见的表格容器作为参考
-    const wrapper = document.querySelector(".tab-container");
-    if (!wrapper) return;
+    // 查找当前激活的 tab 容器
+    const tabContainer = document.querySelector(".tab-container");
+    if (!tabContainer) {
+      console.warn("未找到 .tab-container");
+      return;
+    }
 
-    const wrapperRect = wrapper.getBoundingClientRect();
-    // 计算可用高度：容器高度 - 表头高度 - 分页高度
-    const header = wrapper.querySelector(".table-header");
-    const pagination = wrapper.querySelector(".table-pagination");
+    // 查找当前激活的 tab-pane
+    const activeTabPane = tabContainer.querySelector(".el-tab-pane.is-active");
+    if (!activeTabPane) {
+      console.warn("未找到激活的 tab-pane");
+      return;
+    }
+
+    const tabPaneRect = activeTabPane.getBoundingClientRect();
+    if (tabPaneRect.height === 0) {
+      console.warn("tab-pane 高度为 0，可能还未渲染完成");
+      return;
+    }
+
+    // 在当前激活的 tab-pane 中查找元素
+    const openTableWrapper = activeTabPane.querySelector(".open-table-wrapper");
+    if (!openTableWrapper) {
+      console.warn("未找到 .open-table-wrapper");
+      return;
+    }
+
+    const header = openTableWrapper.querySelector(".table-header");
+    const pagination = openTableWrapper.querySelector(".table-pagination");
     const headerHeight = header?.getBoundingClientRect().height || 0;
     const paginationHeight = pagination?.getBoundingClientRect().height || 0;
+
+    // 获取 tabs header 的高度
+    const tabsHeader = tabContainer.querySelector(".el-tabs__header");
+    const tabsHeaderHeight = tabsHeader?.getBoundingClientRect().height || 0;
+
+    // 计算可用高度：tab-pane 高度 - 表头高度 - 分页高度 - tabs header 高度 - 各种 padding 和 margin
     const padding = 16; // 容器的 padding
-    const maxHeight = wrapperRect.height - headerHeight - paginationHeight - padding * 5;
-    tableMaxHeight.value = Math.max(maxHeight, 400); // 最小高度 400px
+    const maxHeight =
+      tabPaneRect.height - headerHeight - paginationHeight - tabsHeaderHeight - padding * 5;
+    tableMaxHeight.value = Math.max(maxHeight, 500); // 最小高度 400px
   });
 };
 
@@ -2200,14 +2229,18 @@ onUnmounted(() => {
   window.removeEventListener("resize", handleResize);
 });
 
+// 监听 tab 切换，重新计算高度
+watch(
+  () => activeTabId.value,
+  () => {
+    calculateTableHeight();
+  }
+);
+
 onMounted(async () => {
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
 
-  // 监听 tab 切换，重新计算表格高度
-  watch(activeTabId, () => {
-    calculateTableHeight();
-  });
   await loadTenantOptions();
   // 初始计算表格高度
   calculateTableHeight();
