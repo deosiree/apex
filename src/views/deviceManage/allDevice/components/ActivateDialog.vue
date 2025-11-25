@@ -85,7 +85,7 @@ const formData = reactive({
   machineCode: "",
   tenantId: "",
   tenantName: "",
-  activateDeviceKeys: <string[]>[],
+  activateDeviceIds: <number[]>[],
 });
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
@@ -145,7 +145,7 @@ watch(
       formData.machineCode = props.deviceInfo.machineCode || "";
       formData.tenantId = "";
       formData.tenantName = "";
-      formData.activateDeviceKeys = props.deviceInfo.deviceKey ? [props.deviceInfo.deviceKey] : [];
+      formData.activateDeviceIds = props.deviceInfo.id ? [props.deviceInfo.id as number] : [];
       await loadTenantList();
     }
   }

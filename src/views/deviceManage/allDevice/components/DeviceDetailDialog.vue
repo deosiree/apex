@@ -128,7 +128,7 @@
                 </el-button>
               </div>
 
-              <el-table :data="debugHistory" style="width: 100%" max-height="400">
+              <el-table :data="debugHistory" :max-height="400" :style="{ width: '100%' }">
                 <el-table-column prop="timestamp" label="消息时间" width="150" />
                 <el-table-column prop="content" label="内容" />
               </el-table>

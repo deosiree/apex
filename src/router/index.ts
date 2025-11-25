@@ -49,6 +49,12 @@ export const constantRoutes: RouteRecordRaw[] = [
         component: () => import("@/views/profile/index.vue"),
         meta: { title: "个人中心", isInSiderMenu: true, icon: "common-stack", alwaysShow: false },
       },
+      {
+        path: "/auditLog",
+        name: "AuditLog",
+        component: () => import("@/views/system/auditLog/index.vue"),
+        meta: { title: "审计日志", isInSiderMenu: true, icon: "common-log" },
+      },
     ],
   },
   {

@@ -127,6 +127,7 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="设备名称" prop="deviceName" />
         <el-table-column label="机器码" prop="machineCode" />
         <el-table-column label="设备描述" prop="deviceDesc" />
         <el-table-column label="产品类型" prop="productDesc" min-width="200">
@@ -338,7 +339,6 @@ const fetchData = async () => {
   loading.value = true;
   try {
     const deviceRes = await DeviceAPI.get(queryParams);
-    console.log(deviceRes, "deviceRes");
     deviceList.value = deviceRes.list;
     total.value = Number(deviceRes.total);
     const viewRes = await DeviceAPI.overview();
@@ -535,7 +535,7 @@ const handleUnbindConfirm = async (row: DeviceForm) => {
       deviceSecret: row.deviceSecret,
       tenantId: row.tenantId,
       tenantName: row.tenantName,
-      deactivateDeviceKeys: [row.deviceKey],
+      deactivateDeviceIds: [row.id],
     });
 
     ElMessage.success("设备解绑成功");

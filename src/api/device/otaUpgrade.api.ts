@@ -132,7 +132,7 @@ export interface UpgradePageQuery extends PageQuery {
 }
 
 export interface UpgradeFormData {
-  id: string;
+  id: number | string;
   packageName: string;
   productId: string | number | undefined | null;
   packageVersion: string;

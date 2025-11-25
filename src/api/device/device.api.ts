@@ -176,7 +176,7 @@ export interface DevicePageQuery extends PageQuery {
 export interface DeviceForm {
   productId?: number | string;
   deviceName?: string;
-  id?: string;
+  id?: number;
   lastOnlineTime?: string;
   productDesc?: string;
   productKey?: string;

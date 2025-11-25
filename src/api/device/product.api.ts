@@ -77,7 +77,7 @@ export interface ProductForm {
 
 /** 产品分页对象分页对象 */
 export interface ProductPageVO {
-  id?: string;
+  id?: number | string;
 }
 
 export interface ProductPageQuery extends PageQuery {
