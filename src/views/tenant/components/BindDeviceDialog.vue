@@ -104,6 +104,7 @@ async function loadDeviceList() {
       productId: 0,
       status: [DEVICE_STATUS.UNACTIVATED],
     });
+    console.log(unboundRes, "unboundRes");
     unboundDeviceList.value = unboundRes?.list || [];
 
     // 加载已绑定的设备（已激活且属于当前租户）
@@ -114,6 +115,7 @@ async function loadDeviceList() {
       status: [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE],
       tenantId,
     });
+    console.log(boundRes, "boundRes");
     boundDeviceList.value = boundRes?.list || [];
 
     // 构建穿梭框数据源

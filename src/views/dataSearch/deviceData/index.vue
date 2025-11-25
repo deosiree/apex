@@ -65,7 +65,9 @@
           />
 
           <el-button type="primary" plain @click="handleSearch">搜索</el-button>
-          <el-button type="primary" plain @click="handleNewQuery">新建查询</el-button>
+          <el-button type="primary" plain style="display: none" @click="handleNewQuery">
+            新建查询
+          </el-button>
         </div>
         <!-- 主内容区域 -->
 
@@ -253,7 +255,7 @@
                       <div v-if="tab.tabType === 'open'" class="open-table-wrapper">
                         <div class="table-header">
                           <div class="table-name">{{ getTableDisplayName(tab) }}</div>
-                          <div class="table-actions">
+                          <div class="table-actions" style="display: none">
                             <el-button type="primary" plain @click="handleSaveOpenTable(tab)">
                               <div class="i-svg:save mr-5px w-[14px] h-[14px]"></div>
                               保存
@@ -283,31 +285,50 @@
                           </div>
                         </div>
                         <div
+                          :ref="(el) => setTableWrapperRef(el, tab.id)"
                           class="table-wrapper"
                           @mousedown="handleTableMouseDown($event, tab.id)"
                           @mousemove="handleTableMouseMove($event, tab.id)"
                           @mouseup="handleTableMouseUp($event, tab.id)"
                           @mouseleave="handleTableMouseLeave(tab.id)"
+                          @scroll="handleTableWrapperScroll($event, tab.id)"
                         >
                           <el-table
                             :key="`open-table-${tab.id}`"
+                            :ref="(el) => setTableRef(el, tab.id)"
                             :data="getTableOpenData(tab.id)"
-                            :max-height="getTableMaxHeight()"
                             border
+                            :height="getTableMaxHeight()"
                             class="open-table"
                           >
                             <!-- 选择列 -->
-                            <el-table-column type="selection" width="55" />
+                            <!-- <el-table-column type="selection" width="55" /> -->
                             <el-table-column
                               v-for="(column, colIndex) in getExcelColumns(tab.id)"
                               :key="column.prop"
                               :prop="column.prop"
+                              min-width="100"
                               width="auto"
                             >
                               <template #header>
                                 <div class="table-header-cell">
-                                  <div class="header-name">{{ column.name }}</div>
-                                  <div class="header-type">{{ column.type }}</div>
+                                  <div class="header-name">
+                                    <div class="header-tag flex-center">
+                                      <div>{{ column.name }}</div>
+                                      <div
+                                        v-if="column.isTag"
+                                        class="i-svg:tagName w-[15px] h-[15px] ml-[5px]"
+                                        color="#606266"
+                                      ></div>
+                                      <div
+                                        v-if="column.isKey"
+                                        class="i-svg:table-key w-[15px] h-[15px] ml-[5px]"
+                                        color="#606266"
+                                      ></div>
+                                    </div>
+                                    <div class="header-type">{{ column.type }}</div>
+                                  </div>
+                                  <!--isTag 标签 column.isTag为true 加上tagName svg图片 column.isKey isIndex加上钥匙-->
                                 </div>
                               </template>
                               <template #default="scope">
@@ -321,7 +342,7 @@
                                   :data-col-index="colIndex"
                                 >
                                   <!-- 编辑模式 -->
-                                  <el-input
+                                  <!-- <el-input
                                     v-if="isEditingCell(tab.id, scope.$index, column.prop)"
                                     v-model="scope.row[column.prop]"
                                     class="cell-input"
@@ -330,10 +351,9 @@
                                     @blur="handleCellEditBlur(scope, tab.id, column.prop)"
                                     @keyup.enter="handleCellEditBlur(scope, tab.id, column.prop)"
                                     @keyup.esc="handleCellEditCancel(tab.id)"
-                                  />
+                                  /> -->
                                   <!-- 显示模式 -->
                                   <div
-                                    v-else
                                     class="cell-text"
                                     @click.stop="handleCellClick(scope, tab.id, column.prop)"
                                   >
@@ -607,9 +627,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
+import {
+  ref,
+  onMounted,
+  computed,
+  reactive,
+  nextTick,
+  onUnmounted,
+  watch,
+  type ComponentPublicInstance,
+} from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { useRoute } from "vue-router";
 import { Plus, Delete, Edit, Document } from "@element-plus/icons-vue";
 import TemplateAPI from "@/api/resource/template.api";
 import TenantAPI from "@/api/system/tenant.api";
@@ -665,10 +693,9 @@ interface TableField {
   description: string;
   dataType?: number;
   isIndex?: boolean;
+  isTag?: boolean;
 }
 
-// 响应式数据
-const route = useRoute();
 const treeRef = ref();
 const selectedNode = ref<TreeNode | null>(null);
 const activeTabs = ref<TabItem[]>([]);
@@ -824,6 +851,8 @@ function handleDateRangeChange(value: any) {
 }
 
 // 搜索
+// 存表头
+const openTableHeaderMap = ref<Record<string, any[]>>({});
 async function handleSearch() {
   // 验证必填项
   if (!selectedTenant.value) {
@@ -877,18 +906,20 @@ async function handleSearch() {
       }
     });
   });
-
-  console.log("搜索", {
-    tenant: selectedTenant.value,
-    device: selectedDevice.value,
-    template: selectedTemplate.value,
-  });
   const tree = await DeviceAPI.getDeviceTreeByTemplateNameAndDeviceId({
     deviceId: String(selectedDevice.value),
     templateName: selectedTemplateInfo.value?.name || "",
   });
+  //tree.fieldsMap 存的是当前表的字段map
+  //tree.fieldsMap 是一个对象，遍历这个对象，key是id ,value 取fields openTableHeaderMap
   treeData.value[0] = tree;
-  console.log(tree, "tree");
+  if (tree && (tree as any).fieldsMap) {
+    Object.entries((tree as any).fieldsMap).forEach(([key, value]: [string, any]) => {
+      if (value && value.fields && Array.isArray(value.fields)) {
+        openTableHeaderMap.value[key] = value.fields;
+      }
+    });
+  }
 }
 const queryCounter = ref(0); // 查询页面计数器
 // 按 tab 维护选中行
@@ -909,6 +940,10 @@ const openTablePagination = ref<Record<string, TablePagination>>({});
 
 // 表格最大高度（统一计算，所有表格共用）
 const tableMaxHeight = ref<number>(400);
+
+// 表格容器和表格引用（用于同步滚动）
+const tableWrapperRefs = ref<Record<string, HTMLElement>>({});
+const tableRefs = ref<Record<string, any>>({});
 
 // 打开表的选中行索引（每个 tab 对应选中的行索引数组）
 const openTableSelectedRows = ref<Record<string, number[]>>({});
@@ -938,9 +973,6 @@ const contextMenu = reactive({
   node: null as TreeNode | null,
 });
 
-// 存储API返回的原始模板数据，避免重复调用API
-const templateDataCache = ref<any[]>([]);
-
 // 树形组件属性
 const treeProps = {
   children: "children",
@@ -956,6 +988,9 @@ const getNodeIcon = (data: any) => {
   }
   if (data?.isIndex && data?.isIndex === true) {
     return "isIndex";
+  }
+  if (data?.isTag && data?.isTag === true) {
+    return "tagName";
   }
   const iconMap: Record<string, string> = {
     表: "table",
@@ -1035,7 +1070,6 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
         ElMessage.warning("未知的模板类型");
         return;
     }
-    console.log(response, "response");
 
     // 将返回的数据存储到 openTableDataMap
     let tableData: any[] = [];
@@ -1046,6 +1080,8 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
         return {
           ...item?.fieldsMap,
           ...item?.values,
+          timestamp: item.timestamp,
+          ...item?.tagsMap,
         };
       });
       // 只有在返回总数时才更新，否则保持之前的总数
@@ -1064,9 +1100,10 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
       openTablePagination.value[data.id].total = total;
     }
 
-    // if (tableData.length === 0) {
-    //   ElMessage.info("暂无数据");
-    // }
+    // 数据加载完成后，同步表头和表体宽度
+    await nextTick(() => {
+      syncTableWidth(data.id);
+    });
   } catch (error: any) {
     console.error("加载表格数据失败:", error);
     ElMessage.error(error?.message || "加载表格数据失败");
@@ -1090,7 +1127,6 @@ function handlePaginationChange(tabId: string, pagination: { page: number; limit
 
 // 处理树节点点击 - 现在只选中节点，不自动打开tab
 const handleNodeClick = async (data: TreeNode) => {
-  console.log(data, "data");
   selectedNode.value = data;
   //表格的数据根据selectedTemplateInfo.type 从接口请求，1代表关系数据库(读deviceApi.getRdbData) 2代表时序数据库，3代表缓存库
 
@@ -1598,7 +1634,7 @@ const calculateTableHeight = () => {
     const headerHeight = header?.getBoundingClientRect().height || 0;
     const paginationHeight = pagination?.getBoundingClientRect().height || 0;
     const padding = 16; // 容器的 padding
-    const maxHeight = wrapperRect.height - headerHeight - paginationHeight - padding * 4;
+    const maxHeight = wrapperRect.height - headerHeight - paginationHeight - padding * 5;
     tableMaxHeight.value = Math.max(maxHeight, 400); // 最小高度 400px
   });
 };
@@ -1606,6 +1642,72 @@ const calculateTableHeight = () => {
 // 获取表格最大高度
 const getTableMaxHeight = (): number => {
   return tableMaxHeight.value;
+};
+
+// 设置表格容器引用
+const setTableWrapperRef = (el: Element | ComponentPublicInstance | null, tabId: string) => {
+  if (el) {
+    const element = el instanceof HTMLElement ? el : (el as any).$el || el;
+    if (element instanceof HTMLElement) {
+      tableWrapperRefs.value[tabId] = element;
+    }
+  } else {
+    delete tableWrapperRefs.value[tabId];
+  }
+};
+
+// 设置表格引用
+const setTableRef = (el: any, tabId: string) => {
+  if (el) {
+    tableRefs.value[tabId] = el;
+  } else {
+    delete tableRefs.value[tabId];
+  }
+};
+
+// 处理表格容器滚动，同步表头和表体
+const handleTableWrapperScroll = (event: Event, tabId: string) => {
+  const wrapper = event.target as HTMLElement;
+  const scrollLeft = wrapper.scrollLeft;
+
+  const table = tableRefs.value[tabId];
+  if (table && table.$el) {
+    // 由于表头和表体设置为 overflow: hidden，它们不会单独滚动
+    // 使用 transform 来同步它们的视觉位置，跟随外层容器滚动
+    const headerWrapper = table.$el.querySelector(".el-table__header-wrapper") as HTMLElement;
+    if (headerWrapper) {
+      headerWrapper.style.transform = `translateX(-${scrollLeft}px)`;
+    }
+    // 表体也使用相同的方式
+    const bodyWrapper = table.$el.querySelector(".el-table__body-wrapper") as HTMLElement;
+    if (bodyWrapper) {
+      bodyWrapper.style.transform = `translateX(-${scrollLeft}px)`;
+    }
+  }
+};
+
+// 确保表头和表体宽度一致
+const syncTableWidth = (tabId: string) => {
+  nextTick(() => {
+    const table = tableRefs.value[tabId];
+    if (table && table.$el) {
+      const headerTable = table.$el.querySelector(".el-table__header-wrapper table") as HTMLElement;
+      const bodyTable = table.$el.querySelector(".el-table__body-wrapper table") as HTMLElement;
+
+      if (headerTable && bodyTable) {
+        // 计算表头和表体的实际宽度（包括所有列）
+        const headerWidth = headerTable.scrollWidth;
+        const bodyWidth = bodyTable.scrollWidth;
+
+        // 使用较大的宽度确保所有内容都能显示
+        const maxWidth = Math.max(headerWidth, bodyWidth);
+        if (maxWidth > 0) {
+          headerTable.style.width = `${maxWidth}px`;
+          bodyTable.style.width = `${maxWidth}px`;
+        }
+      }
+    }
+  });
 };
 
 // 监听窗口大小变化，重新计算表格高度
@@ -1619,11 +1721,11 @@ const getExcelColumns = (tabId: string) => {
   if (!tab) return [];
 
   // 从表节点中获取字段信息作为列
-  const node = findNodeById(treeData.value, tab.id);
-  if (!node || !node.children) return [];
+  // const node = findNodeById(treeData.value, tab.id);
+  console.log(tabId, openTableHeaderMap.value[tabId], "表的字段信息节点");
+  if (!openTableHeaderMap.value[tabId]) return [];
 
-  return node.children.map((field: TableField) => {
-    console.log(field);
+  return openTableHeaderMap.value[tabId].map((field: TableField) => {
     // 类型显示：如果有长度则显示长度
     // 如果 dataType 不存在，就不展示类型
     const typeDisplay =
@@ -1637,6 +1739,9 @@ const getExcelColumns = (tabId: string) => {
       name: field.name, // 字段名（第一行显示）
       type: typeDisplay, // 类型（第二行显示）
       description: field.description, // 字段描述（用于 tooltip）
+      isKey: field.isKey,
+      isNullable: field.isNullable,
+      isTag: field.isTag,
     };
   });
 };
@@ -1741,10 +1846,10 @@ const isRowSelected = (tabId: string, rowIndex: number): boolean => {
 };
 
 // 判断单元格是否在编辑状态
-const isEditingCell = (tabId: string, rowIndex: number, colKey: string): boolean => {
-  const editing = currentEditingCell.value[tabId];
-  return editing?.rowIndex === rowIndex && editing?.colKey === colKey;
-};
+// const isEditingCell = (tabId: string, rowIndex: number, colKey: string): boolean => {
+//   const editing = currentEditingCell.value[tabId];
+//   return editing?.rowIndex === rowIndex && editing?.colKey === colKey;
+// };
 
 // 处理单元格输入框聚焦
 const handleCellInputFocus = (event: FocusEvent) => {
@@ -1781,45 +1886,45 @@ const handleCellClick = async (scope: any, tabId: string, colKey: string) => {
 };
 
 // 处理单元格编辑完成（失去焦点或按回车）
-const handleCellEditBlur = (scope: any, tabId: string, colKey: string) => {
-  // 更新数据
-  const data = openTableDataMap.value[tabId];
-  if (data && data[scope.$index]) {
-    data[scope.$index][colKey] = scope.row[colKey];
-    // 触发响应式更新
-    openTableDataMap.value[tabId] = [...data];
-  }
-
-  // 清除原始值
-  const key = `${tabId}-${scope.$index}-${colKey}`;
-  delete editingOriginalValue.value[key];
-
-  // 退出编辑模式
-  currentEditingCell.value[tabId] = null;
-};
+// const handleCellEditBlur = (scope: any, tabId: string, colKey: string) => {
+//   // 更新数据
+//   const data = openTableDataMap.value[tabId];
+//   if (data && data[scope.$index]) {
+//     data[scope.$index][colKey] = scope.row[colKey];
+//     // 触发响应式更新
+//     openTableDataMap.value[tabId] = [...data];
+//   }
+//
+//   // 清除原始值
+//   const key = `${tabId}-${scope.$index}-${colKey}`;
+//   delete editingOriginalValue.value[key];
+//
+//   // 退出编辑模式
+//   currentEditingCell.value[tabId] = null;
+// };
 
 // 处理单元格编辑取消（按ESC）
-const handleCellEditCancel = (tabId: string) => {
-  const editing = currentEditingCell.value[tabId];
-  if (!editing) return;
-
-  // 恢复原始值
-  const key = `${tabId}-${editing.rowIndex}-${editing.colKey}`;
-  const originalValue = editingOriginalValue.value[key];
-
-  if (originalValue !== undefined) {
-    const data = openTableDataMap.value[tabId];
-    if (data && data[editing.rowIndex]) {
-      data[editing.rowIndex][editing.colKey] = originalValue;
-      // 触发响应式更新
-      openTableDataMap.value[tabId] = [...data];
-    }
-    delete editingOriginalValue.value[key];
-  }
-
-  // 退出编辑模式
-  currentEditingCell.value[tabId] = null;
-};
+// const handleCellEditCancel = (tabId: string) => {
+//   const editing = currentEditingCell.value[tabId];
+//   if (!editing) return;
+//
+//   // 恢复原始值
+//   const key = `${tabId}-${editing.rowIndex}-${editing.colKey}`;
+//   const originalValue = editingOriginalValue.value[key];
+//
+//   if (originalValue !== undefined) {
+//     const data = openTableDataMap.value[tabId];
+//     if (data && data[editing.rowIndex]) {
+//       data[editing.rowIndex][editing.colKey] = originalValue;
+//       // 触发响应式更新
+//       openTableDataMap.value[tabId] = [...data];
+//     }
+//     delete editingOriginalValue.value[key];
+//   }
+//
+//   // 退出编辑模式
+//   currentEditingCell.value[tabId] = null;
+// };
 
 // 判断查询结果单元格是否在编辑状态
 const isEditingQueryCell = (tabId: string, rowIndex: number, colKey: string): boolean => {
@@ -2077,139 +2182,7 @@ const handleDeleteRow = (tab: TabItem) => {
 };
 
 const currentType = ref("");
-// 将API返回的模板数据转换为树形结构
-const transformTemplateDataToTree = (templateData: any[]): TreeNode[] => {
-  const result: TreeNode[] = [];
 
-  // 按类型分组模板数据
-  const modelTemplates = templateData.filter((template) => template.type === 1);
-  const historyTemplates = templateData.filter((template) => template.type === 2);
-
-  // 创建模型库根节点
-  if (modelTemplates.length > 0) {
-    currentType.value = "1";
-    const modelRootNode: TreeNode = {
-      id: "model-root",
-      name: "模型库",
-      alias: "",
-      type: "model",
-      description: "模型库",
-      children: [],
-    };
-
-    modelTemplates.forEach((template) => {
-      // 创建数据库节点
-      const dbNode: TreeNode = {
-        id: template.id,
-        name: template.dbName,
-        alias: template.alias,
-        type: "database",
-        description: template.description,
-        children: [],
-      };
-      // 创建schema节点
-      const schemaNode: TreeNode = {
-        id: `${template.id}-schema`,
-        name: template.schemaName,
-        alias: "",
-        type: "schema",
-        description: `Schema: ${template.schemaName}`,
-        children: [],
-      };
-
-      // 创建表节点
-      if (template.tables && template.tables.length > 0) {
-        template.tables.forEach((table: any) => {
-          // 转换字段数据格式
-          const fields: TableField[] = table.fields
-            ? table.fields.map((field: any) => ({
-                id: field.id,
-                name: field.name,
-                type: getFieldTypeName(field.type),
-                length: field.length,
-                isKey: field.isKey,
-                isNullable: field.isNullable,
-                description: field.description,
-              }))
-            : [];
-
-          const tableNode: TreeNode = {
-            id: `model-${table.id}`,
-            name: table.name,
-            alias: table.alias || "",
-            type: "table",
-            description: table.description || "",
-            fields, // 保存字段数据到表节点
-          };
-          schemaNode.children!.push(tableNode);
-        });
-      }
-      if (template.schemaName) {
-        dbNode.children!.push(schemaNode);
-      }
-
-      modelRootNode.children!.push(dbNode);
-    });
-    result.push(modelRootNode);
-  }
-
-  // 创建历史库根节点
-  if (historyTemplates.length > 0) {
-    currentType.value = "2";
-    const historyRootNode: TreeNode = {
-      id: "history-root",
-      name: "历史库",
-      alias: "",
-      type: "history",
-      description: "历史库",
-      children: [],
-    };
-    historyTemplates.forEach((template) => {
-      // 创建数据库节点
-      const dbNode: TreeNode = {
-        id: template.id,
-        name: template.dbName,
-        alias: template.alias,
-        type: "database",
-        description: template.description,
-        children: [],
-      };
-      // 创建表节点
-      if (template.tables && template.tables.length > 0) {
-        template.tables.forEach((table: any) => {
-          // 转换字段数据格式
-          const fields: TableField[] = table.fields
-            ? table.fields.map((field: any) => ({
-                id: field.id,
-                name: field.name,
-                type: getFieldTypeName(field.type),
-                length: field.length,
-                isKey: field.isKey,
-                isNullable: field.isNullable,
-                description: field.description,
-              }))
-            : [];
-
-          const tableNode: TreeNode = {
-            id: `history-${table.id}`,
-            name: table.name,
-            alias: table.alias || "",
-            type: "table",
-            description: table.description || "",
-            tagNames: table.tagNames || [],
-            fields, // 保存字段数据到表节点
-          };
-          dbNode.children!.push(tableNode);
-        });
-      }
-      historyRootNode.children!.push(dbNode);
-    });
-
-    result.push(historyRootNode);
-  }
-
-  return result;
-};
 const queryParams = reactive({
   ids: [] as string[],
   page: 1,
@@ -2228,10 +2201,6 @@ onUnmounted(() => {
 });
 
 onMounted(async () => {
-  // 加载租户选项
-  if (tenantOptions.value.length === 0) {
-    loadTenantOptions();
-  }
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
 
@@ -2239,42 +2208,9 @@ onMounted(async () => {
   watch(activeTabId, () => {
     calculateTableHeight();
   });
-
+  await loadTenantOptions();
   // 初始计算表格高度
   calculateTableHeight();
-
-  // 获取URL中的templateId参数
-  const templateId = route.query.templateId as string;
-
-  if (templateId) {
-    // 构建查询参数
-    const templateId = route.query.templateId;
-    if (templateId) {
-      queryParams.ids = [templateId as string];
-    }
-    try {
-      // 调用TemplateAPI获取模板列表
-      const res = await TemplateAPI.getTemplateList(queryParams);
-      console.log("获取到的模板数据:", res);
-
-      // 如果API返回了数据，使用转换函数转换为树形结构
-      if (res.templates && Array.isArray(res.templates) && res.templates.length > 0) {
-        // 缓存原始数据
-        templateDataCache.value = res.templates;
-        const transformedData = transformTemplateDataToTree(res.templates);
-        treeData.value = transformedData;
-        console.log("转换后的树形数据:", transformedData);
-      } else {
-        // 如果没有数据，使用默认的树形数据
-        treeData.value = [];
-      }
-    } catch (error) {
-      console.error("获取模板数据失败:", error);
-      ElMessage.error("获取模板数据失败");
-      // 出错时使用默认的树形数据
-      treeData.value = [];
-    }
-  }
 });
 </script>
 
@@ -2404,7 +2340,10 @@ onMounted(async () => {
 
 .table-wrapper {
   flex: 1;
-  overflow: hidden;
+  // 设置最大高度，由外层容器控制滚动
+  max-height: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
   background-color: transparent;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
@@ -2571,7 +2510,7 @@ th {
 
         :deep(.el-tabs__content) {
           flex: 1;
-          padding: 0 16px 16px 16px;
+          padding: 0 0px 13px 13px;
           overflow: hidden;
         }
 
@@ -2698,12 +2637,7 @@ th {
   }
 }
 
-.el-table--default .el-table__cell {
-  padding: 2px 0 !important;
-}
-
-.table-manage-container .editable-table,
-.table-manage-container .open-table-wrapper {
+.table-manage-container .open-table-wrapper .table-header {
   :deep(.el-input .el-input__wrapper) {
     border: none !important;
   }
@@ -2727,17 +2661,6 @@ th {
   }
 }
 
-.table-editor {
-  // 小屏直接隐藏操作区，保留标题
-  @media (max-width: 720px) {
-    .table-header {
-      .table-actions {
-        display: none !important;
-      }
-    }
-  }
-}
-
 .table-manage-container .table-editor .table-header .el-table .el-table__cell {
   text-align: left !important;
 }
@@ -2746,38 +2669,6 @@ th {
 .dir-tip {
   font-size: 12px;
   color: #909399;
-}
-
-// 右键菜单样式
-.context-menu {
-  position: fixed;
-  z-index: 2000;
-  min-width: 120px;
-  padding: 4px 0;
-  background: white;
-  border: 1px solid #e4e7ed;
-  border-radius: 4px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-
-  .menu-item {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 8px 16px;
-    font-size: 14px;
-    color: #606266;
-    cursor: pointer;
-    transition: all 0.2s;
-
-    &:hover {
-      color: #409eff;
-      background-color: #f5f7fa;
-    }
-
-    .el-icon {
-      font-size: 16px;
-    }
-  }
 }
 
 // 查询编辑器样式
@@ -3014,8 +2905,69 @@ th {
 
 // 打开表选中单元格样式
 .open-table {
+  // 禁止表格本身产生滚动条
+  :deep(.el-table) {
+    // 移除表格的默认高度限制
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  :deep(.el-table--default .cell) {
+    padding: 0 4px;
+  }
+
+  // 设置表格布局为自动，支持列宽自适应
+  :deep(.el-table__inner-wrapper) {
+    overflow: visible !important;
+    table-layout: auto !important;
+  }
+
+  // 表头和表体不允许单独滚动，由外层容器控制滚动
+  // 确保表头内容完全显示，不被截断
+  :deep(.el-table__header-wrapper) {
+    // 禁止表头容器滚动，完全由外层容器控制
+    position: relative;
+    width: 100%;
+    overflow: hidden !important;
+
+    table {
+      width: max-content !important;
+      min-width: 100%;
+      table-layout: auto !important;
+    }
+  }
+
   :deep(.el-table__body-wrapper) {
+    // 禁止表体容器滚动，完全由外层容器控制
+    position: relative;
+    width: 100%;
+    overflow: hidden !important;
     user-select: none;
+
+    table {
+      width: max-content !important;
+      min-width: 100%;
+      table-layout: auto !important;
+    }
+  }
+
+  // 表头单元格和内容单元格自动宽度
+  :deep(.el-table__header th),
+  :deep(.el-table__body td) {
+    width: auto !important;
+    min-width: fit-content;
+    white-space: nowrap;
+  }
+
+  // 禁止表格本身产生滚动条
+  :deep(.el-table__body) {
+    overflow: visible !important;
+  }
+
+  // 确保表头单元格内容完全显示
+  :deep(.el-table__header th) {
+    overflow: visible !important;
+    white-space: nowrap !important;
   }
 
   // 表头样式 - 与设计表保持一致

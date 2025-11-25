@@ -18,7 +18,7 @@ export const hasPerm: Directive = {
       );
     }
 
-    const { perms } = Storage.get("userInfo");
+    const { perms } = Storage.get("userInfo") as any;
     // console.log(roles, "roles", perms, authorityId);
 
     //超级管理员拥有所有权限，如果是"*:*:*"权限标识，则不需要进行权限校验
