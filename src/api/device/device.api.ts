@@ -163,7 +163,7 @@ const DeviceAPI = {
 export interface DevicePageQuery extends PageQuery {
   deviceDesc?: string;
   /** 搜索关键字 */
-  keywords?: string;
+  keyword?: string;
   //产品id
   productId?: any;
   //设备名称

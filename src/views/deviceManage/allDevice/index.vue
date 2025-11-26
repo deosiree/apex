@@ -66,7 +66,7 @@
               </el-checkbox-group>
             </div>
             <el-input
-              v-model="queryParams.deviceDesc"
+              v-model="queryParams.keyword"
               placeholder="请输入搜索关键字"
               class="search-input mr-12px"
               clearable
@@ -322,7 +322,7 @@ const formData = reactive<DeviceForm>({
 const queryParams = reactive<DevicePageQuery>({
   page: 1,
   pageSize: 10,
-  deviceDesc: "",
+  keyword: "",
   status: [
     DEVICE_STATUS.UNACTIVATED,
     DEVICE_STATUS.OFFLINE,
@@ -386,7 +386,7 @@ const handleOpenExportDialog = async () => {
   try {
     const params = {
       status: queryParams.status,
-      key: queryParams.deviceDesc,
+      key: queryParams.keyword,
     };
     const response = await DeviceAPI.exportDeviceConfig(params);
     const { content, fileName } = response;
