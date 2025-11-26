@@ -173,7 +173,7 @@
                   <el-dialog
                     v-model="editTableDialogVisible"
                     :title="isEditMode ? '修改表' : '新增表'"
-                    width="35%"
+                    width="40%"
                     :close-on-click-modal="false"
                     :close-on-press-escape="false"
                     draggable
@@ -300,6 +300,7 @@
                             :max-height="getTableMaxHeight()"
                             class="open-table"
                             native-scrollbar="true"
+                            @row-dblclick="(row) => handleRowDoubleClick(row, tab.id, 'open')"
                           >
                             <!-- 选择列 -->
                             <!-- <el-table-column type="selection" width="55" /> -->
@@ -311,7 +312,11 @@
                               width="auto"
                             >
                               <template #header>
-                                <div class="table-header-cell">
+                                <div
+                                  class="table-header-cell"
+                                  style="cursor: pointer"
+                                  @dblclick.stop="handleHeaderDoubleClick(column, tab.id, 'open')"
+                                >
                                   <div class="header-name">
                                     <div class="header-tag flex-center">
                                       <div>{{ column.name }}</div>
@@ -485,6 +490,9 @@
                                           (selection) =>
                                             handleQuerySelectionChange(tab.id, selection)
                                         "
+                                        @row-dblclick="
+                                          (row) => handleRowDoubleClick(row, tab.id, 'query')
+                                        "
                                       >
                                         <el-table-column type="selection" width="55" />
                                         <el-table-column
@@ -494,6 +502,17 @@
                                           :label="column.name"
                                           min-width="120"
                                         >
+                                          <template #header>
+                                            <div
+                                              class="query-table-header-cell"
+                                              style="cursor: pointer"
+                                              @dblclick.stop="
+                                                handleHeaderDoubleClick(column, tab.id, 'query')
+                                              "
+                                            >
+                                              {{ column.name }}
+                                            </div>
+                                          </template>
                                           <template #default="scope">
                                             <div
                                               :class="{
@@ -623,6 +642,75 @@
         </div>
       </div>
     </el-card>
+    <!-- 行信息弹窗 -->
+    <el-dialog
+      v-model="rowInfoDialogVisible"
+      title="行信息详情"
+      width="60%"
+      :close-on-click-modal="false"
+      draggable
+    >
+      <el-descriptions :column="3" border>
+        <el-descriptions-item v-for="(value, key) in currentRowData" :key="key" :label="key">
+          {{ value !== null && value !== undefined ? String(value) : "-" }}
+        </el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <span class="dialog-footer mt-10px">
+          <el-button type="primary" size="small" @click="rowInfoDialogVisible = false">
+            关闭
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
+    <!-- 表头信息弹窗 -->
+    <el-dialog
+      v-model="headerInfoDialogVisible"
+      title="表头信息详情"
+      width="50%"
+      :close-on-click-modal="false"
+      draggable
+    >
+      <el-descriptions :column="2" border>
+        <el-descriptions-item label="字段名">
+          {{ currentHeaderData.name || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="数据类型">
+          {{ currentHeaderData.type || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="字段描述">
+          {{ currentHeaderData.description || "-" }}
+        </el-descriptions-item>
+        <el-descriptions-item label="是否主键">
+          <el-tag :type="currentHeaderData.isKey ? 'success' : 'info'">
+            {{ currentHeaderData.isKey ? "是" : "否" }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="是否可为空">
+          <el-tag :type="currentHeaderData.isNullable ? 'warning' : 'danger'">
+            {{ currentHeaderData.isNullable ? "是" : "否" }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item v-if="currentHeaderData.isTag !== undefined" label="是否标签">
+          <el-tag :type="currentHeaderData.isTag ? 'success' : 'info'">
+            {{ currentHeaderData.isTag ? "是" : "否" }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item
+          v-if="currentHeaderData.length !== undefined && currentHeaderData.length !== null"
+          label="长度"
+        >
+          {{ currentHeaderData.length }}
+        </el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <span class="dialog-footer mt-10px">
+          <el-button type="primary" size="small" @click="headerInfoDialogVisible = false">
+            关闭
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -954,6 +1042,14 @@ const queryEditingOriginalValue = ref<Record<string, any>>({});
 // 查询结果表格选中的行（每个 tab 对应选中的行数组）
 const querySelectedRows = ref<Record<string, any[]>>({});
 
+// 行信息弹窗相关
+const rowInfoDialogVisible = ref(false);
+const currentRowData = ref<Record<string, any>>({});
+
+// 表头信息弹窗相关
+const headerInfoDialogVisible = ref(false);
+const currentHeaderData = ref<Record<string, any>>({});
+
 // 右键菜单
 const contextMenu = reactive({
   visible: false,
@@ -1002,7 +1098,7 @@ const filterNode = (value: string, data: any) => {
 };
 
 // 加载表格数据
-async function loadTableData(data: TreeNode, page: number = 1, pageSize: number = 10) {
+async function loadTableData(data: TreeNode, page: number = 1, pageSize: number = 20) {
   if (!selectedTemplateInfo.value || !selectedDevice.value) {
     ElMessage.warning("请先选择设备和模板");
     return;
@@ -1612,67 +1708,20 @@ const getTableOpenData = (tabId: string) => {
 
 // 计算表格最大高度（统一计算，根据屏幕自适应）
 const calculateTableHeight = () => {
-  nextTick(() => {
-    // 查找当前激活的 tab 容器
-    const tabContainer = document.querySelector(".tab-container");
-    if (!tabContainer) {
-      console.warn("未找到 .tab-container");
-      return;
-    }
-
-    // 查找当前激活的 tab-pane
-    const activeTabPane = tabContainer.querySelector(".el-tab-pane.is-active");
-    if (!activeTabPane) {
-      console.warn("未找到激活的 tab-pane");
-      return;
-    }
-
-    const tabPaneRect = activeTabPane.getBoundingClientRect();
-    if (tabPaneRect.height === 0) {
-      console.warn("tab-pane 高度为 0，可能还未渲染完成");
-      return;
-    }
-
-    // 在当前激活的 tab-pane 中查找元素
-    const openTableWrapper = activeTabPane.querySelector(".open-table-wrapper");
-    if (!openTableWrapper) {
-      console.warn("未找到 .open-table-wrapper");
-      return;
-    }
-
-    const header = openTableWrapper.querySelector(".table-header");
-    const pagination = openTableWrapper.querySelector(".table-pagination");
-    const headerHeight = header?.getBoundingClientRect().height || 0;
-    const paginationHeight = pagination?.getBoundingClientRect().height || 0;
-
-    // 获取 tabs header 的高度
-    const tabsHeader = tabContainer.querySelector(".el-tabs__header");
-    const tabsHeaderHeight = tabsHeader?.getBoundingClientRect().height || 0;
-
-    // 计算可用高度：tab-pane 高度 - 表头高度 - 分页高度 - tabs header 高度 - 各种 padding 和 margin
-    const padding = 16; // 容器的 padding
-    const maxHeight =
-      tabPaneRect.height - headerHeight - paginationHeight - tabsHeaderHeight - padding * 5;
-    tableMaxHeight.value = Math.max(maxHeight, 500); // 最小高度 400px
-  });
+  // 查找当前激活的 tab 容器
+  const tabContainer = document.querySelector(".tab-container");
+  if (!tabContainer) {
+    console.warn("未找到 .tab-container");
+    return;
+  }
+  const maxHeight = tabContainer.getBoundingClientRect().height - 190;
+  tableMaxHeight.value = Math.max(maxHeight, 500); // 最小高度 400px
 };
 
 // 获取表格最大高度
 const getTableMaxHeight = (): number => {
   return tableMaxHeight.value;
 };
-
-// 设置表格容器引用
-// const setTableWrapperRef = (el: Element | ComponentPublicInstance | null, tabId: string) => {
-//   if (el) {
-//     const element = el instanceof HTMLElement ? el : (el as any).$el || el;
-//     if (element instanceof HTMLElement) {
-//       tableWrapperRefs.value[tabId] = element;
-//     }
-//   } else {
-//     delete tableWrapperRefs.value[tabId];
-//   }
-// };
 
 // 设置表格引用
 const setTableRef = (el: any, tabId: string) => {
@@ -2051,6 +2100,101 @@ const handleQueryCellEditCancel = (tabId: string) => {
 // 处理查询结果表格选择变化
 const handleQuerySelectionChange = (tabId: string, selection: any[]) => {
   querySelectedRows.value[tabId] = selection;
+};
+
+// 处理表格行双击事件
+const handleRowDoubleClick = (row: any, tabId: string, tableType: "open" | "query") => {
+  // 获取列信息以便更好地展示
+  let columns: any[] = [];
+
+  if (tableType === "open") {
+    // 打开表的列信息
+    columns = getExcelColumns(tabId);
+  } else if (tableType === "query") {
+    // 查询结果表的列信息
+    const tab = activeTabs.value.find((t) => t.id === tabId);
+    if (tab && tab.queryColumns) {
+      columns = tab.queryColumns;
+    }
+  }
+
+  // 构建展示数据，使用列名作为标签
+  const displayData: Record<string, any> = {};
+
+  if (columns.length > 0) {
+    // 如果有列信息，使用列名作为标签，列属性作为键获取值
+    columns.forEach((col) => {
+      const propKey = col.prop || col.name;
+      const label = col.name || propKey;
+      const value = row[propKey];
+      displayData[label] = value !== null && value !== undefined ? value : "-";
+    });
+  } else {
+    // 如果列信息为空，直接使用原始数据的键值对
+    Object.keys(row).forEach((key) => {
+      const value = row[key];
+      displayData[key] = value !== null && value !== undefined ? value : "-";
+    });
+  }
+
+  currentRowData.value = displayData;
+  rowInfoDialogVisible.value = true;
+};
+
+// 处理表头双击事件
+const handleHeaderDoubleClick = (column: any, tabId: string, tableType: "open" | "query") => {
+  const headerData: Record<string, any> = {
+    name: column.name || "-",
+    prop: column.prop || column.name || "-",
+    type: column.type || "-",
+    description: column.description || "-",
+  };
+
+  // 对于打开表，尝试从 openTableHeaderMap 获取更详细的字段信息
+  if (tableType === "open") {
+    const fields = openTableHeaderMap.value[tabId];
+    if (fields && Array.isArray(fields)) {
+      const field = fields.find(
+        (f: TableField) => f.name === column.prop || f.name === column.name
+      );
+      if (field) {
+        // 合并详细字段信息
+        headerData.name = field.name || headerData.name;
+        headerData.prop = field.name || headerData.prop;
+        headerData.description = field.description || headerData.description;
+        headerData.isKey = field.isKey || false;
+        headerData.isNullable = field.isNullable !== undefined ? field.isNullable : true;
+        headerData.isTag = field.isTag || false;
+        headerData.length = field.length || undefined;
+        headerData.dataType =
+          field.dataType !== undefined ? getFieldTypeName(field.dataType) : undefined;
+        // 如果类型为空，使用 dataType
+        if (!headerData.type && headerData.dataType) {
+          headerData.type = field.length
+            ? `${headerData.dataType}(${field.length})`
+            : headerData.dataType;
+        }
+      } else {
+        // 如果没有找到详细字段信息，使用列信息中的属性
+        headerData.isKey = column.isKey || false;
+        headerData.isNullable = column.isNullable !== undefined ? column.isNullable : true;
+        headerData.isTag = column.isTag || false;
+      }
+    } else {
+      // 如果没有字段信息，使用列信息中的属性
+      headerData.isKey = column.isKey || false;
+      headerData.isNullable = column.isNullable !== undefined ? column.isNullable : true;
+      headerData.isTag = column.isTag || false;
+    }
+  } else {
+    // 查询结果表的信息较少，只使用列信息
+    headerData.isKey = column.isKey || false;
+    headerData.isNullable = column.isNullable !== undefined ? column.isNullable : true;
+    headerData.isTag = column.isTag || false;
+  }
+
+  currentHeaderData.value = headerData;
+  headerInfoDialogVisible.value = true;
 };
 
 // 判断是否可以删除查询结果行
