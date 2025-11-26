@@ -134,7 +134,7 @@ const { productOptions, loadProductOptions, versionOptions, getVersionList } = u
 // 定义组件事件
 interface Emits {
   (e: "update:visible", value: boolean): void;
-  (e: "confirm", data: any): void;
+  (e: "confirm", data: any, callback: () => void): void;
   (e: "cancel"): void;
   (e: "product-change", productId: string): void;
 }
@@ -281,10 +281,10 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     submitting.value = true;
-    emit("confirm", { ...formData, uploadFile: uploadFile.value });
+    emit("confirm", { ...formData, uploadFile: uploadFile.value }, () => {
+      submitting.value = false;
+    });
   } catch {
-    return;
-  } finally {
     submitting.value = false;
   }
 };

@@ -194,32 +194,37 @@ const resetForm = () => {
 };
 
 // 新增升级包确认
-const handleNewPackageConfirm = async (data: any) => {
-  const dataReq = {
-    productId: data.productId,
-    packageVersion: "v" + data.packageVersion,
-    packageName: data.packageName,
-    packageDesc: data.description,
-    packageFileName: data.packageFileName,
-    supportAllVersions: data.supportAllVersions,
-    availableVersions: data.targetVersion,
-  };
-  const res = await otaUpgradeApi.create(dataReq);
-
-  if (res.fields) {
-    await fileApi.upload({
-      url: res.url,
-      payload: Object.assign(res.fields, { file: data.uploadFile }),
-      md5: data.packageFileMd5,
-    });
-    await otaUpgradeApi.packageConfirm({
+const handleNewPackageConfirm = async (data: any, callback: any) => {
+  try {
+    const dataReq = {
       productId: data.productId,
       packageVersion: "v" + data.packageVersion,
-    });
-    ElMessage.success("升级包创建成功");
-    dialog.visible = false;
-    // 重新加载数据
-    handleQuery();
+      packageName: data.packageName,
+      packageDesc: data.description,
+      packageFileName: data.packageFileName,
+      supportAllVersions: data.supportAllVersions,
+      availableVersions: data.targetVersion,
+    };
+    const res = await otaUpgradeApi.create(dataReq);
+
+    if (res.fields) {
+      await fileApi.upload({
+        url: res.url,
+        payload: Object.assign(res.fields, { file: data.uploadFile }),
+        md5: data.packageFileMd5,
+      });
+      await otaUpgradeApi.packageConfirm({
+        productId: data.productId,
+        packageVersion: "v" + data.packageVersion,
+      });
+      callback();
+      ElMessage.success("升级包创建成功");
+      dialog.visible = false;
+      // 重新加载数据
+      handleQuery();
+    }
+  } catch {
+    callback();
   }
 };
 
