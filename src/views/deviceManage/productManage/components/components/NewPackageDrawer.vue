@@ -90,7 +90,7 @@
             <em>点击上传</em>
           </div>
           <template #tip>
-            <div class="el-upload__tip">支持 .bin, .zip, .tar.gz 格式，最大支持 100M</div>
+            <div class="el-upload__tip">支持 .bin, .zip, .tar.gz 格式，最大支持 1G</div>
           </template>
         </el-upload>
       </el-form-item>
@@ -335,7 +335,7 @@ const resetForm = () => {
 
 const beforeUpload = (file: File) => {
   const isValidType = /\.(bin|zip|tar\.gz)$/.test(file.name);
-  const isValidSize = file.size / 1024 / 1024 < 100; // 支持最大 100MB
+  const isValidSize = file.size / 1024 / 1024 < 1024; // 支持最大 1G
 
   if (!isValidType) {
     ElMessage.error("只支持 .bin, .zip, .tar.gz 格式的文件");
@@ -343,7 +343,7 @@ const beforeUpload = (file: File) => {
   }
 
   if (!isValidSize) {
-    ElMessage.error("文件大小不能超过 100MB");
+    ElMessage.error("文件大小不能超过 1G");
     return false;
   }
   return true;
