@@ -646,12 +646,22 @@
     <el-dialog
       v-model="rowInfoDialogVisible"
       title="行信息详情"
-      width="60%"
+      width="50%"
       :close-on-click-modal="false"
       draggable
     >
-      <el-descriptions :column="3" border>
-        <el-descriptions-item v-for="(value, key) in currentRowData" :key="key" :label="key">
+      <el-descriptions :column="3" border size="small">
+        <el-descriptions-item v-for="(value, key) in currentRowData" :key="key" width="120">
+          <template #label>
+            <div style="display: flex; gap: 4px; align-items: center">
+              <span>{{ key }}</span>
+              <div
+                v-if="currentRowPrimaryKeys.has(key)"
+                class="i-svg:table-key w-[15px] h-[15px]"
+                color="#606266"
+              ></div>
+            </div>
+          </template>
           {{ value !== null && value !== undefined ? String(value) : "-" }}
         </el-descriptions-item>
       </el-descriptions>
@@ -1045,6 +1055,7 @@ const querySelectedRows = ref<Record<string, any[]>>({});
 // 行信息弹窗相关
 const rowInfoDialogVisible = ref(false);
 const currentRowData = ref<Record<string, any>>({});
+const currentRowPrimaryKeys = ref<Set<string>>(new Set()); // 存储主键字段名
 
 // 表头信息弹窗相关
 const headerInfoDialogVisible = ref(false);
@@ -1714,8 +1725,15 @@ const calculateTableHeight = () => {
     console.warn("未找到 .tab-container");
     return;
   }
-  const maxHeight = tabContainer.getBoundingClientRect().height - 190;
-  tableMaxHeight.value = Math.max(maxHeight, 500); // 最小高度 400px
+  const headerHeight =
+    document.querySelector(".tab-container .el-tabs__header")?.getBoundingClientRect().height || 0;
+  const tableHeight =
+    document.querySelector(".tab-container .table-header")?.getBoundingClientRect().height || 0;
+  const pageHeight =
+    document.querySelector(".tab-container .pagination")?.getBoundingClientRect().height || 0;
+  const maxHeight =
+    tabContainer.getBoundingClientRect().height - headerHeight - tableHeight - pageHeight - 16 * 4;
+  tableMaxHeight.value = Math.max(maxHeight, 500);
 };
 
 // 获取表格最大高度
@@ -2120,6 +2138,7 @@ const handleRowDoubleClick = (row: any, tabId: string, tableType: "open" | "quer
 
   // 构建展示数据，使用列名作为标签
   const displayData: Record<string, any> = {};
+  const primaryKeys = new Set<string>(); // 存储主键字段名
 
   if (columns.length > 0) {
     // 如果有列信息，使用列名作为标签，列属性作为键获取值
@@ -2128,6 +2147,10 @@ const handleRowDoubleClick = (row: any, tabId: string, tableType: "open" | "quer
       const label = col.name || propKey;
       const value = row[propKey];
       displayData[label] = value !== null && value !== undefined ? value : "-";
+      // 如果是主键，记录到主键集合中
+      if (col.isKey) {
+        primaryKeys.add(label);
+      }
     });
   } else {
     // 如果列信息为空，直接使用原始数据的键值对
@@ -2138,6 +2161,7 @@ const handleRowDoubleClick = (row: any, tabId: string, tableType: "open" | "quer
   }
 
   currentRowData.value = displayData;
+  currentRowPrimaryKeys.value = primaryKeys;
   rowInfoDialogVisible.value = true;
 };
 
