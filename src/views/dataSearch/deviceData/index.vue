@@ -285,88 +285,96 @@
                           </div>
                         </div>
                         <div
-                          class="table-wrapper"
+                          class="custom-table-container"
                           @mousedown="handleTableMouseDown($event, tab.id)"
                           @mousemove="handleTableMouseMove($event, tab.id)"
                           @mouseup="handleTableMouseUp($event, tab.id)"
                           @mouseleave="handleTableMouseLeave(tab.id)"
-                          @scroll="handleTableWrapperScroll($event, tab.id)"
                         >
-                          <el-table
-                            :key="`open-table-${tab.id}`"
-                            :ref="(el) => setTableRef(el, tab.id)"
-                            :data="getTableOpenData(tab.id)"
-                            border
-                            height="100%"
-                            class="open-table"
-                            @row-dblclick="(row) => handleRowDoubleClick(row, tab.id, 'open')"
+                          <!-- 固定表头 -->
+                          <div
+                            :ref="(el) => setHeaderRef(el as HTMLElement | null, tab.id)"
+                            class="custom-table-header-wrapper"
                           >
-                            <!-- 选择列 -->
-                            <!-- <el-table-column type="selection" width="55" /> -->
-                            <el-table-column
-                              v-for="(column, colIndex) in getExcelColumns(tab.id)"
-                              :key="column.prop"
-                              :prop="column.prop"
-                              min-width="100"
-                              width="auto"
-                            >
-                              <template #header>
-                                <div
-                                  class="table-header-cell"
-                                  style="cursor: pointer"
-                                  @dblclick.stop="handleHeaderDoubleClick(column, tab.id, 'open')"
-                                >
-                                  <div class="header-name">
-                                    <div class="header-tag flex-center">
-                                      <div>{{ column.name }}</div>
-                                      <div
-                                        v-if="column.isTag"
-                                        class="i-svg:tagName w-[15px] h-[15px] ml-[5px]"
-                                        color="#606266"
-                                      ></div>
-                                      <div
-                                        v-if="column.isKey"
-                                        class="i-svg:table-key w-[15px] h-[15px] ml-[5px]"
-                                        color="#606266"
-                                      ></div>
-                                    </div>
-                                    <div class="header-type">{{ column.type }}</div>
-                                  </div>
-                                  <!--isTag 标签 column.isTag为true 加上tagName svg图片 column.isKey isIndex加上钥匙-->
-                                </div>
-                              </template>
-                              <template #default="scope">
-                                <div
-                                  :class="{
-                                    'cell-content': true,
-                                    'selected-cell': isCellSelected(tab.id, scope.$index, colIndex),
-                                    'row-selected': isRowSelected(tab.id, scope.$index),
-                                  }"
-                                  :data-row-index="scope.$index"
-                                  :data-col-index="colIndex"
-                                >
-                                  <!-- 编辑模式 -->
-                                  <!-- <el-input
-                                    v-if="isEditingCell(tab.id, scope.$index, column.prop)"
-                                    v-model="scope.row[column.prop]"
-                                    class="cell-input"
-                                    size="small"
-                                    @focus="handleCellInputFocus($event)"
-                                    @blur="handleCellEditBlur(scope, tab.id, column.prop)"
-                                    @keyup.enter="handleCellEditBlur(scope, tab.id, column.prop)"
-                                    @keyup.esc="handleCellEditCancel(tab.id)"
-                                  /> -->
-                                  <!-- 显示模式 -->
-                                  <div
-                                    class="cell-text"
-                                    @click.stop="handleCellClick(scope, tab.id, column.prop)"
+                            <table class="custom-table" :data-tab-id="tab.id">
+                              <thead>
+                                <tr>
+                                  <th
+                                    v-for="(column, colIndex) in getExcelColumns(tab.id)"
+                                    :key="column.prop"
+                                    :data-col-index="colIndex"
                                   >
-                                    {{ scope.row[column.prop] || "" }}
-                                  </div>
-                                </div>
-                              </template>
-                            </el-table-column>
-                          </el-table>
+                                    <div
+                                      class="table-header-cell"
+                                      style="cursor: pointer"
+                                      @dblclick.stop="
+                                        handleHeaderDoubleClick(column, tab.id, 'open')
+                                      "
+                                    >
+                                      <div class="header-name">
+                                        <div class="header-tag flex">
+                                          <div>{{ column.name }}</div>
+                                          <div
+                                            v-if="column.isTag"
+                                            class="i-svg:tagName w-[15px] h-[15px] ml-[5px]"
+                                            color="#606266"
+                                          ></div>
+                                          <div
+                                            v-if="column.isKey"
+                                            class="i-svg:table-key w-[15px] h-[15px] ml-[5px]"
+                                            color="#606266"
+                                          ></div>
+                                        </div>
+                                        <div class="header-type">{{ column.type }}</div>
+                                      </div>
+                                    </div>
+                                  </th>
+                                </tr>
+                              </thead>
+                            </table>
+                          </div>
+                          <!-- 可滚动的表体 -->
+                          <div
+                            :ref="(el) => setBodyRef(el as HTMLElement | null, tab.id)"
+                            class="custom-table-body-wrapper"
+                            @scroll="handleCustomTableScroll($event, tab.id)"
+                          >
+                            <table class="custom-table" :data-tab-id="tab.id">
+                              <tbody>
+                                <tr
+                                  v-for="(row, rowIndex) in getTableOpenData(tab.id)"
+                                  :key="rowIndex"
+                                  @dblclick="handleRowDoubleClick(row, tab.id, 'open')"
+                                >
+                                  <td
+                                    v-for="(column, colIndex) in getExcelColumns(tab.id)"
+                                    :key="column.prop"
+                                    :class="{
+                                      'selected-cell': isCellSelected(tab.id, rowIndex, colIndex),
+                                      'row-selected': isRowSelected(tab.id, rowIndex),
+                                    }"
+                                    :data-row-index="rowIndex"
+                                    :data-col-index="colIndex"
+                                  >
+                                    <div
+                                      class="cell-content"
+                                      @click.stop="
+                                        handleCellClick(
+                                          { row, $index: rowIndex },
+                                          tab.id,
+                                          column.prop
+                                        )
+                                      "
+                                    >
+                                      <div class="cell-text">
+                                        {{ row[column.prop] || "" }}
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
                         <!-- 分页组件 -->
                         <div class="table-pagination">
@@ -1028,7 +1036,8 @@ const openTablePagination = ref<Record<string, TablePagination>>({});
 // 表格最大高度（统一计算，所有表格共用）
 const tableMaxHeight = ref<number>(500);
 
-const tableRefs = ref<Record<string, any>>({});
+const headerRefs = ref<Record<string, HTMLElement>>({});
+const bodyRefs = ref<Record<string, HTMLElement>>({});
 
 // 打开表的选中行索引（每个 tab 对应选中的行索引数组）
 const openTableSelectedRows = ref<Record<string, number[]>>({});
@@ -1196,7 +1205,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
 
     // 数据加载完成后，同步表头和表体宽度，并重新计算表格高度
     await nextTick(() => {
-      syncTableWidth(data.id);
+      syncCustomTableWidth(data.id);
       calculateTableHeight();
     });
   } catch (error: any) {
@@ -1749,42 +1758,49 @@ const calculateTableHeight = () => {
 //   return tableMaxHeight.value;
 // };
 
-// 设置表格引用
-const setTableRef = (el: any, tabId: string) => {
+// 设置表头引用
+const setHeaderRef = (el: HTMLElement | null, tabId: string) => {
   if (el) {
-    tableRefs.value[tabId] = el;
+    headerRefs.value[tabId] = el;
   } else {
-    delete tableRefs.value[tabId];
+    delete headerRefs.value[tabId];
   }
 };
 
-// 处理表格容器滚动，同步表头和表体
-const handleTableWrapperScroll = (event: Event, tabId: string) => {
-  const wrapper = event.target as HTMLElement;
-  const scrollLeft = wrapper.scrollLeft;
-
-  const table = tableRefs.value[tabId];
-  if (table && table.$el) {
-    // 使用 transform 来同步表头和表体的视觉位置
-    const headerWrapper = table.$el.querySelector(".el-table__header-wrapper") as HTMLElement;
-    if (headerWrapper) {
-      headerWrapper.style.transform = `translateX(-${scrollLeft}px)`;
-    }
-    // 表体也使用相同的方式
-    const bodyWrapper = table.$el.querySelector(".el-table__body-wrapper") as HTMLElement;
-    if (bodyWrapper) {
-      bodyWrapper.style.transform = `translateX(-${scrollLeft}px)`;
-    }
+// 设置表体引用
+const setBodyRef = (el: HTMLElement | null, tabId: string) => {
+  if (el) {
+    bodyRefs.value[tabId] = el;
+    // 初始化时同步列宽
+    nextTick(() => {
+      syncCustomTableWidth(tabId);
+    });
+  } else {
+    delete bodyRefs.value[tabId];
   }
 };
 
-// 确保表头和表体宽度一致，并且每列宽度对齐
-const syncTableWidth = (tabId: string) => {
+// 处理自定义表格滚动，同步表头和表体
+const handleCustomTableScroll = (event: Event, tabId: string) => {
+  const bodyWrapper = event.target as HTMLElement;
+  const scrollLeft = bodyWrapper.scrollLeft;
+
+  // 同步表头的水平滚动
+  const headerWrapper = headerRefs.value[tabId];
+  if (headerWrapper) {
+    headerWrapper.scrollLeft = scrollLeft;
+  }
+};
+
+// 确保表头和表体宽度一致，并且每列宽度对齐（原生表格）
+const syncCustomTableWidth = (tabId: string) => {
   nextTick(() => {
-    const table = tableRefs.value[tabId];
-    if (table && table.$el) {
-      const headerTable = table.$el.querySelector(".el-table__header-wrapper table") as HTMLElement;
-      const bodyTable = table.$el.querySelector(".el-table__body-wrapper table") as HTMLElement;
+    const headerWrapper = headerRefs.value[tabId];
+    const bodyWrapper = bodyRefs.value[tabId];
+
+    if (headerWrapper && bodyWrapper) {
+      const headerTable = headerWrapper.querySelector("table") as HTMLElement;
+      const bodyTable = bodyWrapper.querySelector("table") as HTMLElement;
 
       if (headerTable && bodyTable) {
         // 获取表头和表体的所有列
@@ -1813,9 +1829,9 @@ const syncTableWidth = (tabId: string) => {
             const bodyCell = bodyCells[index] as HTMLElement;
             if (bodyCell && columnWidths[index]) {
               const width = columnWidths[index];
-              headerCell.style.width = `${width}px`;
-              headerCell.style.minWidth = `${width}px`;
-              headerCell.style.maxWidth = `${width}px`;
+              (headerCell as HTMLElement).style.width = `${width}px`;
+              (headerCell as HTMLElement).style.minWidth = `${width}px`;
+              (headerCell as HTMLElement).style.maxWidth = `${width}px`;
               bodyCell.style.width = `${width}px`;
               bodyCell.style.minWidth = `${width}px`;
               bodyCell.style.maxWidth = `${width}px`;
@@ -1833,7 +1849,6 @@ const syncTableWidth = (tabId: string) => {
     }
   });
 };
-
 // 监听窗口大小变化，重新计算表格高度
 const handleResize = () => {
   calculateTableHeight();
@@ -2575,19 +2590,6 @@ onMounted(async () => {
   overflow-y: auto;
 }
 
-tr:hover {
-  background-color: transparent !important;
-}
-
-td {
-  background-color: transparent !important;
-}
-
-th {
-  background-color: var(--el-fill-color-lighter);
-  border-bottom: 2px solid var(--el-border-color);
-}
-
 .cell-text {
   width: 100%;
   min-height: 23px;
@@ -2844,8 +2846,8 @@ th {
 // 自定义滚动条样式
 :deep(.el-table__body-wrapper) {
   &::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 4px;
+    height: 4px;
   }
 
   &::-webkit-scrollbar-track {
@@ -3146,6 +3148,133 @@ th {
   }
 }
 
+// 自定义表格容器样式
+.custom-table-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+// 固定表头容器
+.custom-table-header-wrapper {
+  flex-shrink: 0;
+  margin-right: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background-color: var(--el-fill-color-lighter);
+  border-bottom: 1px solid var(--el-border-color);
+  &::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #f8f8f9;
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #e4e7ed;
+  }
+}
+
+// 可滚动表体容器
+.custom-table-body-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #f8f8f9;
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #e4e7ed;
+  }
+}
+
+// 自定义表格样式
+.custom-table {
+  width: 100%;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  table-layout: auto;
+  border-collapse: collapse;
+  border: 1px solid var(--el-border-color);
+
+  thead {
+    background-color: var(--el-fill-color-lighter);
+
+    /* stylelint-disable-next-line no-descending-specificity */
+    th {
+      position: relative;
+      padding: 8px 4px;
+      font-weight: 600;
+      color: #000000;
+      text-align: left;
+      white-space: nowrap;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      border: 1px solid var(--el-border-color);
+      border-bottom: 1px solid var(--el-border-color);
+    }
+  }
+
+  tbody {
+    /* stylelint-disable-next-line no-descending-specificity */
+    tr {
+      cursor: pointer;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+
+      /* stylelint-disable-next-line no-descending-specificity */
+      &:hover {
+        background-color: var(--el-fill-color-light);
+      }
+
+      &.row-selected {
+        background-color: var(--el-color-primary-light-9);
+      }
+    }
+
+    /* stylelint-disable-next-line no-descending-specificity */
+    td {
+      padding: 0;
+      white-space: nowrap;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      border: 1px solid var(--el-border-color-lighter);
+
+      &.selected-cell {
+        background-color: var(--el-color-primary-light-8);
+      }
+    }
+  }
+}
+
 // 打开表选中单元格样式
 .open-table {
   // 禁止表格本身产生滚动条
@@ -3160,19 +3289,23 @@ th {
   }
 
   // 设置表格布局为自动，支持列宽自适应
+  // 确保表头和表体在同一个滚动上下文中
   :deep(.el-table__inner-wrapper) {
+    display: block !important;
     overflow: visible !important;
     table-layout: auto !important;
   }
 
-  // 表头和表体不允许单独滚动，由外层容器控制滚动
   :deep(.el-table__header-wrapper) {
     position: relative;
     width: 100%;
-    overflow: hidden !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background-color: var(--el-fill-color-lighter);
 
     table {
       width: 100% !important;
+      margin: 0 !important;
       table-layout: auto !important;
     }
   }
@@ -3180,11 +3313,13 @@ th {
   :deep(.el-table__body-wrapper) {
     position: relative;
     width: 100%;
-    overflow: hidden !important;
+    margin: 0 !important;
+    overflow: visible !important;
     user-select: none;
 
     table {
       width: 100% !important;
+      margin: 0 !important;
       table-layout: auto !important;
     }
   }
@@ -3214,33 +3349,6 @@ th {
     white-space: nowrap !important;
   }
 
-  // 表头样式 - 与设计表保持一致
-  :deep(.el-table__header) {
-    background-color: var(--el-fill-color-lighter);
-
-    .table-header-cell {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      line-height: 1.5;
-
-      .header-name {
-        font-size: 16px;
-        font-weight: 600;
-        line-height: 23px; // 与Element Plus默认表头行高一致
-        color: #000000;
-      }
-
-      .header-type {
-        margin-top: 2px;
-        font-size: 10px;
-        font-weight: normal;
-        color: #909399;
-      }
-    }
-  }
-
   :deep(.selected-cell) {
     position: relative;
   }
@@ -3261,18 +3369,16 @@ th {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 12px;
   max-height: 60vh;
-  padding: 16px;
   overflow-y: auto;
 
   .row-info-item {
     display: flex;
     flex-direction: column;
     background-color: var(--el-bg-color);
+    border: 1px solid #dcdcdc;
     border-radius: 4px;
     transition: all 0.2s;
-
     &:hover {
-      border-color: var(--el-color-primary);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
 
@@ -3312,6 +3418,26 @@ th {
 @media (max-width: 768px) {
   .row-info-grid {
     grid-template-columns: 1fr;
+  }
+}
+.header-type {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: normal;
+  color: #909399;
+}
+.table-header-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  line-height: 1.5;
+
+  .header-name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 23px; // 与Element Plus默认表头行高一致
+    color: #000000;
   }
 }
 </style>
