@@ -297,9 +297,8 @@
                             :ref="(el) => setTableRef(el, tab.id)"
                             :data="getTableOpenData(tab.id)"
                             border
-                            :max-height="getTableMaxHeight()"
+                            height="100%"
                             class="open-table"
-                            native-scrollbar="true"
                             @row-dblclick="(row) => handleRowDoubleClick(row, tab.id, 'open')"
                           >
                             <!-- 选择列 -->
@@ -485,7 +484,6 @@
                                         :data="tab.queryResults"
                                         border
                                         class="query-results-el-table"
-                                        height="100%"
                                         @selection-change="
                                           (selection) =>
                                             handleQuerySelectionChange(tab.id, selection)
@@ -646,25 +644,25 @@
     <el-dialog
       v-model="rowInfoDialogVisible"
       title="行信息详情"
-      width="50%"
+      width="60%"
       :close-on-click-modal="false"
       draggable
     >
-      <el-descriptions :column="3" border size="small">
-        <el-descriptions-item v-for="(value, key) in currentRowData" :key="key" width="120">
-          <template #label>
-            <div style="display: flex; gap: 4px; align-items: center">
-              <span>{{ key }}</span>
-              <div
-                v-if="currentRowPrimaryKeys.has(key)"
-                class="i-svg:table-key w-[15px] h-[15px]"
-                color="#606266"
-              ></div>
-            </div>
-          </template>
-          {{ value !== null && value !== undefined ? String(value) : "-" }}
-        </el-descriptions-item>
-      </el-descriptions>
+      <div class="row-info-grid">
+        <div v-for="(value, key) in currentRowData" :key="key" class="row-info-item">
+          <div class="row-info-label">
+            <span>{{ key }}</span>
+            <div
+              v-if="currentRowPrimaryKeys.has(key)"
+              class="i-svg:table-key w-[15px] h-[15px]"
+              color="#606266"
+            ></div>
+          </div>
+          <div class="row-info-value">
+            {{ value !== null && value !== undefined ? String(value) : "-" }}
+          </div>
+        </div>
+      </div>
       <template #footer>
         <span class="dialog-footer mt-10px">
           <el-button type="primary" size="small" @click="rowInfoDialogVisible = false">
@@ -1223,7 +1221,24 @@ function handlePaginationChange(tabId: string, pagination: { page: number; limit
 }
 
 // 处理树节点点击 - 现在只选中节点，不自动打开tab
+// 防双击：记录上次点击的时间和节点
+let lastClickTime = 0;
+let lastClickNodeId: string | null = null;
+const CLICK_INTERVAL = 300; // 300ms 内的重复点击视为双击，忽略
+
 const handleNodeClick = async (data: TreeNode) => {
+  const now = Date.now();
+  const timeSinceLastClick = now - lastClickTime;
+
+  // 如果是短时间内点击同一个节点，忽略这次点击
+  if (timeSinceLastClick < CLICK_INTERVAL && lastClickNodeId === data.id) {
+    return;
+  }
+
+  // 更新记录
+  lastClickTime = now;
+  lastClickNodeId = data.id;
+
   selectedNode.value = data;
   //表格的数据根据selectedTemplateInfo.type 从接口请求，1代表关系数据库(读deviceApi.getRdbData) 2代表时序数据库，3代表缓存库
 
@@ -1725,21 +1740,14 @@ const calculateTableHeight = () => {
     console.warn("未找到 .tab-container");
     return;
   }
-  const headerHeight =
-    document.querySelector(".tab-container .el-tabs__header")?.getBoundingClientRect().height || 0;
-  const tableHeight =
-    document.querySelector(".tab-container .table-header")?.getBoundingClientRect().height || 0;
-  const pageHeight =
-    document.querySelector(".tab-container .pagination")?.getBoundingClientRect().height || 0;
-  const maxHeight =
-    tabContainer.getBoundingClientRect().height - headerHeight - tableHeight - pageHeight - 16 * 4;
+  const maxHeight = tabContainer.getBoundingClientRect().height - 160;
   tableMaxHeight.value = Math.max(maxHeight, 500);
 };
 
 // 获取表格最大高度
-const getTableMaxHeight = (): number => {
-  return tableMaxHeight.value;
-};
+// const getTableMaxHeight = (): number => {
+//   return tableMaxHeight.value;
+// };
 
 // 设置表格引用
 const setTableRef = (el: any, tabId: string) => {
@@ -2565,10 +2573,6 @@ onMounted(async () => {
   max-height: 100%;
   overflow-x: auto;
   overflow-y: auto;
-  background-color: transparent;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 tr:hover {
@@ -2858,27 +2862,45 @@ th {
   }
 }
 
-.table-manage-container .open-table-wrapper .table-header {
-  :deep(.el-input .el-input__wrapper) {
-    border: none !important;
+.table-manage-container .open-table-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  .table-header {
+    flex-shrink: 0;
+
+    :deep(.el-input .el-input__wrapper) {
+      border: none !important;
+    }
+    :deep(.el-table__body td) {
+      padding: 2px 0 !important;
+    }
+    :deep(.el-select .el-select__wrapper) {
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
+    :deep(.el-input .el-input__wrapper.is-focus) {
+      box-shadow: none !important;
+    }
   }
-  :deep(.el-table__body td) {
-    padding: 2px 0 !important;
-  }
-  :deep(.el-select .el-select__wrapper) {
-    padding: 0 !important;
-    box-shadow: none !important;
+
+  .table-wrapper {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
   }
 
   .table-pagination {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
     display: flex;
+    flex-shrink: 0;
     justify-content: flex-end;
     padding: 16px;
     background-color: var(--el-bg-color);
-    border-top: 1px solid var(--el-border-color-lighter);
-  }
-  :deep(.el-input .el-input__wrapper.is-focus) {
-    box-shadow: none !important;
   }
 }
 
@@ -3230,6 +3252,66 @@ th {
     width: 100%;
     min-height: 23px;
     padding: 0;
+  }
+}
+
+// 行信息弹窗 grid 布局
+.row-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  max-height: 60vh;
+  padding: 16px;
+  overflow-y: auto;
+
+  .row-info-item {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--el-bg-color);
+    border-radius: 4px;
+    transition: all 0.2s;
+
+    &:hover {
+      border-color: var(--el-color-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .row-info-label {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      min-height: 32px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+      background-color: var(--el-fill-color-lighter);
+      border-bottom: 1px solid var(--el-border-color-lighter);
+    }
+
+    .row-info-value {
+      display: flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 8px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--el-text-color-regular);
+      word-break: break-all;
+    }
+  }
+}
+
+// 响应式调整
+@media (max-width: 1200px) {
+  .row-info-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .row-info-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>
