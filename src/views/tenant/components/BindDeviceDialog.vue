@@ -250,7 +250,7 @@ function buildTransferData() {
   unboundDeviceList.value.forEach((device) => {
     data.push({
       key: `unbound-${device.id}`,
-      label: device.deviceDesc || device.machineCode,
+      label: device.deviceName || device.deviceDesc || device.machineCode,
       desc: `机器码: ${device.machineCode}`,
       device,
       type: "unbound",
@@ -261,7 +261,7 @@ function buildTransferData() {
   boundDeviceList.value.forEach((device) => {
     data.push({
       key: `bound-${device.id}`,
-      label: device.deviceDesc || device.machineCode,
+      label: device.deviceName || device.deviceDesc || device.machineCode,
       desc: `机器码: ${device.machineCode} | 状态: ${DEVICE_STATUS_CONFIG[device.status]?.label || "-"}`,
       device,
       type: "bound",
