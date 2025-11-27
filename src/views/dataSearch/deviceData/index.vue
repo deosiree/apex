@@ -4,65 +4,62 @@
       <div class="table-manage-container app-container">
         <!-- 搜索条件区域 -->
         <div class="search-wrapper">
-          <el-select
-            v-model="selectedTenant"
-            placeholder="请选择所属租户"
-            class="filter-select"
-            clearable
-            filterable
-            @change="handleTenantChange"
-          >
-            <el-option
-              v-for="item in tenantOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-          <el-select
-            v-model="selectedDevice"
-            placeholder="请选择设备"
-            class="filter-select"
-            clearable
-            filterable
-            :disabled="!selectedTenant"
-            @change="handleDeviceChange"
-          >
-            <el-option
-              v-for="item in deviceOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-          <el-select
-            v-model="selectedTemplate"
-            placeholder="请选择模板"
-            class="filter-select"
-            clearable
-            filterable
-            :disabled="!selectedDevice"
-            @change="handleTemplateChange"
-          >
-            <el-option
-              v-for="item in templateOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-          <el-date-picker
-            v-if="selectedTemplateInfo?.type === 2"
-            v-model="dateRange"
-            type="datetimerange"
-            range-separator="至"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            class="filter-select"
-            format="YYYY-MM-DD HH:mm:ss"
-            style="max-width: 400px"
-            @change="handleDateRangeChange"
-          />
+          <div class="filter-item">
+            <span class="filter-label">所属租户：</span>
+            <el-select
+              v-model="selectedTenant"
+              placeholder="请选择所属租户"
+              class="filter-select"
+              clearable
+              filterable
+              @change="handleTenantChange"
+            >
+              <el-option
+                v-for="item in tenantOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">设备：</span>
+            <el-select
+              v-model="selectedDevice"
+              placeholder="请选择设备"
+              class="filter-select"
+              clearable
+              filterable
+              :disabled="!selectedTenant"
+              @change="handleDeviceChange"
+            >
+              <el-option
+                v-for="item in deviceOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </div>
+          <div class="filter-item">
+            <span class="filter-label">模板：</span>
+            <el-select
+              v-model="selectedTemplate"
+              placeholder="请选择模板"
+              class="filter-select"
+              clearable
+              filterable
+              :disabled="!selectedDevice"
+              @change="handleTemplateChange"
+            >
+              <el-option
+                v-for="item in templateOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </div>
 
           <el-button type="primary" plain @click="handleSearch">搜索</el-button>
           <el-button type="primary" plain style="display: none" @click="handleNewQuery">
@@ -274,6 +271,7 @@
                         placement="top-start"
                       >
                         <el-button class="ml-5px color-primary cursor-default">
+                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
                           {{ currentRedisData.ttl }}s
                         </el-button>
                       </el-tooltip>
@@ -351,6 +349,7 @@
                       </el-tooltip>
                       <el-tooltip effect="light" content="过期时间" placement="top-start">
                         <el-button class="ml-5px color-primary cursor-default">
+                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
                           {{ currentRedisData.ttl }}s
                         </el-button>
                       </el-tooltip>
@@ -419,8 +418,24 @@
                     >
                       <!-- 打开表：el-table表格（支持多单元格选择） -->
                       <div v-if="tab.tabType === 'open'" class="open-table-wrapper">
-                        <div class="table-header">
+                        <div v-if="selectedTemplateInfo?.type === 2" class="table-header">
                           <div class="table-name">{{ getTableDisplayName(tab) }}</div>
+
+                          <el-date-picker
+                            v-if="selectedTemplateInfo?.type === 2"
+                            v-model="dateRange"
+                            type="datetimerange"
+                            range-separator="至"
+                            start-placeholder="开始时间"
+                            end-placeholder="结束时间"
+                            class="filter-select"
+                            format="YYYY-MM-DD HH:mm:ss"
+                            style="max-width: 400px"
+                            @change="handleDateRangeChange"
+                          />
+                          <el-button type="primary" plain @click="handleTableSearch(tab)">
+                            搜索
+                          </el-button>
                           <div class="table-actions" style="display: none">
                             <el-button type="primary" plain @click="handleSaveOpenTable(tab)">
                               <div class="i-svg:save mr-5px w-[14px] h-[14px]"></div>
@@ -1097,6 +1112,39 @@ function handleDeviceChange(value: string | number | undefined) {
 // 模板选择变化
 function handleTemplateChange(value: string | undefined) {
   selectedTemplate.value = value;
+
+  // 清空所有已打开的 tab 页面，因为模板已切换
+  const allTabIds = activeTabs.value.map((tab) => tab.id);
+  activeTabs.value = [];
+  activeTabId.value = "";
+  currentRedisData.value = null;
+
+  // 清理所有 tab 相关的数据
+  allTabIds.forEach((tabId) => {
+    delete openTableDataMap.value[tabId];
+    delete openTablePagination.value[tabId];
+    delete openTableSelection.value[tabId];
+    delete openTableSelectedRows.value[tabId];
+    delete isSelecting.value[tabId];
+    delete currentEditingCell.value[tabId];
+    delete queryEditingCell.value[tabId];
+    delete querySelectedRows.value[tabId];
+
+    // 清理编辑相关的原始值
+    Object.keys(editingOriginalValue.value).forEach((key) => {
+      if (key.startsWith(`${tabId}-`)) {
+        delete editingOriginalValue.value[key];
+      }
+    });
+
+    // 清理查询编辑状态
+    Object.keys(queryEditingOriginalValue.value).forEach((key) => {
+      if (key.startsWith(`${tabId}-`)) {
+        delete queryEditingOriginalValue.value[key];
+      }
+    });
+  });
+
   // 根据名字找到对应的模板信息
   if (value) {
     const template = templateOptions.value.find((item) => item.name === value);
@@ -1153,14 +1201,6 @@ async function handleSearch() {
     return;
   }
 
-  // 当时序数据库（type === 2）时，必须选择时间范围
-  if (selectedTemplateInfo.value.type === 2) {
-    if (!dateRange.value || !startTime.value || !endTime.value) {
-      ElMessage.warning("时序数据库必须选择时间范围");
-      return;
-    }
-  }
-
   // 清空所有已打开的 tab 页面，因为搜索条件已切换
   const allTabIds = activeTabs.value.map((tab) => tab.id);
   activeTabs.value = [];
@@ -1191,6 +1231,7 @@ async function handleSearch() {
       }
     });
   });
+
   const tree = await DeviceAPI.getDeviceTreeByTemplateNameAndDeviceId({
     deviceId: String(selectedDevice.value),
     templateName: selectedTemplateInfo.value?.name || "",
@@ -1205,6 +1246,8 @@ async function handleSearch() {
       }
     });
   }
+
+  //默认点击第0张表，也就是fieldsMap 第一个对象，不让右边表格直接是空 相当于执行handleNodeClick第1张表
 
   //缓存库要重新组织树结构
   if (selectedTemplateInfo.value.type === 3) {
@@ -1290,6 +1333,43 @@ async function handleSearch() {
     }
     console.log(treeHuancun);
   }
+
+  // 默认点击第1个子节点的表，不让右边表格直接是空
+  await nextTick(() => {
+    // 递归查找第一个表节点
+    const findFirstTableNode = (nodes: TreeNode[]): TreeNode | null => {
+      for (const node of nodes) {
+        // 如果当前节点是表节点，直接返回
+        if (
+          node.type === "表" ||
+          node.type === "list" ||
+          node.type === "set" ||
+          node.type === "zset" ||
+          node.type === "hash" ||
+          node.type === "string"
+        ) {
+          return node;
+        }
+        // 如果有子节点，递归查找
+        if (node.children && node.children.length > 0) {
+          const found = findFirstTableNode(node.children);
+          if (found) {
+            return found;
+          }
+        }
+      }
+      return null;
+    };
+
+    // 从 treeData 中查找第一个表节点
+    if (treeData.value && treeData.value.length > 0) {
+      const firstTableNode = findFirstTableNode(treeData.value);
+      if (firstTableNode) {
+        // 自动点击第一个表节点
+        handleNodeClick(firstTableNode);
+      }
+    }
+  });
 }
 const queryCounter = ref(0); // 查询页面计数器
 // 按 tab 维护选中行
@@ -1537,7 +1617,12 @@ const handleNodeClick = async (data: TreeNode) => {
     await handleOpenString(data);
     return;
   }
-  console.log(data.typeName, "typeName");
+  //重新点击树节点要是有开始时间和结束时间要重新清空
+  if (selectedTemplateInfo.value && selectedTemplateInfo.value.type === 2) {
+    dateRange.value = null;
+    startTime.value = "";
+    endTime.value = "";
+  }
   // 处理其他Redis类型（list、set、zset、hash）
   if (
     (data.typeName === "list" ||
@@ -1723,7 +1808,33 @@ const handleOpenTable = async (data: TreeNode) => {
   activeTabId.value = newTab.id;
 
   // 加载表格数据
-  await loadTableData(data);
+  if (selectedTemplateInfo.value && selectedTemplateInfo.value.type !== 2) {
+    await loadTableData(data);
+  }
+};
+
+// 处理表格页面内的搜索（历史库专用）
+const handleTableSearch = async (tab: TabItem) => {
+  // 验证是否为历史库（时序数据库）
+  if (!selectedTemplateInfo.value || selectedTemplateInfo.value.type !== 2) {
+    return;
+  }
+
+  // 验证时间范围
+  if (!dateRange.value || !startTime.value || !endTime.value) {
+    ElMessage.warning("请选择时间范围");
+    return;
+  }
+
+  // 根据 tab.id 找到对应的节点
+  const node = findNodeById(treeData.value, tab.id);
+  if (!node) {
+    ElMessage.warning("未找到对应的表节点");
+    return;
+  }
+
+  // 加载表格数据
+  await loadTableData(node);
 };
 
 // 复制key值
@@ -2945,25 +3056,30 @@ onMounted(async () => {
   }
 }
 // 搜索条件区域样式
-.filter-select {
-  flex: 1;
-  width: 150px;
-  max-width: 200px;
-}
-
 .search-wrapper {
   display: flex;
+  gap: 12px;
   align-items: center;
   height: 40px;
   margin-bottom: 13px;
   background-color: var(--el-bg-color);
 
-  // 选择器之间的间距
-  .filter-select {
-    margin-right: 12px;
+  .filter-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    .filter-label {
+      font-size: 14px;
+      color: var(--el-text-color-regular);
+      white-space: nowrap;
+    }
   }
-  .el-button {
-    margin-left: 12px;
+
+  // 选择器样式
+  .filter-select {
+    width: 200px;
+    max-width: 300px;
   }
 }
 
