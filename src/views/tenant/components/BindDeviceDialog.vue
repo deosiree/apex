@@ -16,7 +16,7 @@
         :button-texts="['解绑', '绑定']"
         filterable
         :filter-method="filterMethod"
-        filter-placeholder="请输入设备描述或机器码"
+        filter-placeholder="请输入设备名称或机器码"
         class="full-height-transfer"
       >
         <template #default="{ option }">

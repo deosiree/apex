@@ -157,18 +157,7 @@
                       </div>
                     </template>
                   </el-tree>
-                  <!-- 右键菜单 -->
-                  <div
-                    v-if="contextMenu.visible && contextMenu.node?.type === '表'"
-                    class="context-menu"
-                    :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }"
-                    @click.stop
-                  >
-                    <div class="menu-item" @click="handleOpenTable(contextMenu.node)">
-                      <el-icon><Document /></el-icon>
-                      <span>打开表</span>
-                    </div>
-                  </div>
+
                   <!-- 节点编辑对话框 -->
                   <el-dialog
                     v-model="editTableDialogVisible"
@@ -235,8 +224,185 @@
             <SplitArea :size="80">
               <!-- 右侧内容区域 -->
               <div class="content-area h-full">
+                <!-- Redis类型单文档展示（string、list、set、zset、hash） -->
+                <div v-if="currentRedisData" class="redis-single-view">
+                  <!-- String编辑页面 -->
+
+                  <div v-if="currentRedisData.tabType === 'string'" class="string-editor-wrapper">
+                    <div class="topInput flex">
+                      <el-input
+                        v-model="currentRedisData.stringKey"
+                        placeholder="KeyName"
+                        size="small"
+                      >
+                        <template #prefix>
+                          <div class="string-tab-label">STRING</div>
+                        </template>
+                        <template #suffix>
+                          <el-button
+                            link
+                            type="primary"
+                            :icon="RefreshRight"
+                            title="刷新"
+                            @click="handleRefreshRedisData"
+                          />
+                          <el-button
+                            link
+                            type="primary"
+                            :icon="DocumentCopy"
+                            title="复制key"
+                            @click="handleCopyKey(currentRedisData)"
+                          />
+                        </template>
+                      </el-input>
+                      <el-tooltip
+                        v-if="currentRedisData.ttl < 0"
+                        effect="light"
+                        size="large"
+                        class="ml-5px cursor-default"
+                      >
+                        <el-button class="ml-5px color-primary cursor-default">
+                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
+                          永久
+                        </el-button>
+                      </el-tooltip>
+
+                      <el-tooltip
+                        class="ml-5px"
+                        effect="light"
+                        content="过期时间"
+                        placement="top-start"
+                      >
+                        <el-button class="ml-5px color-primary cursor-default">
+                          {{ currentRedisData.ttl }}s
+                        </el-button>
+                      </el-tooltip>
+                    </div>
+
+                    <div class="string-editor-field">
+                      <div class="string-value-wrapper">
+                        <el-input
+                          v-model="currentRedisData.stringValue"
+                          type="textarea"
+                          :rows="10"
+                          placeholder="请输入value"
+                          class="string-editor-textarea"
+                        />
+                        <el-button
+                          class="copy-value-btn"
+                          link
+                          type="primary"
+                          :icon="DocumentCopy"
+                          title="复制value"
+                          @click="handleCopyValue(currentRedisData)"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!--LIST SET ZET HASH 页面-->
+                  <div
+                    v-else-if="
+                      currentRedisData.tabType === 'hash' ||
+                      currentRedisData.tabType === 'zset' ||
+                      currentRedisData.tabType === 'list' ||
+                      currentRedisData.tabType === 'set'
+                    "
+                    class="listOrOther-editor-wrapper"
+                  >
+                    <div class="flex">
+                      <el-input
+                        v-model="currentRedisData.stringKey"
+                        placeholder="KeyName"
+                        size="small"
+                      >
+                        <template #prefix>
+                          <div class="string-tab-label">
+                            {{ currentRedisData.tabType.toUpperCase() }}
+                          </div>
+                        </template>
+                        <template #suffix>
+                          <el-button
+                            link
+                            type="primary"
+                            :icon="RefreshRight"
+                            title="刷新"
+                            @click="handleRefreshRedisData"
+                          />
+                          <el-button
+                            link
+                            type="primary"
+                            :icon="DocumentCopy"
+                            title="复制key"
+                            @click="handleCopyKey(currentRedisData)"
+                          />
+                        </template>
+                      </el-input>
+                      <el-tooltip
+                        v-if="currentRedisData.ttl < 0"
+                        effect="light"
+                        size="large"
+                        class="ml-5px cursor-default"
+                      >
+                        <el-button class="ml-5px color-primary cursor-default">
+                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
+                          永久
+                        </el-button>
+                      </el-tooltip>
+                      <el-tooltip effect="light" content="过期时间" placement="top-start">
+                        <el-button class="ml-5px color-primary cursor-default">
+                          {{ currentRedisData.ttl }}s
+                        </el-button>
+                      </el-tooltip>
+                    </div>
+
+                    <div class="list-editor-field">
+                      <!-- 表格 -->
+                      <el-table
+                        :data="currentRedisData.listItems || []"
+                        class="list-table"
+                        border
+                        stripe
+                        size="small"
+                      >
+                        <el-table-column prop="id" label="#" width="80" align="center">
+                          <template #default="{ $index }">
+                            {{ $index + 1 }}
+                          </template>
+                        </el-table-column>
+                        <el-table-column
+                          v-if="currentRedisData.tabType === 'hash'"
+                          prop="key"
+                          label="键"
+                          width="auto"
+                        >
+                          <template #default="{ row }">
+                            <span>{{ row.key }}</span>
+                          </template>
+                        </el-table-column>
+                        <el-table-column prop="value" label="值" min-width="200">
+                          <template #default="{ row }">
+                            <span>{{ row.value }}</span>
+                          </template>
+                        </el-table-column>
+                        <el-table-column
+                          v-if="currentRedisData.tabType === 'zset'"
+                          prop="score"
+                          label="分数"
+                          width="auto"
+                          align="center"
+                        >
+                          <template #default="{ row }">
+                            <span>{{ row.score }}</span>
+                          </template>
+                        </el-table-column>
+                      </el-table>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Tab页面 -->
-                <div v-if="activeTabs.length > 0" class="tab-container">
+                <div v-else-if="activeTabs.length > 0" class="tab-container">
                   <el-tabs
                     v-model="activeTabId"
                     type="card"
@@ -295,6 +461,11 @@
                           <div
                             :ref="(el) => setHeaderRef(el as HTMLElement | null, tab.id)"
                             class="custom-table-header-wrapper"
+                            :class="{
+                              'has-data': getTableOpenData(tab.id)?.length > 0,
+                              'no-data':
+                                !getTableOpenData(tab.id) || getTableOpenData(tab.id).length === 0,
+                            }"
                           >
                             <table class="custom-table" :data-tab-id="tab.id">
                               <thead>
@@ -733,7 +904,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus, Delete, Edit, Document } from "@element-plus/icons-vue";
+import { Plus, Delete, Edit, DocumentCopy, RefreshRight } from "@element-plus/icons-vue";
 import TemplateAPI from "@/api/resource/template.api";
 import TenantAPI from "@/api/system/tenant.api";
 import DeviceAPI from "@/api/device/device.api";
@@ -752,6 +923,8 @@ interface TreeNode {
   children?: TreeNode[];
   fields?: TableField[]; // 添加字段数据存储
   tagNames?: string[]; // 可选：表的标签集合
+  typeName?: string; // keyInfo 的类型名称，用于区分图标
+  keyName?: string; // keyInfo 的显示名称
 }
 
 interface QueryColumn {
@@ -760,11 +933,18 @@ interface QueryColumn {
   type?: string;
 }
 
+interface ListItem {
+  id: string;
+  value: string;
+  score?: number; // zset 类型的分数
+  key?: string; // hash 类型的键
+}
+
 interface TabItem {
   id: string;
   name: string;
   type: string;
-  tabType: "open" | "query"; // 打开表或查询页面
+  tabType?: "open" | "query" | "string" | "hash" | "zset" | "list" | "set"; // 打开表、查询页面、string编辑页面或其他Redis类型
   queryContent?: string; // 查询页面的SQL内容
   queryResults?: any[]; // 查询结果数据
   queryError?: string; // 查询错误信息
@@ -776,6 +956,13 @@ interface TabItem {
     executedAt?: string; // 执行时间
   }; // 查询信息
   queryActiveTab?: string; // 查询结果区域的激活tab（data/info）
+  stringKey?: string; // string类型的key
+  stringValue?: string; // string类型的value
+  stringDataId?: string; // string类型的数据ID
+  listItems?: ListItem[]; // list/set/zset/hash 类型的数据项
+  listDataId?: string; // list/set/zset/hash 类型的数据ID
+  filterMode?: string; // 筛选模式：全文匹配等
+  ttl?: any;
 }
 
 interface TableField {
@@ -795,6 +982,9 @@ const treeRef = ref();
 const selectedNode = ref<TreeNode | null>(null);
 const activeTabs = ref<TabItem[]>([]);
 const activeTabId = ref("");
+
+// 单文档展示的Redis类型数据（string、list、set、zset、hash）
+const currentRedisData = ref<TabItem | null>(null);
 
 // 搜索条件相关
 const selectedTenant = ref<string | number | undefined>();
@@ -1015,6 +1205,91 @@ async function handleSearch() {
       }
     });
   }
+
+  //缓存库要重新组织树结构
+  if (selectedTemplateInfo.value.type === 3) {
+    const treeHuancun = await DeviceAPI.getCdbData({
+      deviceId: String(selectedDevice.value),
+      data_id: String(treeData.value[0].id),
+    });
+
+    // 递归处理节点，将节点的 keyInfos 转换为树节点并合并到 children 中
+    // 返回处理后的节点数组（如果节点 name 为空，则跳过该节点，但保留其子节点）
+    const processNode = (node: any, parentId: string, index: number = 0): TreeNode[] => {
+      const nodeName = node.name || "";
+      const children = node.children || [];
+      const keyInfos = node.keyInfos || [];
+
+      // 将 keyInfos 转换为树节点，过滤掉 name 为空的
+      const keyInfoNodes: TreeNode[] = keyInfos
+        .filter((keyInfo: any) => keyInfo.name || keyInfo.keyName)
+        .map((keyInfo: any, keyIndex: number) => ({
+          id: `keyInfo_${node.id || parentId}_${keyIndex}`,
+          name: keyInfo.name || keyInfo.keyName || "",
+          keyName: keyInfo.keyName,
+          type: keyInfo.typeName,
+          typeName: keyInfo.typeName,
+          description: "",
+        }));
+
+      // 递归处理 children 中的每个子节点，并扁平化结果（跳过 name 为空的节点）
+      const processedChildren: TreeNode[] = [];
+      children.forEach((child: any, childIndex: number) => {
+        const childResults = processNode(child, node.id || parentId, childIndex);
+        processedChildren.push(...childResults);
+      });
+
+      // 如果当前节点 name 为空，直接返回其子节点（提升子节点到父级）
+      if (!nodeName) {
+        return [...processedChildren, ...keyInfoNodes];
+      }
+
+      // 如果节点 name 不为空，创建节点并包含子节点
+      const processedNode: TreeNode = {
+        id: node.id || `node_${parentId}_${index}`,
+        name: nodeName,
+        type: node.type || "",
+        description: node.description || "",
+      };
+
+      // 合并处理后的 children 和 keyInfos
+      if (processedChildren.length > 0 || keyInfoNodes.length > 0) {
+        processedNode.children = [...processedChildren, ...keyInfoNodes];
+      }
+
+      return [processedNode];
+    };
+
+    // 处理 keyTree 结构（可能是 keyTree 属性，也可能是直接返回的结构）
+    const keyTreeData = treeHuancun?.keyTree || treeHuancun;
+    if (keyTreeData) {
+      const children = keyTreeData.children || [];
+      const keyInfos = keyTreeData.keyInfos || [];
+
+      // 将 keyInfos 转换为树节点，过滤掉 name 为空的
+      const keyInfoNodes: TreeNode[] = keyInfos
+        .filter((keyInfo: any) => keyInfo.name || keyInfo.keyName)
+        .map((keyInfo: any, keyIndex: number) => ({
+          id: `keyInfo_${treeData.value[0].id}_${keyIndex}`,
+          name: keyInfo.name || keyInfo.keyName || "",
+          keyName: keyInfo.keyName,
+          type: keyInfo.typeName,
+          typeName: keyInfo.typeName,
+        }));
+
+      // 递归处理 children 中的每个子节点（processNode 现在返回数组，需要扁平化）
+      const processedChildren: TreeNode[] = [];
+      children.forEach((child: any, childIndex: number) => {
+        const childResults = processNode(child, treeData.value[0].id, childIndex);
+        processedChildren.push(...childResults);
+      });
+
+      // 合并处理后的 children 和 keyInfos，追加到现有的 children 后面
+      const existingChildren = treeData.value[0].children || [];
+      treeData.value[0].children = [...existingChildren, ...processedChildren, ...keyInfoNodes];
+    }
+    console.log(treeHuancun);
+  }
 }
 const queryCounter = ref(0); // 查询页面计数器
 // 按 tab 维护选中行
@@ -1095,6 +1370,8 @@ const getNodeIcon = (data: any) => {
   if (data?.isTag && data?.isTag === true) {
     return "tagName";
   }
+  // keyInfo 节点根据 typeName 显示图标
+
   const iconMap: Record<string, string> = {
     表: "table",
     数据库: "tenant-bind-source",
@@ -1103,8 +1380,13 @@ const getNodeIcon = (data: any) => {
     缓存数据库: "redis",
     关系数据库: "postgres",
     时序数据库: "influxDB",
+    string: "common-s-filled",
+    zset: "common-z-filled",
+    set: "common-e-filled",
+    list: "common-l-filled",
+    hash: "common-h-filled",
   };
-  return iconMap[data.type] || iconMap["表"];
+  return iconMap[data.type] || "directory";
 };
 
 // 树节点过滤方法
@@ -1250,7 +1532,25 @@ const handleNodeClick = async (data: TreeNode) => {
 
   selectedNode.value = data;
   //表格的数据根据selectedTemplateInfo.type 从接口请求，1代表关系数据库(读deviceApi.getRdbData) 2代表时序数据库，3代表缓存库
-
+  //右边打开类似于处理redis的string 右边是string界面
+  if (data.typeName === "string" && data.keyName) {
+    await handleOpenString(data);
+    return;
+  }
+  console.log(data.typeName, "typeName");
+  // 处理其他Redis类型（list、set、zset、hash）
+  if (
+    (data.typeName === "list" ||
+      data.typeName === "set" ||
+      data.typeName === "zset" ||
+      data.typeName === "hash") &&
+    data.keyName
+  ) {
+    await handleOpenListType(data);
+    return;
+  }
+  // 点击其他类型节点时，清除单文档展示数据
+  currentRedisData.value = null;
   //点击节点默认打开表
   await handleOpenTable(data);
 };
@@ -1274,7 +1574,129 @@ const handleTreeNodeContextMenu = (event: MouseEvent, data: TreeNode) => {
   }, 0);
 };
 
-// 打开表（Excel风格）
+// 打开string编辑界面（单文档展示）
+const handleOpenString = async (data: TreeNode) => {
+  if (!data || data.typeName !== "string" || !data.keyName) return;
+  contextMenu.visible = false;
+
+  // 获取string的值
+  let stringValue = "";
+  let ttl = "";
+  try {
+    const res = await DeviceAPI.getRedisKeyValue({
+      keyNames: [data.keyName],
+      dataId: treeData.value[0].id,
+    });
+    const { valueMap } = res;
+
+    if (valueMap && data.keyName && valueMap[data.keyName]) {
+      stringValue = valueMap[data.keyName]?.stringValue?.value || "";
+      ttl = valueMap[data.keyName]?.ttl;
+    }
+  } catch (error) {
+    console.error("获取string值失败:", error);
+  }
+  // 设置单文档展示数据
+  currentRedisData.value = {
+    id: data.id,
+    name: data.keyName || data.name,
+    type: data.typeName || "string",
+    tabType: "string",
+    stringKey: data.keyName,
+    stringValue,
+    stringDataId: treeData.value[0].id,
+    ttl,
+  };
+};
+
+// 打开list/set/zset/hash类型编辑界面
+const handleOpenListType = async (data: TreeNode) => {
+  if (
+    !data ||
+    (data.typeName !== "list" &&
+      data.typeName !== "set" &&
+      data.typeName !== "zset" &&
+      data.typeName !== "hash") ||
+    !data.keyName
+  ) {
+    return;
+  }
+  contextMenu.visible = false;
+
+  try {
+    const res = await DeviceAPI.getRedisKeyValue({
+      keyNames: [data.keyName],
+      dataId: treeData.value[0].id,
+    });
+    const { valueMap } = res;
+    let listItems: ListItem[] = [];
+    let ttl: string | number = "";
+
+    if (valueMap && data.keyName && valueMap[data.keyName]) {
+      const valueData = valueMap[data.keyName];
+      ttl = valueData.ttl || "";
+
+      // 根据不同类型处理数据
+      switch (data.typeName) {
+        case "zset":
+          // zset: { zsetValue: { items: [{ member, score }] } }
+          if (valueData.zsetValue?.items) {
+            listItems = valueData.zsetValue.items.map((item: any, index: number) => ({
+              id: `zset_${index}`,
+              value: item.member || "",
+              score: item.score,
+            }));
+          }
+          break;
+        case "hash":
+          // hash: { hashValue: { kv: { field:0, field:1, ... } } }
+          if (valueData.hashValue?.kv) {
+            const kv = valueData.hashValue.kv;
+            listItems = Object.entries(kv).map(([key, value], index) => ({
+              id: `hash_${index}`,
+              value: String(value),
+              key: String(key),
+            }));
+          }
+          break;
+        case "list":
+          console.log(valueData, "valueData");
+          if (valueData.listValue.values && Array.isArray(valueData.listValue.values)) {
+            listItems = valueData.listValue.values.map((value: any, index: number) => ({
+              id: `list_${index}`,
+              value: String(value),
+            }));
+          }
+          break;
+        case "set":
+          if (valueData.setValue.members && Array.isArray(valueData.setValue.members)) {
+            listItems = valueData.setValue.members.map((member: any, index: number) => ({
+              id: `set_${index}`,
+              value: String(member),
+            }));
+          }
+          break;
+      }
+    }
+
+    currentRedisData.value = {
+      id: data.id,
+      name: data.keyName || data.name,
+      type: data.typeName || "",
+      listItems,
+      ttl,
+      tabType: (data.typeName as "hash" | "zset" | "list" | "set") || "set",
+      stringKey: data.keyName,
+      listDataId: treeData.value[0].id,
+      filterMode: "全文匹配",
+    };
+  } catch (error) {
+    console.error("获取数据失败:", error);
+    ElMessage.error("获取数据失败");
+  }
+};
+
+// 打开表
 const handleOpenTable = async (data: TreeNode) => {
   if (!data || data.type !== "表") return;
   contextMenu.visible = false;
@@ -1302,6 +1724,52 @@ const handleOpenTable = async (data: TreeNode) => {
 
   // 加载表格数据
   await loadTableData(data);
+};
+
+// 复制key值
+const handleCopyKey = (tab: TabItem) => {
+  if (!tab.stringKey) {
+    ElMessage.warning("没有可复制的内容");
+    return;
+  }
+  navigator.clipboard
+    .writeText(tab.stringKey)
+    .then(() => {
+      ElMessage.success("已复制到剪贴板");
+    })
+    .catch(() => {
+      ElMessage.warning("复制失败");
+    });
+};
+
+// 复制value值
+const handleCopyValue = (tab: TabItem) => {
+  if (!tab.stringValue) {
+    ElMessage.warning("没有可复制的内容");
+    return;
+  }
+  navigator.clipboard
+    .writeText(tab.stringValue)
+    .then(() => {
+      ElMessage.success("已复制到剪贴板");
+    })
+    .catch(() => {
+      ElMessage.warning("复制失败");
+    });
+};
+
+// 刷新Redis数据（重新加载当前节点数据）
+const handleRefreshRedisData = async () => {
+  if (!currentRedisData.value || !selectedNode.value) {
+    return;
+  }
+
+  // 重置防双击逻辑，允许立即刷新
+  lastClickTime = 0;
+  lastClickNodeId = null;
+
+  // 重新调用 handleNodeClick，效果和点击左边树节点一样
+  await handleNodeClick(selectedNode.value);
 };
 
 // 将数字类型转换为字符串类型名称
@@ -1503,6 +1971,10 @@ const handleTabClick = (tab: any) => {
 
 // ===== 表节点内联操作（重命名 / 删除） =====
 const getDisplayName = (node: TreeNode) => {
+  // keyInfo 节点优先使用 keyName
+  if (node?.type === "keyInfo" && node?.keyName) {
+    return node.keyName;
+  }
   const name = (node?.name || "").trim();
   //有描述的加上括号展示设备描述，没有就只展示名字
   if (node.description) {
@@ -1746,7 +2218,7 @@ const calculateTableHeight = () => {
   // 查找当前激活的 tab 容器
   const tabContainer = document.querySelector(".tab-container");
   if (!tabContainer) {
-    console.warn("未找到 .tab-container");
+    // 元素不存在时（如初始化时还没有 tab），使用默认值
     return;
   }
   const maxHeight = tabContainer.getBoundingClientRect().height - 160;
@@ -2453,8 +2925,10 @@ onMounted(async () => {
   window.addEventListener("resize", handleResize);
 
   await loadTenantOptions();
-  // 初始计算表格高度
-  calculateTableHeight();
+  // 初始计算表格高度（使用 nextTick 确保 DOM 已渲染）
+  nextTick(() => {
+    calculateTableHeight();
+  });
 });
 </script>
 
@@ -2676,6 +3150,15 @@ onMounted(async () => {
     flex-direction: column;
     overflow: hidden;
     background-color: var(--el-bg-color);
+
+    .redis-single-view {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
 
     .tab-container {
       display: flex;
@@ -3148,6 +3631,140 @@ onMounted(async () => {
   }
 }
 
+// String编辑界面样式
+.string-editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px;
+  padding-right: 0;
+  background-color: var(--el-bg-color);
+  :deep(.el-input--small .el-input__wrapper) {
+    padding-left: 1px;
+  }
+  .string-editor-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+
+    .string-editor-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--el-text-color-regular);
+    }
+
+    .string-editor-input {
+      flex-shrink: 0;
+    }
+
+    .string-value-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+
+      .string-editor-textarea {
+        width: 100%;
+        height: 100%;
+
+        :deep(.el-textarea__inner) {
+          padding-right: 40px;
+          font-family: "Consolas", "Monaco", "Courier New", monospace;
+          font-size: 14px;
+          line-height: 1.6;
+          resize: none;
+        }
+      }
+
+      .copy-value-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 10;
+        padding: 4px;
+      }
+    }
+  }
+}
+
+// List/Set/Zset/Hash编辑界面样式
+.listOrOther-editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px;
+  padding-right: 0;
+  background-color: var(--el-bg-color);
+
+  :deep(.el-input--small .el-input__wrapper) {
+    padding-left: 1px;
+  }
+
+  .list-editor-field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: 10px;
+
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--el-border-color-lighter);
+
+      .toolbar-left {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+
+        .filter-tag {
+          margin-left: 4px;
+        }
+      }
+
+      .toolbar-right {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+    }
+
+    .list-table {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+
+      :deep(.el-table) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+      }
+
+      :deep(.el-table__inner-wrapper) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      :deep(.el-table__header-wrapper) {
+        flex-shrink: 0;
+      }
+
+      :deep(.el-table__body-wrapper) {
+        flex: 1;
+        min-height: 0;
+        overflow-x: auto;
+        overflow-y: auto;
+      }
+    }
+  }
+}
+
 // 自定义表格容器样式
 .custom-table-container {
   display: flex;
@@ -3161,10 +3778,19 @@ onMounted(async () => {
 .custom-table-header-wrapper {
   flex-shrink: 0;
   margin-right: 4px;
-  overflow-x: auto;
   overflow-y: hidden;
   background-color: var(--el-fill-color-lighter);
   border-bottom: 1px solid var(--el-border-color);
+
+  // 有数据时隐藏横向滚动条
+  &.has-data {
+    overflow-x: hidden;
+  }
+
+  // 没有数据时显示横向滚动条
+  &.no-data {
+    overflow-x: auto;
+  }
   &::-webkit-scrollbar {
     height: 8px;
   }
@@ -3439,5 +4065,17 @@ onMounted(async () => {
     line-height: 23px; // 与Element Plus默认表头行高一致
     color: #000000;
   }
+}
+// String类型tab的特殊样式
+.string-tab-label {
+  display: inline-block;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #369fff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background-color: #c9eeff;
+  border-radius: 4px;
 }
 </style>

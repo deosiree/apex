@@ -158,6 +158,14 @@ const DeviceAPI = {
       data,
     });
   },
+  //获取缓存库键的值
+  getRedisKeyValue(data: any) {
+    return request<any, any>({
+      url: `/gtw/devicedata/cdb/getValues`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export interface DevicePageQuery extends PageQuery {
