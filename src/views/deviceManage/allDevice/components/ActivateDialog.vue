@@ -127,7 +127,7 @@ const handleSubmit = async () => {
     // 调用后端接口提交升级任务
     await DeviceAPI.deviceActivate({ ...formData });
     // 成功后提示并关闭弹窗
-    ElMessage.success("设备激活成功");
+    ElMessage.success("设备绑定成功");
     emit("confirm");
     emit("update:visible", false);
   } catch {

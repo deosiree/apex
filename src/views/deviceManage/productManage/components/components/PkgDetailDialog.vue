@@ -5,48 +5,55 @@
     size="600px"
     :close-on-click-modal="false"
     draggable
+    append-to-body
     @update:model-value="emit('update:visible', $event)"
   >
     <el-descriptions :column="1" border>
       <el-descriptions-item label="升级包名称">
         {{ detailData.packageName }}
       </el-descriptions-item>
+      <el-descriptions-item label="产品标识">
+        {{ detailData.productKey }}
+      </el-descriptions-item>
       <el-descriptions-item label="升级包版本">
         {{ detailData.packageVersion }}
       </el-descriptions-item>
       <el-descriptions-item label="状态">
         <el-tag type="success" size="small">
-          {{ detailData.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "发布" }}
+          {{ detailData.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "已发布" }}
         </el-tag>
       </el-descriptions-item>
-      <el-descriptions-item label="签名">
+      <el-descriptions-item
+        :label="`签名${detailData.signAlgorithm ? '（' + detailData.signAlgorithm + '）' : ''}`"
+      >
         {{ detailData.signature }}
       </el-descriptions-item>
       <el-descriptions-item label="升级包大小">
-        {{ detailData.packageSize }}（B）
-      </el-descriptions-item>
-      <el-descriptions-item label="所属产品">
-        {{ detailData.productDesc }}
+        {{ detailData.packageSize ? Number(detailData.packageSize / 1024 / 1024).toFixed(2) : 0 }}
+        MB
       </el-descriptions-item>
       <el-descriptions-item label="待升级版本">
-        <el-tag
-          v-for="version in detailData.availableVersions"
-          :key="version"
-          type="primary"
-          size="small"
-          style="margin-right: 8px; margin-bottom: 4px"
-        >
-          {{ version }}
-        </el-tag>
+        <template v-if="!detailData.supportAllVersions">
+          <el-tag
+            v-for="version in detailData.availableVersions"
+            :key="version"
+            type="primary"
+            size="small"
+            style="margin-right: 8px; margin-bottom: 4px"
+          >
+            {{ version }}
+          </el-tag>
+        </template>
+        <span v-else>全部版本</span>
       </el-descriptions-item>
-      <el-descriptions-item label="描述">
+      <el-descriptions-item label="升级包描述">
         {{ detailData.packageDesc }}
       </el-descriptions-item>
-      <el-descriptions-item label="签名算法">
-        {{ detailData.signAlgorithm }}
-      </el-descriptions-item>
-      <el-descriptions-item label="创建时间">
+      <el-descriptions-item label="打包时间">
         {{ detailData.createTime }}
+      </el-descriptions-item>
+      <el-descriptions-item label="上传时间">
+        {{ detailData.updateTime }}
       </el-descriptions-item>
     </el-descriptions>
   </el-drawer>

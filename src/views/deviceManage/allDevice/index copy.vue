@@ -1,0 +1,863 @@
+<template>
+  <div class="app-container">
+    <div class="device-overview">
+      <div class="overview-cards">
+        <div class="overview-card">
+          <div class="overview-card__icon">
+            <div class="icon-svg i-svg:common-monitor-blue" color="#369FFF"></div>
+          </div>
+          <div class="flex-col ml-32px">
+            <el-statistic
+              title="设备总数"
+              :value="deviceOverView.total"
+              :value-style="{
+                fontSize: '32px',
+                fontWeight: 'bold',
+              }"
+            />
+          </div>
+        </div>
+        <div class="overview-card">
+          <div class="overview-card__icon">
+            <div class="icon-svg i-svg:common-unlock" color="#67C23A"></div>
+          </div>
+
+          <div class="flex-col ml-32px">
+            <el-statistic
+              title="激活设备"
+              :value="deviceOverView.activated"
+              :value-style="{
+                fontSize: '32px',
+                fontWeight: 'bold',
+              }"
+            />
+          </div>
+        </div>
+        <div class="overview-card">
+          <div class="overview-card__icon">
+            <div class="icon-svg i-svg:common-circle-check" color="#67C23A"></div>
+          </div>
+
+          <div class="flex-col ml-32px">
+            <el-statistic
+              title="当前在线"
+              :value="deviceOverView.online"
+              :value-style="{
+                fontSize: '32px',
+                fontWeight: 'bold',
+              }"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+    <el-card class="bg-white bottom-container data-table" shadow="hover">
+      <div class="data-table__toolbar">
+        <div class="data-table__toolbar--actions">
+          <div class="deviceList">设备列表</div>
+        </div>
+        <div class="data-table__toolbar--tools">
+          <div class="search-fields">
+            <div class="device-status">
+              <el-select
+                v-model="queryParams.status"
+                clearable
+                size="small"
+                multiple
+                collapse-tags
+                collapse-tags-tooltip
+                placeholder="请选择设备状态"
+              >
+                <el-option
+                  v-for="(item, i) in DEVICE_STATUS_CONFIG"
+                  :key="i"
+                  :label="item.label"
+                  :value="i"
+                />
+              </el-select>
+            </div>
+            <el-input
+              v-model="queryParams.keyword"
+              placeholder="请输入搜索关键字"
+              class="search-input mr-12px"
+              clearable
+              size="small"
+              @keyup.enter="handleQuery"
+            />
+          </div>
+          <div class="action-buttons">
+            <el-button type="primary" icon="search" plain size="small" @click="handleQuery">
+              搜索
+            </el-button>
+            <el-button
+              type="primary"
+              icon="plus"
+              size="small"
+              plain
+              @click="handleOpenDialog(undefined, false)"
+            >
+              新建
+            </el-button>
+            <el-button
+              type="primary"
+              :disabled="!ids.length"
+              icon="delete"
+              size="small"
+              plain
+              @click="handleDelete()"
+            >
+              删除
+            </el-button>
+            <el-button type="primary" size="small" plain @click="handleOpenImportDialog">
+              <div class="i-svg:common-import mr-6px w-[14px] h-[14px]"></div>
+              导入
+            </el-button>
+            <el-button
+              type="primary"
+              size="small"
+              :loading="exportLoading"
+              plain
+              @click="handleOpenExportDialog"
+            >
+              <div class="i-svg:common-export mr-6px w-[14px] h-[14px]"></div>
+              {{ exportLoading ? "导出中..." : "导出" }}
+            </el-button>
+          </div>
+        </div>
+      </div>
+      <el-table
+        ref="dataTableRef"
+        v-loading="loading"
+        :data="deviceList"
+        :row-key="(row) => row.id"
+        highlight-current-row
+        stripe
+        border
+        :max-height="tableMaxHeight"
+        class="data-table__content deviceManage"
+        @selection-change="handleSelectionChange"
+      >
+        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="设备名称" prop="deviceName" />
+        <el-table-column label="机器码" prop="machineCode" />
+        <el-table-column label="设备描述" prop="deviceDesc" />
+        <el-table-column label="产品类型" prop="productDesc">
+          <template #default="{ row }">
+            {{ row.productDesc + (row.version ? `（版本:${row.version}）` : "") }}
+          </template>
+        </el-table-column>
+        <el-table-column label="租户名" prop="tenantName" />
+        <el-table-column label="设备状态" prop="status" width="100">
+          <template #default="{ row }">
+            <el-tag
+              v-if="DEVICE_STATUS_CONFIG[row.status]"
+              :type="DEVICE_STATUS_CONFIG[row.status].type"
+              size="small"
+            >
+              {{ DEVICE_STATUS_CONFIG[row.status].label }}
+            </el-tag>
+            <el-tag v-else type="info" size="small">未知状态</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="最后心跳时间" prop="lastOnlineTime" width="160" />
+        <el-table-column label="地区" prop="address" />
+        <el-table-column fixed="right" label="操作" min-width="180">
+          <template #default="{ row }">
+            <el-button
+              v-hasPerm="'deviceManage:device:detail'"
+              type="primary"
+              size="small"
+              link
+              @click="handleOpenDeviceDetail(row)"
+            >
+              <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
+              查看
+            </el-button>
+            <el-button
+              v-hasPerm="'deviceManage:device:edit'"
+              type="primary"
+              size="small"
+              link
+              icon="edit"
+              @click="handleOpenDialog(row, true)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="row.status !== DEVICE_STATUS.OFFLINE && row.status !== DEVICE_STATUS.DISABLED"
+              type="primary"
+              size="small"
+              link
+              icon="switch"
+              @click="handleToggleActivate(row)"
+            >
+              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定租户" : "解绑租户" }}
+            </el-button>
+            <el-button
+              type="warning"
+              size="small"
+              link
+              icon="removeFilled"
+              @click="handleForbidden(row.id, row.status !== DEVICE_STATUS.DISABLED)"
+            >
+              {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
+            </el-button>
+            <el-button
+              v-hasPerm="'deviceManage:device:resource'"
+              type="primary"
+              link
+              size="small"
+              @click="handleOpenResourceDialog(row)"
+            >
+              <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
+              资源绑定
+            </el-button>
+            <el-button
+              v-hasPerm="'deviceManage:device:delete'"
+              type="danger"
+              size="small"
+              link
+              icon="delete"
+              @click="handleDelete(row.id)"
+            >
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination
+        v-if="total > 0"
+        v-model:total="total"
+        v-model:page="queryParams.page"
+        v-model:limit="queryParams.pageSize"
+        @pagination="fetchData"
+      />
+    </el-card>
+  </div>
+  <!-- 新增/编辑弹窗 -->
+  <DeviceDialog
+    v-model:visible="dialog.visible"
+    :is-edit="isEditTag"
+    :form-data="formData"
+    :product-list="productList"
+    @submit-success="handleSubmitSuccess"
+  />
+  <!-- 用户导入 -->
+  <DeviceImport
+    v-model="importDialogVisible"
+    :product-list="productList"
+    :product-id="queryParams.productId"
+    @import-success="handleQuery()"
+  />
+
+  <!-- 设备详情弹窗 -->
+  <DeviceDetail v-model:visible="deviceDetailVisible" :device-info="currentDeviceInfo" />
+  <!-- 激活弹窗 -->
+  <ActivateDialog
+    :visible="activateDialogVisible"
+    :device-info="currentDeviceInfo"
+    @update:visible="(val) => (activateDialogVisible = val)"
+    @confirm="fetchData"
+  />
+  <!-- 数据资源绑定对话框 -->
+  <ResourceBindDialog
+    v-model:visible="resourceDialog.visible"
+    v-model:form-data="resourceFormData"
+    :tenant-name="resourceFormData.tenantName"
+    :resource-data="resourceDataCache"
+    @success="handleResourceBindSuccess"
+  />
+</template>
+<script setup lang="ts">
+import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
+import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
+import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
+import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
+import ResourceBindDialog from "@/views/deviceManage/allDevice/components/ResourceBindDialog.vue";
+import DeviceAPI, {
+  DEVICE_STATUS,
+  DeviceForm,
+  DevicePageQuery,
+  DEVICE_STATUS_CONFIG,
+} from "@/api/device/device.api";
+import productApi from "@/api/device/product.api";
+import { downloadFile } from "@/utils/file";
+import TemplateAPI from "@/api/resource/template.api";
+import ResourceAPI from "@/api/resource/resource.api";
+
+defineOptions({
+  name: "Device",
+  inheritAttrs: false,
+});
+
+const route = useRoute();
+const loading = ref(false);
+const ids = ref<number[]>([]);
+const total = ref(0);
+// 表格最大高度（根据屏幕大小动态计算）
+const tableMaxHeight = ref<number>(600);
+// 导入弹窗显示状态
+const importDialogVisible = ref(false);
+const deviceDetailVisible = ref(false);
+const currentDeviceInfo = ref<DeviceForm>({});
+const deviceList = ref<Array<DeviceForm>>([]);
+const productList = ref<any[]>([]);
+/**
+ * 新建/编辑设备弹窗状态
+ */
+const dialog = reactive({
+  visible: false,
+});
+const isEditTag = ref(false);
+const deviceOverView = reactive({
+  online: 0,
+  total: 0,
+  activated: 0,
+});
+/**
+ * 设备表单模型
+ */
+const formData = reactive<DeviceForm>({
+  id: undefined,
+  deviceName: "",
+  deviceDesc: "",
+  deviceSecret: "",
+  productId: undefined,
+  productKey: "",
+  productDesc: "",
+  status: 0,
+  lastOnlineTime: "",
+});
+const queryParams = reactive<DevicePageQuery>({
+  page: 1,
+  pageSize: 10,
+  keyword: "",
+  status: [],
+});
+/**
+ * 拉取设备列表与概览数据
+ * - 根据 queryParams 组装查询条件
+ * - 支持产品、状态、设备描述筛选
+ */
+const fetchData = async () => {
+  loading.value = true;
+  try {
+    const deviceRes = await DeviceAPI.get(queryParams);
+    deviceList.value = deviceRes.list;
+    total.value = Number(deviceRes.total);
+    const viewRes = await DeviceAPI.overview();
+    Object.assign(deviceOverView, viewRes);
+  } catch {
+    return;
+  } finally {
+    loading.value = false;
+  }
+};
+
+/**
+ * 打开设备详情弹窗
+ */
+const handleOpenDeviceDetail = (row?: DeviceForm) => {
+  deviceDetailVisible.value = true;
+  currentDeviceInfo.value = row || {};
+};
+
+/**
+ * 查询：重置页码后获取数据
+ */
+const handleQuery = () => {
+  queryParams.page = 1;
+  fetchData();
+};
+
+/**
+ * 重置查询条件并刷新
+ */
+const handleResetQuery = () => {
+  queryParams.page = 1;
+  fetchData();
+};
+/**
+ * 打开导入设备数据弹窗
+ */
+const handleOpenImportDialog = () => {
+  fetchProductList();
+  importDialogVisible.value = true;
+};
+const exportLoading = ref(false);
+const handleOpenExportDialog = async () => {
+  exportLoading.value = true;
+  try {
+    const params = {
+      status: queryParams.status,
+      key: queryParams.keyword,
+    };
+    const response = await DeviceAPI.exportDeviceConfig(params);
+    const { content, fileName } = response;
+    // 使用公共方法下载文件
+    downloadFile(content, fileName, {
+      onSuccess: () => {
+        ElMessage.success("导出成功");
+      },
+    });
+  } catch {
+    return;
+  } finally {
+    exportLoading.value = false;
+  }
+};
+/**
+ * 表格多选变化
+ */
+const handleSelectionChange = (selection: any) => {
+  ids.value = selection.map((item: any) => item.id);
+};
+/**
+ * 打开新建/编辑设备弹窗
+ * @param row 当前行数据（编辑）
+ * @param isEdit 是否编辑模式
+ */
+const handleOpenDialog = (row?: DeviceForm, isEdit?: boolean) => {
+  fetchProductList();
+  isEditTag.value = isEdit ?? false;
+  dialog.visible = true;
+  if (isEdit && row) {
+    Object.assign(formData, row);
+  } else {
+    formData.id = undefined;
+    formData.deviceName = "";
+    formData.deviceDesc = "";
+    formData.productId = undefined;
+    formData.productKey = "";
+    formData.productDesc = "";
+    formData.status = 0;
+    formData.lastOnlineTime = "";
+    formData.deviceSecret = "";
+    formData.machineCode = "";
+  }
+};
+const handleSubmitSuccess = () => {
+  dialog.visible = false;
+  fetchData();
+};
+const handleForbidden = (id?: number, disable?: boolean) => {
+  const forbiddenIds = id ? [id] : ids.value;
+  if (!forbiddenIds.length) return;
+  const action = disable ? "禁用" : "启用";
+  ElMessageBox.confirm(`确认${action}已选中的数据项？`, "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(async () => {
+    try {
+      await DeviceAPI.forbidden({ ids: forbiddenIds, disabled: disable! });
+      ElMessage.success(`${action}成功`);
+      handleResetQuery();
+    } catch {
+      return;
+    }
+  });
+};
+const handleDelete = (id?: number) => {
+  const deleteIds = id ? [id] : ids.value;
+  if (!deleteIds.length) return;
+  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(async () => {
+    try {
+      await DeviceAPI.delete({ ids: deleteIds });
+      ElMessage.success("删除成功");
+      handleResetQuery();
+    } catch {
+      return;
+    }
+  });
+};
+/**
+ * 绑定/解绑
+ */
+const activateDialogVisible = ref(false);
+
+// 数据资源绑定弹窗
+const resourceDialog = reactive({
+  visible: false,
+});
+
+const resourceFormData = reactive<{
+  tenantId?: string | number;
+  tenantName: string;
+  resourceIds: string[];
+  libraryType?: string;
+  deviceId: number | string;
+}>({
+  deviceId: "",
+  tenantName: "",
+  resourceIds: [],
+});
+
+// 数据资源缓存（按类型分组）
+const resourceDataCache = reactive<{
+  [key: string]: {
+    options: any[];
+    idToTpl: Record<string, string>;
+  };
+}>({
+  "1": { options: [], idToTpl: {} },
+  "2": { options: [], idToTpl: {} },
+  "3": { options: [], idToTpl: {} },
+});
+
+const handleToggleActivate = (row: DeviceForm) => {
+  currentDeviceInfo.value = row;
+  if (row.status === DEVICE_STATUS.UNACTIVATED) {
+    // 未激活状态，绑定
+    activateDialogVisible.value = true;
+  } else {
+    handleUnbindConfirm(row);
+  }
+};
+/**
+ * 确认解绑
+ */
+const handleUnbindConfirm = async (row: DeviceForm) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要解绑设备 "${row.deviceDesc || row.machineCode}" 吗？`,
+      "解绑租户",
+      {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      }
+    );
+
+    // 调用解绑接口
+    await DeviceAPI.deviceActivate({
+      machineCode: row.machineCode,
+      deviceSecret: row.deviceSecret,
+      tenantId: row.tenantId,
+      tenantName: row.tenantName,
+      deactivateDeviceIds: [row.id],
+    });
+
+    ElMessage.success("设备解绑成功");
+    fetchData();
+  } catch (error) {
+    if (error !== "cancel") {
+      ElMessage.error("解绑失败");
+    }
+  }
+};
+/**
+ * 获取产品列表
+ */
+const fetchProductList = async () => {
+  try {
+    const res = await productApi.get({
+      page: 1,
+    });
+    productList.value = res.list;
+  } catch {
+    productList.value = [];
+  }
+};
+/**
+ * 路由入参监听：支持通过产品跳转带入 productId
+ */
+watch(
+  () => route.query.productId,
+  (newProductId) => {
+    if (newProductId) {
+      queryParams.productId = Number(newProductId);
+    }
+  },
+  { immediate: true }
+);
+/**
+ * 打开数据资源绑定弹窗
+ * 弹窗内部会实时从接口加载设备绑定信息，不使用缓存
+ *
+ * @param row 设备表单数据
+ */
+function handleOpenResourceDialog(row: DeviceForm) {
+  if (!row?.deviceKey) {
+    ElMessage.warning("该设备没有设备Key,无法进行资源绑定");
+    return;
+  }
+  // 初始化表单数据并传递给弹窗组件
+  // 弹窗打开时会实时从接口加载绑定信息，不使用缓存
+  Object.assign(resourceFormData, {
+    deviceId: String(row.deviceKey), // 设备ID（字符串类型）
+    tenantId: row.tenantId, // 租户ID（用于显示）
+    tenantName: row.tenantName || "", // 租户名称（用于显示）
+    resourceIds: [], // 资源ID列表（弹窗内部会从接口实时加载并回填）
+    libraryType: "1", // 数据库类型（默认关系库，弹窗内部会根据实际数据调整）
+  });
+  resourceDialog.visible = true;
+}
+
+/**
+ * 数据资源绑定成功回调
+ */
+async function handleResourceBindSuccess() {
+  fetchData();
+}
+
+// 加载所有类型的数据资源
+async function loadAllResourceData() {
+  try {
+    // 并行加载三种类型的数据资源
+    await Promise.all(
+      ["1", "2", "3"].map(async (type) => {
+        try {
+          // 获取该类型的模板列表
+          const tplRes = await TemplateAPI.getTemplateList({
+            page: 1,
+            pageSize: 1000,
+            type: Number(type),
+          });
+          const templates: any[] = tplRes?.templates ?? [];
+
+          const options: any[] = [];
+          const idToTpl: Record<string, string> = {};
+
+          // 并行获取每个模板的资源
+          await Promise.all(
+            templates.map(async (tpl: any) => {
+              try {
+                const res = await ResourceAPI.getResourceList({
+                  page: 1,
+                  pageSize: 1000,
+                  templateIds: [tpl.id],
+                  type: Number(type),
+                });
+                const resources: any[] = res?.resources ?? [];
+                resources.forEach((r: any) => {
+                  idToTpl[String(r.id)] = String(tpl.id);
+                });
+                options.push({
+                  value: String(tpl.id),
+                  label: `${tpl.name}`,
+                  children: resources.map((r: any) => ({
+                    value: String(r.id),
+                    label: `${r.name}【${formatResourceLabel(r)}】`,
+                  })),
+                });
+              } catch (error) {
+                console.error(`加载模板 ${tpl.id} 的资源失败:`, error);
+              }
+            })
+          );
+
+          resourceDataCache[type] = {
+            options,
+            idToTpl,
+          };
+        } catch (error) {
+          console.error(`加载类型 ${type} 的数据资源失败:`, error);
+        }
+      })
+    );
+  } catch (error) {
+    console.error("加载数据资源失败:", error);
+  }
+}
+
+// 格式化资源标签（用于级联选择器显示）
+function formatResourceLabel(resource: any): string {
+  const ins = Array.isArray(resource?.instanceNos) ? resource.instanceNos : [];
+  let instanceText = "";
+  if (ins.length === 3) {
+    instanceText = `数据库:${ins[0]} / 模式:${ins[1]} / 表:${ins[2]}`;
+  } else if (ins.length === 2) {
+    instanceText = `数据库:${ins[0]} / 表:${ins[1]}`;
+  } else if (ins.length === 1) {
+    instanceText = `数据库:${ins[0]}`;
+  } else {
+    instanceText = "实例:无";
+  }
+  return instanceText;
+}
+
+// 计算表格最大高度
+function calculateTableMaxHeight() {
+  // 视口高度
+  const viewportHeight = window.innerHeight;
+  // 顶部导航栏高度（50px）
+  const navbarHeight = 50;
+  // app-container 的 padding（13px * 2 = 26px）
+  const containerPadding = 26;
+  // 顶部概览卡片高度（94px + 16px margin = 110px）
+  const overviewHeight = 110;
+  // 卡片内边距（约 20px * 2 = 40px）
+  const cardPadding = 40;
+  // 工具栏高度（约 60px）
+  const toolbarHeight = 60;
+  // 分页器高度（约 60px）
+  const paginationHeight = 65;
+  // 预留一些边距（30px）
+  const margin = 40;
+
+  // 计算可用高度
+  const availableHeight =
+    viewportHeight -
+    navbarHeight -
+    containerPadding -
+    overviewHeight -
+    cardPadding -
+    toolbarHeight -
+    paginationHeight -
+    margin;
+
+  // 设置最小高度为 300px，最大高度不超过计算值
+  tableMaxHeight.value = Math.max(400, availableHeight);
+}
+
+onMounted(() => {
+  // 初始化计算表格高度
+  calculateTableMaxHeight();
+
+  // 监听窗口大小变化
+  window.addEventListener("resize", calculateTableMaxHeight);
+
+  handleQuery();
+  fetchProductList();
+  // 初始化时加载所有类型的数据资源
+  loadAllResourceData();
+});
+
+onUnmounted(() => {
+  // 移除窗口大小变化监听
+  window.removeEventListener("resize", calculateTableMaxHeight);
+});
+</script>
+
+<style scoped lang="scss">
+:deep(.deviceManage .el-table__column-filter-trigger .el-icon:before) {
+  font-family: "iconfont", sans-serif;
+  content: "\ea20";
+}
+.app-container {
+  display: flex;
+  flex-direction: column;
+  .el-statistic {
+    position: relative;
+    top: 4px;
+    &_head {
+      margin-bottom: 0;
+    }
+  }
+}
+.device-overview {
+  display: flex;
+  flex-direction: column;
+}
+.overview-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.overview-card {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  min-width: 200px;
+  height: 94px;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #a5a5a5;
+  background-color: var(--menu-background);
+}
+.overview-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 12px;
+  background-color: var(--el-color-primary-light-9);
+  border-radius: 4px;
+}
+.overview-card__icon--success {
+  background-color: var(--el-color-success-light-9);
+}
+.icon-svg {
+  width: 100%;
+  height: 100%;
+}
+.overview-card__info {
+  display: flex;
+  flex-direction: column;
+  margin-left: 32px;
+}
+.overview-card__title {
+  color: var(--el-text-color-primary);
+}
+.overview-card__value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #3a3636;
+}
+.bottom-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/* 工具栏响应式布局，避免拥挤时变形 */
+.data-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.data-table__toolbar--tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  .device-status {
+    b {
+      margin-right: 5px;
+      font-weight: 400;
+    }
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 250px;
+    font-size: 14px;
+  }
+}
+
+.search-select {
+  width: 220px;
+  min-width: 160px;
+}
+
+.search-input {
+  width: 220px;
+  min-width: 160px;
+}
+
+.search-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+}
+</style>

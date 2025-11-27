@@ -29,19 +29,19 @@
     max-height="500"
     @selection-change="handleSelectionChange"
   >
-    <el-table-column type="selection" width="55" align="center" />
+    <!-- <el-table-column type="selection" width="55" align="center" /> -->
     <el-table-column label="升级包名称" prop="packageName" />
+    <el-table-column label="产品标识" prop="productKey" />
     <el-table-column label="版本号" prop="packageVersion" />
-    <el-table-column label="产品名称" prop="productDesc" />
     <el-table-column label="状态">
       <template #default="{ row }">
         <el-tag type="success" size="small">
-          {{ row.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "发布" }}
+          {{ row.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "已发布" }}
         </el-tag>
       </template>
     </el-table-column>
-    <el-table-column label="描述" prop="packageDesc" />
-    <el-table-column label="创建时间" prop="createTime" sortable />
+    <el-table-column label="打包时间" prop="createTime" />
+    <el-table-column label="上传时间" prop="updateTime" />
     <el-table-column fixed="right" label="操作" width="80">
       <template #default="scope">
         <el-button
@@ -200,10 +200,11 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
       productId: data.productId,
       packageVersion: "v" + data.packageVersion,
       packageName: data.packageName,
-      packageDesc: data.description,
+      packageDesc: data.packageDesc,
       packageFileName: data.packageFileName,
       supportAllVersions: data.supportAllVersions,
       availableVersions: data.targetVersion,
+      packageCreateTime: data.packageCreateTime ? data.packageCreateTime.getTime() : "",
     };
     const res = await otaUpgradeApi.create(dataReq);
 

@@ -140,7 +140,43 @@
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="设备名称" prop="deviceName" />
         <el-table-column label="机器码" prop="machineCode" />
-        <el-table-column label="设备描述" prop="deviceDesc" />
+        <!-- <el-table-column label="设备描述" prop="deviceDesc" /> -->
+        <el-table-column prop="deviceDesc">
+          <template #header>
+            <div style="display: flex; align-items: center">
+              <span style="margin-right: 5px">设备描述</span>
+              <el-icon :size="14" title="双击编辑">
+                <Edit />
+              </el-icon>
+            </div>
+          </template>
+          <template #default="{ row }">
+            <div
+              class="editable-cell"
+              @dblclick="handleEditDeviceDesc(row)"
+              @mouseenter="hoverRowId = row.id"
+              @mouseleave="hoverRowId = null"
+            >
+              <span v-if="!row.editing">{{ row.deviceDesc || "-" }}</span>
+              <el-input
+                v-else
+                ref="deviceDescInputRef"
+                v-model="row.editingDeviceDesc"
+                size="small"
+                placeholder="请输入设备描述"
+                @blur="handleSaveDeviceDesc(row)"
+                @keyup.enter="handleSaveDeviceDesc(row)"
+              />
+              <el-icon
+                v-if="!row.editing && hoverRowId === row.id"
+                class="edit-icon"
+                @click.stop="handleEditDeviceDesc(row)"
+              >
+                <Edit />
+              </el-icon>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="产品类型" prop="productDesc">
           <template #default="{ row }">
             {{ row.productDesc + (row.version ? `（版本:${row.version}）` : "") }}
@@ -173,7 +209,7 @@
               <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
               查看
             </el-button>
-            <el-button
+            <!-- <el-button
               v-hasPerm="'deviceManage:device:edit'"
               type="primary"
               size="small"
@@ -182,7 +218,7 @@
               @click="handleOpenDialog(row, true)"
             >
               编辑
-            </el-button>
+            </el-button> -->
             <el-button
               v-if="row.status !== DEVICE_STATUS.OFFLINE && row.status !== DEVICE_STATUS.DISABLED"
               type="primary"
@@ -715,13 +751,125 @@ function calculateTableMaxHeight() {
   tableMaxHeight.value = Math.max(400, availableHeight);
 }
 
+/************************** 双击表格中设备描述编辑功能 start ***************************/
+// 添加响应式数据
+const deviceDescInputRef = ref();
+const editingRowId = ref<number | null>(null);
+const hoverRowId = ref<number | null>(null); // 鼠标悬停的行ID
+const isSaving = ref(false); // 防止重复保存
+
+/**
+ * 双击编辑设备描述
+ */
+const handleEditDeviceDesc = (row: DeviceForm) => {
+  // 如果已经在编辑中，直接返回
+  if (row.editing || isSaving.value) return;
+
+  // 如果已经有正在编辑的行，先取消编辑
+  if (editingRowId.value && editingRowId.value !== row.id) {
+    const editingRow = deviceList.value.find((item) => item.id === editingRowId.value);
+    if (editingRow) {
+      cancelEdit(editingRow);
+    }
+  }
+
+  // 设置编辑状态
+  row.editing = true;
+  row.editingDeviceDesc = row.deviceDesc || "";
+
+  // 修复类型问题：确保 row.id 存在
+  if (row.id !== undefined) {
+    editingRowId.value = row.id;
+  }
+
+  // 下一个tick聚焦输入框
+  nextTick(() => {
+    deviceDescInputRef.value?.focus();
+  });
+};
+
+/**
+ * 保存设备描述
+ */
+const handleSaveDeviceDesc = async (row: DeviceForm) => {
+  // 防止重复调用
+  if (!row?.editing || isSaving.value) return;
+
+  const originalDesc = row.deviceDesc;
+  const newDesc = (row.editingDeviceDesc || "").trim();
+
+  // 如果内容没有变化，直接取消编辑
+  if (newDesc === originalDesc) {
+    cancelEdit(row);
+    return;
+  }
+
+  isSaving.value = true;
+
+  try {
+    // 只调用一次 update 接口
+    await DeviceAPI.update({
+      ...row,
+      deviceDesc: newDesc,
+    });
+
+    // 更新本地数据，确保页面显示新值
+    row.deviceDesc = newDesc;
+    ElMessage.success("设备描述修改成功");
+  } catch {
+    // 保存失败时恢复原始值
+    row.editingDeviceDesc = originalDesc || "";
+    return;
+  } finally {
+    isSaving.value = false;
+    cancelEdit(row);
+  }
+};
+
+/**
+ * 取消编辑状态
+ */
+const cancelEdit = (row: DeviceForm) => {
+  if (row) {
+    row.editing = false;
+    delete row.editingDeviceDesc;
+  }
+  if (editingRowId.value === row?.id) {
+    editingRowId.value = null;
+  }
+};
+
+// 点击其他地方保存编辑
+const handleClickOutside = (event: MouseEvent) => {
+  if (editingRowId.value && !isSaving.value) {
+    const inputElement = deviceDescInputRef.value?.$el;
+    if (inputElement && !inputElement.contains(event.target as Node)) {
+      const row = deviceList.value.find((item) => item.id === editingRowId.value);
+      if (row) {
+        handleSaveDeviceDesc(row);
+      }
+    }
+  }
+};
+
+// 添加ESC键取消编辑的功能
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape" && editingRowId.value && !isSaving.value) {
+    const row = deviceList.value.find((item) => item.id === editingRowId.value);
+    if (row) {
+      cancelEdit(row);
+    }
+  }
+};
+/************************** 双击表格中设备描述编辑功能 end ***************************/
 onMounted(() => {
+  document.addEventListener("click", handleClickOutside);
+  document.addEventListener("click", handleClickOutside);
+  document.addEventListener("keydown", handleKeydown);
   // 初始化计算表格高度
   calculateTableMaxHeight();
-
   // 监听窗口大小变化
   window.addEventListener("resize", calculateTableMaxHeight);
-
   handleQuery();
   fetchProductList();
   // 初始化时加载所有类型的数据资源
@@ -729,6 +877,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  document.removeEventListener("click", handleClickOutside);
+  document.removeEventListener("keydown", handleKeydown);
   // 移除窗口大小变化监听
   window.removeEventListener("resize", calculateTableMaxHeight);
 });
@@ -859,5 +1009,42 @@ onUnmounted(() => {
 .action-buttons {
   display: flex;
   align-items: center;
+}
+
+.editable-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+  .edit-icon {
+    margin-left: 8px;
+    font-size: 14px;
+    color: var(--el-color-primary);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  &:hover {
+    background-color: var(--el-fill-color-light);
+
+    .edit-icon {
+      opacity: 1;
+    }
+  }
+
+  &.editing {
+    padding: 0;
+    background-color: var(--el-color-primary-light-9);
+  }
+}
+.el-table :deep(.el-input) {
+  width: 100%;
+  .el-input__wrapper {
+    box-shadow: 0 0 0 1px var(--el-color-primary) inset;
+  }
 }
 </style>

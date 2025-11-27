@@ -69,7 +69,14 @@
           />
         </el-select>
       </el-form-item>
-
+      <el-form-item label="打包时间" prop="packageCreateTime">
+        <el-date-picker
+          v-model="formData.packageCreateTime"
+          type="date"
+          placeholder="选择打包时间"
+          style="width: 100%"
+        />
+      </el-form-item>
       <el-form-item label="上传升级包" prop="packageFile">
         <el-upload
           ref="uploadRef"
@@ -95,9 +102,9 @@
         </el-upload>
       </el-form-item>
 
-      <el-form-item label="升级包描述" prop="description">
+      <el-form-item label="升级包描述" prop="packageDesc">
         <el-input
-          v-model="formData.description"
+          v-model="formData.packageDesc"
           type="textarea"
           :rows="3"
           placeholder="请输入"
@@ -146,10 +153,11 @@ interface FormData {
   packageVersion: string;
   supportAllVersions: boolean;
   targetVersion: string[];
-  description: string;
+  packageDesc: string;
   packageFile: string;
   packageFileName: string;
   packageFileMd5: string;
+  packageCreateTime: string;
 }
 // 上传文件的类型定义
 // interface UploadFile {
@@ -176,10 +184,11 @@ const formData = reactive<FormData>({
   packageVersion: "",
   supportAllVersions: false,
   targetVersion: [] as string[],
-  description: "",
+  packageDesc: "",
   packageFile: "",
   packageFileName: "",
   packageFileMd5: "",
+  packageCreateTime: "",
 });
 
 // 版本格式校验函数
@@ -230,6 +239,7 @@ const formRules = {
     { required: true, message: "请选择待升级的版本", trigger: "change" },
   ],
   supportAllVersions: [{ required: true, message: "请选择是否支持所有版本", trigger: "change" }],
+  packageCreateTime: [{ required: true, message: "请选择打包时间", trigger: "change" }],
   packageFile: [
     {
       required: true,
@@ -320,10 +330,11 @@ const resetForm = () => {
     packageVersion: "",
     supportAllVersions: false,
     targetVersion: [],
-    description: "",
+    packageDesc: "",
     packageFile: "",
     packageFileName: "",
     packageFileMd5: "",
+    packageCreateTime: "",
     productId: props.editData?.productId || "", // 保留编辑时的 productId,
   });
   fileList.value = [];

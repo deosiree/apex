@@ -2,7 +2,7 @@
   <div class="app-container">
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
-        <div class="flex-y-center" style="font-size: 14px">产品列表</div>
+        <div class="flex-y-center" style="font-size: 14px">边端设备型号列表</div>
         <div class="data-table__toolbar--actions">
           <el-input
             v-model="queryParams.keywords"
@@ -42,9 +42,9 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="产品型号" prop="productType" />
-        <el-table-column label="产品名称" prop="productKey" />
-        <el-table-column label="产品别名" prop="productAlias" />
+        <el-table-column label="设备型号" prop="productType" />
+        <el-table-column label="产品标识" prop="productKey" />
+        <el-table-column label="产品名称" prop="productName" />
         <el-table-column label="产品描述" prop="productDesc" />
         <el-table-column fixed="right" label="操作" align="center" width="240px">
           <template #default="{ row }">
@@ -101,17 +101,25 @@
       @closed="resetForm"
     >
       <ElForm ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
-        <el-form-item label="产品型号" prop="productType">
+        <el-form-item label="设备型号" prop="productType">
           <el-input
             v-model="formData.productType"
-            placeholder="请输入产品型号"
+            placeholder="请输入设备型号"
             maxlength="32"
             clearable
           />
         </el-form-item>
-        <el-form-item label="产品名称" prop="productKey">
+        <el-form-item label="产品标识" prop="productKey">
           <el-input
             v-model="formData.productKey"
+            placeholder="请输入产品标识"
+            maxlength="32"
+            clearable
+          />
+        </el-form-item>
+        <el-form-item label="产品名称" prop="productName">
+          <el-input
+            v-model="formData.productName"
             placeholder="请输入产品名称"
             maxlength="32"
             clearable
@@ -122,14 +130,6 @@
             v-model="formData.productDesc"
             placeholder="请输入产品描述"
             maxlength="64"
-            clearable
-          />
-        </el-form-item>
-        <el-form-item label="产品别名" prop="productAlias">
-          <el-input
-            v-model="formData.productAlias"
-            placeholder="请输入产品别名"
-            maxlength="32"
             clearable
           />
         </el-form-item>
@@ -155,7 +155,6 @@
       v-model="upgradeDialog.visible"
       title="升级包管理"
       width="80%"
-      top="5vh"
       :close-on-click-modal="false"
       destroy-on-close
       draggable
@@ -214,7 +213,7 @@ const formData = reactive<ProductForm>({
   id: undefined,
   productKey: "",
   productType: "",
-  productAlias: "",
+  productName: "",
   productDesc: "",
 });
 const queryParams = reactive<ProductPageQuery>({
@@ -231,8 +230,7 @@ const dialog = reactive({
 });
 const rules = reactive({
   productType: [{ required: true, message: "产品型号不能为空", trigger: "blur" }],
-  productKey: [{ required: true, message: "产品名称不能为空", trigger: "blur" }],
-  productDesc: [{ required: true, message: "产品描述不能为空", trigger: "blur" }],
+  productKey: [{ required: true, message: "产品标识不能为空", trigger: "blur" }],
 });
 // 角色表格数据
 const productList = ref<ProductForm[]>([]);
@@ -267,12 +265,12 @@ const handleSelectionChange = (selection: ProductForm[]) => {
 const handleOpenDialog = (row?: ProductForm) => {
   dialog.visible = true;
   dialog.isEdit = !!row;
-  dialog.title = row ? "修改产品" : "新建产品";
+  dialog.title = row ? "修改边端设备型号" : "新建边端设备型号";
   Object.assign(formData, {
     id: row?.id ?? undefined,
     productType: row?.productType ?? "",
     productKey: row?.productKey ?? "",
-    productAlias: row?.productAlias ?? "",
+    productName: row?.productName ?? "",
     productDesc: row?.productDesc ?? "",
   });
 };

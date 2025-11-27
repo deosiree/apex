@@ -2,7 +2,6 @@
   <div>
     <el-dialog
       v-model="visible"
-      :align-center="true"
       draggable
       :close-on-click-modal="false"
       title="导入数据"

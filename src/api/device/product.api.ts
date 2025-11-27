@@ -68,7 +68,7 @@ export interface ProductForm {
   /** 产品名称 */
   productKey?: string;
   /** 产品别名 */
-  productAlias?: string;
+  productName?: string;
   /** 产品描述 */
   productDesc?: string;
   id?: string | number | undefined | null;

@@ -200,6 +200,8 @@ export interface DeviceForm {
   version?: string;
   tenantName?: string;
   deviceKey?: string;
+  editing?: boolean;
+  editingDeviceDesc?: string;
 }
 export default DeviceAPI;
 
