@@ -59,11 +59,21 @@
         <div class="data-table__toolbar--tools">
           <div class="search-fields">
             <div class="device-status">
-              <b>设备状态：</b>
-              <el-checkbox-group v-model="checkList" @change="handleDeviceStatus">
-                <el-checkbox label="已激活" value="1" />
-                <el-checkbox label="未激活" value="0" />
-              </el-checkbox-group>
+              <el-select
+                v-model="queryParams.status"
+                size="small"
+                multiple
+                collapse-tags
+                collapse-tags-tooltip
+                placeholder="请选择设备状态"
+              >
+                <el-option
+                  v-for="(item, i) in DEVICE_STATUS_CONFIG"
+                  :key="i"
+                  :label="item.label"
+                  :value="i"
+                />
+              </el-select>
             </div>
             <el-input
               v-model="queryParams.keyword"
@@ -130,7 +140,7 @@
         <el-table-column label="设备名称" prop="deviceName" />
         <el-table-column label="机器码" prop="machineCode" />
         <el-table-column label="设备描述" prop="deviceDesc" />
-        <el-table-column label="产品类型" prop="productDesc" min-width="200">
+        <el-table-column label="产品类型" prop="productDesc">
           <template #default="{ row }">
             {{ row.productDesc + (row.version ? `（版本:${row.version}）` : "") }}
           </template>
@@ -148,7 +158,7 @@
             <el-tag v-else type="info" size="small">未知状态</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="在线时间" prop="lastOnlineTime" sortable width="160" />
+        <el-table-column label="最后心跳时间" prop="lastOnlineTime" width="160" />
         <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="{ row }">
             <el-button
@@ -182,7 +192,6 @@
               {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定租户" : "解绑租户" }}
             </el-button>
             <el-button
-              v-if="row.status !== DEVICE_STATUS.OFFLINE"
               type="warning"
               size="small"
               link
@@ -258,7 +267,6 @@
   />
 </template>
 <script setup lang="ts">
-import { type CheckboxValueType, ElMessage, ElMessageBox } from "element-plus";
 import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
 import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
@@ -304,7 +312,6 @@ const deviceOverView = reactive({
   total: 0,
   activated: 0,
 });
-const checkList = ref(["1", "0"]);
 /**
  * 设备表单模型
  */
@@ -323,12 +330,7 @@ const queryParams = reactive<DevicePageQuery>({
   page: 1,
   pageSize: 10,
   keyword: "",
-  status: [
-    DEVICE_STATUS.UNACTIVATED,
-    DEVICE_STATUS.OFFLINE,
-    DEVICE_STATUS.ONLINE,
-    DEVICE_STATUS.DISABLED,
-  ],
+  status: [],
 });
 /**
  * 拉取设备列表与概览数据
@@ -558,28 +560,6 @@ const fetchProductList = async () => {
   } catch {
     productList.value = [];
   }
-};
-const handleDeviceStatus = (val: CheckboxValueType[]) => {
-  const statusArray = val.map((item) => String(item));
-  // 根据规则设置 queryParams.status
-  if (!statusArray.length) {
-    // 空数组 或 同时包含 '1' 和 '0'
-    queryParams.status = [];
-  } else if (statusArray.includes("0") && statusArray.length === 1) {
-    // 只有 '0'
-    queryParams.status = [DEVICE_STATUS.UNACTIVATED];
-  } else if (statusArray.includes("1") && statusArray.length === 1) {
-    // 只有 '1'
-    queryParams.status = [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE, DEVICE_STATUS.DISABLED];
-  } else {
-    queryParams.status = [
-      DEVICE_STATUS.UNACTIVATED,
-      DEVICE_STATUS.OFFLINE,
-      DEVICE_STATUS.ONLINE,
-      DEVICE_STATUS.DISABLED,
-    ];
-  }
-  handleQuery();
 };
 /**
  * 路由入参监听：支持通过产品跳转带入 productId

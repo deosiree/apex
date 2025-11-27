@@ -70,13 +70,13 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: "product", // 二级路由访问地址：/product/list
         name: "product",
         component: () => import("@/views/deviceManage/productManage/index.vue"),
-        meta: { title: "产品列表", isInSiderMenu: true, icon: "common-stack" },
+        meta: { title: "边端型号列表", isInSiderMenu: true, icon: "common-stack" },
       },
       {
         path: "allDevice",
         name: "deviceDetail",
         component: () => import("@/views/deviceManage/allDevice/index.vue"),
-        meta: { title: "设备概览", isInSiderMenu: true, icon: "common-monitor" },
+        meta: { title: "边端设备列表", isInSiderMenu: true, icon: "common-monitor" },
       },
     ],
   },

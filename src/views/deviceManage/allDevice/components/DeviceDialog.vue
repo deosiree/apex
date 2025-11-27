@@ -1,6 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
+    align-center
     :title="isEdit ? '修改设备' : '新建设备'"
     width="500px"
     draggable
