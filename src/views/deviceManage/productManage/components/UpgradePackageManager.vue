@@ -31,7 +31,7 @@
   >
     <!-- <el-table-column type="selection" width="55" align="center" /> -->
     <el-table-column label="升级包名称" prop="packageName" />
-    <el-table-column label="产品标识" prop="productKey" />
+    <el-table-column label="设备型号标识" prop="productKey" />
     <el-table-column label="版本号" prop="packageVersion" />
     <el-table-column label="状态">
       <template #default="{ row }">

@@ -200,8 +200,11 @@ export interface DeviceForm {
   version?: string;
   tenantName?: string;
   deviceKey?: string;
+  activateDeviceIds?: number[];
   editing?: boolean;
   editingDeviceDesc?: string;
+  batchDevices?: DeviceForm[];
+  autoDeviceKey?: boolean;
 }
 export default DeviceAPI;
 
@@ -211,7 +214,6 @@ export enum DEVICE_STATUS {
   OFFLINE = 3, // 离线
   ONLINE = 4, // 在线
   DISABLED = 5, // 已禁用
-  PENDINGDISABLED = 6, // 待禁用
 }
 type StatusTagType = "success" | "warning" | "primary" | "danger" | "info";
 // 设备状态配置
@@ -221,5 +223,4 @@ export const DEVICE_STATUS_CONFIG: Record<number, { label: string; type: StatusT
   [DEVICE_STATUS.OFFLINE]: { label: "离线", type: "warning" },
   [DEVICE_STATUS.ONLINE]: { label: "在线", type: "success" },
   [DEVICE_STATUS.DISABLED]: { label: "已禁用", type: "danger" },
-  [DEVICE_STATUS.PENDINGDISABLED]: { label: "待禁用", type: "info" },
 };

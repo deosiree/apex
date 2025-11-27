@@ -43,9 +43,9 @@
       >
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="设备型号" prop="productType" />
-        <el-table-column label="产品标识" prop="productKey" />
-        <el-table-column label="产品名称" prop="productName" />
-        <el-table-column label="产品描述" prop="productDesc" />
+        <el-table-column label="设备型号标识" prop="productKey" />
+        <el-table-column label="设备型号名称" WEprop="productName" />
+        <el-table-column label="设备型号描述" prop="productDesc" />
         <el-table-column fixed="right" label="操作" align="center" width="240px">
           <template #default="{ row }">
             <el-button
@@ -100,7 +100,7 @@
       @close="handleCloseDialog"
       @closed="resetForm"
     >
-      <ElForm ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
+      <ElForm ref="productFormRef" :model="formData" :rules="rules" label-width="120px">
         <el-form-item label="设备型号" prop="productType">
           <el-input
             v-model="formData.productType"
@@ -109,26 +109,26 @@
             clearable
           />
         </el-form-item>
-        <el-form-item label="产品标识" prop="productKey">
+        <el-form-item label="设备型号标识" prop="productKey">
           <el-input
             v-model="formData.productKey"
-            placeholder="请输入产品标识"
+            placeholder="请输入设备型号标识"
             maxlength="32"
             clearable
           />
         </el-form-item>
-        <el-form-item label="产品名称" prop="productName">
+        <el-form-item label="设备型号名称" prop="productName">
           <el-input
             v-model="formData.productName"
-            placeholder="请输入产品名称"
+            placeholder="请输入设备型号名称"
             maxlength="32"
             clearable
           />
         </el-form-item>
-        <el-form-item label="产品描述" prop="productDesc">
+        <el-form-item label="设备型号描述" prop="productDesc">
           <el-input
             v-model="formData.productDesc"
-            placeholder="请输入产品描述"
+            placeholder="请输入设备型号描述"
             maxlength="64"
             clearable
           />
@@ -229,8 +229,16 @@ const dialog = reactive({
   isEdit: false,
 });
 const rules = reactive({
-  productType: [{ required: true, message: "产品型号不能为空", trigger: "blur" }],
-  productKey: [{ required: true, message: "产品标识不能为空", trigger: "blur" }],
+  productType: [{ required: true, message: "设备型号不能为空", trigger: "blur" }],
+  productKey: [
+    { required: true, message: "设备型号标识不能为空", trigger: "blur" },
+    { min: 1, max: 4, message: "设备型号标识长度为1-4位", trigger: "blur" },
+    {
+      pattern: /^[a-zA-Z]{1,4}$/,
+      message: "设备型号标识必须是1-4位英文字母",
+      trigger: "blur",
+    },
+  ],
 });
 // 角色表格数据
 const productList = ref<ProductForm[]>([]);

@@ -108,20 +108,65 @@
             >
               删除
             </el-button>
-            <el-button type="primary" size="small" plain @click="handleOpenImportDialog">
-              <div class="i-svg:common-import mr-6px w-[14px] h-[14px]"></div>
-              导入
-            </el-button>
-            <el-button
-              type="primary"
-              size="small"
-              :loading="exportLoading"
-              plain
-              @click="handleOpenExportDialog"
-            >
-              <div class="i-svg:common-export mr-6px w-[14px] h-[14px]"></div>
-              {{ exportLoading ? "导出中..." : "导出" }}
-            </el-button>
+            <el-dropdown size="small" class="ml-12px">
+              <el-button size="small" type="primary" plain>
+                更多操作
+                <el-icon class="el-icon--right"><arrow-down /></el-icon>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item>
+                    <el-button
+                      style="width: 100%"
+                      type="primary"
+                      size="small"
+                      plain
+                      @click="handleOpenImportDialog"
+                    >
+                      <div class="i-svg:common-import mr-6px w-[14px] h-[14px]"></div>
+                      导入
+                    </el-button>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <el-button
+                      style="width: 100%"
+                      type="primary"
+                      size="small"
+                      :loading="exportLoading"
+                      plain
+                      @click="handleOpenExportDialog"
+                    >
+                      <div class="i-svg:common-export mr-6px w-[14px] h-[14px]"></div>
+                      {{ exportLoading ? "导出中..." : "导出" }}
+                    </el-button>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <el-button
+                      :disabled="!ids.length"
+                      type="primary"
+                      size="small"
+                      plain
+                      icon="switch"
+                      @click="handleMultiToggleActivate('bind')"
+                    >
+                      绑定租户
+                    </el-button>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <el-button
+                      :disabled="!ids.length"
+                      type="primary"
+                      size="small"
+                      plain
+                      icon="switch"
+                      @click="handleMultiToggleActivate('unbind')"
+                    >
+                      解绑租户
+                    </el-button>
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </div>
         </div>
       </div>
@@ -544,46 +589,89 @@ const resourceDataCache = reactive<{
   "2": { options: [], idToTpl: {} },
   "3": { options: [], idToTpl: {} },
 });
-
+/**
+ * 单个设备绑定/解绑
+ */
 const handleToggleActivate = (row: DeviceForm) => {
-  currentDeviceInfo.value = row;
+  currentDeviceInfo.value = {
+    ...row,
+    activateDeviceIds: row.id ? [row.id] : [],
+  };
   if (row.status === DEVICE_STATUS.UNACTIVATED) {
     // 未激活状态，绑定
     activateDialogVisible.value = true;
   } else {
-    handleUnbindConfirm(row);
+    handleMultiUnbind([row]);
   }
 };
 /**
- * 确认解绑
+ * 批量绑定/解绑租户
  */
-const handleUnbindConfirm = async (row: DeviceForm) => {
-  try {
-    await ElMessageBox.confirm(
-      `确定要解绑设备 "${row.deviceDesc || row.machineCode}" 吗？`,
-      "解绑租户",
-      {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning",
-      }
-    );
+const handleMultiToggleActivate = async (action: "bind" | "unbind") => {
+  const selectedDevices = deviceList.value.filter((item) => ids.value.includes(item.id!));
+  if (action === "bind") {
+    // 批量绑定
+    await handleMultiBind(selectedDevices);
+  } else {
+    // 批量解绑
+    await handleMultiUnbind(selectedDevices);
+  }
+};
 
-    // 调用解绑接口
-    await DeviceAPI.deviceActivate({
-      machineCode: row.machineCode,
-      deviceSecret: row.deviceSecret,
-      tenantId: row.tenantId,
-      tenantName: row.tenantName,
-      deactivateDeviceIds: [row.id],
+/**
+ * 批量绑定租户
+ */
+const handleMultiBind = async (devices: DeviceForm[]) => {
+  try {
+    // 检查是否都是未激活状态
+    // const invalidDevices = devices.filter((device) => device.status !== DEVICE_STATUS.UNACTIVATED);
+    // if (invalidDevices.length > 0) {
+    //   ElMessage.warning("只能选择未激活状态的设备进行绑定");
+    //   return;
+    // }
+
+    // 打开绑定弹窗，传入选中的设备
+    currentDeviceInfo.value = {
+      activateDeviceIds: devices.map((d) => d.id!).filter(Boolean) as number[],
+      // 存储所有设备信息（可选，如果需要显示设备列表）
+      batchDevices: devices,
+    };
+    activateDialogVisible.value = true;
+  } catch {
+    return;
+  }
+};
+
+/**
+ * 批量解绑租户
+ */
+const handleMultiUnbind = async (devices: DeviceForm[]) => {
+  try {
+    // 检查是否都是已激活状态
+    // const invalidDevices = devices.filter(
+    //   (device) =>
+    //     device.status !== DEVICE_STATUS.ACTIVATED && device.status !== DEVICE_STATUS.ONLINE
+    // );
+    // if (invalidDevices.length > 0) {
+    //   ElMessage.warning("只能选择已激活状态的设备进行解绑");
+    //   return;
+    // }
+    const deviceNames = devices.map((d) => d.machineCode).join("、");
+    await ElMessageBox.confirm(`确定要解绑设备 "${deviceNames}" 吗？`, "批量解绑租户", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
     });
 
-    ElMessage.success("设备解绑成功");
+    // 调用批量解绑接口
+    const deactivateDeviceIds = devices.map((d) => d.id!).filter(Boolean);
+    await DeviceAPI.deviceActivate({
+      deactivateDeviceIds,
+    });
+    ElMessage.success("设备批量解绑成功");
     fetchData();
-  } catch (error) {
-    if (error !== "cancel") {
-      ElMessage.error("解绑失败");
-    }
+  } catch {
+    return;
   }
 };
 /**

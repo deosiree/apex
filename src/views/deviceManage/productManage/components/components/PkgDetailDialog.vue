@@ -12,7 +12,7 @@
       <el-descriptions-item label="升级包名称">
         {{ detailData.packageName }}
       </el-descriptions-item>
-      <el-descriptions-item label="产品标识">
+      <el-descriptions-item label="设备型号标识">
         {{ detailData.productKey }}
       </el-descriptions-item>
       <el-descriptions-item label="升级包版本">
@@ -24,7 +24,7 @@
         </el-tag>
       </el-descriptions-item>
       <el-descriptions-item
-        :label="`签名${detailData.signAlgorithm ? '（' + detailData.signAlgorithm + '）' : ''}`"
+        :label="`${detailData.signAlgorithm ? detailData.signAlgorithm.toUpperCase() : '-'}`"
       >
         {{ detailData.signature }}
       </el-descriptions-item>

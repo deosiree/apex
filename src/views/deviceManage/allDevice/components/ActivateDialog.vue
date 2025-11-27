@@ -16,7 +16,15 @@
     <!-- 表单 -->
     <el-form v-else ref="formRef" :model="formData" :rules="rules" label-width="120px">
       <el-form-item label="机器码">
-        <el-input v-model="formData.machineCode" readonly size="small" />
+        <div v-if="isBatchMode" class="batch-devices-info">
+          <div class="devices-count">共 {{ formData.activateDeviceIds.length }} 台设备</div>
+          <div class="devices-list">
+            <div v-for="(device, index) in batchMachineCodes" :key="index" class="device-item">
+              {{ device }}
+            </div>
+          </div>
+        </div>
+        <el-input v-else v-model="formData.machineCode" readonly size="small" />
       </el-form-item>
 
       <el-form-item label="租户" prop="tenantId">
@@ -34,6 +42,12 @@
             :value="item.id"
           />
         </el-select>
+      </el-form-item>
+      <el-form-item label="设备ID生成方式" prop="autoDeviceKey">
+        <el-radio-group v-model="formData.autoDeviceKey">
+          <el-radio :value="1">随机设备ID</el-radio>
+          <el-radio :value="0">设备标识_租户标识</el-radio>
+        </el-radio-group>
       </el-form-item>
     </el-form>
 
@@ -67,6 +81,21 @@ interface Emits {
 
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
+// 添加计算属性
+const isBatchMode = computed(() => {
+  return formData.activateDeviceIds.length > 1;
+});
+const batchMachineCodes = computed(() => {
+  // 如果有批量设备信息，显示所有机器码
+  if (props.deviceInfo?.batchDevices) {
+    return props.deviceInfo.batchDevices.map((device) => device.machineCode).filter(Boolean);
+  }
+  // 否则显示设备数量
+  if (formData.activateDeviceIds.length > 1) {
+    return [`共 ${formData.activateDeviceIds.length} 台设备`];
+  }
+  return [props.deviceInfo?.machineCode || ""];
+});
 
 const formRef = ref();
 const tenantList = ref<TenantPageVO[]>([]);
@@ -78,6 +107,7 @@ const formData = reactive({
   machineCode: "",
   tenantId: "",
   tenantName: "",
+  autoDeviceKey: 1,
   activateDeviceIds: <number[]>[],
 });
 const queryParams = reactive<TenantPageQuery>({
@@ -90,6 +120,7 @@ const queryParams = reactive<TenantPageQuery>({
 });
 const rules = {
   tenantId: [{ required: true, message: "请选择租户", trigger: "change" }],
+  autoDeviceKey: [{ required: true, message: "请选择设备ID生成方式", trigger: "change" }],
 };
 
 // 加载租户列表
@@ -118,7 +149,7 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     // 调用后端接口提交升级任务
-    await DeviceAPI.deviceActivate({ ...formData });
+    await DeviceAPI.deviceActivate({ ...formData, autoDeviceKey: formData.autoDeviceKey === 1 });
     // 成功后提示并关闭弹窗
     ElMessage.success("设备绑定成功");
     emit("confirm");
@@ -138,7 +169,11 @@ watch(
       formData.machineCode = props.deviceInfo.machineCode || "";
       formData.tenantId = "";
       formData.tenantName = "";
-      formData.activateDeviceIds = props.deviceInfo.id ? [props.deviceInfo.id as number] : [];
+      // 使用批量设备ID或单个设备ID
+      formData.activateDeviceIds =
+        props.deviceInfo.activateDeviceIds ||
+        (props.deviceInfo.id ? [props.deviceInfo.id as number] : []);
+
       await loadTenantList();
     }
   }
@@ -155,5 +190,27 @@ watch(
   display: flex;
   gap: 12px;
   justify-content: flex-end;
+}
+.batch-devices-info {
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 4px;
+}
+
+.devices-count {
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: var(--el-text-color-primary);
+}
+
+.devices-list {
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.device-item {
+  font-size: 12px;
+  border-radius: 2px;
 }
 </style>
