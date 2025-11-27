@@ -41,9 +41,9 @@
               <el-descriptions-item label="角色">
                 {{ userProfile.roleName || "管理员" }}
               </el-descriptions-item>
-              <el-descriptions-item label="所属租户">
-                {{ userProfile.tenantName || "AAAAA" }}
-              </el-descriptions-item>
+              <!--              <el-descriptions-item label="所属租户">-->
+              <!--                {{ userProfile.tenantName || "AAAAA" }}-->
+              <!--              </el-descriptions-item>-->
               <el-descriptions-item label="状态">
                 <el-tag type="success" size="small">启用</el-tag>
               </el-descriptions-item>
@@ -67,8 +67,7 @@
               <div class="security-title">登录密码</div>
               <div class="security-desc">定期更换密码可以保护账户安全</div>
             </div>
-            <el-button type="default" @click="() => handleOpenDialog(DialogType.PASSWORD)">
-              <div class="i-svg:modify_password mr-5px"></div>
+            <el-button type="primary" plain @click="() => handleOpenDialog(DialogType.PASSWORD)">
               修改密码
             </el-button>
           </div>
@@ -81,8 +80,7 @@
                 {{ userProfile.phone ? `已绑定手机号: ${userProfile.phone}` : "未绑定手机号" }}
               </div>
             </div>
-            <el-button type="default" @click="() => handleOpenDialog(DialogType.MOBILE)">
-              <div class="i-svg:common-phone mr-5px"></div>
+            <el-button type="primary" plain @click="() => handleOpenDialog(DialogType.MOBILE)">
               {{ userProfile.mobile ? "更换手机" : "绑定手机" }}
             </el-button>
           </div>
@@ -95,20 +93,19 @@
                 {{ userProfile.email ? `已绑定邮箱: ${userProfile.email}` : "未绑定邮箱" }}
               </div>
             </div>
-            <el-button type="default" @click="() => handleOpenDialog(DialogType.EMAIL)">
-              <div class="i-svg:email mr-5px"></div>
+            <el-button type="primary" plain @click="() => handleOpenDialog(DialogType.EMAIL)">
               {{ userProfile.email ? "更换邮箱" : "绑定邮箱" }}
             </el-button>
           </div>
 
           <!-- 双因素认证 -->
-          <div class="security-item">
-            <div class="security-info">
-              <div class="security-title">双因素认证</div>
-              <div class="security-desc">启用双因素认证提高账户安全性</div>
-            </div>
-            <el-switch v-model="twoFactorEnabled" />
-          </div>
+          <!--          <div class="security-item">-->
+          <!--            <div class="security-info">-->
+          <!--              <div class="security-title">双因素认证</div>-->
+          <!--              <div class="security-desc">启用双因素认证提高账户安全性</div>-->
+          <!--            </div>-->
+          <!--            <el-switch v-model="twoFactorEnabled" />-->
+          <!--          </div>-->
         </div>
       </el-card>
     </div>
@@ -170,7 +167,7 @@
         :label-width="100"
       >
         <el-form-item label="手机号码" prop="mobile">
-          <el-input v-model="mobileUpdateForm.mobile" style="width: 250px" />
+          <el-input v-model="mobileUpdateForm.mobile" />
         </el-form-item>
       </el-form>
 
@@ -183,14 +180,14 @@
         :label-width="100"
       >
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="emailUpdateForm.email" style="width: 250px" />
+          <el-input v-model="emailUpdateForm.email" />
         </el-form-item>
       </el-form>
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleCancel">取消</el-button>
-          <el-button type="primary" @click="handleSubmit">确定</el-button>
+          <el-button size="small" @click="handleCancel">取消</el-button>
+          <el-button type="primary" plain size="small" @click="handleSubmit">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -215,6 +212,7 @@ import FileAPI from "@/api/file.api";
 import { useUserStoreHook } from "@/store";
 import userIcon from "@/assets/icons/user.png";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
+import { Storage } from "@/utils/storage";
 // 类型定义
 interface RoleOption {
   id: number;
@@ -222,7 +220,7 @@ interface RoleOption {
 }
 
 const userProfile = ref<UserProfileVO>({ result: {} } as UserProfileVO);
-const twoFactorEnabled = ref<boolean>(true);
+// const twoFactorEnabled = ref<boolean>(true);
 const roleOptions = ref<RoleOption[]>([]);
 const userStore = useUserStoreHook();
 const enum DialogType {
@@ -439,28 +437,21 @@ const handleFileChange = async (event: Event) => {
 };
 
 /** 加载角色选项 */
-const loadRoleOptions = async () => {
-  try {
-    // 假设有获取角色列表的API
-    // const response = await RoleAPI.getRoleList();
-    // roleOptions.value = response.data;
-
-    // 临时模拟数据
-    roleOptions.value = [
-      { id: 1, name: "管理员" },
-      { id: 2, name: "普通用户" },
-      { id: 3, name: "访客" },
-    ];
-  } catch (error) {
-    console.error("加载角色选项失败:", error);
-  }
-};
+// const loadRoleOptions = async () => {
+//   try {
+//     // const response = await RoleAPI.getRoleList();
+//     // roleOptions.value = response.data;
+//   } catch (error) {
+//     console.error("加载角色选项失败:", error);
+//   }
+// };
 
 /** 加载用户信息 */
 const loadUserProfile = async () => {
   //有用户信息菜拿详情
+  const userInfo = Storage.get("userInfo") as any;
   if (userStore?.userInfo?.id) {
-    const res = await UserAPI.getProfile({ id: Number(userStore.userInfo.id) });
+    const res = await UserAPI.getProfile({ id: Number(userInfo.id) });
     userProfile.value = res.result;
   }
 };
@@ -473,7 +464,7 @@ onMounted(async () => {
     clearInterval(emailTimer.value);
   }
   await loadUserProfile();
-  await loadRoleOptions();
+  // await loadRoleOptions();
 });
 </script>
 

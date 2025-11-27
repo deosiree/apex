@@ -39,7 +39,7 @@ httpRequest.interceptors.request.use(
  * 响应拦截器 - 统一处理响应和错误
  */
 httpRequest.interceptors.response.use(
-  (response: AxiosResponse<ApiResponse>) => {
+  async (response: AxiosResponse<ApiResponse>) => {
     // 如果响应是二进制流，则直接返回（用于文件下载、Excel 导出等）
     if (response.config.responseType === "blob") {
       return response;
@@ -58,7 +58,9 @@ httpRequest.interceptors.response.use(
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
       return;
     }
-
+    if (String(response?.data?.code) === ResultEnum.ACCESS_TOKEN_INVALID) {
+      await redirectToLogin("登录已过期，请重新登录");
+    }
     // 业务错误
     ElMessage.error(message || "系统出错");
     return Promise.reject(new Error(message || "Business Error"));
