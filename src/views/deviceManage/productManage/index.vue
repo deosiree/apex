@@ -42,6 +42,7 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="产品型号" prop="productType" />
         <el-table-column label="产品名称" prop="productKey" />
         <el-table-column label="产品别名" prop="productAlias" />
         <el-table-column label="产品描述" prop="productDesc" />
@@ -100,6 +101,14 @@
       @closed="resetForm"
     >
       <ElForm ref="productFormRef" :model="formData" :rules="rules" label-width="100px">
+        <el-form-item label="产品型号" prop="productType">
+          <el-input
+            v-model="formData.productType"
+            placeholder="请输入产品型号"
+            maxlength="32"
+            clearable
+          />
+        </el-form-item>
         <el-form-item label="产品名称" prop="productKey">
           <el-input
             v-model="formData.productKey"
@@ -204,6 +213,7 @@ function calculateTableMaxHeight() {
 const formData = reactive<ProductForm>({
   id: undefined,
   productKey: "",
+  productType: "",
   productAlias: "",
   productDesc: "",
 });
@@ -220,6 +230,7 @@ const dialog = reactive({
   isEdit: false,
 });
 const rules = reactive({
+  productType: [{ required: true, message: "产品型号不能为空", trigger: "blur" }],
   productKey: [{ required: true, message: "产品名称不能为空", trigger: "blur" }],
   productDesc: [{ required: true, message: "产品描述不能为空", trigger: "blur" }],
 });
@@ -259,6 +270,7 @@ const handleOpenDialog = (row?: ProductForm) => {
   dialog.title = row ? "修改产品" : "新建产品";
   Object.assign(formData, {
     id: row?.id ?? undefined,
+    productType: row?.productType ?? "",
     productKey: row?.productKey ?? "",
     productAlias: row?.productAlias ?? "",
     productDesc: row?.productDesc ?? "",

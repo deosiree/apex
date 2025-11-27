@@ -61,6 +61,7 @@
             <div class="device-status">
               <el-select
                 v-model="queryParams.status"
+                clearable
                 size="small"
                 multiple
                 collapse-tags
@@ -159,6 +160,7 @@
           </template>
         </el-table-column>
         <el-table-column label="最后心跳时间" prop="lastOnlineTime" width="160" />
+        <el-table-column label="地区" prop="address" />
         <el-table-column fixed="right" label="操作" min-width="180">
           <template #default="{ row }">
             <el-button

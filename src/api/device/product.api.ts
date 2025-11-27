@@ -63,6 +63,8 @@ const ProductAPI = {
 export default ProductAPI;
 /** 产品表单对象 */
 export interface ProductForm {
+  /** 产品型号 */
+  productType?: string;
   /** 产品名称 */
   productKey?: string;
   /** 产品别名 */
