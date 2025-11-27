@@ -10,7 +10,7 @@
     <div class="i-svg:menu menu-icon" />
   </template>
   <!-- 菜单标题 -->
-  <span v-if="title" class="menu-title ml-13px">{{ translateRouteTitle(title) }}</span>
+  <span v-if="title" class="menu-title ml-10px">{{ translateRouteTitle(title) }}</span>
 </template>
 
 <script setup lang="ts">
