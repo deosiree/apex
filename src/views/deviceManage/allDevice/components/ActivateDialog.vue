@@ -14,14 +14,7 @@
     </div>
 
     <!-- 表单 -->
-    <el-form
-      v-else
-      ref="formRef"
-      :model="formData"
-      :rules="rules"
-      label-width="120px"
-      style="padding-top: 10px"
-    >
+    <el-form v-else ref="formRef" :model="formData" :rules="rules" label-width="120px">
       <el-form-item label="机器码">
         <el-input v-model="formData.machineCode" readonly size="small" />
       </el-form-item>

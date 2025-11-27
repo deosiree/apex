@@ -6,7 +6,7 @@
         <div class="data-table__toolbar--actions">
           <el-input
             v-model="queryParams.keywords"
-            placeholder="产品描述"
+            placeholder="请输入产品描述"
             clearable
             class="mr-12px"
             size="small"
