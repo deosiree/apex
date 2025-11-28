@@ -2,7 +2,7 @@
   <div class="app-container">
     <div class="device-overview">
       <el-row :gutter="20" class="overview-cards">
-        <el-col :span="6">
+        <el-col :span="8">
           <el-card shadow="hover" class="h-full">
             <div class="card-content">
               <el-icon :size="48" color="#369FFF"><Monitor /></el-icon>
@@ -15,7 +15,7 @@
             </div>
           </el-card>
         </el-col>
-        <el-col :span="6">
+        <el-col :span="8">
           <el-card shadow="hover" class="h-full">
             <div class="card-content">
               <el-icon :size="48" color="#67C23A"><Unlock /></el-icon>
@@ -26,21 +26,28 @@
                 </div>
                 <div class="sub-stats sub-num-content">
                   <div class="sub-stat-item">
-                    已激活：
-                    <strong class="sub-value primary-value">
-                      {{ formatNumberWithSeparator(deviceOverView.activated) }}
-                    </strong>
-                  </div>
-                  <div class="sub-stat-item">
                     在&nbsp;&nbsp;&nbsp;&nbsp;线：
                     <strong class="sub-value online-value">
                       {{ formatNumberWithSeparator(deviceOverView.online) }}
                     </strong>
                   </div>
                   <div class="sub-stat-item">
+                    未投运：
+                    <strong class="sub-value disconnect-value">
+                      {{ formatNumberWithSeparator(deviceOverView.activated) }}
+                    </strong>
+                  </div>
+
+                  <div class="sub-stat-item">
                     离&nbsp;&nbsp;&nbsp;&nbsp;线：
                     <strong class="sub-value offline-value">
                       {{ formatNumberWithSeparator(deviceOverView.offline) }}
+                    </strong>
+                  </div>
+                  <div class="sub-stat-item">
+                    禁&nbsp;&nbsp;&nbsp;&nbsp;用：
+                    <strong class="sub-value danger-value">
+                      {{ formatNumberWithSeparator(deviceOverView.disabled) }}
                     </strong>
                   </div>
                 </div>
@@ -49,10 +56,10 @@
           </el-card>
         </el-col>
 
-        <el-col :span="6">
+        <el-col :span="8">
           <el-card shadow="hover" class="h-full">
             <div class="card-content">
-              <el-icon :size="48" color="#E6A23C"><Box /></el-icon>
+              <el-icon :size="48" color="#a9aeb8"><Box /></el-icon>
               <div class="ml-4">
                 <div class="stat-title">未分配</div>
                 <div class="stat-value warning-value">
@@ -63,7 +70,7 @@
           </el-card>
         </el-col>
 
-        <el-col :span="6">
+        <!-- <el-col :span="6">
           <el-card shadow="hover" class="h-full">
             <div class="card-content">
               <el-icon :size="48" color="#F56C6C"><CircleClose /></el-icon>
@@ -75,7 +82,7 @@
               </div>
             </div>
           </el-card>
-        </el-col>
+        </el-col> -->
       </el-row>
     </div>
     <el-card class="bg-white bottom-container data-table" shadow="hover">
@@ -176,7 +183,7 @@
                       icon="switch"
                       @click="handleMultiToggleActivate('bind')"
                     >
-                      绑定租户
+                      分配租户
                     </el-button>
                   </el-dropdown-item>
                   <el-dropdown-item>
@@ -298,7 +305,7 @@
               icon="switch"
               @click="handleToggleActivate(row)"
             >
-              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "绑定租户" : "解绑租户" }}
+              {{ row.status === DEVICE_STATUS.UNACTIVATED ? "分配租户" : "解绑租户" }}
             </el-button>
             <el-button
               type="warning"
@@ -646,7 +653,7 @@ const handleMultiToggleActivate = async (action: "bind" | "unbind") => {
 };
 
 /**
- * 批量绑定租户
+ * 批量分配租户
  */
 const handleMultiBind = async (devices: DeviceForm[]) => {
   try {
@@ -1224,12 +1231,20 @@ onUnmounted(() => {
   color: #369fff;
 }
 .warning-value {
-  color: #e6a23c;
+  color: #a9aeb8;
 }
 .danger-value {
   color: #f56c6c;
 }
-
+.online-value {
+  color: #67c23a; /* 在线使用绿色 */
+}
+.offline-value {
+  color: #ff9a2e; /* 离线使用灰色 */
+}
+.disconnect-value {
+  color: #4080ff;
+}
 /* 已分配卡片中的子统计样式 */
 .assigned-total-value {
   font-weight: bold;
@@ -1241,21 +1256,20 @@ onUnmounted(() => {
   line-height: 1.5; /* 紧凑行高 */
   color: #909399; /* 描述文字使用浅色 */
 }
-.online-value {
-  color: #67c23a; /* 在线使用绿色 */
-}
-.offline-value {
-  color: #909399; /* 离线使用灰色 */
-}
+
 .card-content-layout {
-  position: relative;
+  display: flex;
   .sub-stats {
-    width: 50%;
+    width: 40%;
   }
   .sub-num-content {
-    position: absolute;
-    top: -6px;
-    right: 0;
+    display: flex;
+    flex-wrap: wrap; /* 允许项目换行 */
+    align-items: center;
+    width: 60%;
+    .sub-stat-item {
+      width: 50%;
+    }
     .sub-value {
       font-size: 16px;
     }
