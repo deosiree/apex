@@ -5,7 +5,7 @@
         <!-- 搜索条件区域 -->
         <div class="search-wrapper">
           <div class="filter-item">
-            <span class="filter-label">所属租户：</span>
+            <span class="filter-label">租户：</span>
             <el-select
               v-model="selectedTenant"
               placeholder="请选择所属租户"
@@ -1789,11 +1789,27 @@ const handleOpenTable = async (data: TreeNode) => {
   // 检查是否已经存在该打开表tab
   const existingTab = activeTabs.value.find((tab) => tab.id === data.id && tab.tabType === "open");
   if (existingTab) {
+    // 如果tab已存在，直接激活它，不创建新的
     activeTabId.value = existingTab.id;
-    // 如果数据已存在，不再重新加载
-    if (openTableDataMap.value[existingTab.id]) {
+    // 如果是历史库（type === 2），数据可能还没加载，这里不返回，让用户可以继续操作
+    // 如果是其他类型且数据已存在，则返回
+    if (
+      selectedTemplateInfo.value &&
+      selectedTemplateInfo.value.type !== 2 &&
+      openTableDataMap.value[existingTab.id]
+    ) {
       return;
     }
+    // 如果是历史库或数据不存在，继续执行，但不创建新tab
+    if (
+      selectedTemplateInfo.value &&
+      selectedTemplateInfo.value.type !== 2 &&
+      !openTableDataMap.value[existingTab.id]
+    ) {
+      // 非历史库且数据不存在，重新加载数据
+      await loadTableData(data);
+    }
+    return;
   }
 
   // 创建新的打开表tab
