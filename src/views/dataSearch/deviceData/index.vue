@@ -8,7 +8,7 @@
             <span class="filter-label">租户：</span>
             <el-select
               v-model="selectedTenant"
-              placeholder="请选择所属租户"
+              placeholder="请选择租户"
               class="filter-select"
               clearable
               filterable
@@ -23,10 +23,10 @@
             </el-select>
           </div>
           <div class="filter-item">
-            <span class="filter-label">设备：</span>
+            <span class="filter-label">边端设备：</span>
             <el-select
               v-model="selectedDevice"
-              placeholder="请选择设备"
+              placeholder="请选择边端设备"
               class="filter-select"
               clearable
               filterable
@@ -42,10 +42,10 @@
             </el-select>
           </div>
           <div class="filter-item">
-            <span class="filter-label">模板：</span>
+            <span class="filter-label">数据库：</span>
             <el-select
               v-model="selectedTemplate"
-              placeholder="请选择模板"
+              placeholder="请选择数据库"
               class="filter-select"
               clearable
               filterable
@@ -61,7 +61,7 @@
             </el-select>
           </div>
 
-          <el-button type="primary" plain @click="handleSearch">搜索</el-button>
+          <el-button type="primary" plain @click="handleSearch">确定</el-button>
           <el-button type="primary" plain style="display: none" @click="handleNewQuery">
             新建查询
           </el-button>
@@ -73,6 +73,20 @@
             <SplitArea :size="20" :min-size="280" min-w="280px">
               <!-- 左侧树形结构 -->
               <div class="sidebar h-full">
+                <!-- 搜索框 - 固定在顶部 -->
+                <div class="tree-search-wrapper">
+                  <el-input
+                    v-model="treeSearchKeyword"
+                    placeholder="请输入关键字搜索"
+                    clearable
+                    class="tree-search-input"
+                  >
+                    <template #prefix>
+                      <el-icon><Search /></el-icon>
+                    </template>
+                  </el-input>
+                </div>
+                <!-- 树容器 - 可滚动 -->
                 <div class="tree-container">
                   <el-tree
                     ref="treeRef"
@@ -922,7 +936,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus, Delete, Edit, DocumentCopy, RefreshRight } from "@element-plus/icons-vue";
+import { Plus, Delete, Edit, DocumentCopy, RefreshRight, Search } from "@element-plus/icons-vue";
 import TemplateAPI from "@/api/resource/template.api";
 import TenantAPI from "@/api/system/tenant.api";
 import DeviceAPI from "@/api/device/device.api";
@@ -1000,6 +1014,7 @@ const treeRef = ref();
 const selectedNode = ref<TreeNode | null>(null);
 const activeTabs = ref<TabItem[]>([]);
 const activeTabId = ref("");
+const treeSearchKeyword = ref("");
 
 // 单文档展示的Redis类型数据（string、list、set、zset、hash）
 const currentRedisData = ref<TabItem | null>(null);
@@ -1475,9 +1490,25 @@ const getNodeIcon = (data: any) => {
 // 树节点过滤方法
 const filterNode = (value: string, data: any) => {
   if (!value) return true;
-  const keyword = value.toLowerCase();
-  const nodeName = data.name?.toLowerCase() || "";
-  return nodeName.includes(keyword);
+  const keyword = value.toLowerCase().trim();
+  if (!keyword) return true;
+
+  // 搜索节点名称
+  const nodeName = (data.name || "").toLowerCase();
+  // 搜索 keyName（Redis 类型的 key）
+  const keyName = (data.keyName || "").toLowerCase();
+  // 搜索描述
+  const description = (data.description || "").toLowerCase();
+  // 搜索别名
+  const alias = (data.alias || "").toLowerCase();
+
+  // 模糊匹配：只要任一字段包含关键词就显示
+  return (
+    nodeName.includes(keyword) ||
+    keyName.includes(keyword) ||
+    description.includes(keyword) ||
+    alias.includes(keyword)
+  );
 };
 
 // 加载表格数据
@@ -3050,6 +3081,16 @@ watch(
   }
 );
 
+// 监听搜索关键词变化，过滤树节点
+watch(
+  () => treeSearchKeyword.value,
+  (val) => {
+    if (treeRef.value) {
+      treeRef.value.filter(val);
+    }
+  }
+);
+
 onMounted(async () => {
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
@@ -3244,8 +3285,19 @@ onMounted(async () => {
     flex-direction: column;
     background-color: var(--menu-background);
 
+    .tree-search-wrapper {
+      flex-shrink: 0;
+      padding: 10px 10px 0 0;
+      background-color: var(--menu-background);
+
+      .tree-search-input {
+        width: 100%;
+      }
+    }
+
     .tree-container {
       flex: 1;
+      min-height: 0;
       padding: 8px;
       overflow-x: hidden;
       overflow-y: auto;
@@ -3986,7 +4038,7 @@ onMounted(async () => {
     /* stylelint-disable-next-line no-descending-specificity */
     th {
       position: relative;
-      padding: 8px 4px;
+      padding: 8px;
       font-weight: 600;
       color: #000000;
       text-align: left;
