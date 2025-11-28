@@ -308,6 +308,7 @@
               {{ row.status === DEVICE_STATUS.UNACTIVATED ? "分配租户" : "解绑租户" }}
             </el-button>
             <el-button
+              v-if="row.status !== DEVICE_STATUS.UNACTIVATED"
               type="warning"
               size="small"
               link
