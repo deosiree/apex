@@ -102,7 +102,7 @@
                 size="small"
                 @click="handleOpenBindDeviceDialog(scope.row)"
               >
-                绑定设备
+                管理边端设备
               </el-button>
             </template>
           </el-table-column>
