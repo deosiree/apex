@@ -12,7 +12,7 @@
         <el-segmented v-model="innerForm.libraryType" :options="libraryTypeOptions" />
       </el-form-item>
       <el-form-item label="数据资源" prop="resourceIds">
-        <div style="width: 100%">
+        <div class="cascader-wrapper">
           <el-cascader-panel
             v-model="panelValue"
             style="width: fit-content"
@@ -134,24 +134,6 @@ const rules = reactive({
       required: true,
       message: "请选择数据库类型",
       trigger: "change",
-    },
-  ],
-  resourceIds: [
-    {
-      required: true,
-      validator: (rule: any, value: any, callback: any) => {
-        // 检查所有类型的已绑定资源，而不仅仅是当前类型
-        const hasAnyResource = libraryTypes.value.some((type) => {
-          const ids = typeResourceCache[type] || [];
-          return ids.length > 0;
-        });
-        if (!hasAnyResource) {
-          callback(new Error("请选择数据资源"));
-        } else {
-          callback();
-        }
-      },
-      trigger: "blur",
     },
   ],
 });
@@ -504,22 +486,34 @@ async function handleSubmit() {
       });
 
       if (!bindsPayload.length) {
-        ElMessage.warning("请至少选择一个数据资源");
         submitLoading.value = false;
-        return;
+        const bindRes = await TenantAPI.getTenantBindInfo({
+          deviceIds: [innerForm.deviceId],
+          page: 1,
+          pageSize: 1000,
+        });
+        console.log(bindRes, "bindRes");
+        if ((bindRes as any)?.tenantBinds.length > 0) {
+          const deleteIds = (bindRes as any)?.tenantBinds?.[0]?.binds?.map((item: any) => item.id);
+          const res = await ResourceAPI.deleteResource({ ids: deleteIds });
+          if (res) {
+            ElMessage.success("解绑成功");
+          }
+        }
+        handleClose();
+      } else {
+        // 提交设备资源绑定信息到后端
+        const bindData = {
+          deviceId: innerForm.deviceId, // 设备ID（字符串类型）
+          binds: bindsPayload, // 绑定数据数组
+          isUpdate: true, // 标识为更新操作
+        };
+
+        await TenantAPI.updateResourceBindInfo(bindData);
+        ElMessage.success("数据资源绑定成功");
+        handleClose();
+        emit("success");
       }
-
-      // 提交设备资源绑定信息到后端
-      const bindData = {
-        deviceId: innerForm.deviceId, // 设备ID（字符串类型）
-        binds: bindsPayload, // 绑定数据数组
-        isUpdate: true, // 标识为更新操作
-      };
-
-      await TenantAPI.updateResourceBindInfo(bindData);
-      ElMessage.success("数据资源绑定成功");
-      handleClose();
-      emit("success");
     } catch (error) {
       console.error("绑定数据资源失败:", error);
       ElMessage.error("绑定数据资源失败");
@@ -651,5 +645,25 @@ watch(
 
 .bound-resource-tag {
   margin: 0;
+}
+
+// 隐藏第一列的复选框，但保留文本显示
+.cascader-wrapper {
+  :deep(.el-cascader-panel) {
+    .is-bordered {
+      border: none;
+    }
+    .el-cascader-menu:first-child {
+      .el-cascader-node {
+        .el-checkbox {
+          display: none;
+        }
+        // 调整文本位置，因为复选框被隐藏了
+        .el-cascader-node__label {
+          padding-left: 0;
+        }
+      }
+    }
+  }
 }
 </style>
