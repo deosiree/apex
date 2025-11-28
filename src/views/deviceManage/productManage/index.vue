@@ -44,7 +44,7 @@
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="设备型号" prop="productType" />
         <el-table-column label="设备型号标识" prop="productKey" />
-        <el-table-column label="设备型号名称" WEprop="productName" />
+        <el-table-column label="设备型号别名" WEprop="productName" />
         <el-table-column label="设备型号描述" prop="productDesc" />
         <el-table-column fixed="right" label="操作" align="center" width="240px">
           <template #default="{ row }">
@@ -117,10 +117,10 @@
             clearable
           />
         </el-form-item>
-        <el-form-item label="设备型号名称" prop="productName">
+        <el-form-item label="设备型号别名" prop="productName">
           <el-input
             v-model="formData.productName"
-            placeholder="请输入设备型号名称"
+            placeholder="请输入设备型号别名"
             maxlength="32"
             clearable
           />
