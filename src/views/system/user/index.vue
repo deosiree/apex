@@ -419,8 +419,8 @@ function handleRockUser(row: UserPageVO) {
     return;
   }
   userApi.lockUser({ id: row.id }).then(() => {
-    ElMessage.success("锁定成功");
-    handleQuery();
+    ElMessage.success("禁用成功");
+    fetchData();
   });
 }
 function handleUnRockUser(row: UserPageVO) {
@@ -429,8 +429,8 @@ function handleUnRockUser(row: UserPageVO) {
     return;
   }
   userApi.unlockUser({ id: row.id }).then(() => {
-    ElMessage.success("解锁成功");
-    handleQuery();
+    ElMessage.success("启用成功");
+    fetchData();
   });
 }
 
