@@ -1,55 +1,82 @@
 <template>
   <div class="app-container">
     <div class="device-overview">
-      <div class="overview-cards">
-        <div class="overview-card">
-          <div class="overview-card__icon">
-            <div class="icon-svg i-svg:common-monitor-blue" color="#369FFF"></div>
-          </div>
-          <div class="flex-col ml-32px">
-            <el-statistic
-              title="设备总数"
-              :value="deviceOverView.total"
-              :value-style="{
-                fontSize: '32px',
-                fontWeight: 'bold',
-              }"
-            />
-          </div>
-        </div>
-        <div class="overview-card">
-          <div class="overview-card__icon">
-            <div class="icon-svg i-svg:common-unlock" color="#67C23A"></div>
-          </div>
+      <el-row :gutter="20" class="overview-cards">
+        <el-col :span="6">
+          <el-card shadow="hover" class="h-full">
+            <div class="card-content">
+              <el-icon :size="48" color="#369FFF"><Monitor /></el-icon>
+              <div class="ml-4">
+                <div class="stat-title">设备总数</div>
+                <div class="stat-value primary-value">
+                  {{ formatNumberWithSeparator(deviceOverView.total) }}
+                </div>
+              </div>
+            </div>
+          </el-card>
+        </el-col>
+        <el-col :span="6">
+          <el-card shadow="hover" class="h-full">
+            <div class="card-content">
+              <el-icon :size="48" color="#67C23A"><Unlock /></el-icon>
+              <div class="ml-4 card-content-layout">
+                <div class="sub-stats">
+                  <div class="stat-title">已分配</div>
+                  <div class="stat-value online-value">{{ allocated }}</div>
+                </div>
+                <div class="sub-stats sub-num-content">
+                  <div class="sub-stat-item">
+                    已激活：
+                    <strong class="sub-value primary-value">
+                      {{ formatNumberWithSeparator(deviceOverView.activated) }}
+                    </strong>
+                  </div>
+                  <div class="sub-stat-item">
+                    在&nbsp;&nbsp;&nbsp;&nbsp;线：
+                    <strong class="sub-value online-value">
+                      {{ formatNumberWithSeparator(deviceOverView.online) }}
+                    </strong>
+                  </div>
+                  <div class="sub-stat-item">
+                    离&nbsp;&nbsp;&nbsp;&nbsp;线：
+                    <strong class="sub-value offline-value">
+                      {{ formatNumberWithSeparator(deviceOverView.offline) }}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </el-card>
+        </el-col>
 
-          <div class="flex-col ml-32px">
-            <el-statistic
-              title="激活设备"
-              :value="deviceOverView.activated"
-              :value-style="{
-                fontSize: '32px',
-                fontWeight: 'bold',
-              }"
-            />
-          </div>
-        </div>
-        <div class="overview-card">
-          <div class="overview-card__icon">
-            <div class="icon-svg i-svg:common-circle-check" color="#67C23A"></div>
-          </div>
+        <el-col :span="6">
+          <el-card shadow="hover" class="h-full">
+            <div class="card-content">
+              <el-icon :size="48" color="#E6A23C"><Box /></el-icon>
+              <div class="ml-4">
+                <div class="stat-title">未分配</div>
+                <div class="stat-value warning-value">
+                  {{ formatNumberWithSeparator(deviceOverView.unactivated) }}
+                </div>
+              </div>
+            </div>
+          </el-card>
+        </el-col>
 
-          <div class="flex-col ml-32px">
-            <el-statistic
-              title="当前在线"
-              :value="deviceOverView.online"
-              :value-style="{
-                fontSize: '32px',
-                fontWeight: 'bold',
-              }"
-            />
-          </div>
-        </div>
-      </div>
+        <el-col :span="6">
+          <el-card shadow="hover" class="h-full">
+            <div class="card-content">
+              <el-icon :size="48" color="#F56C6C"><CircleClose /></el-icon>
+              <div class="ml-4">
+                <div class="stat-title">已禁用</div>
+                <div class="stat-value danger-value">
+                  {{ formatNumberWithSeparator(deviceOverView.disabled) }}
+                </div>
+              </div>
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
     </div>
     <el-card class="bg-white bottom-container data-table" shadow="hover">
       <div class="data-table__toolbar">
@@ -265,7 +292,6 @@
               编辑
             </el-button> -->
             <el-button
-              v-if="row.status !== DEVICE_STATUS.OFFLINE && row.status !== DEVICE_STATUS.DISABLED"
               type="primary"
               size="small"
               link
@@ -394,7 +420,15 @@ const deviceOverView = reactive({
   online: 0,
   total: 0,
   activated: 0,
+  disabled: 0,
+  offline: 0,
+  unactivated: 0,
 });
+const allocated = computed(() =>
+  formatNumberWithSeparator(
+    deviceOverView.activated + deviceOverView.online + deviceOverView.offline
+  )
+);
 /**
  * 设备表单模型
  */
@@ -451,13 +485,6 @@ const handleQuery = () => {
   fetchData();
 };
 
-/**
- * 重置查询条件并刷新
- */
-const handleResetQuery = () => {
-  queryParams.page = 1;
-  fetchData();
-};
 /**
  * 打开导入设备数据弹窗
  */
@@ -533,7 +560,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
     try {
       await DeviceAPI.forbidden({ ids: forbiddenIds, disabled: disable! });
       ElMessage.success(`${action}成功`);
-      handleResetQuery();
+      handleQuery();
     } catch {
       return;
     }
@@ -550,7 +577,7 @@ const handleDelete = (id?: number) => {
     try {
       await DeviceAPI.delete({ ids: deleteIds });
       ElMessage.success("删除成功");
-      handleResetQuery();
+      handleQuery();
     } catch {
       return;
     }
@@ -813,8 +840,8 @@ function calculateTableMaxHeight() {
   const navbarHeight = 50;
   // app-container 的 padding（13px * 2 = 26px）
   const containerPadding = 26;
-  // 顶部概览卡片高度（94px + 16px margin = 110px）
-  const overviewHeight = 110;
+  // 顶部概览卡片高度（101px + 16px margin = 117px）
+  const overviewHeight = 117;
   // 卡片内边距（约 20px * 2 = 40px）
   const cardPadding = 40;
   // 工具栏高度（约 60px）
@@ -950,6 +977,20 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 };
 /************************** 双击表格中设备描述编辑功能 end ***************************/
+/**
+ * 将数字格式化为带有千分位分隔符的字符串
+ * @param value 要格式化的数字
+ * @returns 格式化后的字符串
+ */
+function formatNumberWithSeparator(value: number | undefined | null): string {
+  if (value === undefined || value === null) {
+    return "0";
+  }
+  // 使用 'zh-CN' 或 'en-US' locale 都可以实现千分符，
+  // 'en-US' 通常使用逗号(,)作为千分符，更常见于数字统计
+  return new Intl.NumberFormat("en-US").format(value);
+  // 或者使用 toLocaleString(): return value.toLocaleString('en-US');
+}
 onMounted(() => {
   document.addEventListener("click", handleClickOutside);
   document.addEventListener("click", handleClickOutside);
@@ -995,8 +1036,12 @@ onUnmounted(() => {
 .overview-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
   margin-bottom: 16px;
+  .el-col {
+    :deep(.el-card__body) {
+      padding: 10px;
+    }
+  }
 }
 .overview-card {
   display: flex;
@@ -1133,6 +1178,87 @@ onUnmounted(() => {
   width: 100%;
   .el-input__wrapper {
     box-shadow: 0 0 0 1px var(--el-color-primary) inset;
+  }
+}
+
+/* 布局：Flex，使图标和右侧文字在一行，并垂直居中 */
+.card-content {
+  display: flex;
+  align-items: center; /* 垂直居中对齐图标和文字容器 */
+  height: 100%;
+  padding: 10px 0; /* 增加一点上下间距，使内容不紧贴边缘 */
+}
+
+/* 通用间距 */
+.ml-4 {
+  flex-grow: 1;
+  height: 100%;
+  margin-left: 1rem; /* 约 16px */
+}
+
+/* 已分配卡片中的 Flex 设置 */
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.justify-content-between {
+  justify-content: space-between; /* 将标题和子状态分开 */
+}
+
+/* 标题样式 */
+.stat-title {
+  font-size: 14px;
+  font-weight: normal;
+  color: #606266;
+}
+/* 单行卡片的数量样式 */
+.stat-value {
+  font-size: 32px;
+  font-weight: bold;
+  /* 调整行高，确保大数字不超出卡片范围 */
+  line-height: 1.2;
+}
+
+/* 颜色定义 */
+.primary-value {
+  color: #369fff;
+}
+.warning-value {
+  color: #e6a23c;
+}
+.danger-value {
+  color: #f56c6c;
+}
+
+/* 已分配卡片中的子统计样式 */
+.assigned-total-value {
+  font-weight: bold;
+  color: #606266; /* 已分配总数突出显示 */
+}
+
+.sub-stats {
+  font-size: 13px;
+  line-height: 1.5; /* 紧凑行高 */
+  color: #909399; /* 描述文字使用浅色 */
+}
+.online-value {
+  color: #67c23a; /* 在线使用绿色 */
+}
+.offline-value {
+  color: #909399; /* 离线使用灰色 */
+}
+.card-content-layout {
+  position: relative;
+  .sub-stats {
+    width: 50%;
+  }
+  .sub-num-content {
+    position: absolute;
+    top: -6px;
+    right: 0;
+    .sub-value {
+      font-size: 16px;
+    }
   }
 }
 </style>

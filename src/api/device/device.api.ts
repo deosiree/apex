@@ -213,7 +213,7 @@ export enum DEVICE_STATUS {
   ACTIVATED = 2, // 已激活
   OFFLINE = 3, // 离线
   ONLINE = 4, // 在线
-  DISABLED = 5, // 已禁用
+  DISABLED = 5, // 禁用
 }
 type StatusTagType = "success" | "warning" | "primary" | "danger" | "info";
 // 设备状态配置
@@ -222,5 +222,5 @@ export const DEVICE_STATUS_CONFIG: Record<number, { label: string; type: StatusT
   [DEVICE_STATUS.ACTIVATED]: { label: "已激活", type: "primary" },
   [DEVICE_STATUS.OFFLINE]: { label: "离线", type: "warning" },
   [DEVICE_STATUS.ONLINE]: { label: "在线", type: "success" },
-  [DEVICE_STATUS.DISABLED]: { label: "已禁用", type: "danger" },
+  [DEVICE_STATUS.DISABLED]: { label: "禁用", type: "danger" },
 };
