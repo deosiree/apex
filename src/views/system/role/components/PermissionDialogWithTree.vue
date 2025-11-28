@@ -6,14 +6,6 @@
     body-class="per-body"
     @close="handleClose"
   >
-    <div class="mb-3 color-#909399 flex justify-between items-center">
-      <span>超级管理员拥有系统所有权限</span>
-      <div class="flex items-center gap-2">
-        <el-button type="default" @click="handleSelectAll">全选</el-button>
-        <el-button type="default" @click="handleClear">清空</el-button>
-      </div>
-    </div>
-
     <!-- 使用新的权限树组件 -->
     <PermissionTree
       ref="permissionTreeRef"
@@ -24,8 +16,8 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取 消</el-button>
-        <el-button type="primary" @click="handleSubmit">确 定</el-button>
+        <el-button size="small" @click="handleClose">取 消</el-button>
+        <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
       </div>
     </template>
   </el-dialog>
@@ -78,24 +70,6 @@ const selectedMenuIds = computed({
  */
 function handleSelectedIdsChange(selectedIds: string[]): void {
   selectedMenuIds.value = selectedIds;
-}
-
-/**
- * 全选所有权限
- */
-function handleSelectAll(): void {
-  if (permissionTreeRef.value) {
-    permissionTreeRef.value.selectAllNodes();
-  }
-}
-
-/**
- * 清空所有权限
- */
-function handleClear(): void {
-  if (permissionTreeRef.value) {
-    permissionTreeRef.value.clearAllStates();
-  }
 }
 
 /**

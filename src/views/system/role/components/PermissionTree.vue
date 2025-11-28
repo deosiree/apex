@@ -1,27 +1,49 @@
 <template>
   <div class="permission-tree-container">
-    <el-tree
-      ref="treeRef"
-      :key="treeKey"
-      :data="treeData"
-      :props="treeProps"
-      :default-expand-all="true"
-      show-checkbox
-      node-key="id"
-      :check-strictly="false"
-      @check="handleTreeCheck"
-    >
-      <template #default="{ data }">
-        <span class="tree-node">
-          <span class="node-label">{{ data.menuName || data.label }}</span>
-        </span>
-      </template>
-    </el-tree>
+    <!-- 搜索框和操作按钮 - 固定在顶部 -->
+    <div class="tree-search-wrapper">
+      <el-input
+        v-model="treeSearchKeyword"
+        placeholder="请输入关键字进行搜索"
+        clearable
+        class="tree-search-input"
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+      <div class="tree-action-buttons">
+        <el-button type="primary" plain size="small" @click="selectAllNodes">全选</el-button>
+        <el-button type="primary" plain size="small" @click="clearAllStates">清空</el-button>
+      </div>
+    </div>
+    <!-- 树容器 - 可滚动 -->
+    <div class="tree-wrapper">
+      <el-tree
+        ref="treeRef"
+        :key="treeKey"
+        :data="treeData"
+        :props="treeProps"
+        :default-expand-all="true"
+        show-checkbox
+        node-key="id"
+        :check-strictly="false"
+        :filter-node-method="filterNode"
+        @check="handleTreeCheck"
+      >
+        <template #default="{ data }">
+          <span class="tree-node">
+            <span class="node-label">{{ data.menuName || data.label }}</span>
+          </span>
+        </template>
+      </el-tree>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from "vue";
+import { Search } from "@element-plus/icons-vue";
 import type { PermNode } from "./types";
 
 /**
@@ -49,6 +71,9 @@ const treeRef = ref();
 
 // 树组件key，用于强制重新渲染
 const treeKey = ref(0);
+
+// 搜索关键词
+const treeSearchKeyword = ref("");
 
 // 树组件配置
 const treeProps = {
@@ -224,6 +249,33 @@ watch(
   { immediate: true, deep: true }
 );
 
+/**
+ * 树节点过滤方法
+ * @param value 搜索关键词
+ * @param data 节点数据
+ * @returns 是否显示该节点
+ */
+function filterNode(value: string, data: PermNode): boolean {
+  if (!value) return true;
+  const keyword = value.toLowerCase().trim();
+  if (!keyword) return true;
+
+  // 搜索菜单名称
+  const menuName = (data.menuName || "").toLowerCase();
+
+  return menuName.includes(keyword);
+}
+
+// 监听搜索关键词变化，过滤树节点
+watch(
+  () => treeSearchKeyword.value,
+  (val) => {
+    if (treeRef.value) {
+      treeRef.value.filter(val);
+    }
+  }
+);
+
 // 暴露方法给父组件
 defineExpose({
   clearAllStates,
@@ -234,10 +286,35 @@ defineExpose({
 
 <style scoped lang="scss">
 .permission-tree-container {
+  display: flex;
+  flex-direction: column;
   max-height: 400px;
-  padding: 16px;
-  overflow-y: auto;
+  overflow: hidden;
   border-radius: 4px;
+
+  .tree-search-wrapper {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    background-color: var(--el-bg-color);
+
+    .tree-search-input {
+      flex: 1;
+    }
+
+    .tree-action-buttons {
+      display: flex;
+      flex-shrink: 0;
+      margin-left: 12px;
+    }
+  }
+
+  .tree-wrapper {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    overflow-y: auto;
+  }
 }
 
 // 树节点样式

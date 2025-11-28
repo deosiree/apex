@@ -70,7 +70,7 @@
           <el-table-column label="跳转路径" align="left" width="auto" prop="redirect" />
           <el-table-column label="权限标识" align="center" min-width="220" prop="perm" />
           <el-table-column label="排序" align="center" width="auto" prop="sort" />
-          <el-table-column fixed="right" align="center" label="操作" width="260">
+          <el-table-column fixed="right" align="left" label="操作" width="260">
             <template #default="scope">
               <el-button
                 v-hasPerm="'sys:menu:edit'"

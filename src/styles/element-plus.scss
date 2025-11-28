@@ -25,11 +25,10 @@ $border: 1px solid var(--el-border-color-light);
   }
 
   .el-dialog__body {
-    padding: 18px 10px 10px;
+    padding: 10px;
   }
 
   .el-dialog__footer {
-    padding-top: 18px;
     border-top: $border;
   }
 }

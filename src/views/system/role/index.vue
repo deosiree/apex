@@ -38,46 +38,44 @@
         <el-table-column label="角色描述" prop="description"></el-table-column>
         <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>
         <el-table-column label="用户数量" prop="userCount" align="center"></el-table-column>
-        <!--        <el-table-column label="角色状态" align="center">-->
-        <!--          <template #default="scope">-->
-        <!--            <el-tag :type="scope.row.enable === 1 ? 'success' : 'warning'">-->
-        <!--              {{ scope.row.enable }}-->
-        <!--            </el-tag>-->
-        <!--          </template>-->
-        <!--        </el-table-column>-->
 
         <el-table-column fixed="right" label="操作" width="220">
           <template #default="scope">
-            <el-button
-              v-hasPerm="'sys:role:configPerm'"
-              type="primary"
-              size="small"
-              link
-              icon="position"
-              @click="handleOpenAssignPermDialog(scope.row)"
+            <template
+              v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"
             >
-              权限配置
-            </el-button>
-            <el-button
-              v-hasPerm="'sys:role:edit'"
-              type="primary"
-              size="small"
-              link
-              icon="edit"
-              @click="handleOpenDialog(scope.row)"
-            >
-              编辑
-            </el-button>
-            <el-button
-              v-hasPerm="'sys:role:delete'"
-              type="danger"
-              size="small"
-              link
-              icon="delete"
-              @click="handleDelete(scope.row.id)"
-            >
-              删除
-            </el-button>
+              <el-button
+                v-hasPerm="'sys:role:configPerm'"
+                type="primary"
+                size="small"
+                link
+                icon="position"
+                @click="handleOpenAssignPermDialog(scope.row)"
+              >
+                权限配置
+              </el-button>
+              <el-button
+                v-hasPerm="'sys:role:edit'"
+                type="primary"
+                size="small"
+                link
+                icon="edit"
+                @click="handleOpenDialog(scope.row)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPerm="'sys:role:delete'"
+                type="danger"
+                size="small"
+                link
+                icon="delete"
+                @click="handleDelete(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+            <span v-else></span>
           </template>
         </el-table-column>
       </el-table>
@@ -103,17 +101,6 @@
       <el-form ref="roleFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="角色名称" prop="roleName">
           <el-input v-model="formData.roleName" placeholder="请输入角色名称" />
-        </el-form-item>
-
-        <el-form-item label="状态" prop="status">
-          <el-switch
-            v-model="formData.status"
-            inline-prompt
-            active-text="启用"
-            inactive-text="禁用"
-            :active-value="1"
-            :inactive-value="0"
-          />
         </el-form-item>
 
         <el-form-item label="描述" prop="description">

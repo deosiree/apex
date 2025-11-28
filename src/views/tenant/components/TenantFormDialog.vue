@@ -31,17 +31,6 @@
       <el-form-item label="邮箱" prop="contactEmail">
         <el-input v-model="localFormData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
       </el-form-item>
-
-      <el-form-item label="状态" prop="enable">
-        <el-switch
-          v-model="localFormData.enable"
-          inline-prompt
-          active-text="开启"
-          inactive-text="关闭"
-          :active-value="1"
-          :inactive-value="0"
-        />
-      </el-form-item>
     </el-form>
 
     <template #footer>
@@ -103,7 +92,6 @@ const rules = reactive({
     ...formRules.phone,
   ],
   contactEmail: [{ required: true, message: "邮箱不能为空", trigger: "blur" }, ...formRules.email],
-  enable: formRules.enable,
 });
 
 function handleClose() {
