@@ -71,7 +71,7 @@
 
         <el-table
           v-loading="loading"
-          :data="pageData"
+          :data="formattedTableData"
           border
           stripe
           highlight-current-row
@@ -86,7 +86,7 @@
           <el-table-column label="主体类型" prop="subjectType" align="center" />
           <el-table-column label="主体Id" prop="subjectId" align="center" /> -->
           <el-table-column label="主体名称" prop="subjectName" align="center" />
-          <el-table-column label="主体IP地址" prop="sourceIp" align="center" />
+          <el-table-column label="IP地址" prop="formattedIp" align="center" />
           <el-table-column label="事件id" prop="eventId" align="center" />
           <el-table-column label="事件名称" prop="eventName" />
           <!-- <el-table-column label="资源类型" prop="resourceType" /> -->
@@ -131,7 +131,21 @@ const queryParams = reactive<QueryParams>({
   startTime: "",
   endTime: "",
 });
-
+// ✅ 方案A：computed - 只计算一次
+const formattedTableData = computed(() => {
+  return pageData.value.map((item) => {
+    const ipNumber = Number(item.sourceIp ?? 0);
+    return {
+      ...item,
+      formattedIp: [
+        (ipNumber >> 24) & 0xff,
+        (ipNumber >> 16) & 0xff,
+        (ipNumber >> 8) & 0xff,
+        ipNumber & 0xff,
+      ].join("."),
+    };
+  });
+});
 // 下拉框选项
 const eventOptions = ref<AudEvent[]>([]);
 const levelOptions = ref<AudLevel[]>([]);

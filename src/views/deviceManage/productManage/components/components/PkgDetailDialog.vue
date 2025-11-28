@@ -19,8 +19,8 @@
         {{ detailData.packageVersion }}
       </el-descriptions-item>
       <el-descriptions-item label="状态">
-        <el-tag type="success" size="small">
-          {{ detailData.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "已发布" }}
+        <el-tag :type="OTA_PACKAGE_STATUS_CONFIG[detailData.packageStatus].type" size="small">
+          {{ OTA_PACKAGE_STATUS_CONFIG[detailData.packageStatus].label }}
         </el-tag>
       </el-descriptions-item>
       <el-descriptions-item
@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { PACKAGE_STATUS } from "@/api/device/product.api";
+import { OTA_PACKAGE_STATUS_CONFIG } from "@/api/device/otaUpgrade.api";
 defineOptions({
   name: "ProductDetailDialog",
   inheritAttrs: false,

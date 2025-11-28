@@ -27,6 +27,14 @@ const OtaAPI = {
       data,
     });
   },
+  // 启用/废弃升级包
+  enable(data: OTAEnableModel) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/package/enable`,
+      method: "post",
+      data,
+    });
+  },
   //删除升级包
   delete(data: any) {
     return request<any, any>({
@@ -150,3 +158,23 @@ export interface OTAPageQuery extends PageQuery {
   packageDesc?: string;
   packageVersion?: string;
 }
+export interface OTAEnableModel {
+  id: number;
+  enable: boolean;
+}
+type StatusTagType = "success" | "warning" | "primary" | "danger" | "info";
+
+export enum OTAPACKAGESTATUS {
+  DRAFT = 1, // 草稿
+  PENDING = 2, // 待发布
+  RELEASE = 3, // 已发布
+  CANCELED = 4, // 已废弃
+  UPLOADED = 5, // 已上传
+}
+export const OTA_PACKAGE_STATUS_CONFIG: Record<number, { label: string; type: StatusTagType }> = {
+  [OTAPACKAGESTATUS.DRAFT]: { label: "草稿", type: "info" },
+  [OTAPACKAGESTATUS.PENDING]: { label: "待发布", type: "warning" }, // 废弃
+  [OTAPACKAGESTATUS.RELEASE]: { label: "已发布", type: "success" }, // 废弃
+  [OTAPACKAGESTATUS.CANCELED]: { label: "已废弃", type: "danger" },
+  [OTAPACKAGESTATUS.UPLOADED]: { label: "已上传", type: "primary" }, // 启用
+};

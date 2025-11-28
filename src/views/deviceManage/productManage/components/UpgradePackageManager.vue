@@ -35,30 +35,40 @@
     <el-table-column label="版本号" prop="packageVersion" />
     <el-table-column label="状态">
       <template #default="{ row }">
-        <el-tag type="success" size="small">
-          {{ row.packageStatus === PACKAGE_STATUS.DRAFT ? "草稿" : "已发布" }}
+        <el-tag :type="OTA_PACKAGE_STATUS_CONFIG[row.packageStatus].type" size="small">
+          {{ OTA_PACKAGE_STATUS_CONFIG[row.packageStatus].label }}
         </el-tag>
       </template>
     </el-table-column>
     <el-table-column label="打包时间" prop="createTime" />
     <el-table-column label="上传时间" prop="updateTime" />
-    <el-table-column fixed="right" label="操作" width="80">
-      <template #default="scope">
+    <el-table-column fixed="right" label="操作">
+      <template #default="{ row }">
+        <el-button type="primary" size="small" link icon="search" @click="handleViewDetails(row)">
+          详情
+        </el-button>
         <el-button
-          type="primary"
+          v-if="
+            [
+              OTAPACKAGESTATUS.PENDING,
+              OTAPACKAGESTATUS.RELEASE,
+              OTAPACKAGESTATUS.UPLOADED,
+            ].includes(row.packageStatus)
+          "
+          :type="row.packageStatus === OTAPACKAGESTATUS.UPLOADED ? 'primary' : 'danger'"
           size="small"
           link
-          icon="search"
-          @click="handleViewDetails(scope.row)"
+          :icon="row.packageStatus === OTAPACKAGESTATUS.UPLOADED ? 'checked' : 'failed'"
+          @click="handleAbandon(row.id, row.packageStatus === OTAPACKAGESTATUS.UPLOADED)"
         >
-          详情
+          {{ row.packageStatus === OTAPACKAGESTATUS.UPLOADED ? "启用" : "废弃" }}
         </el-button>
         <!-- <el-button
           type="danger"
           size="small"
           link
           icon="delete"
-          @click="handleDelete(scope.row.id)"
+          @click="handleDelete(row.id)"
         >
           删除
         </el-button> -->
@@ -96,11 +106,13 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import NewPackageDialog from "./components/NewPackageDrawer.vue";
 import PkgDetailDialog from "./components/PkgDetailDialog.vue";
-import { ProductForm, PACKAGE_STATUS } from "@/api/device/product.api";
+import { ProductForm } from "@/api/device/product.api";
 import otaUpgradeApi, {
   UpgradeFormData,
   UpgradePageQuery,
   DialogModel,
+  OTAPACKAGESTATUS,
+  OTA_PACKAGE_STATUS_CONFIG,
 } from "@/api/device/otaUpgrade.api";
 import fileApi from "@/api/file.api";
 defineOptions({
@@ -240,7 +252,32 @@ const handleViewDetails = (row: ProductForm) => {
 const handleCloseDialog = () => {
   dialog.visible = false;
 };
-
+const handleAbandon = (id: number, status: boolean) => {
+  ElMessageBox.confirm(`确认${status ? "启用" : "废弃"}已选中的数据项?`, "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(
+    async () => {
+      loading.value = true;
+      try {
+        await otaUpgradeApi.enable({
+          id,
+          enable: status,
+        });
+        ElMessage.success(`${status ? "启用" : "废弃"}成功`);
+        handleQuery();
+      } catch {
+        return;
+      } finally {
+        loading.value = false;
+      }
+    },
+    () => {
+      return;
+    }
+  );
+};
 // const handleDelete = (id?: string) => {
 //   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
 //     confirmButtonText: "确定",

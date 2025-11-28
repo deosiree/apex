@@ -1,5 +1,4 @@
 import { ref } from "vue";
-import { ElMessage } from "element-plus";
 import productApi from "@/api/device/product.api";
 import deviceApi from "@/api/device/device.api";
 
