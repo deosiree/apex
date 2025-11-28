@@ -170,7 +170,12 @@ async function loadBoundDeviceList() {
       page: 1,
       pageSize,
       productId: 0,
-      status: [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE],
+      status: [
+        DEVICE_STATUS.ACTIVATED, //2
+        DEVICE_STATUS.OFFLINE, //3
+        DEVICE_STATUS.ONLINE, //4
+        DEVICE_STATUS.DISABLED, //5
+      ],
       tenantId,
     });
 
