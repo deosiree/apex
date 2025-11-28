@@ -17,10 +17,7 @@
           <!-- 左侧头像 -->
           <div class="avatar-section">
             <div class="avatar-wrapper">
-              <img
-                class="user-profile__avatar"
-                :src="userStore.userInfo.headerImg ? userStore.userInfo.headerImg : userIcon"
-              />
+              <img class="user-profile__avatar" :src="userIcon" />
               <input ref="fileInput" type="file" style="display: none" @change="handleFileChange" />
             </div>
             <!--            <el-button type="default" @click="triggerFileUpload">更换头像</el-button>-->
@@ -62,7 +59,7 @@
 
         <div class="security-content">
           <!-- 登录密码 -->
-          <div class="security-item">
+          <!-- <div class="security-item">
             <div class="security-info">
               <div class="security-title">登录密码</div>
               <div class="security-desc">定期更换密码可以保护账户安全</div>
@@ -70,7 +67,7 @@
             <el-button type="primary" plain @click="() => handleOpenDialog(DialogType.PASSWORD)">
               修改密码
             </el-button>
-          </div>
+          </div> -->
 
           <!-- 手机号绑定 -->
           <div class="security-item">
@@ -222,7 +219,7 @@ interface RoleOption {
 const userProfile = ref<UserProfileVO>({ result: {} } as UserProfileVO);
 // const twoFactorEnabled = ref<boolean>(true);
 const roleOptions = ref<RoleOption[]>([]);
-const userStore = useUserStoreHook();
+// const userStore = useUserStoreHook();
 const enum DialogType {
   ACCOUNT = "account",
   PASSWORD = "password",
@@ -449,8 +446,9 @@ const handleFileChange = async (event: Event) => {
 /** 加载用户信息 */
 const loadUserProfile = async () => {
   //有用户信息菜拿详情
-  const userInfo = Storage.get("userInfo") as any;
-  if (userStore?.userInfo?.id) {
+  const userInfo = Storage.get<UserInfo>("userInfo") as any;
+  console.log(userInfo);
+  if (userInfo?.id) {
     const res = await UserAPI.getProfile({ id: Number(userInfo.id) });
     userProfile.value = res.result;
   }

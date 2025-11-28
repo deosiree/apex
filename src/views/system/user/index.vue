@@ -88,7 +88,12 @@
           class="data-table__content"
           @selection-change="handleSelectionChange"
         >
-          <el-table-column type="selection" width="50" align="center" />
+          <el-table-column
+            type="selection"
+            width="50"
+            align="center"
+            :selectable="(row) => !isCurrentUser(row.id)"
+          />
           <el-table-column label="用户名" prop="userName" />
           <el-table-column label="角色" prop="roleName" />
           <!--          <el-table-column label="所属租户" prop="tenantName" />-->
@@ -105,32 +110,32 @@
           <el-table-column label="操作" fixed="right" width="220">
             <template #default="scope">
               <el-button
-                v-if="scope.row.enable === 1"
+                v-if="scope.row.enable === 1 && !isCurrentUser(scope.row.id)"
                 v-hasPerm="'sys:user:lock'"
                 type="primary"
                 size="small"
                 link
                 @click="handleRockUser(scope.row)"
               >
-                <div
-                  class="i-svg:unlock-user"
-                  color="#369fff"
-                  style="width: 14px; height: 14px; margin-right: 4px"
-                ></div>
-                <span>锁定用户</span>
+                <div class="i-svg:unlock-user w-[14px] h-[14px] mr-[4px]" color="#369fff"></div>
+                <span>禁用用户</span>
               </el-button>
               <el-button
-                v-if="scope.row.enable === 0"
+                v-if="scope.row.enable === 0 && !isCurrentUser(scope.row.id)"
                 v-hasPerm="'sys:user:unlock'"
                 type="primary"
                 size="small"
                 link
                 @click="handleUnRockUser(scope.row)"
               >
-                <div class="i-svg:unlock-user" style="margin-right: 4px"></div>
-                <span>解锁用户</span>
+                <div
+                  class="i-svg:unlock-user w-[14px] h-[14px] mr-[4px]"
+                  style="margin-right: 4px"
+                ></div>
+                <span>启用用户</span>
               </el-button>
               <el-button
+                v-if="!isCurrentUser(scope.row.id)"
                 v-hasPerm="'sys:user:edit'"
                 type="primary"
                 icon="edit"
@@ -141,6 +146,7 @@
                 编辑
               </el-button>
               <el-button
+                v-if="!isCurrentUser(scope.row.id)"
                 v-hasPerm="'sys:user:delete'"
                 type="danger"
                 icon="delete"
@@ -188,6 +194,15 @@
           <el-input
             v-model="formData.password"
             :placeholder="formData.id ? '编辑时不可修改密码' : '请输入用户密码'"
+            type="password"
+            show-password
+          />
+        </el-form-item>
+
+        <el-form-item v-if="!formData.id" label="确认密码" prop="confirmPassword">
+          <el-input
+            v-model="formData.confirmPassword"
+            placeholder="请再次输入密码"
             type="password"
             show-password
           />
@@ -259,7 +274,7 @@
 </template>
 
 <script setup lang="ts">
-import UserAPI, { UserForm, UserPageQuery, UserPageVO } from "@/api/system/user.api";
+import UserAPI, { UserForm, UserPageQuery, UserPageVO, UserInfo } from "@/api/system/user.api";
 import { formRules, requiredRule } from "@/utils/formRules";
 import RoleAPI from "@/api/system/role.api";
 import Pagination from "@/components/Pagination/index.vue";
@@ -275,6 +290,7 @@ import { ElMessage } from "element-plus";
 
 import TenantApi from "@/api/system/tenant.api";
 
+import { Storage } from "@/utils/storage";
 const userFormRef = ref();
 
 const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
@@ -291,11 +307,14 @@ const dialog = reactive({
   title: "新增用户",
 });
 
-const formData = reactive<UserForm & { roleId?: string | number; orgId?: string[] }>({
+const formData = reactive<
+  UserForm & { roleId?: string | number; orgId?: string[]; confirmPassword?: string }
+>({
   enable: 1,
   tenantId: undefined,
   roleId: undefined,
   orgId: [],
+  confirmPassword: "",
 });
 
 // 判断当前选择的角色是否是特殊角色（超级管理员、运维管理员）
@@ -312,6 +331,22 @@ const rules = computed(() => ({
   roleIds: formRules.roleIds,
   // 编辑模式下密码不是必填的
   password: formData.id ? [] : formRules.password,
+  // 确认密码验证：新增模式下必填，且必须与密码一致
+  confirmPassword: formData.id
+    ? []
+    : [
+        { required: true, message: "请再次输入密码", trigger: "blur" },
+        {
+          validator: (rule: any, value: string, callback: any) => {
+            if (value !== formData.password) {
+              callback(new Error("两次输入的密码不一致"));
+            } else {
+              callback();
+            }
+          },
+          trigger: ["blur", "change"],
+        },
+      ],
   email: [...formRules.email, requiredRule("邮箱不能为空")],
   phone: [...formRules.phone, requiredRule("手机号不能为空")],
   roleId: requiredRule("角色必选"),
@@ -330,6 +365,17 @@ const tenantOptions = ref<{ label: string; value: string }[]>();
 
 // 导入弹窗显示状态
 const importDialogVisible = ref(false);
+
+// 当前登录用户ID
+const currentUserId = ref<string | undefined>();
+
+// 判断是否是当前用户
+function isCurrentUser(userId: string | undefined): boolean {
+  if (!userId) return false;
+  const userInfo = Storage.get<UserInfo>("userInfo");
+  if (!userInfo) return false;
+  return userId === userInfo.id;
+}
 
 // 获取数据
 async function fetchData() {
@@ -368,12 +414,20 @@ function handleRoleChange() {
 
 //锁定用户
 function handleRockUser(row: UserPageVO) {
+  if (isCurrentUser(row.id)) {
+    ElMessage.warning("不能操作自己的账户");
+    return;
+  }
   userApi.lockUser({ id: row.id }).then(() => {
     ElMessage.success("锁定成功");
     handleQuery();
   });
 }
 function handleUnRockUser(row: UserPageVO) {
+  if (isCurrentUser(row.id)) {
+    ElMessage.warning("不能操作自己的账户");
+    return;
+  }
   userApi.unlockUser({ id: row.id }).then(() => {
     ElMessage.success("解锁成功");
     handleQuery();
@@ -386,6 +440,12 @@ function handleUnRockUser(row: UserPageVO) {
  * @param id 用户ID
  */
 async function handleOpenDialog(row?: UserForm) {
+  // 如果是编辑模式且是当前用户，则不允许编辑
+  if (row && row.id && isCurrentUser(row.id)) {
+    ElMessage.warning("不能编辑自己的账户");
+    return;
+  }
+
   dialog.visible = true;
   if (row && row.id) {
     dialog.title = "编辑用户";
@@ -399,7 +459,8 @@ async function handleOpenDialog(row?: UserForm) {
       roleId: row.roleId?.toString(), // 转换为字符串以匹配下拉框的value类型
       tenantId: row.tenantId?.toString(), // tenantId 已经是字符串类型
       // 编辑时不回填密码
-      password: row.password,
+      password: undefined,
+      confirmPassword: undefined,
     });
   } else {
     dialog.title = "添加用户";
@@ -413,6 +474,7 @@ async function handleOpenDialog(row?: UserForm) {
       roleId: undefined,
       tenantId: undefined,
       password: undefined,
+      confirmPassword: undefined,
     });
   }
 }
@@ -434,6 +496,9 @@ const handleSubmit = useDebounceFn(async () => {
 
   const isEditMode = !!formData.id;
   const submitData = { ...formData };
+
+  // 删除确认密码字段，不传给后端
+  delete submitData.confirmPassword;
 
   // 加密密码（如果存在）
   if (submitData.password) {
@@ -478,6 +543,14 @@ function handleDelete(id?: number) {
     ElMessage.warning("请勾选删除项");
     return;
   }
+
+  // 检查是否包含当前用户
+  const hasCurrentUser = userIds.some((userId) => isCurrentUser(userId?.toString()));
+  if (hasCurrentUser) {
+    ElMessage.warning("不能删除自己的账户");
+    return;
+  }
+
   ElMessageBox.confirm("确认删除用户?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -527,6 +600,14 @@ function handleDelete(id?: number) {
 // }
 
 onMounted(async () => {
+  // 获取当前用户信息
+  try {
+    currentUserId.value = Storage.get<UserInfo>("userInfo")?.id;
+    console.log(currentUserId.value);
+  } catch (error) {
+    console.error("获取当前用户信息失败:", error);
+  }
+
   // 加载角色下拉数据源
   const res = await RoleAPI.getPage();
   if (res) {

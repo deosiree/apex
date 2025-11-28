@@ -47,6 +47,7 @@ export const useUserStore = defineStore("user", () => {
    * @returns {UserInfo} 用户信息
    */
   function getUserInfo() {
+    console.log(Storage.sessionGet("userInfo"));
     return new Promise<UserInfo>((resolve, reject) => {
       UserAPI.getInfo(userInfo.value.userId)
         .then((data) => {
