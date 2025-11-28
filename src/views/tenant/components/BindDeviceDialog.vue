@@ -192,6 +192,14 @@ async function loadBoundDeviceList() {
     const totalPages = Math.ceil(total / pageSize);
     const allDevices: any[] = [...(firstRes?.list || [])];
 
+    // 定义状态数组，与第一次请求保持一致
+    const statusList = [
+      DEVICE_STATUS.ACTIVATED, //2
+      DEVICE_STATUS.OFFLINE, //3
+      DEVICE_STATUS.ONLINE, //4
+      DEVICE_STATUS.DISABLED, //5
+    ];
+
     // 如果有多页，继续加载剩余页
     if (totalPages > 1) {
       const promises = [];
@@ -201,7 +209,7 @@ async function loadBoundDeviceList() {
             page,
             pageSize,
             productId: 0,
-            status: [DEVICE_STATUS.OFFLINE, DEVICE_STATUS.ONLINE],
+            status: statusList,
             tenantId,
           })
         );
