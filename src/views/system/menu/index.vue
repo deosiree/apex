@@ -19,6 +19,14 @@
             <el-button type="primary" size="small" plain icon="plus" @click="handleOpenDialog('0')">
               新增
             </el-button>
+            <el-button type="primary" size="small" plain @click="handleOpenImportDialog">
+              <div class="i-svg:common-import mr-6px w-[14px] h-[14px]"></div>
+              导入
+            </el-button>
+            <el-button type="primary" size="small" plain @click="handleExport">
+              <div class="i-svg:common-export mr-6px w-[14px] h-[14px]"></div>
+              导出
+            </el-button>
           </div>
         </div>
       </div>
@@ -149,297 +157,29 @@
       </div>
     </el-card>
 
-    <el-dialog
+    <!-- 菜单表单对话框 -->
+    <MenuFormDialog
       v-model="dialog.visible"
       :title="dialog.title"
-      width="40%"
-      draggable
+      :menu-options="menuOptions"
+      :edit-data="dialog.editData"
+      :parent-id="dialog.parentId"
+      @success="handleFormSuccess"
       @close="handleCloseDialog"
-    >
-      <el-form
-        ref="menuFormRef"
-        :model="formData"
-        :rules="rules"
-        label-width="100px"
-        class="menu-dialog-form"
-      >
-        <el-form-item label="父级菜单" prop="parentId">
-          <el-tree-select
-            v-model="formData.parentId"
-            placeholder="选择上级菜单"
-            :data="menuOptions"
-            :props="props"
-            filterable
-            check-strictly
-            :render-after-expand="false"
-          />
-        </el-form-item>
-
-        <el-form-item label="菜单名称" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入菜单名称" />
-        </el-form-item>
-
-        <el-form-item label="菜单类型" prop="type">
-          <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">
-            <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>
-            <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>
-            <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="!(formData.type == MenuTypeEnum.BUTTON)" prop="routeName">
-          <template #label>
-            <div class="flex-y-center">
-              路由名称
-              <el-tooltip placement="bottom" effect="light">
-                <template #content>
-                  如果需要开启缓存，需保证页面 defineOptions 中的 name 与此处一致，建议使用驼峰。
-                </template>
-                <el-icon class="ml-1 cursor-pointer">
-                  <QuestionFilled />
-                </el-icon>
-              </el-tooltip>
-            </div>
-          </template>
-          <el-input v-model="formData.routeName" placeholder="User" />
-        </el-form-item>
-
-        <el-form-item
-          v-if="formData.type == MenuTypeEnum.CATALOG || formData.type == MenuTypeEnum.MENU"
-          prop="routePath"
-        >
-          <template #label>
-            <div class="flex-y-center">
-              路由路径
-              <el-tooltip placement="bottom" effect="light">
-                <template #content>
-                  定义应用中不同页面对应的 URL 路径，目录需以 / 开头，菜单项不用。例如：安全管理目录
-                  /system，安全管理下的用户管理菜单 user。
-                </template>
-                <el-icon class="ml-1 cursor-pointer">
-                  <QuestionFilled />
-                </el-icon>
-              </el-tooltip>
-            </div>
-          </template>
-          <el-input
-            v-if="formData.type == MenuTypeEnum.CATALOG"
-            v-model="formData.routePath"
-            placeholder="system"
-          />
-          <el-input v-else v-model="formData.routePath" placeholder="/user" />
-        </el-form-item>
-
-        <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="component">
-          <template #label>
-            <div class="flex-y-center">
-              组件路径
-              <el-tooltip placement="bottom" effect="light">
-                <template #content>
-                  组件页面完整路径，相对于 src/views/，如 system/user/index，缺省后缀 .vue
-                </template>
-                <el-icon class="ml-1 cursor-pointer">
-                  <QuestionFilled />
-                </el-icon>
-              </el-tooltip>
-            </div>
-          </template>
-
-          <el-input v-model="formData.component" placeholder="system/user/index">
-            <template v-if="formData.type == MenuTypeEnum.MENU" #prepend>src/views/</template>
-            <template v-if="formData.type == MenuTypeEnum.MENU" #append>.vue</template>
-          </el-input>
-        </el-form-item>
-
-        <el-form-item v-if="formData.type == MenuTypeEnum.MENU">
-          <template #label>
-            <div class="flex-y-center">
-              路由参数
-              <el-tooltip placement="bottom" effect="light">
-                <template #content>
-                  组件页面使用 `useRoute().query.参数名` 获取路由参数值。
-                </template>
-                <el-icon class="ml-1 cursor-pointer">
-                  <QuestionFilled />
-                </el-icon>
-              </el-tooltip>
-            </div>
-          </template>
-
-          <div v-if="!formData.params || formData.params.length === 0">
-            <el-button type="success" plain @click="formData.params = [{ key: '', value: '' }]">
-              添加路由参数
-            </el-button>
-          </div>
-
-          <div v-else>
-            <div v-for="(item, index) in formData.params" :key="index" class="mb-[5px]">
-              <el-input v-model="item.key" placeholder="参数名" style="width: 100px" />
-
-              <span class="mx-1">=</span>
-
-              <el-input v-model="item.value" placeholder="参数值" style="width: 100px" />
-
-              <el-icon
-                v-if="formData.params.indexOf(item) === formData.params.length - 1"
-                class="ml-2 cursor-pointer color-[var(--el-color-success)]"
-                style="vertical-align: -0.15em"
-                @click="formData.params.push({ key: '', value: '' })"
-              >
-                <CirclePlusFilled />
-              </el-icon>
-              <el-icon
-                class="ml-2 cursor-pointer color-[var(--el-color-danger)]"
-                style="vertical-align: -0.15em"
-                @click="formData.params.splice(formData.params.indexOf(item), 1)"
-              >
-                <DeleteFilled />
-              </el-icon>
-            </div>
-          </div>
-        </el-form-item>
-
-        <el-form-item prop="visible" label="显示状态">
-          <el-radio-group v-model="formData.visible">
-            <el-radio :value="1">显示</el-radio>
-            <el-radio :value="0">隐藏</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="排序" prop="sort">
-          <el-input-number
-            v-model="formData.sort"
-            style="width: 100%"
-            controls-position="right"
-            :min="0"
-          />
-        </el-form-item>
-
-        <!-- 权限标识 -->
-        <el-form-item v-if="formData.type == MenuTypeEnum.BUTTON" label="权限标识" prop="perm">
-          <el-input v-model="formData.perm" placeholder="sys:user:add" />
-        </el-form-item>
-
-        <el-form-item v-if="formData.type !== MenuTypeEnum.BUTTON" label="图标" prop="icon">
-          <!-- 图标选择器 -->
-          <icon-select v-model="formData.icon" style="width: 100%" />
-        </el-form-item>
-
-        <el-form-item v-if="formData.type == MenuTypeEnum.CATALOG" label="跳转路由">
-          <el-input v-model="formData.redirect" placeholder="跳转路由" />
-        </el-form-item>
-      </el-form>
-
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button size="small" @click="handleCloseDialog">取 消</el-button>
-          <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    />
 
     <!-- 子权限配置对话框 -->
-    <el-dialog
+    <PermissionConfigDialog
       v-model="permissionDialog.visible"
-      :title="`${permissionDialog.parentMenuName} - 权限配置（包含列表按钮等）`"
-      width="60%"
-      draggable
+      :parent-menu-id="permissionDialog.parentMenuId"
+      :parent-menu-name="permissionDialog.parentMenuName"
+      :permission-data="permissionTableData"
+      @success="handlePermissionSuccess"
       @close="handleClosePermissionDialog"
-    >
-      <div class="permission-dialog-content">
-        <div class="permission-toolbar">
-          <el-button
-            v-hasPerm="'sys:menu:add'"
-            type="primary"
-            size="small"
-            icon="plus"
-            @click="handleAddPermission"
-          >
-            新增权限
-          </el-button>
-        </div>
-        <el-table
-          v-loading="permissionLoading"
-          :data="permissionTableData"
-          border
-          stripe
-          :style="{ width: '100%' }"
-          :max-height="400"
-        >
-          <el-table-column type="index" label="#" width="60" align="center" />
-          <el-table-column label="权限名称" prop="menuName" min-width="150" />
-          <el-table-column label="权限标识" prop="perm" min-width="200" />
-          <el-table-column label="排序" prop="sort" width="100" align="center" />
-          <el-table-column fixed="right" label="操作" width="150" align="center">
-            <template #default="scope">
-              <el-button
-                v-hasPerm="'sys:menu:edit'"
-                type="primary"
-                link
-                size="small"
-                icon="edit"
-                @click="handleEditPermission(scope.row)"
-              >
-                编辑
-              </el-button>
-              <el-button
-                v-hasPerm="'sys:menu:delete'"
-                type="danger"
-                link
-                size="small"
-                icon="delete"
-                @click="handleDeletePermission(scope.row.id)"
-              >
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </div>
+    />
 
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button size="small" @click="handleClosePermissionDialog">关 闭</el-button>
-        </div>
-      </template>
-    </el-dialog>
-
-    <!-- 权限编辑对话框 -->
-    <el-dialog
-      v-model="permissionFormDialog.visible"
-      :title="permissionFormDialog.title"
-      width="40%"
-      draggable
-      @close="handleClosePermissionFormDialog"
-    >
-      <el-form
-        ref="permissionFormRef"
-        :model="permissionFormData"
-        :rules="permissionRules"
-        label-width="100px"
-        class="permission-form"
-      >
-        <el-form-item label="权限名称" prop="name">
-          <el-input v-model="permissionFormData.name" placeholder="请输入权限名称" />
-        </el-form-item>
-        <el-form-item label="权限标识" prop="perm">
-          <el-input v-model="permissionFormData.perm" placeholder="sys:user:add" />
-        </el-form-item>
-        <el-form-item label="排序" prop="sort">
-          <el-input-number
-            v-model="permissionFormData.sort"
-            style="width: 100%"
-            controls-position="right"
-            :min="0"
-          />
-        </el-form-item>
-      </el-form>
-
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button size="small" @click="handleClosePermissionFormDialog">取 消</el-button>
-          <el-button type="primary" size="small" @click="handleSubmitPermission">确 定</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <!-- 导入对话框 -->
+    <MenuImportDialog v-model="importDialog.visible" @success="handleImportSuccess" />
   </div>
 </template>
 
@@ -447,23 +187,23 @@
 import { computed } from "vue";
 import { useWindowSize } from "@vueuse/core";
 import { Edit, Delete } from "@element-plus/icons-vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import MenuAPI, { MenuQuery, MenuForm, MenuVO } from "@/api/system/menu.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
+import MenuImportDialog from "./components/MenuImportDialog.vue";
+import MenuFormDialog from "./components/MenuFormDialog.vue";
+import PermissionConfigDialog from "./components/PermissionConfigDialog.vue";
 defineOptions({
   name: "SystemMenu",
   inheritAttrs: false,
 });
 
-const menuFormRef = ref();
-const props = {
-  label: "name",
-  children: "children",
-  value: "id",
-};
 const loading = ref(false);
 const dialog = reactive({
   title: "新增菜单",
   visible: false,
+  editData: null as MenuForm | null,
+  parentId: undefined as string | undefined,
 });
 
 // 子权限配置对话框
@@ -473,41 +213,16 @@ const permissionDialog = reactive({
   parentMenuName: "",
 });
 
+// 导入对话框
+const importDialog = reactive({
+  visible: false,
+});
+
 // 权限表格数据
 const permissionTableData = ref<MenuVO[]>([]);
-const permissionLoading = ref(false);
 
 // 按钮权限数据缓存map，key为parentId，value为该父菜单下的所有按钮类型子菜单
 const buttonPermissionMap = ref<Record<string, MenuVO[]>>({});
-
-// 权限表单对话框
-const permissionFormDialog = reactive({
-  visible: false,
-  title: "新增权限",
-  parentMenuId: "",
-});
-
-// 权限表单数据
-const permissionFormData = ref<{
-  id?: string;
-  name: string;
-  perm: string;
-  sort: number;
-}>({
-  id: undefined,
-  name: "",
-  perm: "",
-  sort: 1,
-});
-
-const permissionFormRef = ref();
-
-// 权限表单验证规则
-const permissionRules = reactive({
-  name: [{ required: true, message: "请输入权限名称", trigger: "blur" }],
-  perm: [{ required: true, message: "请输入权限标识", trigger: "blur" }],
-  sort: [{ required: true, message: "请输入排序", trigger: "blur" }],
-});
 
 // 查询参数
 const queryParams = reactive<MenuQuery>({
@@ -523,19 +238,6 @@ const rootMenus = ref<MenuVO[]>([]);
 const activeTabId = ref<string>("");
 // 顶级菜单下拉选项
 const menuOptions = ref();
-// 初始菜单表单数据
-const initialMenuFormData = ref<MenuForm>({
-  id: undefined,
-  parentId: "0",
-  visible: 1,
-  sort: 1,
-  type: MenuTypeEnum.MENU, // 默认菜单
-  alwaysShow: 1,
-  keepAlive: 1,
-  params: [],
-});
-// 菜单表单数据
-const formData = ref({ ...initialMenuFormData.value });
 const { height: windowHeight } = useWindowSize();
 const tabsRef = ref();
 // 计算表格最大高度：窗口高度 - 工具栏高度 - Tab头部高度 - 卡片padding - 其他边距
@@ -554,34 +256,6 @@ const tableMaxHeight = computed(() => {
     offset += 50; // 默认Tab头部高度
   }
   return Math.max(windowHeight.value - offset, 320);
-});
-// 表单验证规则
-const rules = reactive({
-  parentId: [{ required: true, message: "请选择父级菜单", trigger: "blur" }],
-  name: [{ required: true, message: "请输入菜单名称", trigger: "blur" }],
-  type: [{ required: true, message: "请选择菜单类型", trigger: "blur" }],
-  routeName: [{ required: true, message: "请输入路由名称", trigger: "blur" }],
-  routePath: [
-    { required: true, message: "请输入路由路径", trigger: "blur" },
-    {
-      validator: (rule: any, value: string, callback: any) => {
-        if (!value) {
-          callback();
-          return;
-        }
-        // 路由路径必须以 / 开头
-        if (!value.startsWith("/")) {
-          callback(new Error("路由路径必须以 / 开头"));
-          return;
-        }
-        callback();
-      },
-      trigger: "blur",
-    },
-  ],
-  component: [{ required: true, message: "请输入组件路径", trigger: "blur" }],
-  visible: [{ required: true, message: "请选择显示状态", trigger: "change" }],
-  perm: [{ required: true, message: "请输入权限码", trigger: "blur" }],
 });
 
 // 选择表格的行菜单ID
@@ -807,9 +481,9 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
          * 将后端菜单节点映射为表单模型并回填
          * @param {any} node 菜单节点（后端字段）
          */
-        const backfillFormFromNode = (node: any) => {
-          if (!node) return;
-          formData.value = {
+        const backfillFormFromNode = (node: any): MenuForm => {
+          if (!node) return {} as MenuForm;
+          return {
             id: node.id?.toString(),
             parentId: (node.parentId ?? "0")?.toString(),
             name: node.menuName ?? node.name ?? "",
@@ -817,7 +491,7 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
             routeName: node.routeName ?? "",
             routePath: node.routePath ?? "",
             component: node.component ?? "",
-            perm: node.perm ?? node.perm ?? "",
+            perm: node.perm ?? "",
             icon: node.icon ?? "",
             visible: Number(node.enable ?? node.visible ?? 1),
             sort: node.sort ?? 1,
@@ -832,88 +506,25 @@ function handleOpenDialog(parentId?: string, menuId?: string) {
         const currentTree = menuTableData.value as any[];
         const target = findMenuById(currentTree, menuId);
         if (target) {
-          backfillFormFromNode(target);
+          dialog.editData = backfillFormFromNode(target);
         } else {
           console.warn("在当前菜单树中未找到要编辑的节点: ", menuId);
+          dialog.editData = null;
         }
       } else {
         dialog.title = "新增菜单";
-        formData.value.parentId = parentId?.toString();
+        dialog.editData = null;
+        dialog.parentId = parentId?.toString();
       }
+      dialog.visible = true;
     });
 }
 
-// 菜单类型切换
-function handleMenuTypeChange() {
-  if (formData.value.type !== initialMenuFormData.value.type) {
-    if (formData.value.type === MenuTypeEnum.MENU) {
-      // 目录切换到菜单时，清空组件路径
-      if (initialMenuFormData.value.type === MenuTypeEnum.CATALOG) {
-        formData.value.component = "";
-      } else {
-        // 其他情况，保留原有的组件路径
-        formData.value.routePath = initialMenuFormData.value.routePath;
-        formData.value.component = initialMenuFormData.value.component;
-      }
-    }
-  }
-}
-
 /**
- * 提交表单
+ * 表单提交成功回调
  */
-function handleSubmit() {
-  menuFormRef.value.validate((isValid: boolean) => {
-    if (isValid) {
-      const menuId = formData.value.id;
-      if (menuId) {
-        //修改时父级菜单不能为当前菜单
-        if (formData.value.parentId == menuId) {
-          ElMessage.error("父级菜单不能为当前菜单");
-          return;
-        }
-        MenuAPI.update({
-          id: menuId,
-          parent_id: Number(formData.value.parentId),
-          menuName: formData.value.name,
-          sort: formData.value.sort,
-          route_path: formData.value.routePath,
-          type: formData.value.type,
-          icon: formData.value.icon,
-          redirect: formData.value.redirect,
-          component: formData.value.component,
-          route_name: formData.value.routeName,
-          enable: Number(formData.value.visible),
-          perm: formData.value.perm,
-          params: JSON.stringify(formData.value.params),
-        }).then(() => {
-          ElMessage.success("修改成功");
-          handleCloseDialog();
-          handleQuery();
-        });
-      } else {
-        const requestData = {
-          parent_id: Number(formData.value.parentId),
-          menuName: formData.value.name,
-          sort: formData.value.sort,
-          route_path: formData.value.routePath,
-          type: formData.value.type,
-          icon: formData.value.icon,
-          redirect: formData.value.redirect,
-          component: formData.value.component,
-          route_name: formData.value.routeName,
-          enable: Number(formData.value.visible),
-          perm: formData.value.perm,
-          params: JSON.stringify(formData.value.params),
-        };
-        MenuAPI.create(requestData).then(() => {
-          ElMessage.success("新增成功");
-          handleCloseDialog();
-          handleQuery();
-        });
-      }
-    }
-  });
+function handleFormSuccess() {
+  handleQuery();
 }
 
 // 删除菜单
@@ -945,25 +556,16 @@ function handleDelete(menuId: string) {
   );
 }
 
-function resetForm() {
-  menuFormRef.value.resetFields();
-  menuFormRef.value.clearValidate();
-  formData.value = {
-    id: undefined,
-    parentId: "0",
-    visible: 1,
-    sort: 1,
-    type: MenuTypeEnum.MENU, // 默认菜单
-    alwaysShow: 0,
-    keepAlive: 1,
-    params: [],
-  };
-}
-
-// 关闭弹窗
+/**
+ * 关闭对话框
+ */
+/**
+ * 关闭对话框
+ */
 function handleCloseDialog() {
   dialog.visible = false;
-  resetForm();
+  dialog.editData = null;
+  dialog.parentId = undefined;
 }
 
 /**
@@ -1003,129 +605,81 @@ function handleClosePermissionDialog() {
 }
 
 /**
- * 新增权限
+ * 权限配置成功回调
  */
-function handleAddPermission() {
-  permissionFormDialog.visible = true;
-  permissionFormDialog.title = "新增权限";
-  permissionFormDialog.parentMenuId = permissionDialog.parentMenuId;
-  permissionFormData.value = {
-    id: undefined,
-    name: "",
-    perm: "",
-    sort: permissionTableData.value.length + 1,
-  };
-}
-
-/**
- * 编辑权限
- * @param row 权限行数据
- */
-function handleEditPermission(row: MenuVO) {
-  permissionFormDialog.visible = true;
-  permissionFormDialog.title = "编辑权限";
-  permissionFormDialog.parentMenuId = permissionDialog.parentMenuId;
-  permissionFormData.value = {
-    id: row.id,
-    name: (row as any).menuName || row.name || "",
-    perm: row.perm || "",
-    sort: (row as any).sort || 1,
-  };
-}
-
-/**
- * 删除权限
- * @param menuId 菜单ID
- */
-function handleDeletePermission(menuId: string) {
-  if (!menuId) {
-    ElMessage.warning("请选择要删除的权限");
-    return;
-  }
-
-  ElMessageBox.confirm("确认删除该权限?", "警告", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  }).then(
-    () => {
-      permissionLoading.value = true;
-      MenuAPI.deleteById({ ids: [menuId] })
-        .then(() => {
-          ElMessage.success("删除成功");
-          // 重新查询数据以更新map
-          handleQuery().then(() => {
-            loadPermissionData(permissionDialog.parentMenuId);
-          });
-        })
-        .finally(() => {
-          permissionLoading.value = false;
-        });
-    },
-    () => {
-      ElMessage.info("已取消删除");
-    }
-  );
-}
-
-/**
- * 提交权限表单
- */
-function handleSubmitPermission() {
-  permissionFormRef.value.validate((isValid: boolean) => {
-    if (isValid) {
-      const menuId = permissionFormData.value.id;
-      if (menuId) {
-        // 编辑
-        MenuAPI.update({
-          id: menuId,
-          parent_id: Number(permissionFormDialog.parentMenuId),
-          menuName: permissionFormData.value.name,
-          sort: permissionFormData.value.sort,
-          type: MenuTypeEnum.BUTTON,
-          perm: permissionFormData.value.perm,
-        }).then(() => {
-          ElMessage.success("修改成功");
-          handleClosePermissionFormDialog();
-          // 重新查询数据以更新map
-          handleQuery().then(() => {
-            loadPermissionData(permissionDialog.parentMenuId);
-          });
-        });
-      } else {
-        // 新增
-        MenuAPI.create({
-          parent_id: Number(permissionFormDialog.parentMenuId),
-          menuName: permissionFormData.value.name,
-          sort: permissionFormData.value.sort,
-          type: MenuTypeEnum.BUTTON,
-          perm: permissionFormData.value.perm,
-        }).then(() => {
-          ElMessage.success("新增成功");
-          handleClosePermissionFormDialog();
-          // 重新查询数据以更新map
-          handleQuery().then(() => {
-            loadPermissionData(permissionDialog.parentMenuId);
-          });
-        });
-      }
+function handlePermissionSuccess() {
+  // 重新查询数据以更新map
+  handleQuery().then(() => {
+    if (permissionDialog.parentMenuId) {
+      loadPermissionData(permissionDialog.parentMenuId);
     }
   });
 }
 
 /**
- * 关闭权限表单对话框
+ * 打开导入对话框
  */
-function handleClosePermissionFormDialog() {
-  permissionFormDialog.visible = false;
-  permissionFormRef.value?.resetFields();
-  permissionFormRef.value?.clearValidate();
-  permissionFormData.value = {
-    id: undefined,
-    name: "",
-    perm: "",
-    sort: 1,
-  };
+function handleOpenImportDialog() {
+  importDialog.visible = true;
+}
+
+/**
+ * 导入成功回调
+ */
+function handleImportSuccess() {
+  handleQuery();
+}
+
+/**
+ * 导出菜单
+ */
+function handleExport() {
+  ElMessageBox.confirm("确认导出菜单数据?", "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "info",
+  })
+    .then(() => {
+      loading.value = true;
+      MenuAPI.menuExport({})
+        .then((response: any) => {
+          // responseType为blob时，response就是AxiosResponse，data是blob
+          const fileData = response.data || response;
+          const contentDisposition = response.headers?.["content-disposition"];
+          let fileName = "菜单数据.xlsx";
+          if (contentDisposition) {
+            const fileNameMatch = contentDisposition.match(
+              /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
+            );
+            if (fileNameMatch && fileNameMatch[1]) {
+              fileName = decodeURIComponent(fileNameMatch[1].replace(/['"]/g, ""));
+            }
+          }
+          const fileType =
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
+          const blob =
+            fileData instanceof Blob ? fileData : new Blob([fileData], { type: fileType });
+          const downloadUrl = window.URL.createObjectURL(blob);
+          const downloadLink = document.createElement("a");
+          downloadLink.href = downloadUrl;
+          downloadLink.download = fileName;
+          document.body.appendChild(downloadLink);
+          downloadLink.click();
+          document.body.removeChild(downloadLink);
+          window.URL.revokeObjectURL(downloadUrl);
+          ElMessage.success("导出成功");
+        })
+        .catch((error) => {
+          console.error("导出失败:", error);
+          ElMessage.error(error?.message || "导出失败");
+        })
+        .finally(() => {
+          loading.value = false;
+        });
+    })
+    .catch(() => {
+      ElMessage.info("已取消导出");
+    });
 }
 
 onMounted(() => {

@@ -1,0 +1,417 @@
+<template>
+  <el-dialog v-model="visible" :title="title" width="40%" draggable @close="handleClose">
+    <ElForm
+      ref="menuFormRef"
+      :model="formData"
+      :rules="rules"
+      label-width="100px"
+      class="menu-dialog-form"
+    >
+      <el-form-item label="父级菜单" prop="parentId">
+        <el-tree-select
+          v-model="formData.parentId"
+          placeholder="选择上级菜单"
+          :data="menuOptions"
+          :props="treeSelectProps"
+          filterable
+          check-strictly
+          :render-after-expand="false"
+        />
+      </el-form-item>
+
+      <el-form-item label="菜单名称" prop="name">
+        <el-input v-model="formData.name" placeholder="请输入菜单名称" />
+      </el-form-item>
+
+      <el-form-item label="菜单类型" prop="type">
+        <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">
+          <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>
+          <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>
+          <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item v-if="!(formData.type == MenuTypeEnum.BUTTON)" prop="routeName">
+        <template #label>
+          <div class="flex-y-center">
+            路由名称
+            <el-tooltip placement="bottom" effect="light">
+              <template #content>
+                如果需要开启缓存，需保证页面 defineOptions 中的 name 与此处一致，建议使用驼峰。
+              </template>
+              <el-icon class="ml-1 cursor-pointer">
+                <QuestionFilled />
+              </el-icon>
+            </el-tooltip>
+          </div>
+        </template>
+        <el-input v-model="formData.routeName" placeholder="User" />
+      </el-form-item>
+
+      <el-form-item
+        v-if="formData.type == MenuTypeEnum.CATALOG || formData.type == MenuTypeEnum.MENU"
+        prop="routePath"
+      >
+        <template #label>
+          <div class="flex-y-center">
+            路由路径
+            <el-tooltip placement="bottom" effect="light">
+              <template #content>
+                定义应用中不同页面对应的 URL 路径，目录需以 / 开头，菜单项不用。例如：安全管理目录
+                /system，安全管理下的用户管理菜单 user。
+              </template>
+              <el-icon class="ml-1 cursor-pointer">
+                <QuestionFilled />
+              </el-icon>
+            </el-tooltip>
+          </div>
+        </template>
+        <el-input
+          v-if="formData.type == MenuTypeEnum.CATALOG"
+          v-model="formData.routePath"
+          placeholder="system"
+        />
+        <el-input v-else v-model="formData.routePath" placeholder="/user" />
+      </el-form-item>
+
+      <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="component">
+        <template #label>
+          <div class="flex-y-center">
+            组件路径
+            <el-tooltip placement="bottom" effect="light">
+              <template #content>
+                组件页面完整路径，相对于 src/views/，如 system/user/index，缺省后缀 .vue
+              </template>
+              <el-icon class="ml-1 cursor-pointer">
+                <QuestionFilled />
+              </el-icon>
+            </el-tooltip>
+          </div>
+        </template>
+
+        <el-input v-model="formData.component" placeholder="system/user/index">
+          <template v-if="formData.type == MenuTypeEnum.MENU" #prepend>src/views/</template>
+          <template v-if="formData.type == MenuTypeEnum.MENU" #append>.vue</template>
+        </el-input>
+      </el-form-item>
+
+      <el-form-item v-if="formData.type == MenuTypeEnum.MENU">
+        <template #label>
+          <div class="flex-y-center">
+            路由参数
+            <el-tooltip placement="bottom" effect="light">
+              <template #content>组件页面使用 `useRoute().query.参数名` 获取路由参数值。</template>
+              <el-icon class="ml-1 cursor-pointer">
+                <QuestionFilled />
+              </el-icon>
+            </el-tooltip>
+          </div>
+        </template>
+
+        <div v-if="!formData.params || formData.params.length === 0">
+          <el-button type="success" plain @click="formData.params = [{ key: '', value: '' }]">
+            添加路由参数
+          </el-button>
+        </div>
+
+        <div v-else>
+          <div v-for="(item, index) in formData.params" :key="index" class="mb-[5px]">
+            <el-input v-model="item.key" placeholder="参数名" style="width: 100px" />
+
+            <span class="mx-1">=</span>
+
+            <el-input v-model="item.value" placeholder="参数值" style="width: 100px" />
+
+            <el-icon
+              v-if="formData.params.indexOf(item) === formData.params.length - 1"
+              class="ml-2 cursor-pointer color-[var(--el-color-success)]"
+              style="vertical-align: -0.15em"
+              @click="formData.params.push({ key: '', value: '' })"
+            >
+              <CirclePlusFilled />
+            </el-icon>
+            <el-icon
+              class="ml-2 cursor-pointer color-[var(--el-color-danger)]"
+              style="vertical-align: -0.15em"
+              @click="formData.params.splice(formData.params.indexOf(item), 1)"
+            >
+              <DeleteFilled />
+            </el-icon>
+          </div>
+        </div>
+      </el-form-item>
+
+      <el-form-item prop="visible" label="显示状态">
+        <el-radio-group v-model="formData.visible">
+          <el-radio :value="1">显示</el-radio>
+          <el-radio :value="0">隐藏</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item label="排序" prop="sort">
+        <el-input-number
+          v-model="formData.sort"
+          style="width: 100%"
+          controls-position="right"
+          :min="0"
+        />
+      </el-form-item>
+
+      <!-- 权限标识 -->
+      <el-form-item v-if="formData.type == MenuTypeEnum.BUTTON" label="权限标识" prop="perm">
+        <el-input v-model="formData.perm" placeholder="sys:user:add" />
+      </el-form-item>
+
+      <el-form-item v-if="formData.type !== MenuTypeEnum.BUTTON" label="图标" prop="icon">
+        <!-- 图标选择器 -->
+        <icon-select v-model="formData.icon" style="width: 100%" />
+      </el-form-item>
+
+      <el-form-item v-if="formData.type == MenuTypeEnum.CATALOG" label="跳转路由">
+        <el-input v-model="formData.redirect" placeholder="跳转路由" />
+      </el-form-item>
+    </ElForm>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button size="small" @click="handleClose">取 消</el-button>
+        <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, watch } from "vue";
+import { ElMessage, ElForm } from "element-plus";
+import { QuestionFilled, CirclePlusFilled, DeleteFilled } from "@element-plus/icons-vue";
+import MenuAPI from "@/api/system/menu.api";
+import type { MenuForm } from "@/api/system/menu.api";
+import { MenuTypeEnum } from "@/enums/system/menu.enum";
+
+const emit = defineEmits<{
+  success: [];
+  close: [];
+}>();
+
+const props = defineProps<{
+  modelValue: boolean;
+  title?: string;
+  menuOptions?: any[];
+  editData?:
+    | (Partial<MenuForm> & {
+        type?: number;
+        alwaysShow?: number;
+        keepAlive?: number;
+        params?: Array<{ key: string; value: string }>;
+      })
+    | null;
+  parentId?: string;
+}>();
+
+const visible = defineModel<boolean>("modelValue", {
+  required: true,
+  default: false,
+});
+
+const menuFormRef = ref<InstanceType<typeof ElForm>>();
+
+const treeSelectProps = {
+  label: "name",
+  children: "children",
+  value: "id",
+};
+
+// 初始菜单表单数据
+const initialMenuFormData: Partial<MenuForm> & {
+  type?: number;
+  alwaysShow?: number;
+  keepAlive?: number;
+  params?: Array<{ key: string; value: string }>;
+} = {
+  id: undefined,
+  parentId: "0",
+  visible: 1,
+  sort: 1,
+  type: MenuTypeEnum.MENU,
+  alwaysShow: 1,
+  keepAlive: 1,
+  params: [],
+};
+
+// 菜单表单数据
+const formData = ref<
+  Partial<MenuForm> & {
+    type?: number;
+    alwaysShow?: number;
+    keepAlive?: number;
+    params?: Array<{ key: string; value: string }>;
+  }
+>({ ...initialMenuFormData });
+
+// 表单验证规则
+const rules = reactive({
+  parentId: [{ required: true, message: "请选择父级菜单", trigger: "blur" }],
+  name: [{ required: true, message: "请输入菜单名称", trigger: "blur" }],
+  type: [{ required: true, message: "请选择菜单类型", trigger: "blur" }],
+  routeName: [{ required: true, message: "请输入路由名称", trigger: "blur" }],
+  routePath: [
+    { required: true, message: "请输入路由路径", trigger: "blur" },
+    {
+      validator: (rule: any, value: string, callback: any) => {
+        if (!value) {
+          callback();
+          return;
+        }
+        // 路由路径必须以 / 开头
+        if (!value.startsWith("/")) {
+          callback(new Error("路由路径必须以 / 开头"));
+          return;
+        }
+        callback();
+      },
+      trigger: "blur",
+    },
+  ],
+  component: [{ required: true, message: "请输入组件路径", trigger: "blur" }],
+  visible: [{ required: true, message: "请选择显示状态", trigger: "change" }],
+  perm: [{ required: true, message: "请输入权限码", trigger: "blur" }],
+});
+
+// 监听editData变化，回填表单
+watch(
+  () => props.editData,
+  (newData) => {
+    if (newData) {
+      formData.value = { ...newData };
+    } else {
+      resetForm();
+    }
+  },
+  { immediate: true, deep: true }
+);
+
+// 监听parentId变化
+watch(
+  () => props.parentId,
+  (newParentId) => {
+    if (newParentId && !props.editData) {
+      formData.value.parentId = newParentId;
+    }
+  },
+  { immediate: true }
+);
+
+// 监听visible变化，重置表单
+watch(visible, (newValue) => {
+  if (newValue) {
+    if (props.editData) {
+      formData.value = { ...props.editData };
+    } else {
+      resetForm();
+      if (props.parentId) {
+        formData.value.parentId = props.parentId;
+      }
+    }
+  } else {
+    resetForm();
+  }
+});
+
+/**
+ * 重置表单
+ */
+function resetForm() {
+  menuFormRef.value?.resetFields();
+  menuFormRef.value?.clearValidate();
+  formData.value = { ...initialMenuFormData };
+}
+
+/**
+ * 菜单类型切换
+ */
+function handleMenuTypeChange() {
+  // 菜单类型切换时的处理逻辑
+  // 如果需要清空某些字段，可以在这里处理
+}
+
+/**
+ * 提交表单
+ */
+function handleSubmit() {
+  menuFormRef.value?.validate((isValid: boolean) => {
+    if (isValid) {
+      const menuId = formData.value.id;
+      if (menuId) {
+        //修改时父级菜单不能为当前菜单
+        if (formData.value.parentId == menuId) {
+          ElMessage.error("父级菜单不能为当前菜单");
+          return;
+        }
+        MenuAPI.update({
+          id: menuId,
+          parent_id: Number(formData.value.parentId),
+          menuName: formData.value.name,
+          sort: formData.value.sort,
+          route_path: formData.value.routePath,
+          type: formData.value.type,
+          icon: formData.value.icon,
+          redirect: formData.value.redirect,
+          component: formData.value.component,
+          route_name: formData.value.routeName,
+          enable: Number(formData.value.visible),
+          perm: formData.value.perm,
+          params: JSON.stringify(formData.value.params),
+        }).then(() => {
+          ElMessage.success("修改成功");
+          handleClose();
+          emit("success");
+        });
+      } else {
+        const requestData = {
+          parent_id: Number(formData.value.parentId),
+          menuName: formData.value.name,
+          sort: formData.value.sort,
+          route_path: formData.value.routePath,
+          type: formData.value.type,
+          icon: formData.value.icon,
+          redirect: formData.value.redirect,
+          component: formData.value.component,
+          route_name: formData.value.routeName,
+          enable: Number(formData.value.visible),
+          perm: formData.value.perm,
+          params: JSON.stringify(formData.value.params),
+        };
+        MenuAPI.create(requestData).then(() => {
+          ElMessage.success("新增成功");
+          handleClose();
+          emit("success");
+        });
+      }
+    }
+  });
+}
+
+/**
+ * 关闭对话框
+ */
+function handleClose() {
+  visible.value = false;
+  emit("close");
+}
+</script>
+
+<style lang="scss" scoped>
+.menu-dialog-form {
+  .el-form-item__content {
+    width: 100%;
+  }
+  .el-input,
+  .el-select,
+  .el-tree-select,
+  .el-cascader,
+  .el-input-number,
+  .el-date-editor,
+  .el-textarea {
+    width: 100%;
+  }
+}
+</style>

@@ -1,0 +1,199 @@
+<template>
+  <el-dialog v-model="visible" title="导入菜单" width="600px" draggable @close="handleClose">
+    <ElForm
+      ref="importFormRef"
+      :model="importFormData"
+      :rules="importFormRules"
+      label-width="100px"
+    >
+      <el-form-item label="选择文件" prop="files">
+        <el-upload
+          ref="uploadRef"
+          v-model:file-list="importFormData.files"
+          class="w-full"
+          accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+          :drag="true"
+          :limit="1"
+          :auto-upload="false"
+          :on-exceed="handleFileExceed"
+        >
+          <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
+          <div class="el-upload__text">
+            将文件拖到此处，或
+            <em>点击上传</em>
+          </div>
+          <template #tip>
+            <div class="el-upload__tip">
+              格式为*.xlsx / *.xls，文件不超过一个
+              <el-link
+                type="primary"
+                icon="download"
+                underline="never"
+                @click="handleDownloadTemplate"
+              >
+                下载模板
+              </el-link>
+            </div>
+          </template>
+        </el-upload>
+      </el-form-item>
+    </ElForm>
+
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button size="small" @click="handleClose">取 消</el-button>
+        <el-button
+          type="primary"
+          size="small"
+          :disabled="importFormData.files.length === 0"
+          :loading="loading"
+          @click="handleSubmit"
+        >
+          确 定
+        </el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import { reactive, ref, watch } from "vue";
+import {
+  ElMessage,
+  ElForm,
+  type UploadInstance,
+  type UploadRawFile,
+  type UploadUserFile,
+} from "element-plus";
+import { UploadFilled } from "@element-plus/icons-vue";
+import { genFileId } from "element-plus";
+import MenuAPI from "@/api/system/menu.api";
+
+const emit = defineEmits(["success"]);
+
+const visible = defineModel<boolean>("modelValue", {
+  required: true,
+  default: false,
+});
+
+const loading = ref(false);
+const importFormRef = ref<InstanceType<typeof ElForm>>();
+const uploadRef = ref<UploadInstance>();
+
+const importFormData = reactive<{
+  files: UploadUserFile[];
+}>({
+  files: [],
+});
+
+const importFormRules = {
+  files: [{ required: true, message: "请选择文件", trigger: "change" }],
+};
+
+// 监听visible变化，重置表单
+watch(visible, (newValue) => {
+  if (newValue) {
+    importFormData.files = [];
+    importFormRef.value?.clearValidate();
+  }
+});
+
+/**
+ * 文件超出个数限制
+ */
+function handleFileExceed(files: File[]) {
+  const file = files[0] as UploadRawFile;
+  file.uid = genFileId();
+  uploadRef.value!.handleStart(file);
+}
+
+/**
+ * 下载导入模板
+ */
+function handleDownloadTemplate() {
+  MenuAPI.menuTemplateDownload()
+    .then((response: any) => {
+      // responseType为blob时，response就是AxiosResponse，data是blob
+      const fileData = response.data || response;
+      const fileName = "菜单导入模板.xlsx";
+      const fileType =
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
+      const blob = fileData instanceof Blob ? fileData : new Blob([fileData], { type: fileType });
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = fileName;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+      window.URL.revokeObjectURL(downloadUrl);
+      ElMessage.success("模板下载成功");
+    })
+    .catch((error) => {
+      console.error("下载模板失败:", error);
+      ElMessage.error(error?.message || "下载模板失败");
+    });
+}
+
+/**
+ * 提交导入
+ */
+function handleSubmit() {
+  importFormRef.value?.validate((valid: boolean) => {
+    if (valid) {
+      if (!importFormData.files.length) {
+        ElMessage.warning("请选择文件");
+        return;
+      }
+      handleImport();
+    }
+  });
+}
+
+/**
+ * 执行导入
+ */
+function handleImport() {
+  const file = importFormData.files[0].raw as File;
+  if (!file) {
+    ElMessage.warning("请选择文件");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  loading.value = true;
+  MenuAPI.menuImport(formData)
+    .then(() => {
+      ElMessage.success("导入成功");
+      handleClose();
+      emit("success");
+    })
+    .catch((error) => {
+      console.error("导入失败:", error);
+      ElMessage.error(error?.message || "导入失败");
+    })
+    .finally(() => {
+      loading.value = false;
+    });
+}
+
+/**
+ * 关闭对话框
+ */
+function handleClose() {
+  visible.value = false;
+  importFormRef.value?.resetFields();
+  importFormRef.value?.clearValidate();
+  importFormData.files = [];
+}
+</script>
+
+<style lang="scss" scoped>
+.el-upload__tip {
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+</style>
