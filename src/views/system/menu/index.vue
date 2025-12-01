@@ -24,88 +24,128 @@
       </div>
 
       <div class="table-wrapper">
-        <el-table
-          ref="dataTableRef"
-          v-loading="loading"
-          row-key="id"
-          :data="menuTableData"
-          default-expand-all
-          :tree-props="{
-            children: 'children',
-            hasChildren: 'hasChildren',
-          }"
-          :max-height="tableMaxHeight"
-          class="data-table__content"
-          stripe
-          border
-          @row-click="handleRowClick"
+        <el-tabs
+          ref="tabsRef"
+          v-model="activeTabId"
+          type="card"
+          class="menu-tabs"
+          @tab-click="handleTabClick"
         >
-          <el-table-column label="菜单名称" min-width="150">
-            <template #default="scope">
-              <div class="menu-name-cell">
-                <template v-if="scope.row.icon && scope.row.icon.startsWith('el-icon')">
-                  <el-icon class="menu-name-icon">
-                    <component :is="scope.row.icon.replace('el-icon-', '')" />
-                  </el-icon>
+          <el-tab-pane v-for="rootMenu in rootMenus" :key="rootMenu.id" :name="rootMenu.id || ''">
+            <template #label>
+              <span class="tab-label">
+                <span>{{ (rootMenu as any).menuName || rootMenu.name }}</span>
+                <el-dropdown
+                  trigger="click"
+                  @command="(command) => handleRootMenuAction(command, rootMenu)"
+                >
+                  <el-button link size="small" icon="Setting" class="tab-config-btn" @click.stop />
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="edit" :icon="Edit">编辑</el-dropdown-item>
+                      <el-dropdown-item command="delete" :icon="Delete" divided>
+                        删除
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </span>
+            </template>
+            <el-table
+              ref="dataTableRef"
+              v-loading="loading"
+              row-key="id"
+              :data="getMenuChildren(rootMenu.id)"
+              default-expand-all
+              :tree-props="{
+                children: 'children',
+                hasChildren: 'hasChildren',
+              }"
+              :max-height="tableMaxHeight"
+              class="data-table__content"
+              stripe
+              border
+              @row-click="handleRowClick"
+            >
+              <el-table-column label="菜单名称" min-width="150">
+                <template #default="scope">
+                  <div class="menu-name-cell">
+                    <template v-if="scope.row.icon && scope.row.icon.startsWith('el-icon')">
+                      <el-icon class="menu-name-icon">
+                        <component :is="scope.row.icon.replace('el-icon-', '')" />
+                      </el-icon>
+                    </template>
+                    <template v-else-if="scope.row.icon">
+                      <div :class="`i-svg:${scope.row.icon}`" class="menu-name-icon" />
+                    </template>
+                    <span class="menu-name-text">{{ scope.row.menuName }}</span>
+                  </div>
                 </template>
-                <template v-else-if="scope.row.icon">
-                  <div :class="`i-svg:${scope.row.icon}`" class="menu-name-icon" />
+              </el-table-column>
+
+              <el-table-column label="类型" align="center" width="80">
+                <template #default="scope">
+                  <el-tag v-if="scope.row.type === MenuTypeEnum.CATALOG" type="warning">
+                    目录
+                  </el-tag>
+                  <el-tag v-if="scope.row.type === MenuTypeEnum.MENU" type="success">菜单</el-tag>
+                  <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="primary">按钮</el-tag>
                 </template>
-                <span class="menu-name-text">{{ scope.row.menuName }}</span>
-              </div>
-            </template>
-          </el-table-column>
+              </el-table-column>
+              <el-table-column label="路由名称" align="left" width="auto" prop="routeName" />
 
-          <el-table-column label="类型" align="center" width="80">
-            <template #default="scope">
-              <el-tag v-if="scope.row.type === MenuTypeEnum.CATALOG" type="warning">目录</el-tag>
-              <el-tag v-if="scope.row.type === MenuTypeEnum.MENU" type="success">菜单</el-tag>
-              <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="primary">按钮</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="路由名称" align="left" width="auto" prop="routeName" />
+              <el-table-column label="路由路径" align="left" width="auto" prop="routePath" />
+              <el-table-column label="组件路径" align="left" width="auto" prop="component" />
+              <el-table-column label="跳转路径" align="left" width="auto" prop="redirect" />
+              <!-- <el-table-column label="权限标识" align="center" min-width="220" prop="perm" /> -->
+              <el-table-column label="排序" align="center" width="auto" prop="sort" />
+              <el-table-column fixed="right" align="left" label="操作" min-width="250">
+                <template #default="scope">
+                  <el-button
+                    v-hasPerm="'sys:menu:edit'"
+                    type="primary"
+                    link
+                    size="small"
+                    @click.stop="handleOpenDialog(undefined, scope.row.id)"
+                  >
+                    编辑
+                  </el-button>
+                  <el-button
+                    v-if="scope.row.type == MenuTypeEnum.CATALOG"
+                    v-hasPerm="'sys:menu:add'"
+                    type="primary"
+                    link
+                    size="small"
+                    @click.stop="handleOpenDialog(scope.row.id)"
+                  >
+                    添加子菜单
+                  </el-button>
 
-          <el-table-column label="路由路径" align="left" width="auto" prop="routePath" />
-          <el-table-column label="组件路径" align="left" width="auto" prop="component" />
-          <el-table-column label="跳转路径" align="left" width="auto" prop="redirect" />
-          <el-table-column label="权限标识" align="center" min-width="220" prop="perm" />
-          <el-table-column label="排序" align="center" width="auto" prop="sort" />
-          <el-table-column fixed="right" align="left" label="操作" width="260">
-            <template #default="scope">
-              <el-button
-                v-hasPerm="'sys:menu:edit'"
-                type="primary"
-                link
-                size="small"
-                icon="edit"
-                @click.stop="handleOpenDialog(undefined, scope.row.id)"
-              >
-                编辑
-              </el-button>
-              <el-button
-                v-if="scope.row.type == MenuTypeEnum.CATALOG || scope.row.type == MenuTypeEnum.MENU"
-                v-hasPerm="'sys:menu:add'"
-                type="primary"
-                link
-                size="small"
-                icon="plus"
-                @click.stop="handleOpenDialog(scope.row.id)"
-              >
-                添加子菜单
-              </el-button>
-              <el-button
-                v-hasPerm="'sys:menu:delete'"
-                type="danger"
-                link
-                size="small"
-                icon="delete"
-                @click.stop="handleDelete(scope.row.id)"
-              >
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+                  <el-button
+                    v-if="scope.row.type == MenuTypeEnum.MENU"
+                    v-hasPerm="'sys:menu:edit'"
+                    type="primary"
+                    link
+                    size="small"
+                    @click.stop="handleOpenPermissionDialog(scope.row)"
+                  >
+                    权限配置
+                  </el-button>
+
+                  <el-button
+                    v-hasPerm="'sys:menu:delete'"
+                    type="danger"
+                    link
+                    size="small"
+                    @click.stop="handleDelete(scope.row.id)"
+                  >
+                    删除
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+        </el-tabs>
       </div>
     </el-card>
 
@@ -295,12 +335,118 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 子权限配置对话框 -->
+    <el-dialog
+      v-model="permissionDialog.visible"
+      :title="`${permissionDialog.parentMenuName} - 权限配置（包含列表按钮等）`"
+      width="60%"
+      draggable
+      @close="handleClosePermissionDialog"
+    >
+      <div class="permission-dialog-content">
+        <div class="permission-toolbar">
+          <el-button
+            v-hasPerm="'sys:menu:add'"
+            type="primary"
+            size="small"
+            icon="plus"
+            @click="handleAddPermission"
+          >
+            新增权限
+          </el-button>
+        </div>
+        <el-table
+          v-loading="permissionLoading"
+          :data="permissionTableData"
+          border
+          stripe
+          :style="{ width: '100%' }"
+          :max-height="400"
+        >
+          <el-table-column type="index" label="#" width="60" align="center" />
+          <el-table-column label="权限名称" prop="menuName" min-width="150" />
+          <el-table-column label="权限标识" prop="perm" min-width="200" />
+          <el-table-column label="排序" prop="sort" width="100" align="center" />
+          <el-table-column fixed="right" label="操作" width="150" align="center">
+            <template #default="scope">
+              <el-button
+                v-hasPerm="'sys:menu:edit'"
+                type="primary"
+                link
+                size="small"
+                icon="edit"
+                @click="handleEditPermission(scope.row)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPerm="'sys:menu:delete'"
+                type="danger"
+                link
+                size="small"
+                icon="delete"
+                @click="handleDeletePermission(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button size="small" @click="handleClosePermissionDialog">关 闭</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- 权限编辑对话框 -->
+    <el-dialog
+      v-model="permissionFormDialog.visible"
+      :title="permissionFormDialog.title"
+      width="40%"
+      draggable
+      @close="handleClosePermissionFormDialog"
+    >
+      <el-form
+        ref="permissionFormRef"
+        :model="permissionFormData"
+        :rules="permissionRules"
+        label-width="100px"
+        class="permission-form"
+      >
+        <el-form-item label="权限名称" prop="name">
+          <el-input v-model="permissionFormData.name" placeholder="请输入权限名称" />
+        </el-form-item>
+        <el-form-item label="权限标识" prop="perm">
+          <el-input v-model="permissionFormData.perm" placeholder="sys:user:add" />
+        </el-form-item>
+        <el-form-item label="排序" prop="sort">
+          <el-input-number
+            v-model="permissionFormData.sort"
+            style="width: 100%"
+            controls-position="right"
+            :min="0"
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button size="small" @click="handleClosePermissionFormDialog">取 消</el-button>
+          <el-button type="primary" size="small" @click="handleSubmitPermission">确 定</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { useWindowSize } from "@vueuse/core";
+import { Edit, Delete } from "@element-plus/icons-vue";
 import MenuAPI, { MenuQuery, MenuForm, MenuVO } from "@/api/system/menu.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
 defineOptions({
@@ -320,12 +466,61 @@ const dialog = reactive({
   visible: false,
 });
 
+// 子权限配置对话框
+const permissionDialog = reactive({
+  visible: false,
+  parentMenuId: "",
+  parentMenuName: "",
+});
+
+// 权限表格数据
+const permissionTableData = ref<MenuVO[]>([]);
+const permissionLoading = ref(false);
+
+// 按钮权限数据缓存map，key为parentId，value为该父菜单下的所有按钮类型子菜单
+const buttonPermissionMap = ref<Record<string, MenuVO[]>>({});
+
+// 权限表单对话框
+const permissionFormDialog = reactive({
+  visible: false,
+  title: "新增权限",
+  parentMenuId: "",
+});
+
+// 权限表单数据
+const permissionFormData = ref<{
+  id?: string;
+  name: string;
+  perm: string;
+  sort: number;
+}>({
+  id: undefined,
+  name: "",
+  perm: "",
+  sort: 1,
+});
+
+const permissionFormRef = ref();
+
+// 权限表单验证规则
+const permissionRules = reactive({
+  name: [{ required: true, message: "请输入权限名称", trigger: "blur" }],
+  perm: [{ required: true, message: "请输入权限标识", trigger: "blur" }],
+  sort: [{ required: true, message: "请输入排序", trigger: "blur" }],
+});
+
 // 查询参数
 const queryParams = reactive<MenuQuery>({
   types: [0, 1, 2] as any,
 });
 // 菜单表格数据
 const menuTableData = ref<MenuVO[]>([]);
+// 原始菜单数据（包含所有数据，用于构建Tab和查找）
+const allMenuData = ref<MenuVO[]>([]);
+// 根菜单列表（用于Tab页）
+const rootMenus = ref<MenuVO[]>([]);
+// 当前激活的Tab ID
+const activeTabId = ref<string>("");
 // 顶级菜单下拉选项
 const menuOptions = ref();
 // 初始菜单表单数据
@@ -342,8 +537,24 @@ const initialMenuFormData = ref<MenuForm>({
 // 菜单表单数据
 const formData = ref({ ...initialMenuFormData.value });
 const { height: windowHeight } = useWindowSize();
-const TABLE_OFFSET_HEIGHT = 200;
-const tableMaxHeight = computed(() => Math.max(windowHeight.value - TABLE_OFFSET_HEIGHT, 320));
+const tabsRef = ref();
+// 计算表格最大高度：窗口高度 - 工具栏高度 - Tab头部高度 - 卡片padding - 其他边距
+const tableMaxHeight = computed(() => {
+  // 基础偏移：工具栏约60px，卡片padding约20px，其他边距约30px
+  let offset = 220;
+  // 动态获取Tab头部高度（如果存在）
+  if (tabsRef.value?.$el) {
+    const tabHeader = tabsRef.value.$el.querySelector(".el-tabs__header");
+    if (tabHeader) {
+      offset += tabHeader.offsetHeight || 50;
+    } else {
+      offset += 50; // 默认Tab头部高度
+    }
+  } else {
+    offset += 50; // 默认Tab头部高度
+  }
+  return Math.max(windowHeight.value - offset, 320);
+});
 // 表单验证规则
 const rules = reactive({
   parentId: [{ required: true, message: "请选择父级菜单", trigger: "blur" }],
@@ -376,17 +587,122 @@ const rules = reactive({
 // 选择表格的行菜单ID
 const selectedMenuId = ref<string | undefined>();
 
+/**
+ * 递归过滤掉按钮类型的节点
+ * @param items 菜单项数组
+ * @returns 过滤后的菜单项数组
+ */
+function filterButtonNodes(items: MenuVO[]): MenuVO[] {
+  return items
+    .filter((item) => item.type !== MenuTypeEnum.BUTTON)
+    .map((item) => {
+      const filteredItem = { ...item };
+      if (item.children && item.children.length > 0) {
+        filteredItem.children = filterButtonNodes(item.children);
+      }
+      return filteredItem;
+    });
+}
+
+/**
+ * 构建按钮权限数据map
+ * @param items 菜单项数组
+ * @param map 按钮权限map
+ */
+function buildButtonPermissionMap(items: MenuVO[], map: Record<string, MenuVO[]>) {
+  for (const item of items) {
+    // 如果是按钮类型，添加到对应父菜单的map中
+    if (item.type === MenuTypeEnum.BUTTON && item.parentId) {
+      const parentId = item.parentId;
+      if (!map[parentId]) {
+        map[parentId] = [];
+      }
+      map[parentId].push(item);
+    }
+    // 递归处理子节点
+    if (item.children && item.children.length > 0) {
+      buildButtonPermissionMap(item.children, map);
+    }
+  }
+}
+
+/**
+ * 获取根菜单列表（parentId为"0"或undefined的菜单）
+ */
+function getRootMenus(menus: MenuVO[]): MenuVO[] {
+  return menus.filter((menu) => !menu.parentId || menu.parentId === "0");
+}
+
+/**
+ * 根据父菜单ID获取子菜单列表
+ * @param parentId 父菜单ID
+ */
+function getMenuChildren(parentId: string | undefined): MenuVO[] {
+  if (!parentId) return [];
+  // 直接从menuTableData中查找对应的根菜单，返回其children
+  const rootMenu = menuTableData.value.find((menu) => menu.id === parentId);
+  return rootMenu?.children || [];
+}
+
 // 查询菜单
 function handleQuery() {
   loading.value = true;
-  MenuAPI.getRoutes(queryParams)
+  // 保存当前激活的Tab ID，用于判断是否需要切换
+  const currentActiveTabId = activeTabId.value;
+  return MenuAPI.getRoutes(queryParams)
     .then((data) => {
-      menuTableData.value = data.result;
+      // 保存原始数据
+      allMenuData.value = data.result;
+      // 构建按钮权限map
+      buttonPermissionMap.value = {};
+      buildButtonPermissionMap(data.result, buttonPermissionMap.value);
+      // 过滤掉按钮类型的节点
+      menuTableData.value = filterButtonNodes(data.result);
+      // 获取根菜单列表
+      rootMenus.value = getRootMenus(menuTableData.value);
+      // 检查当前激活的Tab是否还存在
+      const currentTabExists = rootMenus.value.some((menu) => menu.id === currentActiveTabId);
+      // 如果当前激活的Tab不存在了，或者没有激活的Tab，激活第一个Tab
+      if (rootMenus.value.length > 0) {
+        if (!currentTabExists || !activeTabId.value) {
+          activeTabId.value = rootMenus.value[0].id || "";
+        }
+      } else {
+        activeTabId.value = "";
+      }
     })
     .finally(() => {
       loading.value = false;
     });
 }
+
+/**
+ * Tab点击事件
+ */
+function handleTabClick(tab: any) {
+  activeTabId.value = tab.paneName;
+}
+
+/**
+ * 根菜单操作（编辑/删除）
+ * @param command 操作命令
+ * @param rootMenu 根菜单数据
+ */
+function handleRootMenuAction(command: string, rootMenu: MenuVO) {
+  if (command === "edit") {
+    // 编辑根菜单
+    if (rootMenu.id) {
+      handleOpenDialog(undefined, rootMenu.id);
+    }
+  } else if (command === "delete") {
+    // 删除根菜单
+    if (rootMenu.id) {
+      handleDelete(rootMenu.id);
+      // handleQuery 会在删除成功后自动调用，并在其中处理Tab切换逻辑
+    }
+  }
+}
+
 // 行点击事件
 function handleRowClick(row: MenuVO) {
   selectedMenuId.value = row.id;
@@ -650,6 +966,168 @@ function handleCloseDialog() {
   resetForm();
 }
 
+/**
+ * 打开子权限配置对话框
+ * @param row 当前菜单行数据
+ */
+function handleOpenPermissionDialog(row: MenuVO) {
+  if (!row.id) {
+    ElMessage.warning("菜单ID不存在");
+    return;
+  }
+  permissionDialog.visible = true;
+  permissionDialog.parentMenuId = row.id;
+  permissionDialog.parentMenuName = (row as any).menuName || row.name || "";
+  loadPermissionData(row.id);
+}
+
+/**
+ * 加载权限数据（按钮类型的子菜单）
+ * @param parentId 父菜单ID
+ */
+function loadPermissionData(parentId: string) {
+  if (!parentId) {
+    ElMessage.warning("父菜单ID不存在");
+    return;
+  }
+  // 直接从map中获取数据，无需调用API
+  permissionTableData.value = buttonPermissionMap.value[parentId] || [];
+}
+
+/**
+ * 关闭子权限配置对话框
+ */
+function handleClosePermissionDialog() {
+  permissionDialog.visible = false;
+  permissionTableData.value = [];
+}
+
+/**
+ * 新增权限
+ */
+function handleAddPermission() {
+  permissionFormDialog.visible = true;
+  permissionFormDialog.title = "新增权限";
+  permissionFormDialog.parentMenuId = permissionDialog.parentMenuId;
+  permissionFormData.value = {
+    id: undefined,
+    name: "",
+    perm: "",
+    sort: permissionTableData.value.length + 1,
+  };
+}
+
+/**
+ * 编辑权限
+ * @param row 权限行数据
+ */
+function handleEditPermission(row: MenuVO) {
+  permissionFormDialog.visible = true;
+  permissionFormDialog.title = "编辑权限";
+  permissionFormDialog.parentMenuId = permissionDialog.parentMenuId;
+  permissionFormData.value = {
+    id: row.id,
+    name: (row as any).menuName || row.name || "",
+    perm: row.perm || "",
+    sort: (row as any).sort || 1,
+  };
+}
+
+/**
+ * 删除权限
+ * @param menuId 菜单ID
+ */
+function handleDeletePermission(menuId: string) {
+  if (!menuId) {
+    ElMessage.warning("请选择要删除的权限");
+    return;
+  }
+
+  ElMessageBox.confirm("确认删除该权限?", "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(
+    () => {
+      permissionLoading.value = true;
+      MenuAPI.deleteById({ ids: [menuId] })
+        .then(() => {
+          ElMessage.success("删除成功");
+          // 重新查询数据以更新map
+          handleQuery().then(() => {
+            loadPermissionData(permissionDialog.parentMenuId);
+          });
+        })
+        .finally(() => {
+          permissionLoading.value = false;
+        });
+    },
+    () => {
+      ElMessage.info("已取消删除");
+    }
+  );
+}
+
+/**
+ * 提交权限表单
+ */
+function handleSubmitPermission() {
+  permissionFormRef.value.validate((isValid: boolean) => {
+    if (isValid) {
+      const menuId = permissionFormData.value.id;
+      if (menuId) {
+        // 编辑
+        MenuAPI.update({
+          id: menuId,
+          parent_id: Number(permissionFormDialog.parentMenuId),
+          menuName: permissionFormData.value.name,
+          sort: permissionFormData.value.sort,
+          type: MenuTypeEnum.BUTTON,
+          perm: permissionFormData.value.perm,
+        }).then(() => {
+          ElMessage.success("修改成功");
+          handleClosePermissionFormDialog();
+          // 重新查询数据以更新map
+          handleQuery().then(() => {
+            loadPermissionData(permissionDialog.parentMenuId);
+          });
+        });
+      } else {
+        // 新增
+        MenuAPI.create({
+          parent_id: Number(permissionFormDialog.parentMenuId),
+          menuName: permissionFormData.value.name,
+          sort: permissionFormData.value.sort,
+          type: MenuTypeEnum.BUTTON,
+          perm: permissionFormData.value.perm,
+        }).then(() => {
+          ElMessage.success("新增成功");
+          handleClosePermissionFormDialog();
+          // 重新查询数据以更新map
+          handleQuery().then(() => {
+            loadPermissionData(permissionDialog.parentMenuId);
+          });
+        });
+      }
+    }
+  });
+}
+
+/**
+ * 关闭权限表单对话框
+ */
+function handleClosePermissionFormDialog() {
+  permissionFormDialog.visible = false;
+  permissionFormRef.value?.resetFields();
+  permissionFormRef.value?.clearValidate();
+  permissionFormData.value = {
+    id: undefined,
+    name: "",
+    perm: "",
+    sort: 1,
+  };
+}
+
 onMounted(() => {
   handleQuery();
 });
@@ -746,5 +1224,68 @@ onMounted(() => {
 .h-full {
   width: 100%;
   height: 100%;
+}
+
+/* 菜单Tab页样式 */
+.menu-tabs {
+  .tab-config-btn {
+    padding: 0;
+    margin-left: 2px;
+  }
+  :deep(.el-tabs__header) {
+    margin: 0 !important;
+  }
+
+  :deep(.el-tabs__content) {
+    padding: 0;
+  }
+
+  .tab-label {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  :deep(.el-tabs__item) {
+    &:not(.is-active) {
+      .tab-config-btn {
+        color: var(--el-text-color-regular);
+
+        &:hover {
+          color: var(--el-color-primary);
+        }
+      }
+    }
+
+    &.is-active {
+      background-color: var(--el-color-primary-light-9);
+      .tab-config-btn {
+        color: var(--el-color-primary);
+      }
+    }
+    &:hover {
+      .tab-config-btn {
+        color: var(--el-color-primary);
+      }
+    }
+  }
+}
+
+/* 子权限配置对话框样式 */
+.permission-dialog-content {
+  .permission-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+}
+
+.permission-form {
+  .el-form-item__content {
+    width: 100%;
+  }
+  .el-input,
+  .el-input-number {
+    width: 100%;
+  }
 }
 </style>
