@@ -645,16 +645,16 @@ function handleExport() {
         .then((response: any) => {
           // responseType为blob时，response就是AxiosResponse，data是blob
           const fileData = response.data || response;
-          const contentDisposition = response.headers?.["content-disposition"];
-          let fileName = "菜单数据.xlsx";
-          if (contentDisposition) {
-            const fileNameMatch = contentDisposition.match(
-              /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
-            );
-            if (fileNameMatch && fileNameMatch[1]) {
-              fileName = decodeURIComponent(fileNameMatch[1].replace(/['"]/g, ""));
-            }
-          }
+          // 生成带时间戳的文件名（使用北京时间）
+          const now = new Date();
+          const year = now.getFullYear();
+          const month = String(now.getMonth() + 1).padStart(2, "0");
+          const day = String(now.getDate()).padStart(2, "0");
+          const hours = String(now.getHours()).padStart(2, "0");
+          const minutes = String(now.getMinutes()).padStart(2, "0");
+          const seconds = String(now.getSeconds()).padStart(2, "0");
+          const timestamp = `${year}${month}${day}${hours}${minutes}${seconds}`;
+          const fileName = `菜单数据_${timestamp}.xlsx`;
           const fileType =
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
           const blob =

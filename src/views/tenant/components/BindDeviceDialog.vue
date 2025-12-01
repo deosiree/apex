@@ -356,6 +356,8 @@ async function handleSubmit() {
       activateDeviceIds: devicesToBind,
       // 解绑的所有设备key
       deactivateDeviceIds: devicesToUnbind,
+      autoDeviceKey: true,
+      deviceName: "",
     });
     if (res) {
       ElMessage.success("操作成功");
