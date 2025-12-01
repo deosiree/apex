@@ -115,7 +115,16 @@ function handleDownloadTemplate() {
     .then((response: any) => {
       // responseType为blob时，response就是AxiosResponse，data是blob
       const fileData = response.data || response;
-      const fileName = "菜单导入模板.xlsx";
+      // 生成带时间戳的文件名（使用北京时间）
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const seconds = String(now.getSeconds()).padStart(2, "0");
+      const timestamp = `${year}${month}${day}${hours}${minutes}${seconds}`;
+      const fileName = `菜单导入模板_${timestamp}.xlsx`;
       const fileType =
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8";
       const blob = fileData instanceof Blob ? fileData : new Blob([fileData], { type: fileType });
