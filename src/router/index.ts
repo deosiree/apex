@@ -7,7 +7,13 @@ export const Layout = () => import("@/layouts/index.vue");
 export const constantRoutes: RouteRecordRaw[] = [
   {
     path: "/",
-    redirect: "/tenant",
+    redirect: "/dashboard",
+  },
+  {
+    path: "/dashboard",
+    name: "Dashboard",
+    component: () => import("@/views/dashboard/index.vue"),
+    meta: { title: "首页", isInSiderMenu: true, icon: "common-house" },
   },
   {
     path: "/tenant",
