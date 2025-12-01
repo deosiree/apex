@@ -99,6 +99,41 @@ const MenuAPI = {
       data,
     });
   },
+
+  /**
+   * 导入菜单
+   */
+  menuImport(data: FormData) {
+    return request({
+      url: `${MENU_BASE_URL}/import`,
+      method: "post",
+      data,
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  },
+  /**
+   * 导出菜单
+   */
+  menuExport(data: any) {
+    return request({
+      url: `${MENU_BASE_URL}/export`,
+      method: "post",
+      data,
+      responseType: "blob",
+    });
+  },
+  /**
+   * 菜单模板下载
+   */
+  menuTemplateDownload() {
+    return request({
+      url: `${MENU_BASE_URL}/template/download`,
+      method: "post",
+      responseType: "blob",
+    });
+  },
 };
 
 export default MenuAPI;
