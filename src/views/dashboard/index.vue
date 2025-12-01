@@ -1,246 +1,157 @@
 <template>
   <div class="dashboard-container">
-    <el-card shadow="never" class="mt-2">
-      <div class="flex flex-wrap">
-        <!-- 左侧问候语区域 -->
-        <div class="flex-1 flex items-start">
-          <img
-            class="w80px h80px rounded-full"
-            :src="userStore.userInfo.headerImg + '?imageView2/1/w/80/h/80'"
-          />
-          <div class="ml-5">
-            <p>{{ greetings }}</p>
-            <p class="text-sm text-gray">今日天气晴朗，气温在15℃至25℃之间，东南风。</p>
-          </div>
-        </div>
-      </div>
-    </el-card>
-
-    <!-- 数据统计 -->
-    <el-row :gutter="10" class="mt-5">
-      <!-- 在线用户数量 -->
-      <el-col :span="8" :xs="24" class="mb-xs-3">
-        <el-card shadow="never" class="h-full flex flex-col">
-          <template #header>
-            <div class="flex-x-between">
-              <span class="text-gray">在线用户</span>
-              <el-tag type="danger" size="small">实时</el-tag>
+    <!-- KPI卡片区域 -->
+    <el-row :gutter="13" class="mb-[13px]">
+      <!-- 租户总数 -->
+      <el-col :span="6" :xs="24" :sm="12" :md="6">
+        <el-card shadow="hover" class="kpi-card">
+          <div class="kpi-content">
+            <div class="kpi-icon" style="background-color: #ecf5ff">
+              <el-icon :size="32"><OfficeBuilding color="#369fff" /></el-icon>
             </div>
-          </template>
-
-          <div class="flex-x-between mt-2 flex-1">
-            <div class="flex-y-center">
-              <span class="text-lg transition-all duration-300 hover:scale-110">
-                {{ onlineUserCount }}
-              </span>
-              <span v-if="isConnected" class="ml-2 text-xs text-[#67c23a]">
-                <el-icon><Connection /></el-icon>
-                已连接
-              </span>
-              <span v-else class="ml-2 text-xs text-[#f56c6c]">
-                <el-icon><Failed /></el-icon>
-                未连接
-              </span>
+            <div class="kpi-info">
+              <div class="kpi-title">租户总数</div>
+              <div class="kpi-value">{{ kpiData.tenantTotal }}</div>
+              <div class="kpi-detail">
+                <span class="detail-item">
+                  <span class="detail-label">启用：</span>
+                  <span class="detail-value enabled">{{ kpiData.tenantEnabled }}</span>
+                </span>
+                <span class="detail-item">
+                  <span class="detail-label">禁用：</span>
+                  <span class="detail-value disabled">{{ kpiData.tenantDisabled }}</span>
+                </span>
+              </div>
             </div>
-            <div class="i-svg:people w-8 h-8 animate-[pulse_2s_infinite]" />
-          </div>
-
-          <div class="flex-x-between mt-2 text-sm text-gray">
-            <span>更新时间</span>
-            <span>{{ formattedTime }}</span>
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8" :xs="24" class="mb-xs-3">
-        <el-skeleton :loading="visitStatsLoading" :rows="5" animated>
-          <template #template>
-            <el-card>
-              <template #header>
-                <div>
-                  <el-skeleton-item variant="h3" style="width: 40%" />
-                  <el-skeleton-item variant="rect" style="float: right; width: 1em; height: 1em" />
-                </div>
-              </template>
 
-              <div class="flex-x-between">
-                <el-skeleton-item variant="text" style="width: 30%" />
-                <el-skeleton-item variant="circle" style="width: 2em; height: 2em" />
+      <!-- 用户总数 -->
+      <el-col :span="6" :xs="24" :sm="12" :md="6">
+        <el-card shadow="hover" class="kpi-card">
+          <div class="kpi-content">
+            <div class="kpi-icon" style="background-color: #f0f9eb">
+              <div class="i-svg:common-user-1 w-[32px] h-[32px]" color="#67C23A"></div>
+            </div>
+            <div class="kpi-info">
+              <div class="kpi-title">用户总数</div>
+              <div class="kpi-value">{{ kpiData.userTotal }}</div>
+              <div class="kpi-detail">
+                <span class="detail-item">
+                  <span class="detail-label">启用：</span>
+                  <span class="detail-value enabled">{{ kpiData.userEnabled }}</span>
+                </span>
+                <span class="detail-item">
+                  <span class="detail-label">禁用：</span>
+                  <span class="detail-value disabled">{{ kpiData.userDisabled }}</span>
+                </span>
               </div>
-              <div class="mt-5 flex-x-between">
-                <el-skeleton-item variant="text" style="width: 50%" />
-                <el-skeleton-item variant="text" style="width: 1em" />
-              </div>
-            </el-card>
-          </template>
-          <template v-if="!visitStatsLoading">
-            <el-card shadow="never" class="h-full flex flex-col">
-              <template #header>
-                <div class="flex-x-between">
-                  <span class="text-gray">访客数(UV)</span>
-                  <el-tag type="success" size="small">日</el-tag>
-                </div>
-              </template>
-
-              <div class="flex-x-between mt-2 flex-1">
-                <div class="flex-y-center">
-                  <span class="text-lg">{{ Math.round(transitionUvCount) }}</span>
-                  <span
-                    :class="[
-                      'text-xs',
-                      'ml-2',
-                      computeGrowthRateClass(visitStatsData.uvGrowthRate),
-                    ]"
-                  >
-                    <el-icon>
-                      <Top v-if="visitStatsData.uvGrowthRate > 0" />
-                      <Bottom v-else-if="visitStatsData.uvGrowthRate < 0" />
-                    </el-icon>
-                    {{ formatGrowthRate(visitStatsData.uvGrowthRate) }}
-                  </span>
-                </div>
-                <div class="i-svg:visitor w-8 h-8" />
-              </div>
-
-              <div class="flex-x-between mt-2 text-sm text-gray">
-                <span>总访客数</span>
-                <span>{{ Math.round(transitionTotalUvCount) }}</span>
-              </div>
-            </el-card>
-          </template>
-        </el-skeleton>
+            </div>
+          </div>
+        </el-card>
       </el-col>
 
-      <!-- 浏览量(PV) -->
-      <el-col :span="8" :xs="24">
-        <el-skeleton :loading="visitStatsLoading" :rows="5" animated>
-          <template #template>
-            <el-card>
-              <template #header>
-                <div>
-                  <el-skeleton-item variant="h3" style="width: 40%" />
-                  <el-skeleton-item variant="rect" style="float: right; width: 1em; height: 1em" />
-                </div>
-              </template>
-
-              <div class="flex-x-between">
-                <el-skeleton-item variant="text" style="width: 30%" />
-                <el-skeleton-item variant="circle" style="width: 2em; height: 2em" />
+      <!-- 设备总数 -->
+      <el-col :span="6" :xs="24" :sm="12" :md="6">
+        <el-card shadow="hover" class="kpi-card">
+          <div class="kpi-content">
+            <div class="kpi-icon" style="background-color: #ecf5ff">
+              <div class="i-svg:common-monitor w-[32px] h-[32px]" color="#369fff"></div>
+            </div>
+            <div class="kpi-info">
+              <div class="kpi-title">设备总数</div>
+              <div class="kpi-value">{{ kpiData.deviceTotal }}</div>
+              <div class="kpi-detail">
+                <span class="detail-item">
+                  <span class="detail-label">在线：</span>
+                  <span class="detail-value online">{{ kpiData.deviceOnline }}</span>
+                </span>
+                <span class="detail-item">
+                  <span class="detail-label">离线：</span>
+                  <span class="detail-value offline">{{ kpiData.deviceOffline }}</span>
+                </span>
+                <span class="detail-item">
+                  <span class="detail-label">故障：</span>
+                  <span class="detail-value fault">{{ kpiData.deviceFault }}</span>
+                </span>
               </div>
-              <div class="mt-5 flex-x-between">
-                <el-skeleton-item variant="text" style="width: 50%" />
-                <el-skeleton-item variant="text" style="width: 1em" />
-              </div>
-            </el-card>
-          </template>
-          <template v-if="!visitStatsLoading">
-            <el-card shadow="never" class="h-full flex flex-col">
-              <template #header>
-                <div class="flex-x-between">
-                  <span class="text-gray">浏览量(PV)</span>
-                  <el-tag type="primary" size="small">日</el-tag>
-                </div>
-              </template>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
 
-              <div class="flex-x-between mt-2 flex-1">
-                <div class="flex-y-center">
-                  <span class="text-lg">{{ Math.round(transitionPvCount) }}</span>
-                  <span
-                    :class="[
-                      'text-xs',
-                      'ml-2',
-                      computeGrowthRateClass(visitStatsData.pvGrowthRate),
-                    ]"
-                  >
-                    <el-icon>
-                      <Top v-if="visitStatsData.pvGrowthRate > 0" />
-                      <Bottom v-else-if="visitStatsData.pvGrowthRate < 0" />
-                    </el-icon>
-                    {{ formatGrowthRate(visitStatsData.pvGrowthRate) }}
+      <!-- 资源使用 -->
+      <el-col :span="6" :xs="24" :sm="12" :md="6">
+        <el-card shadow="hover" class="kpi-card">
+          <div class="kpi-content">
+            <div class="kpi-icon" style="background-color: #f0f9eb">
+              <div class="i-svg:common-pie-chart w-[32px] h-[32px]" color="#67C23A"></div>
+            </div>
+            <div class="kpi-info">
+              <div class="kpi-title">资源使用</div>
+              <div class="kpi-resource">
+                <div class="resource-item">
+                  <span class="resource-label">接入设备量：</span>
+                  <span class="resource-value">
+                    {{ kpiData.accessDevices }}/{{ kpiData.maxAccessDevices }}
                   </span>
                 </div>
-                <div class="i-svg:browser w-8 h-8" />
+                <div class="resource-item">
+                  <span class="resource-label">接入点数：</span>
+                  <span class="resource-value">
+                    {{ kpiData.accessPoints }}/{{ kpiData.maxAccessPoints }}
+                  </span>
+                </div>
               </div>
-
-              <div class="flex-x-between mt-2 text-sm text-gray">
-                <span>总浏览量</span>
-                <span>{{ Math.round(transitionTotalPvCount) }}</span>
-              </div>
-            </el-card>
-          </template>
-        </el-skeleton>
+            </div>
+          </div>
+        </el-card>
       </el-col>
     </el-row>
 
-    <el-row :gutter="10" class="mt-5">
-      <!-- 访问趋势统计图 -->
-      <el-col :xs="24" :span="16">
-        <el-card>
+    <!-- 状态分布图表区域 -->
+    <el-row :gutter="13" class="mb-[13px]">
+      <!-- 租户状态分布 -->
+      <el-col :span="12" :xs="24" :sm="24" :md="12">
+        <el-card shadow="hover">
           <template #header>
-            <div class="flex-x-between">
-              <span>访问趋势</span>
-              <el-radio-group v-model="visitTrendDateRange" size="small">
-                <el-radio-button :value="7">近7天</el-radio-button>
-                <el-radio-button :value="30">近30天</el-radio-button>
-              </el-radio-group>
-            </div>
+            <div class="card-header">租户状态分布</div>
           </template>
-          <ECharts :options="visitTrendChartOptions" height="400px" />
+          <ECharts :options="tenantStatusChartOptions" height="360px" />
         </el-card>
       </el-col>
-      <!-- 最新动态 -->
-      <el-col :xs="24" :span="8">
-        <el-card>
+
+      <!-- 用户状态分布 -->
+      <el-col :span="12" :xs="24" :sm="24" :md="12">
+        <el-card shadow="hover">
           <template #header>
-            <div class="flex-x-between">
-              <span class="header-title">最新动态</span>
-              <el-link
-                type="primary"
-                underline="never"
-                href="https://gitee.com/youlaiorg/vue3-element-admin/releases"
-                target="_blank"
-              >
-                完整记录
-                <el-icon class="link-icon"><TopRight /></el-icon>
-              </el-link>
-            </div>
+            <div class="card-header">用户状态分布</div>
           </template>
+          <ECharts :options="userStatusChartOptions" height="360px" />
+        </el-card>
+      </el-col>
+    </el-row>
 
-          <el-scrollbar height="400px">
-            <el-timeline class="p-3">
-              <el-timeline-item
-                v-for="(item, index) in vesionList"
-                :key="index"
-                :timestamp="item.date"
-                placement="top"
-                :color="index === 0 ? '#67C23A' : '#909399'"
-                :hollow="index !== 0"
-                size="large"
-              >
-                <div class="version-item" :class="{ 'latest-item': index === 0 }">
-                  <div>
-                    <el-text tag="strong">{{ item.title }}</el-text>
-                    <el-tag v-if="item.tag" :type="index === 0 ? 'success' : 'info'" size="small">
-                      {{ item.tag }}
-                    </el-tag>
-                  </div>
+    <!-- 设备状态和访问趋势 -->
+    <el-row :gutter="13">
+      <!-- 设备状态分布 -->
+      <el-col :span="12" :xs="24" :sm="24" :md="12">
+        <el-card shadow="hover">
+          <template #header>
+            <div class="card-header">设备状态分布</div>
+          </template>
+          <ECharts :options="deviceStatusChartOptions" height="300px" />
+        </el-card>
+      </el-col>
 
-                  <el-text class="version-content">{{ item.content }}</el-text>
-
-                  <div v-if="item.link">
-                    <el-link
-                      :type="index === 0 ? 'primary' : 'info'"
-                      :href="item.link"
-                      target="_blank"
-                      underline="never"
-                    >
-                      详情
-                      <el-icon class="link-icon"><TopRight /></el-icon>
-                    </el-link>
-                  </div>
-                </div>
-              </el-timeline-item>
-            </el-timeline>
-          </el-scrollbar>
+      <!-- 系统访问趋势 -->
+      <el-col :span="12" :xs="24" :sm="24" :md="12">
+        <el-card shadow="hover">
+          <template #header>
+            <div class="card-header">系统访问趋势</div>
+          </template>
+          <ECharts :options="accessTrendChartOptions" height="300px" />
         </el-card>
       </el-col>
     </el-row>
@@ -253,225 +164,369 @@ defineOptions({
   inheritAttrs: false,
 });
 
-import { VisitStatsVO } from "@/api/system/log.api";
-import { useUserStore } from "@/store/modules/user.store";
-import { formatGrowthRate } from "@/utils";
-import { useTransition, useDateFormat } from "@vueuse/core";
-import { Connection, Failed } from "@element-plus/icons-vue";
-import { useOnlineCount } from "@/composables/useOnlineCount";
+import { OfficeBuilding } from "@element-plus/icons-vue";
+import ECharts from "@/components/ECharts/index.vue";
+import * as echarts from "echarts/core";
 
-// 在线用户数量组件相关
-const { onlineUserCount, lastUpdateTime, isConnected } = useOnlineCount();
-
-// 记录上一次的用户数量用于计算趋势
-const previousCount = ref(0);
-
-// 监听用户数量变化，计算趋势
-watch(onlineUserCount, (newCount, oldCount) => {
-  if (oldCount > 0) {
-    previousCount.value = oldCount;
-  }
+// KPI数据
+const kpiData = ref({
+  tenantTotal: 156,
+  tenantEnabled: 142,
+  tenantDisabled: 14,
+  userTotal: 3248,
+  userEnabled: 856,
+  userDisabled: 2389,
+  deviceTotal: 8924,
+  deviceOnline: 7234,
+  deviceOffline: 1470,
+  deviceFault: 220,
+  accessDevices: 100,
+  maxAccessDevices: 200,
+  accessPoints: "10K",
+  maxAccessPoints: "1000W",
 });
 
-// 格式化时间戳
-const formattedTime = computed(() => {
-  if (!lastUpdateTime.value) return "--";
-  return useDateFormat(lastUpdateTime, "HH:mm:ss").value;
+// 租户状态分布环形图
+const tenantStatusChartOptions = computed(() => {
+  const enabled = kpiData.value.tenantEnabled;
+  const disabled = kpiData.value.tenantDisabled;
+
+  return {
+    tooltip: {
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)",
+    },
+    legend: {
+      orient: "vertical",
+      right: "right",
+      itemWidth: 12,
+      itemHeight: 12,
+      data: [
+        { name: "启用", icon: "rect" },
+        { name: "禁用", icon: "rect" },
+      ],
+    },
+    series: [
+      {
+        name: "租户状态",
+        type: "pie",
+        radius: ["40%", "70%"],
+        avoidLabelOverlap: false,
+        itemStyle: {
+          borderRadius: 10,
+          borderColor: "#fff",
+          borderWidth: 2,
+        },
+        label: {
+          show: true,
+          formatter: "{b}\n{d}%",
+          position: "outside",
+        },
+        emphasis: {
+          label: {
+            show: true,
+            fontSize: 16,
+            fontWeight: "bold",
+          },
+        },
+        labelLine: {
+          show: true,
+          length: 15,
+          length2: 10,
+          lineStyle: {
+            width: 1,
+          },
+        },
+        data: [
+          { value: enabled, name: "启用", itemStyle: { color: "#67c23a" } },
+          { value: disabled, name: "禁用", itemStyle: { color: "#909399" } },
+        ],
+      },
+    ],
+  } as echarts.EChartsCoreOption;
 });
 
-interface VersionItem {
-  id: string;
-  title: string; // 版本标题（如：v2.4.0）
-  date: string; // 发布时间
-  content: string; // 版本描述
-  link: string; // 详情链接
-  tag?: string; // 版本标签（可选）
-}
+// 用户状态分布环形图
+const userStatusChartOptions = computed(() => {
+  const enabled = kpiData.value.userEnabled;
+  const disabled = kpiData.value.userDisabled;
 
-const userStore = useUserStore();
-
-// 当前通知公告列表
-const vesionList = ref<VersionItem[]>([
-  {
-    id: "1",
-    title: "v3.0.0",
-    date: "2025-06-06 00:00:00",
-    content: "布局重写，代码规范重构。",
-    link: "https://gitee.com/youlaiorg/vue3-element-admin/releases",
-    tag: "里程碑",
-  },
-  {
-    id: "2",
-    title: "v2.4.0",
-    date: "2021-09-01 00:00:00",
-    content: "实现基础框架搭建，包含权限管理、路由系统等核心功能。",
-    link: "https://gitee.com/youlaiorg/vue3-element-admin/releases",
-    tag: "里程碑",
-  },
-  {
-    id: "3",
-    title: "v2.4.0",
-    date: "2021-09-01 00:00:00",
-    content: "实现基础框架搭建，包含权限管理、路由系统等核心功能。",
-    link: "https://gitee.com/youlaiorg/vue3-element-admin/releases",
-    tag: "里程碑",
-  },
-]);
-
-// 当前时间（用于计算问候语）
-const currentDate = new Date();
-
-// 问候语：根据当前小时返回不同问候语
-const greetings = computed(() => {
-  const hours = currentDate.getHours();
-  const nickname = userStore.userInfo.userName;
-  if (hours >= 6 && hours < 8) {
-    return "晨起披衣出草堂，轩窗已自喜微凉🌅！";
-  } else if (hours >= 8 && hours < 12) {
-    return `上午好，${nickname}！`;
-  } else if (hours >= 12 && hours < 18) {
-    return `下午好，${nickname}！`;
-  } else if (hours >= 18 && hours < 24) {
-    return `晚上好，${nickname}！`;
-  } else {
-    return "偷偷向银河要了一把碎星，只等你闭上眼睛撒入你的梦中，晚安🌛！";
-  }
+  return {
+    tooltip: {
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)",
+    },
+    legend: {
+      orient: "vertical",
+      right: "right",
+      itemWidth: 12,
+      itemHeight: 12,
+      data: [
+        { name: "启用", icon: "rect" },
+        { name: "禁用", icon: "rect" },
+      ],
+    },
+    series: [
+      {
+        name: "用户状态",
+        type: "pie",
+        radius: ["40%", "70%"],
+        avoidLabelOverlap: false,
+        itemStyle: {
+          borderRadius: 10,
+          borderColor: "#fff",
+          borderWidth: 2,
+        },
+        label: {
+          show: true,
+          formatter: "{b}\n{d}%",
+          position: "outside",
+        },
+        emphasis: {
+          label: {
+            show: true,
+            fontSize: 16,
+            fontWeight: "bold",
+          },
+        },
+        labelLine: {
+          show: true,
+          length: 15,
+          length2: 10,
+          lineStyle: {
+            width: 1,
+          },
+        },
+        data: [
+          { value: enabled, name: "启用", itemStyle: { color: "#67c23a" } },
+          { value: disabled, name: "禁用", itemStyle: { color: "#909399" } },
+        ],
+      },
+    ],
+  } as echarts.EChartsCoreOption;
 });
 
-// 访客统计数据加载状态
-const visitStatsLoading = ref(true);
-// 访客统计数据
-const visitStatsData = ref<VisitStatsVO>({
-  todayUvCount: 0,
-  uvGrowthRate: 0,
-  totalUvCount: 0,
-  todayPvCount: 0,
-  pvGrowthRate: 0,
-  totalPvCount: 0,
+// 设备状态分布饼图
+const deviceStatusChartOptions = computed(() => {
+  const online = kpiData.value.deviceOnline;
+  const offline = kpiData.value.deviceOffline;
+  const fault = kpiData.value.deviceFault;
+
+  return {
+    tooltip: {
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)",
+    },
+    legend: {
+      orient: "vertical",
+      right: "right",
+      itemWidth: 12,
+      itemHeight: 12,
+      data: [
+        { name: "在线", icon: "rect" },
+        { name: "离线", icon: "rect" },
+        { name: "故障", icon: "rect" },
+      ],
+    },
+    series: [
+      {
+        name: "设备状态",
+        type: "pie",
+        radius: "60%",
+        itemStyle: {
+          borderRadius: 10,
+          borderColor: "#fff",
+          borderWidth: 2,
+        },
+        label: {
+          formatter: "{b}: {d}%",
+        },
+        data: [
+          { value: online, name: "在线", itemStyle: { color: "#67c23a" } },
+          { value: offline, name: "离线", itemStyle: { color: "#909399" } },
+          { value: fault, name: "故障", itemStyle: { color: "#e6a23c" } },
+        ],
+      },
+    ],
+  } as echarts.EChartsCoreOption;
 });
 
-// 数字过渡动画
-const transitionUvCount = useTransition(
-  computed(() => visitStatsData.value.todayUvCount),
-  {
-    duration: 1000,
-    transition: [0.25, 0.1, 0.25, 1.0], // CSS cubic-bezier
-  }
-);
+// 系统访问趋势折线图
+const accessTrendChartOptions = computed(() => {
+  return {
+    tooltip: {
+      trigger: "axis",
+    },
+    grid: {
+      left: "3%",
+      right: "4%",
+      bottom: "3%",
+      containLabel: true,
+    },
+    xAxis: {
+      type: "category",
+      boundaryGap: false,
+      data: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+    },
+    yAxis: {
+      type: "value",
+      min: 0,
+      max: 200,
+      interval: 50,
+    },
+    series: [
+      {
+        name: "访问量",
+        type: "line",
+        smooth: true,
+        itemStyle: {
+          color: "#409eff",
+        },
+        areaStyle: {
+          color: {
+            type: "linear",
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: "rgba(64, 158, 255, 0.3)" },
+              { offset: 1, color: "rgba(64, 158, 255, 0.1)" },
+            ],
+          },
+        },
+        data: [120, 190, 140, 70, 70, 120, 130],
+      },
+    ],
+  } as echarts.EChartsCoreOption;
+});
 
-const transitionTotalUvCount = useTransition(
-  computed(() => visitStatsData.value.totalUvCount),
-  {
-    duration: 1200,
-    transition: [0.25, 0.1, 0.25, 1.0],
-  }
-);
-
-const transitionPvCount = useTransition(
-  computed(() => visitStatsData.value.todayPvCount),
-  {
-    duration: 1000,
-    transition: [0.25, 0.1, 0.25, 1.0],
-  }
-);
-
-const transitionTotalPvCount = useTransition(
-  computed(() => visitStatsData.value.totalPvCount),
-  {
-    duration: 1200,
-    transition: [0.25, 0.1, 0.25, 1.0],
-  }
-);
-
-// 访问趋势日期范围（单位：天）
-const visitTrendDateRange = ref(7);
-// 访问趋势图表配置
-const visitTrendChartOptions = ref();
-
-/**
- * 获取访客统计数据
- */
-const fetchVisitStatsData = () => {
-  // LogAPI.getVisitStats()
-  //   .then((data) => {
-  //     visitStatsData.value = data;
-  //   })
-  //   .finally(() => {
-  //     visitStatsLoading.value = false;
-  //   });
+// 加载数据
+const loadDashboardData = async () => {
+  // TODO: 对接真实API
+  // const data = await DashboardAPI.getStatistics();
+  // kpiData.value = data;
 };
 
-/**
- * 获取访问趋势数据，并更新图表配置
- */
-const fetchVisitTrendData = () => {};
-
-/**
- * 根据增长率计算对应的 CSS 类名
- *
- * @param growthRate - 增长率数值
- */
-const computeGrowthRateClass = (growthRate?: number): string => {
-  if (!growthRate) {
-    return "text-[--el-color-info]";
-  }
-  if (growthRate > 0) {
-    return "text-[--el-color-danger]";
-  } else if (growthRate < 0) {
-    return "text-[--el-color-success]";
-  } else {
-    return "text-[--el-color-info]";
-  }
-};
-
-// 监听访问趋势日期范围的变化，重新获取趋势数据
-watch(
-  () => visitTrendDateRange.value,
-  () => {
-    fetchVisitTrendData();
-  },
-  { immediate: true }
-);
-
-// 组件挂载后加载访客统计数据和通知公告数据
 onMounted(() => {
-  fetchVisitStatsData();
+  loadDashboardData();
 });
 </script>
 
 <style lang="scss" scoped>
 .dashboard-container {
-  position: relative;
-  padding: 24px;
+  height: 100%;
+}
 
-  .github-corner {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 1;
-    border: 0;
+.kpi-card {
+  height: 100%;
+  transition: all 0.3s;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-5px);
   }
 
-  .version-item {
-    padding: 16px;
-    margin-bottom: 12px;
-    background: var(--el-fill-color-lighter);
-    border-radius: 8px;
-    transition: all 0.2s;
+  .kpi-content {
+    display: flex;
+    gap: 16px;
+    align-items: center;
 
-    &.latest-item {
-      background: var(--el-color-primary-light-9);
-      border: 1px solid var(--el-color-primary-light-5);
+    .kpi-icon {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      color: white;
+      border-radius: 12px;
     }
-    &:hover {
-      transform: translateX(5px);
-    }
-    .version-content {
-      margin-bottom: 12px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--el-text-color-secondary);
+
+    .kpi-info {
+      flex: 1;
+      min-width: 0;
+
+      .kpi-title {
+        margin-bottom: 8px;
+        font-size: 14px;
+        color: #909399;
+      }
+
+      .kpi-value {
+        margin-bottom: 12px;
+        font-size: 28px;
+        font-weight: bold;
+        color: #303133;
+      }
+
+      .kpi-detail {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 12px;
+
+        .detail-item {
+          display: flex;
+          align-items: center;
+
+          .detail-label {
+            margin-right: 4px;
+            color: #909399;
+          }
+
+          .detail-value {
+            font-weight: 500;
+
+            &.enabled {
+              color: #67c23a;
+            }
+
+            &.disabled {
+              color: #909399;
+            }
+
+            &.online {
+              color: #67c23a;
+            }
+
+            &.offline {
+              color: #909399;
+            }
+
+            &.fault {
+              color: #e6a23c;
+            }
+          }
+        }
+      }
+
+      .kpi-resource {
+        .resource-item {
+          margin-bottom: 8px;
+          font-size: 12px;
+
+          .resource-label {
+            color: #909399;
+          }
+
+          .resource-value {
+            font-weight: 500;
+            color: #303133;
+          }
+        }
+      }
     }
   }
 }
+
+.card-header {
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+}
+
+// :deep(.el-card__body) {
+//   padding: 20px;
+// }
 </style>
