@@ -116,11 +116,11 @@
               class="search-input mr-12px"
               clearable
               size="small"
-              @keyup.enter="handleQuery"
+              @keyup.enter="fetchData"
             />
           </div>
           <div class="action-buttons">
-            <el-button type="primary" icon="search" plain size="small" @click="handleQuery">
+            <el-button type="primary" icon="search" plain size="small" @click="fetchData">
               搜索
             </el-button>
             <el-button
@@ -217,9 +217,8 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="设备名称" prop="deviceName" />
         <el-table-column label="机器码" prop="machineCode" />
-        <!-- <el-table-column label="设备描述" prop="deviceDesc" /> -->
+        <el-table-column label="设备标识" prop="deviceName" />
         <el-table-column prop="deviceDesc">
           <template #header>
             <div style="display: flex; align-items: center">
@@ -362,7 +361,7 @@
     v-model="importDialogVisible"
     :product-list="productList"
     :product-id="queryParams.productId"
-    @import-success="handleQuery()"
+    @import-success="fetchData()"
   />
 
   <!-- 设备详情弹窗 -->
@@ -468,6 +467,20 @@ const fetchData = async () => {
     const deviceRes = await DeviceAPI.get(queryParams);
     deviceList.value = deviceRes.list;
     total.value = Number(deviceRes.total);
+    //【关键优化】校验当前页码是否超出范围
+    const maxPage = Math.ceil(total.value / queryParams.pageSize);
+    // 只有当总数大于 0 且当前页码超出最大页码时，才需要重置并重新查询
+    if (total.value > 0 && queryParams.page > maxPage) {
+      queryParams.page = 1;
+      // 重新发起请求，获取第一页数据
+      await fetchData();
+      // 结束当前调用，避免后续重复操作
+      return;
+    }
+    // 如果总数是 0，也应将页码显示为 1
+    if (total.value === 0) {
+      queryParams.page = 1;
+    }
     const viewRes = await DeviceAPI.overview();
     Object.assign(deviceOverView, viewRes);
   } catch {
@@ -483,14 +496,6 @@ const fetchData = async () => {
 const handleOpenDeviceDetail = (row?: DeviceForm) => {
   deviceDetailVisible.value = true;
   currentDeviceInfo.value = row || {};
-};
-
-/**
- * 查询：重置页码后获取数据
- */
-const handleQuery = () => {
-  queryParams.page = 1;
-  fetchData();
 };
 
 /**
@@ -568,7 +573,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
     try {
       await DeviceAPI.forbidden({ ids: forbiddenIds, disabled: disable! });
       ElMessage.success(`${action}成功`);
-      handleQuery();
+      fetchData();
     } catch {
       return;
     }
@@ -585,7 +590,7 @@ const handleDelete = (id?: number) => {
     try {
       await DeviceAPI.delete({ ids: deleteIds });
       ElMessage.success("删除成功");
-      handleQuery();
+      fetchData();
     } catch {
       return;
     }
@@ -1007,7 +1012,7 @@ onMounted(() => {
   calculateTableMaxHeight();
   // 监听窗口大小变化
   window.addEventListener("resize", calculateTableMaxHeight);
-  handleQuery();
+  fetchData();
   fetchProductList();
   // 初始化时加载所有类型的数据资源
   loadAllResourceData();

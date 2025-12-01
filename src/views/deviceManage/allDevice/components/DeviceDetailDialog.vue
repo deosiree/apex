@@ -9,10 +9,10 @@
     @close="handleClose"
   >
     <el-descriptions :column="2" border>
-      <el-descriptions-item label="设备名称">
+      <el-descriptions-item label="设备标识">
         {{ deviceInfo?.deviceName ?? "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="设备标识">
+      <el-descriptions-item label="设备ID">
         {{ deviceInfo?.deviceKey || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="机器码">
@@ -60,7 +60,7 @@
       <el-descriptions-item label="在线时间">
         {{ deviceInfo?.lastOnlineTime || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="地域">
+      <el-descriptions-item label="地区">
         {{ deviceInfo?.address || "-" }}
       </el-descriptions-item>
     </el-descriptions>

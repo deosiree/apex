@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="visible"
-    title="绑定租户"
+    title="分配租户"
     width="500px"
     draggable
     :close-on-click-modal="false"
@@ -26,7 +26,6 @@
         </div>
         <el-input v-else v-model="formData.machineCode" readonly size="small" />
       </el-form-item>
-
       <el-form-item label="租户" prop="tenantId">
         <el-select
           v-model="formData.tenantId"
@@ -43,11 +42,18 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="设备ID生成方式" prop="autoDeviceKey">
+      <el-form-item v-if="!isBatchMode" label="设备ID生成方式" prop="autoDeviceKey">
         <el-radio-group v-model="formData.autoDeviceKey">
           <el-radio :value="1">随机设备ID</el-radio>
           <el-radio :value="0">设备标识_租户标识</el-radio>
         </el-radio-group>
+      </el-form-item>
+      <el-form-item
+        v-if="!isBatchMode && formData.autoDeviceKey == 0"
+        label="设备标识"
+        prop="deviceName"
+      >
+        <el-input v-model="formData.deviceName" placeholder="请输入设备标识" clearable />
       </el-form-item>
     </el-form>
 
@@ -64,7 +70,6 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
-import { ElMessage } from "element-plus";
 import { Loading } from "@element-plus/icons-vue";
 import DeviceAPI, { DeviceForm } from "@/api/device/device.api";
 import TenantAPI, { TenantPageQuery, TenantPageVO } from "@/api/system/tenant.api";
@@ -107,6 +112,7 @@ const formData = reactive({
   machineCode: "",
   tenantId: "",
   tenantName: "",
+  deviceName: "",
   autoDeviceKey: 1,
   activateDeviceIds: <number[]>[],
 });
@@ -118,11 +124,35 @@ const queryParams = reactive<TenantPageQuery>({
   contactEmail: "",
   contactPhone: "",
 });
+// 验证设备标识
+const validateDeviceName = (rule: any, value: any, callback: any) => {
+  if (!value) {
+    return callback(new Error("设备标识不能为空"));
+  }
+  // 验证只能包含字母和数字
+  const reg = /^[a-zA-Z0-9]+$/;
+  if (!reg.test(value)) {
+    return callback(new Error("设备标识只能包含大小写字母和数字"));
+  }
+  // 验证字节长度（中文算2个字节，英文数字算1个字节）
+  let byteLength = 0;
+  for (let i = 0; i < value.length; i++) {
+    const charCode = value.charCodeAt(i);
+    byteLength += charCode > 255 ? 2 : 1;
+  }
+  if (byteLength > 8) {
+    return callback(new Error("长度为 1-8个字符"));
+  }
+  callback();
+};
 const rules = {
   tenantId: [{ required: true, message: "请选择租户", trigger: "change" }],
   autoDeviceKey: [{ required: true, message: "请选择设备ID生成方式", trigger: "change" }],
+  deviceName: [
+    { required: true, message: "请输入设备标识", trigger: "blur" },
+    { validator: validateDeviceName, trigger: "blur" },
+  ],
 };
-
 // 加载租户列表
 const loadTenantList = async () => {
   loading.value = true;
@@ -169,11 +199,12 @@ watch(
       formData.machineCode = props.deviceInfo.machineCode || "";
       formData.tenantId = "";
       formData.tenantName = "";
+      formData.deviceName = "";
+      formData.autoDeviceKey = 1;
       // 使用批量设备ID或单个设备ID
       formData.activateDeviceIds =
         props.deviceInfo.activateDeviceIds ||
         (props.deviceInfo.id ? [props.deviceInfo.id as number] : []);
-
       await loadTenantList();
     }
   }

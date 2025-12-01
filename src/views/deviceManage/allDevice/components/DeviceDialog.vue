@@ -8,14 +8,6 @@
     @closed="handleClosed"
   >
     <ElForm ref="formRef" :model="localForm" :rules="rules" label-width="120px">
-      <el-form-item label="设备名称" prop="deviceName">
-        <el-input
-          v-model="localForm.deviceName"
-          placeholder="请输入设备名称"
-          :disabled="isEdit"
-          clearable
-        />
-      </el-form-item>
       <el-form-item label="机器码" prop="machineCode">
         <el-input
           v-model="localForm.machineCode"
@@ -93,36 +85,11 @@ watch(
   },
   { deep: true, immediate: true }
 );
-// 验证设备名称
-const validateDeviceName = (rule: any, value: any, callback: any) => {
-  if (!value) {
-    return callback(new Error("设备名称不能为空"));
-  }
-  // 验证只能包含字母和数字
-  const reg = /^[a-zA-Z0-9]+$/;
-  if (!reg.test(value)) {
-    return callback(new Error("设备名称只能包含大小写字母和数字"));
-  }
-  // 验证字节长度（中文算2个字节，英文数字算1个字节）
-  let byteLength = 0;
-  for (let i = 0; i < value.length; i++) {
-    const charCode = value.charCodeAt(i);
-    byteLength += charCode > 255 ? 2 : 1;
-  }
-  if (byteLength > 8) {
-    return callback(new Error("长度为 1-8个字符"));
-  }
-  callback();
-};
 
 const rules = reactive({
   productId: requiredRule("请选择所属产品"),
   deviceSecret: requiredRule("请输入设备密钥"),
   machineCode: requiredRule("请输入机器码"),
-  deviceName: [
-    { required: true, message: "请输入设备名称", trigger: "blur" },
-    { validator: validateDeviceName, trigger: "blur" },
-  ],
 });
 
 const handleSubmit = async () => {
