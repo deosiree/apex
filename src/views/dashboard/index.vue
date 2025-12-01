@@ -59,22 +59,34 @@
             <div class="kpi-icon" style="background-color: #ecf5ff">
               <div class="i-svg:common-monitor w-[32px] h-[32px]" color="#369fff"></div>
             </div>
-            <div class="kpi-info">
+            <div class="kpi-info device-info">
               <div class="kpi-title">设备总数</div>
-              <div class="kpi-value">{{ kpiData.deviceTotal }}</div>
-              <div class="kpi-detail">
-                <span class="detail-item">
-                  <span class="detail-label">在线：</span>
-                  <span class="detail-value online">{{ kpiData.deviceOnline }}</span>
-                </span>
-                <span class="detail-item">
-                  <span class="detail-label">离线：</span>
-                  <span class="detail-value offline">{{ kpiData.deviceOffline }}</span>
-                </span>
-                <span class="detail-item">
-                  <span class="detail-label">故障：</span>
-                  <span class="detail-value fault">{{ kpiData.deviceFault }}</span>
-                </span>
+              <div class="kpi-value">{{ formatNumberWithSeparator(deviceOverView.total) }}</div>
+              <div class="kpi-detail device-detail">
+                <div class="sub-stat-item">
+                  在线：
+                  <strong class="sub-value online-value">
+                    {{ formatNumberWithSeparator(deviceOverView.online) }}
+                  </strong>
+                </div>
+                <div class="sub-stat-item">
+                  离线：
+                  <strong class="sub-value offline-value">
+                    {{ formatNumberWithSeparator(deviceOverView.offline) }}
+                  </strong>
+                </div>
+                <div class="sub-stat-item">
+                  未投运：
+                  <strong class="sub-value disconnect-value">
+                    {{ formatNumberWithSeparator(deviceOverView.activated) }}
+                  </strong>
+                </div>
+                <div class="sub-stat-item">
+                  禁用：
+                  <strong class="sub-value danger-value">
+                    {{ formatNumberWithSeparator(deviceOverView.disabled) }}
+                  </strong>
+                </div>
               </div>
             </div>
           </div>
@@ -167,6 +179,7 @@ defineOptions({
 import { OfficeBuilding } from "@element-plus/icons-vue";
 import ECharts from "@/components/ECharts/index.vue";
 import * as echarts from "echarts/core";
+import DeviceAPI from "@/api/device/device.api";
 
 // KPI数据
 const kpiData = ref({
@@ -176,15 +189,33 @@ const kpiData = ref({
   userTotal: 3248,
   userEnabled: 856,
   userDisabled: 2389,
-  deviceTotal: 8924,
-  deviceOnline: 7234,
-  deviceOffline: 1470,
-  deviceFault: 220,
   accessDevices: 100,
   maxAccessDevices: 200,
   accessPoints: "10K",
   maxAccessPoints: "1000W",
 });
+
+// 设备概览数据
+const deviceOverView = reactive({
+  online: 0,
+  total: 0,
+  activated: 0,
+  disabled: 0,
+  offline: 0,
+  unactivated: 0,
+});
+
+/**
+ * 格式化数字，添加千分符
+ */
+function formatNumberWithSeparator(value: number | undefined | null): string {
+  if (value === undefined || value === null) {
+    return "0";
+  }
+  // 使用 'zh-CN' 或 'en-US' locale 都可以实现千分符，
+  // 'en-US' 通常使用逗号(,)作为千分符，更常见于数字统计
+  return new Intl.NumberFormat("en-US").format(value);
+}
 
 // 租户状态分布环形图
 const tenantStatusChartOptions = computed(() => {
@@ -308,9 +339,10 @@ const userStatusChartOptions = computed(() => {
 
 // 设备状态分布饼图
 const deviceStatusChartOptions = computed(() => {
-  const online = kpiData.value.deviceOnline;
-  const offline = kpiData.value.deviceOffline;
-  const fault = kpiData.value.deviceFault;
+  const online = deviceOverView.online || 0;
+  const offline = deviceOverView.offline || 0;
+  const disabled = deviceOverView.disabled || 0;
+  const activated = deviceOverView.activated || 0;
 
   return {
     tooltip: {
@@ -322,10 +354,21 @@ const deviceStatusChartOptions = computed(() => {
       right: "right",
       itemWidth: 12,
       itemHeight: 12,
+      formatter: (name: string) => {
+        const statusMap: Record<string, number> = {
+          在线: online,
+          离线: offline,
+          未投运: activated,
+          禁用: disabled,
+        };
+        const count = statusMap[name] || 0;
+        return `${name} ${formatNumberWithSeparator(count)}`;
+      },
       data: [
         { name: "在线", icon: "rect" },
         { name: "离线", icon: "rect" },
-        { name: "故障", icon: "rect" },
+        { name: "未投运", icon: "rect" },
+        { name: "禁用", icon: "rect" },
       ],
     },
     series: [
@@ -344,7 +387,8 @@ const deviceStatusChartOptions = computed(() => {
         data: [
           { value: online, name: "在线", itemStyle: { color: "#67c23a" } },
           { value: offline, name: "离线", itemStyle: { color: "#909399" } },
-          { value: fault, name: "故障", itemStyle: { color: "#e6a23c" } },
+          { value: activated, name: "未投运", itemStyle: { color: "#4080ff" } },
+          { value: disabled, name: "禁用", itemStyle: { color: "#f56c6c" } },
         ],
       },
     ],
@@ -406,6 +450,8 @@ const loadDashboardData = async () => {
   // TODO: 对接真实API
   // const data = await DashboardAPI.getStatistics();
   // kpiData.value = data;
+  const viewRes = await DeviceAPI.overview();
+  Object.assign(deviceOverView, viewRes);
 };
 
 onMounted(() => {
@@ -430,7 +476,7 @@ onMounted(() => {
   .kpi-content {
     display: flex;
     gap: 16px;
-    align-items: center;
+    align-items: flex-start;
 
     .kpi-icon {
       display: flex;
@@ -454,7 +500,7 @@ onMounted(() => {
       }
 
       .kpi-value {
-        margin-bottom: 12px;
+        margin-bottom: 8px;
         font-size: 28px;
         font-weight: bold;
         color: #303133;
@@ -465,6 +511,9 @@ onMounted(() => {
         flex-wrap: wrap;
         gap: 12px;
         font-size: 12px;
+        .sub-stat-item {
+          color: #909399;
+        }
 
         .detail-item {
           display: flex;
@@ -524,6 +573,23 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 500;
   color: #303133;
+}
+
+// 设备卡片样式（参考allDevice页面）
+.online-value {
+  color: #67c23a;
+}
+
+.offline-value {
+  color: #ff9a2e;
+}
+
+.disconnect-value {
+  color: #4080ff;
+}
+
+.danger-value {
+  color: #f56c6c;
 }
 
 // :deep(.el-card__body) {
