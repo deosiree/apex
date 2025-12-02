@@ -114,6 +114,7 @@
                     type="primary"
                     link
                     size="small"
+                    icon="edit"
                     @click.stop="handleOpenDialog(undefined, scope.row.id)"
                   >
                     编辑
@@ -124,6 +125,7 @@
                     type="primary"
                     link
                     size="small"
+                    icon="plus"
                     @click.stop="handleOpenDialog(scope.row.id)"
                   >
                     添加子菜单
@@ -135,6 +137,7 @@
                     type="primary"
                     link
                     size="small"
+                    icon="Setting"
                     @click.stop="handleOpenPermissionDialog(scope.row)"
                   >
                     权限配置
@@ -145,6 +148,7 @@
                     type="danger"
                     link
                     size="small"
+                    icon="delete"
                     @click.stop="handleDelete(scope.row.id)"
                   >
                     删除

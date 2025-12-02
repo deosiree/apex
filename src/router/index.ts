@@ -61,6 +61,12 @@ export const constantRoutes: RouteRecordRaw[] = [
         component: () => import("@/views/system/auditLog/index.vue"),
         meta: { title: "审计日志", isInSiderMenu: true, icon: "common-log" },
       },
+      {
+        path: "/apiManage",
+        name: "APIManage",
+        component: () => import("@/views/system/api/index.vue"),
+        meta: { title: "接口管理", isInSiderMenu: true, icon: "api" },
+      },
     ],
   },
   {
