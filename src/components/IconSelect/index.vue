@@ -11,7 +11,7 @@
                   <component :is="selectedIcon.replace('el-icon-', '')" />
                 </el-icon>
                 <template v-else>
-                  <div :class="`i-svg:${selectedIcon}`" />
+                  <div :class="`i-svg:${selectedIcon} w-[13px] h-[13px]`" />
                 </template>
               </template>
               <template #suffix>
