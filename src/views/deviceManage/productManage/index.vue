@@ -44,7 +44,7 @@
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="设备型号" prop="productType" />
         <el-table-column label="设备型号标识" prop="productKey" />
-        <el-table-column label="设备型号别名" WEprop="productName" />
+        <el-table-column label="设备型号别名" prop="productAlias" />
         <el-table-column label="设备型号描述" prop="productDesc" />
         <el-table-column fixed="right" label="操作" align="center" width="240px">
           <template #default="{ row }">
@@ -117,9 +117,9 @@
             clearable
           />
         </el-form-item>
-        <el-form-item label="设备型号别名" prop="productName">
+        <el-form-item label="设备型号别名" prop="productAlias">
           <el-input
-            v-model="formData.productName"
+            v-model="formData.productAlias"
             placeholder="请输入设备型号别名"
             maxlength="32"
             clearable
@@ -213,7 +213,7 @@ const formData = reactive<ProductForm>({
   id: undefined,
   productKey: "",
   productType: "",
-  productName: "",
+  productAlias: "",
   productDesc: "",
 });
 const queryParams = reactive<ProductPageQuery>({
@@ -278,7 +278,7 @@ const handleOpenDialog = (row?: ProductForm) => {
     id: row?.id ?? undefined,
     productType: row?.productType ?? "",
     productKey: row?.productKey ?? "",
-    productName: row?.productName ?? "",
+    productAlias: row?.productAlias ?? "",
     productDesc: row?.productDesc ?? "",
   });
 };
