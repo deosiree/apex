@@ -42,11 +42,17 @@ echarts.use([
   LegendComponent,
 ]);
 
-const props = defineProps<{
-  options: echarts.EChartsCoreOption;
-  width?: string;
-  height?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    options: echarts.EChartsCoreOption;
+    width?: string;
+    height?: string;
+  }>(),
+  {
+    width: "100%",
+    height: "100%",
+  }
+);
 
 const chartRef = ref<HTMLDivElement | null>(null);
 let chartInstance: echarts.ECharts | null = null;
