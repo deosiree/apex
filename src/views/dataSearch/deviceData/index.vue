@@ -1477,7 +1477,7 @@ const getNodeIcon = (data: any) => {
     字段: "table-fields",
     缓存数据库: "redis",
     关系数据库: "postgres",
-    时序数据库: "influxDB",
+    时序数据库: "influxdb",
     string: "common-s-filled",
     zset: "common-z-filled",
     set: "common-e-filled",

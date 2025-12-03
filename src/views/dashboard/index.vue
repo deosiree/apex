@@ -127,47 +127,47 @@
     </el-row>
 
     <!-- 状态分布图表区域 -->
-    <el-row :gutter="13" class="mb-[13px]">
+    <el-row :gutter="13" class="mb-[13px] chart-row">
       <!-- 租户状态分布 -->
-      <el-col :span="12" :xs="24" :sm="24" :md="12">
-        <el-card shadow="hover">
+      <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
+        <el-card shadow="hover" class="chart-card-full">
           <template #header>
             <div class="card-header">租户状态分布</div>
           </template>
-          <ECharts :options="tenantStatusChartOptions" height="360px" />
+          <ECharts :options="tenantStatusChartOptions" height="100%" />
         </el-card>
       </el-col>
 
       <!-- 用户状态分布 -->
-      <el-col :span="12" :xs="24" :sm="24" :md="12">
-        <el-card shadow="hover">
+      <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
+        <el-card shadow="hover" class="chart-card-full">
           <template #header>
             <div class="card-header">用户状态分布</div>
           </template>
-          <ECharts :options="userStatusChartOptions" height="360px" />
+          <ECharts :options="userStatusChartOptions" height="100%" />
         </el-card>
       </el-col>
     </el-row>
 
     <!-- 设备状态和访问趋势 -->
-    <el-row :gutter="13">
+    <el-row :gutter="13" class="chart-row">
       <!-- 设备状态分布 -->
-      <el-col :span="12" :xs="24" :sm="24" :md="12">
-        <el-card shadow="hover">
+      <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
+        <el-card shadow="hover" class="chart-card-full">
           <template #header>
             <div class="card-header">设备状态分布</div>
           </template>
-          <ECharts :options="deviceStatusChartOptions" height="300px" />
+          <ECharts :options="deviceStatusChartOptions" height="100%" />
         </el-card>
       </el-col>
 
       <!-- 系统访问趋势 -->
-      <el-col :span="12" :xs="24" :sm="24" :md="12">
-        <el-card shadow="hover">
+      <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
+        <el-card shadow="hover" class="chart-card-full">
           <template #header>
             <div class="card-header">系统访问趋势</div>
           </template>
-          <ECharts :options="accessTrendChartOptions" height="300px" />
+          <ECharts :options="accessTrendChartOptions" height="100%" />
         </el-card>
       </el-col>
     </el-row>
@@ -465,7 +465,10 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .dashboard-container {
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  overflow: hidden;
 }
 
 .kpi-card {
@@ -577,6 +580,41 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 500;
   color: #303133;
+}
+
+// 图表行和列样式，使图表能够自适应高度
+.chart-row {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+
+  .chart-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+// 图表卡片占满剩余空间
+.chart-card-full {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 20px;
+    overflow: hidden;
+  }
+
+  :deep(.el-card__header) {
+    flex-shrink: 0;
+  }
 }
 
 // 设备卡片样式（参考allDevice页面）
