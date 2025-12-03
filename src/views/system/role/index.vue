@@ -41,41 +41,38 @@
 
         <el-table-column fixed="right" label="操作" width="220">
           <template #default="scope">
-            <template
-              v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"
+            <!--            v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"-->
+
+            <el-button
+              v-hasPerm="'sys:role:configPerm'"
+              type="primary"
+              size="small"
+              link
+              icon="position"
+              @click="handleOpenAssignPermDialog(scope.row)"
             >
-              <el-button
-                v-hasPerm="'sys:role:configPerm'"
-                type="primary"
-                size="small"
-                link
-                icon="position"
-                @click="handleOpenAssignPermDialog(scope.row)"
-              >
-                权限配置
-              </el-button>
-              <el-button
-                v-hasPerm="'sys:role:edit'"
-                type="primary"
-                size="small"
-                link
-                icon="edit"
-                @click="handleOpenDialog(scope.row)"
-              >
-                编辑
-              </el-button>
-              <el-button
-                v-hasPerm="'sys:role:delete'"
-                type="danger"
-                size="small"
-                link
-                icon="delete"
-                @click="handleDelete(scope.row.id)"
-              >
-                删除
-              </el-button>
-            </template>
-            <span v-else></span>
+              权限配置
+            </el-button>
+            <el-button
+              v-hasPerm="'sys:role:edit'"
+              type="primary"
+              size="small"
+              link
+              icon="edit"
+              @click="handleOpenDialog(scope.row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-hasPerm="'sys:role:delete'"
+              type="danger"
+              size="small"
+              link
+              icon="delete"
+              @click="handleDelete(scope.row.id)"
+            >
+              删除
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -303,7 +300,6 @@ function handleDelete(roleId?: number) {
 async function handleOpenAssignPermDialog(row: RolePageVO) {
   const roleId = row.id;
   if (roleId) {
-    assignPermDialogVisible.value = true;
     checkedRole.value.roleId = roleId;
     checkedRole.value.roleName = row.roleName;
 
@@ -314,6 +310,7 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
         selectedMenuIds.value = Array.isArray(checkMenuIds)
           ? checkMenuIds.map((id) => String(id))
           : [];
+        assignPermDialogVisible.value = true;
       })
       .finally(() => {
         loading.value = false;
