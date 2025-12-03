@@ -2,7 +2,7 @@
   <div class="profile-container app-container">
     <div class="flex flex-col h-full">
       <!-- 基本信息 -->
-      <el-card class="basic-info-card">
+      <el-card class="basic-info-card" shadow="hover">
         <template #header>
           <div class="card-header">
             <span>基本信息</span>
@@ -50,7 +50,7 @@
       </el-card>
 
       <!-- 安全设置 -->
-      <el-card class="security-card data-table h-full">
+      <el-card class="security-card data-table h-full" shadow="hover">
         <template #header>
           <div class="card-header">
             <span>安全设置</span>

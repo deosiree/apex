@@ -73,7 +73,7 @@
         <el-input v-else v-model="formData.routePath" placeholder="/user" />
       </el-form-item>
 
-      <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="component">
+      <!-- <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="component">
         <template #label>
           <div class="flex-y-center">
             组件路径
@@ -92,7 +92,7 @@
           <template v-if="formData.type == MenuTypeEnum.MENU" #prepend>src/views/</template>
           <template v-if="formData.type == MenuTypeEnum.MENU" #append>.vue</template>
         </el-input>
-      </el-form-item>
+      </el-form-item> -->
 
       <el-form-item v-if="formData.type == MenuTypeEnum.MENU">
         <template #label>
@@ -271,7 +271,7 @@ const rules = reactive({
       trigger: "blur",
     },
   ],
-  component: [{ required: true, message: "请输入组件路径", trigger: "blur" }],
+  // component: [{ required: true, message: "请输入组件路径", trigger: "blur" }],
   visible: [{ required: true, message: "请选择显示状态", trigger: "change" }],
   perm: [{ required: true, message: "请输入权限码", trigger: "blur" }],
 });
