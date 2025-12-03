@@ -98,7 +98,11 @@
         <el-card shadow="hover" class="kpi-card">
           <div class="kpi-content">
             <div class="kpi-icon" style="background-color: #f0f9eb">
-              <div class="i-svg:common-pie-chart w-[32px] h-[32px]" color="#67C23A"></div>
+              <div
+                class="i-svg:common-pie-chart w-[32px] h-[32px]"
+                color="#67C23A"
+                style="color: #67c23a"
+              ></div>
             </div>
             <div class="kpi-info">
               <div class="kpi-title">资源使用</div>

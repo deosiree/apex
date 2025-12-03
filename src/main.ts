@@ -17,7 +17,7 @@ import "animate.css";
 import "default-passive-events";
 import "@/assets/iconfont/iconfont.css";
 import { registerQiankunLifecycle, renderStandalone } from "@/plugins/qiankun";
-import { setupDirective } from "@/directive"; // 引入阿里云字体图标css
+
 // 将原有配置逻辑封装成函数
 function createAppInstance() {
   const app = createApp(App);

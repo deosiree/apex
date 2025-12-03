@@ -7,7 +7,7 @@ import { renderWithQiankun, qiankunWindow } from "vite-plugin-qiankun/dist/helpe
 import type { QiankunProps } from "vite-plugin-qiankun/dist/helper";
 import { handleGlobalStateChange } from "./actions";
 import { APP_NAME } from "./config";
-import router from "@/router";
+import router, { constantRoutes } from "@/router";
 import { buildRoutesFromMenus, usePermissionStoreHook } from "@/store/modules/permission.store";
 
 import { Auth } from "@/utils/auth";
@@ -41,13 +41,8 @@ export function registerQiankunLifecycle(createApp: () => App) {
 
     // 子应用挂载
     async mount(props: QiankunProps) {
-      console.log(`[${APP_NAME}] 子应用 mount`, props);
-
-      const manageMenu = props.menuList?.find((menu: any) => menu.menuName === "管理中心");
-      const newMenu: any[] = manageMenu?.children || [];
-      // 注册菜单到主应用
       if (props.registerMenu && props.menuList) {
-        await registerMenuToMain(props.registerMenu, newMenu);
+        await registerMenuToMain(props.registerMenu, constantRoutes);
       }
       //拦截到主应用传递的token
       if (props.accessToken && props.refreshToken) {
@@ -88,31 +83,7 @@ export function registerQiankunLifecycle(createApp: () => App) {
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 async function registerMenuToMain(registerMenu: Function, menuList: any) {
-  console.log("子应用收到的菜单权限树", menuList);
-  const permissionStore = usePermissionStoreHook() as any;
-  let dynamicRoutes: RouteRecordRaw[] = [];
-  try {
-    if (Array.isArray(menuList) && menuList.length > 0) {
-      dynamicRoutes = buildRoutesFromMenus(menuList) as RouteRecordRaw[];
-    } else {
-      dynamicRoutes = await permissionStore.generateRoutes();
-    }
-  } catch (error) {
-    console.error(`[${APP_NAME}] 根据菜单生成路由失败:`, error);
-  }
-  // 清空独立模式下注册过的路由，避免与主应用下发的冲突
-  router.getRoutes().forEach((route) => {
-    if (route.path) {
-      router.removeRoute(route.path);
-    }
-  });
-  dynamicRoutes.forEach((route) => {
-    router.addRoute(route);
-  });
-  const allRoutes = [...dynamicRoutes];
-  permissionStore.routes = allRoutes;
-  permissionStore.routesLoaded = true;
-  registerMenu(allRoutes);
+  registerMenu(registerMenu);
 }
 
 /**

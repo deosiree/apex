@@ -119,7 +119,6 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
           },
           children,
         };
-        console.log(route, "route");
         return route;
       });
 
