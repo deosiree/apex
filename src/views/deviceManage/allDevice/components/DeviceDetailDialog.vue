@@ -42,10 +42,10 @@
       <el-descriptions-item label="租户ID">
         {{ deviceInfo?.tenantId || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="产品描述">
+      <el-descriptions-item label="设备型号描述">
         {{ deviceInfo?.productDesc || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="产品标识">
+      <el-descriptions-item label="设备型号标识">
         {{ deviceInfo?.productKey || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="固件版本">

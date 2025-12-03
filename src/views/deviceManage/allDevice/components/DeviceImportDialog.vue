@@ -15,10 +15,10 @@
           :model="importFormData"
           :rules="importFormRules"
         >
-          <el-form-item label="所属产品" prop="productId">
+          <el-form-item label="设备型号" prop="productId">
             <el-select
               v-model="importFormData.productId"
-              placeholder="全部产品"
+              placeholder="请选择设备型号"
               filterable
               clearable
               style="width: 100%"
@@ -26,7 +26,7 @@
               <el-option
                 v-for="item in productList"
                 :key="item.productKey ?? ''"
-                :label="item.productDesc ?? ''"
+                :label="item.productKey ?? ''"
                 :value="item.id ?? ''"
               />
             </el-select>
@@ -166,7 +166,7 @@ watch(visible, (newValue) => {
 });
 
 const importFormRules = {
-  productId: [{ required: true, message: "所属产品不能为空", trigger: "blur" }],
+  productId: [{ required: true, message: "设备型号不能为空", trigger: "blur" }],
   files: [
     {
       required: true,

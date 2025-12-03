@@ -255,7 +255,13 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="产品类型" prop="productDesc">
+        <el-table-column
+          label="设备型号"
+          prop="productDesc"
+          :filters="productFilters"
+          :filter-method="filterProduct"
+          filter-placement="bottom-end"
+        >
           <template #default="{ row }">
             {{ row.productDesc + (row.version ? `（版本:${row.version}）` : "") }}
           </template>
@@ -459,7 +465,7 @@ const queryParams = reactive<DevicePageQuery>({
 /**
  * 拉取设备列表与概览数据
  * - 根据 queryParams 组装查询条件
- * - 支持产品、状态、设备描述筛选
+ * - 支持设备型号、状态、设备描述筛选
  */
 const fetchData = async () => {
   loading.value = true;
@@ -715,7 +721,7 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
   }
 };
 /**
- * 获取产品列表
+ * 获取设备型号列表
  */
 const fetchProductList = async () => {
   try {
@@ -728,7 +734,7 @@ const fetchProductList = async () => {
   }
 };
 /**
- * 路由入参监听：支持通过产品跳转带入 productId
+ * 路由入参监听：支持通过设备型号跳转带入 productId
  */
 watch(
   () => route.query.productId,
@@ -990,7 +996,38 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 };
 /************************** 双击表格中设备描述编辑功能 end ***************************/
+// 定义一个响应式变量来存储设备型号过滤器的选项
+const productFilters = ref<Array<{ text: string; value: string }>>([]);
 /**
+ * 监听 productList 变化，生成表格过滤器的选项
+ * 注意：这里使用 product.productDesc 作为 text 和 value
+ */
+watch(
+  productList,
+  (newProducts) => {
+    // 使用 Set 来确保设备型号描述（productDesc）的唯一性，防止重复的过滤选项
+    const uniqueDescs = new Set(newProducts.map((p) => p.productKey).filter(Boolean));
+    productFilters.value = Array.from(uniqueDescs).map((desc) => ({
+      text: desc,
+      value: desc,
+    }));
+  },
+  { immediate: true }
+);
+
+/**
+ * 前端过滤方法：根据选择的设备型号描述 (productDesc) 过滤表格数据
+ *
+ * @param value 过滤器选中的值 (productDesc 字符串)
+ * @param row 当前行数据
+ * @returns {boolean} 是否保留该行
+ */
+const filterProduct = (value: string, row: DeviceForm) => {
+  // 直接匹配行数据的设备型号描述是否等于选中的过滤器值
+  return row.productDesc === value;
+};
+/**
+ *
  * 将数字格式化为带有千分位分隔符的字符串
  * @param value 要格式化的数字
  * @returns 格式化后的字符串

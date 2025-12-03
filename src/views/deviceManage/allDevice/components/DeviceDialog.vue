@@ -24,10 +24,10 @@
           clearable
         />
       </el-form-item>
-      <el-form-item v-if="!isEdit" label="设备所属产品" prop="productId">
+      <el-form-item v-if="!isEdit" label="设备型号" prop="productId">
         <el-select
           v-model="localForm.productId"
-          placeholder="请选择设备所属产品"
+          placeholder="请选择设备型号"
           filterable
           clearable
           style="width: 100%"
@@ -87,7 +87,7 @@ watch(
 );
 
 const rules = reactive({
-  productId: requiredRule("请选择所属产品"),
+  productId: requiredRule("请选择设备型号"),
   deviceSecret: requiredRule("请输入设备密钥"),
   machineCode: requiredRule("请输入机器码"),
 });
