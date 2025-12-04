@@ -105,12 +105,24 @@
               </el-table-column>
               <el-table-column label="路由名称" align="left" width="auto" prop="routeName" />
 
-              <el-table-column label="路由路径" align="left" width="auto" prop="routePath" />
+              <el-table-column
+                label="路由路径"
+                align="left"
+                width="auto"
+                prop="routePath"
+                min-width="150"
+              />
               <!--              <el-table-column label="组件路径" align="left" width="auto" prop="component" />-->
-              <el-table-column label="跳转路径" align="left" width="auto" prop="redirect" />
+              <el-table-column
+                label="跳转路径"
+                align="left"
+                width="auto"
+                prop="redirect"
+                min-width="120"
+              />
               <!-- <el-table-column label="权限标识" align="center" min-width="220" prop="perm" /> -->
               <el-table-column label="排序" align="center" width="auto" prop="sort" />
-              <el-table-column fixed="right" align="left" label="操作" min-width="250">
+              <el-table-column fixed="right" align="left" label="操作" min-width="200">
                 <template #default="scope">
                   <el-button
                     v-hasPerm="'sys:menu:edit'"
@@ -724,20 +736,20 @@ onMounted(() => {
 }
 
 /* 统一弹窗表单内输入控件宽度 */
-.menu-dialog-form {
-  .el-form-item__content {
-    width: 100%;
-  }
-  .el-input,
-  .el-select,
-  .el-tree-select,
-  .el-cascader,
-  .el-input-number,
-  .el-date-editor,
-  .el-textarea {
-    width: 100%;
-  }
-}
+//.menu-dialog-form {
+//  .el-form-item__content {
+//    width: 100%;
+//  }
+//  .el-input,
+//  .el-select,
+//  .el-tree-select,
+//  .el-cascader,
+//  .el-input-number,
+//  .el-date-editor,
+//  .el-textarea {
+//    width: 100%;
+//  }
+//}
 
 /* 工具栏响应式，避免拥挤时变形 */
 .data-table__toolbar {

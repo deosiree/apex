@@ -11,7 +11,7 @@
           </el-button>
           <el-button
             v-hasPerm="'sys:role:delete'"
-            type="primary"
+            type="danger"
             size="small"
             :disabled="ids.length === 0"
             icon="delete"
@@ -36,7 +36,7 @@
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="角色名称" prop="roleName"></el-table-column>
         <el-table-column label="角色描述" prop="description"></el-table-column>
-        <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>
+        <!--        <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>-->
         <el-table-column label="用户数量" prop="userCount" align="center"></el-table-column>
 
         <el-table-column fixed="right" label="操作" width="220">

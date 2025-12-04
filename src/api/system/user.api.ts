@@ -176,8 +176,8 @@ const UserAPI = {
   /** 修改个人中心用户密码 */
   changePassword(data: PasswordChangeForm) {
     return request({
-      url: `${USER_BASE_URL}/password`,
-      method: "put",
+      url: `${USER_BASE_URL}/pwdUpdate`,
+      method: "post",
       data,
     });
   },
