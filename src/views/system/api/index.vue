@@ -52,7 +52,7 @@
       >
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="路径" prop="path" min-width="200" />
-        <el-table-column label="分组" prop="group" min-width="120" />
+        <el-table-column label="分组" prop="" min-width="120" />
         <el-table-column label="所属服务" prop="service" min-width="120" />
         <el-table-column label="描述" prop="description" min-width="200" show-overflow-tooltip />
         <el-table-column label="方法" prop="method" width="100" align="center">
@@ -122,8 +122,8 @@
         <el-form-item label="路径" prop="path">
           <el-input v-model="formData.path" placeholder="请输入路径，如：/api/v1/user" />
         </el-form-item>
-        <el-form-item label="分组" prop="group">
-          <el-input v-model="formData.group" placeholder="请输入分组，如：user" />
+        <el-form-item label="分组" prop="apiGroup">
+          <el-input v-model="formData.apiGroup" placeholder="请输入分组，如：user" />
         </el-form-item>
         <el-form-item label="所属服务" prop="service">
           <el-input v-model="formData.service" placeholder="请输入所属服务，如：History" />
@@ -196,7 +196,7 @@ const queryParams = reactive<ApiPageQuery & { page: number; pageSize: number }>(
   description: "",
   service: "",
   method: "",
-  group: "",
+  apiGroup: "",
 });
 
 // 总数
@@ -213,7 +213,7 @@ const dialog = reactive({
 // 表单数据
 const formData = ref<ApiForm>({
   path: "",
-  group: "",
+  apiGroup: "",
   service: "",
   description: "",
   method: "POST",
@@ -281,7 +281,6 @@ async function fetchData() {
   loading.value = true;
   try {
     const response = await ApiAPI.getPage(queryParams);
-    console.log(response, "response");
     if (response && response.result) {
       apiList.value = response.result || [];
       total.value = response.totalCount;
@@ -317,7 +316,7 @@ async function handleOpenDialog(id?: string) {
         formData.value = {
           id: apiItem.id,
           path: apiItem.path || "",
-          group: apiItem.group || "",
+          apiGroup: apiItem.apiGroup || "",
           service: apiItem.service || "",
           description: apiItem.description || "",
           method: apiItem.method || "POST",
@@ -345,7 +344,7 @@ function resetForm() {
   apiFormRef.value?.resetFields();
   formData.value = {
     path: "",
-    group: "",
+    apiGroup: "",
     service: "",
     description: "",
     method: "POST",
