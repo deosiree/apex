@@ -59,7 +59,7 @@
 
         <div class="security-content">
           <!-- 登录密码 -->
-          <!-- <div class="security-item">
+          <div class="security-item">
             <div class="security-info">
               <div class="security-title">登录密码</div>
               <div class="security-desc">定期更换密码可以保护账户安全</div>
@@ -67,7 +67,7 @@
             <el-button type="primary" plain @click="() => handleOpenDialog(DialogType.PASSWORD)">
               修改密码
             </el-button>
-          </div> -->
+          </div>
 
           <!-- 手机号绑定 -->
           <div class="security-item">
@@ -184,7 +184,7 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button size="small" @click="handleCancel">取消</el-button>
-          <el-button type="primary" plain size="small" @click="handleSubmit">确定</el-button>
+          <el-button type="primary" size="small" @click="handleSubmit">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -279,8 +279,22 @@ const userProfileRules: FormRules = {
 
 // 修改密码校验规则
 const passwordChangeRules: FormRules = {
-  oldPassword: [{ required: true, message: "请输入原密码", trigger: "blur" }],
-  newPassword: [{ required: true, message: "请输入新密码", trigger: "blur" }],
+  oldPassword: [
+    { required: true, message: "请输入原密码", trigger: "blur" },
+    {
+      min: 6,
+      message: "密码不能少于6位",
+      trigger: "blur",
+    },
+  ],
+  newPassword: [
+    { required: true, message: "请输入新密码", trigger: "blur" },
+    {
+      min: 6,
+      message: "密码不能少于6位",
+      trigger: "blur",
+    },
+  ],
 };
 
 // 手机号校验规则

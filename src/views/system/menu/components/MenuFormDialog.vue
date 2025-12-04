@@ -27,7 +27,7 @@
         <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">
           <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>
           <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>
-          <el-radio :value="MenuTypeEnum.BUTTON">按钮</el-radio>
+          <el-radio :value="MenuTypeEnum.BUTTON" :disabled="isTopLevelMenu">按钮</el-radio>
         </el-radio-group>
       </el-form-item>
       <el-form-item v-if="!(formData.type == MenuTypeEnum.BUTTON)" prop="routeName">
@@ -178,7 +178,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch } from "vue";
+import { ref, reactive, watch, computed } from "vue";
 import { ElMessage, ElForm } from "element-plus";
 import { QuestionFilled, CirclePlusFilled, DeleteFilled } from "@element-plus/icons-vue";
 import MenuAPI from "@/api/system/menu.api";
@@ -244,6 +244,15 @@ const formData = ref<
     params?: Array<{ key: string; value: string }>;
   }
 >({ ...initialMenuFormData });
+
+// 判断是否是顶级菜单（parentId为"0"）
+const isTopLevelMenu = computed(() => {
+  const parentId = formData.value.parentId;
+  if (parentId === undefined || parentId === null) {
+    return false;
+  }
+  return String(parentId) === "0";
+});
 
 // 表单验证规则
 const rules = reactive({
@@ -337,6 +346,11 @@ function handleMenuTypeChange() {
 function handleSubmit() {
   menuFormRef.value?.validate((isValid: boolean) => {
     if (isValid) {
+      // 顶级菜单不能添加按钮
+      if (isTopLevelMenu.value && formData.value.type === MenuTypeEnum.BUTTON) {
+        ElMessage.error("顶级菜单不能添加按钮");
+        return;
+      }
       const menuId = formData.value.id;
       if (menuId) {
         //修改时父级菜单不能为当前菜单
@@ -398,18 +412,18 @@ function handleClose() {
 </script>
 
 <style lang="scss" scoped>
-.menu-dialog-form {
-  .el-form-item__content {
-    width: 100%;
-  }
-  .el-input,
-  .el-select,
-  .el-tree-select,
-  .el-cascader,
-  .el-input-number,
-  .el-date-editor,
-  .el-textarea {
-    width: 100%;
-  }
-}
+//.menu-dialog-form {
+//  .el-form-item__content {
+//    width: 100%;
+//  }
+//  .el-input,
+//  .el-select,
+//  .el-tree-select,
+//  .el-cascader,
+//  .el-input-number,
+//  .el-date-editor,
+//  .el-textarea {
+//    width: 100%;
+//  }
+//}
 </style>
