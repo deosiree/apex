@@ -86,6 +86,9 @@
                     <template v-else-if="scope.row.icon">
                       <div :class="`i-svg:${scope.row.icon}`" class="menu-name-icon" />
                     </template>
+                    <template v-else>
+                      <div class="menu-name-icon" />
+                    </template>
                     <span class="menu-name-text">{{ scope.row.menuName }}</span>
                   </div>
                 </template>
@@ -103,7 +106,7 @@
               <el-table-column label="路由名称" align="left" width="auto" prop="routeName" />
 
               <el-table-column label="路由路径" align="left" width="auto" prop="routePath" />
-              <el-table-column label="组件路径" align="left" width="auto" prop="component" />
+              <!--              <el-table-column label="组件路径" align="left" width="auto" prop="component" />-->
               <el-table-column label="跳转路径" align="left" width="auto" prop="redirect" />
               <!-- <el-table-column label="权限标识" align="center" min-width="220" prop="perm" /> -->
               <el-table-column label="排序" align="center" width="auto" prop="sort" />
@@ -706,8 +709,8 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 14px !important;
+  height: 14px !important;
 }
 
 .menu-name-text {

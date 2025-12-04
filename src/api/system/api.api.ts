@@ -25,7 +25,7 @@ const ApiAPI = {
    */
   create(data: ApiForm) {
     return request({
-      url: `${API_BASE_URL}/create`,
+      url: `${API_BASE_URL}/add`,
       method: "post",
       data,
     });
@@ -80,7 +80,7 @@ export interface ApiPageQuery {
   /** 方法 */
   method?: string;
   /** 分组 */
-  group?: string;
+  apiGroup?: string;
 }
 
 /**
@@ -89,7 +89,7 @@ export interface ApiPageQuery {
 export interface ApiVO {
   id: string;
   path: string;
-  group: string;
+  apiGroup: string;
   service: string;
   description: string;
   method: string;
@@ -103,7 +103,7 @@ export interface ApiVO {
 export interface ApiForm {
   id?: string;
   path: string;
-  group: string;
+  apiGroup: string;
   service: string;
   description: string;
   method: string;

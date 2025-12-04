@@ -35,9 +35,7 @@
           <div class="flex-y-center">
             路由名称
             <el-tooltip placement="bottom" effect="light">
-              <template #content>
-                如果需要开启缓存，需保证页面 defineOptions 中的 name 与此处一致，建议使用驼峰。
-              </template>
+              <template #content>建议全局唯一并使用驼峰。</template>
               <el-icon class="ml-1 cursor-pointer">
                 <QuestionFilled />
               </el-icon>
@@ -57,7 +55,7 @@
             <el-tooltip placement="bottom" effect="light">
               <template #content>
                 定义应用中不同页面对应的 URL 路径，目录需以 / 开头，菜单项不用。例如：安全管理目录
-                /system，安全管理下的用户管理菜单 user。
+                /system
               </template>
               <el-icon class="ml-1 cursor-pointer">
                 <QuestionFilled />

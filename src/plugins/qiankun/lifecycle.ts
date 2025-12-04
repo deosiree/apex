@@ -2,13 +2,11 @@
  * qiankun 生命周期管理
  */
 import type { App } from "vue";
-import type { RouteRecordRaw } from "vue-router";
 import { renderWithQiankun, qiankunWindow } from "vite-plugin-qiankun/dist/helper";
 import type { QiankunProps } from "vite-plugin-qiankun/dist/helper";
 import { handleGlobalStateChange } from "./actions";
 import { APP_NAME } from "./config";
-import router, { constantRoutes } from "@/router";
-import { buildRoutesFromMenus, usePermissionStoreHook } from "@/store/modules/permission.store";
+import { constantRoutes } from "@/router";
 
 import { Auth } from "@/utils/auth";
 let instance: App | null = null;

@@ -2,8 +2,6 @@ import type { Directive, DirectiveBinding } from "vue";
 
 import { useUserStore } from "@/store";
 import { Storage } from "@/utils/storage";
-import { ROLE_ROOT } from "@/constants";
-//import { ROLE_ROOT } from "@/constants";
 
 /**
  * 按钮权限
