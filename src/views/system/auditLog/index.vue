@@ -74,6 +74,7 @@
         border
         stripe
         highlight-current-row
+        :max-height="tableMaxHeight"
         class="data-table__content w-full"
       >
         <el-table-column label="序号" width="60" align="center">
@@ -81,14 +82,15 @@
             {{ $index + 1 + (queryParams.page - 1) * queryParams.pageSize }}
           </template>
         </el-table-column>
-        <!-- <el-table-column label="租户ID" prop="tenantId" align="center" />
-          <el-table-column label="主体类型" prop="subjectType" align="center" />
-          <el-table-column label="主体Id" prop="subjectId" align="center" /> -->
+        <el-table-column label="事件名称" prop="eventName" align="center" />
+        <el-table-column label="事件等级" prop="level" align="center" width="100">
+          <template #default="{ row }">
+            <el-tag :type="getLevelTagType(row.level)" size="small">
+              {{ getLevelName(row.level) }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="主体名称" prop="subjectName" align="center" />
-        <el-table-column label="主体IP地址" prop="sourceIp" align="center" />
-        <el-table-column label="事件id" prop="eventId" align="center" />
-        <el-table-column label="事件名称" prop="eventName" />
-        <!-- <el-table-column label="资源类型" prop="resourceType" /> -->
         <el-table-column label="资源名称" prop="resourceName" />
         <el-table-column label="操作结果" prop="result" align="center">
           <template #default="{ row }">
@@ -98,6 +100,11 @@
           </template>
         </el-table-column>
         <el-table-column label="事件信息" prop="detail" min-width="250" show-overflow-tooltip />
+        <el-table-column label="事件时间" prop="logTime" width="180">
+          <template #default="{ row }">
+            {{ formatTime(row.logTime) }}
+          </template>
+        </el-table-column>
       </el-table>
 
       <!-- 分页组件 -->
@@ -129,11 +136,40 @@ const queryParams = reactive<QueryParams>({
   startTime: "",
   endTime: "",
 });
+// 表格最大高度（根据屏幕大小动态计算）
+const tableMaxHeight = ref<number>(400);
 
 // 下拉框选项
 const eventOptions = ref<AudEvent[]>([]);
 const levelOptions = ref<AudLevel[]>([]);
+// 创建 levelId 到 levelName 的映射
+const levelNameMapping = computed(() => {
+  const mapping: Record<number | string, string> = {};
+  levelOptions.value.forEach((level) => {
+    mapping[level.id] = level.levelName;
+  });
+  return mapping;
+});
 
+// 获取等级名称的方法
+const getLevelName = (levelId: number | string) => {
+  return levelNameMapping.value[levelId] || levelId || "-";
+};
+// 获取等级对应的标签类型
+const getLevelTagType = (levelId: number | string) => {
+  switch (levelId) {
+    case "1":
+      return "danger";
+    case "2":
+      return "warning";
+    case "3":
+      return "info";
+    case "4":
+      return "success";
+    case "5":
+      return "primary";
+  }
+};
 // 获取查询条件数据
 async function fetchConditions() {
   try {
@@ -186,7 +222,62 @@ const handleQuery = () => {
   queryParams.page = 1; // 重置到第一页
   fetchData();
 };
+// 计算表格最大高度
+function calculateTableMaxHeight() {
+  // 视口高度
+  const viewportHeight = window.innerHeight;
+  // 顶部导航栏高度（50px）
+  const navbarHeight = 50;
+  // app-container 的 padding（13px * 2 = 26px）
+  const containerPadding = 26;
+  // 卡片内边距（约 20px * 2 = 40px）
+  const cardPadding = 40;
+  // 工具栏高度（约 60px）
+  const toolbarHeight = 60;
+  // 分页器高度（约 60px）
+  const paginationHeight = 65;
+  // 预留一些边距（30px）
+  const margin = 40;
+  // 计算可用高度
+  const availableHeight =
+    viewportHeight -
+    navbarHeight -
+    containerPadding -
+    cardPadding -
+    toolbarHeight -
+    paginationHeight -
+    margin;
 
+  // 设置最小高度为 300px，最大高度不超过计算值
+  tableMaxHeight.value = Math.max(400, availableHeight);
+}
+// 时间格式化函数 - 原生方式
+function formatTime(time: string) {
+  if (!time) return "-";
+
+  try {
+    // 处理 ISO 8601 格式（包含Z时区）
+    const date = new Date(time);
+
+    // 检查是否为有效日期
+    if (isNaN(date.getTime())) {
+      return time;
+    }
+
+    // 格式化为本地时间
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
+
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  } catch (e) {
+    console.error("时间格式化错误:", e);
+    return time;
+  }
+}
 onMounted(() => {
   // 获取当前时间和一小时前的时间
   const endDate = new Date(); // 当前时间
@@ -195,6 +286,14 @@ onMounted(() => {
   queryParams.dateRange = [startDate, endDate];
   fetchConditions();
   fetchData();
+  // 初始化计算表格高度
+  calculateTableMaxHeight();
+  // 监听窗口大小变化
+  window.addEventListener("resize", calculateTableMaxHeight);
+});
+onUnmounted(() => {
+  // 移除窗口大小变化监听
+  window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
 <style scoped>
