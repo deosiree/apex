@@ -107,7 +107,13 @@
       </el-card>
     </div>
     <!-- 弹窗 -->
-    <el-dialog v-model="dialog.visible" :title="dialog.title" :width="500" draggable>
+    <el-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      :width="500"
+      draggable
+      @close="handleDialogClose"
+    >
       <!-- 账号资料 -->
       <el-form
         v-if="dialog.type === DialogType.ACCOUNT"
@@ -202,6 +208,7 @@ import UserAPI, {
   MobileUpdateForm,
   EmailUpdateForm,
   UserProfileForm,
+  UserInfo,
 } from "@/api/system/user.api";
 
 import FileAPI from "@/api/file.api";
@@ -399,12 +406,12 @@ const handleSubmit = async () => {
 };
 
 /**
- * 取消
+ * 清空表单数据
  */
-const handleCancel = () => {
-  dialog.visible = false;
+const resetFormData = () => {
   if (dialog.type === DialogType.ACCOUNT) {
     userProfileFormRef.value?.resetFields();
+    userProfileFormRef.value?.clearValidate();
     // 重置表单数据
     Object.assign(userProfileForm, {
       nickname: "",
@@ -416,11 +423,41 @@ const handleCancel = () => {
     });
   } else if (dialog.type === DialogType.PASSWORD) {
     passwordChangeFormRef.value?.resetFields();
+    passwordChangeFormRef.value?.clearValidate();
+    Object.assign(passwordChangeForm, {
+      oldPassword: "",
+      newPassword: "",
+    });
   } else if (dialog.type === DialogType.MOBILE) {
     mobileBindingFormRef.value?.resetFields();
+    mobileBindingFormRef.value?.clearValidate();
+    Object.assign(mobileUpdateForm, {
+      mobile: "",
+      code: "",
+    });
   } else if (dialog.type === DialogType.EMAIL) {
     emailBindingFormRef.value?.resetFields();
+    emailBindingFormRef.value?.clearValidate();
+    Object.assign(emailUpdateForm, {
+      email: "",
+      code: "",
+    });
   }
+};
+
+/**
+ * 对话框关闭事件
+ */
+const handleDialogClose = () => {
+  resetFormData();
+};
+
+/**
+ * 取消
+ */
+const handleCancel = () => {
+  dialog.visible = false;
+  resetFormData();
 };
 
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -461,7 +498,6 @@ const handleFileChange = async (event: Event) => {
 const loadUserProfile = async () => {
   //有用户信息菜拿详情
   const userInfo = Storage.get<UserInfo>("userInfo") as any;
-  console.log(userInfo);
   if (userInfo?.id) {
     const res = await UserAPI.getProfile({ id: Number(userInfo.id) });
     userProfile.value = res.result;

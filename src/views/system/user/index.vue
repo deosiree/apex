@@ -56,7 +56,7 @@
               </el-button>
               <el-button
                 v-hasPerm="'sys:user:delete'"
-                type="primary"
+                type="danger"
                 size="small"
                 icon="delete"
                 :disabled="selectIds.length === 0"

@@ -17,7 +17,7 @@ import "animate.css";
 import "default-passive-events";
 import "@/assets/iconfont/iconfont.css";
 import { registerQiankunLifecycle, renderStandalone } from "@/plugins/qiankun";
-
+import "element-plus/dist/index.css";
 // 将原有配置逻辑封装成函数
 function createAppInstance() {
   const app = createApp(App);

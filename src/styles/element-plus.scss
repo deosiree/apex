@@ -80,3 +80,7 @@ $border: 1px solid var(--el-border-color-light);
 .el-table .el-table__cell {
   padding: 4px 0 !important;
 }
+
+.el-sub-menu {
+  min-width: 210px !important;
+}
