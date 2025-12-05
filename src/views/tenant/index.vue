@@ -35,7 +35,7 @@
                 size="small"
                 :disabled="selectIds.length === 0"
                 icon="delete"
-                type="primary"
+                type="danger"
                 plain
                 @click="handleDelete()"
               >

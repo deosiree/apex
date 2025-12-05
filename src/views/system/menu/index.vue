@@ -415,6 +415,7 @@ const processMenuItem = (item: any): any | null => {
   const processedItem = {
     id: item.id,
     name: item.menuName,
+    sort: item.sort ?? item.sortOrder ?? 1, // 保留排序字段，支持多种可能的字段名
     children: [] as any[],
   };
 

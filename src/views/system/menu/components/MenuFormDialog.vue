@@ -106,7 +106,12 @@
         </template>
 
         <div v-if="!formData.params || formData.params.length === 0">
-          <el-button type="success" plain @click="formData.params = [{ key: '', value: '' }]">
+          <el-button
+            type="success"
+            size="small"
+            plain
+            @click="formData.params = [{ key: '', value: '' }]"
+          >
             添加路由参数
           </el-button>
         </div>
@@ -245,6 +250,11 @@ const formData = ref<
   }
 >({ ...initialMenuFormData });
 
+// 标记是否是编辑模式，用于控制是否自动计算排序值
+const isEditMode = computed(() => {
+  return !!(props.editData || formData.value.id);
+});
+
 // 判断是否是顶级菜单（parentId为"0"）
 const isTopLevelMenu = computed(() => {
   const parentId = formData.value.parentId;
@@ -253,6 +263,91 @@ const isTopLevelMenu = computed(() => {
   }
   return String(parentId) === "0";
 });
+
+/**
+ * 递归查找指定parentId下的所有子菜单
+ * @param menus 菜单列表
+ * @param parentId 父菜单ID
+ * @returns 子菜单列表
+ */
+function findChildrenByParentId(menus: any[], parentId: string | number): any[] {
+  const result: any[] = [];
+  const parentIdStr = String(parentId);
+
+  function traverse(items: any[]) {
+    for (const item of items) {
+      if (String(item.id) === parentIdStr) {
+        // 找到父菜单，返回其children
+        if (item.children && Array.isArray(item.children)) {
+          result.push(...item.children);
+        }
+        return;
+      }
+      // 递归查找子菜单
+      if (item.children && Array.isArray(item.children)) {
+        traverse(item.children);
+      }
+    }
+  }
+
+  traverse(menus);
+  return result;
+}
+
+/**
+ * 计算指定parentId下的最大sort值，并返回下一个排序值
+ * @param parentId 父菜单ID
+ * @returns 下一个排序值
+ */
+function calculateNextSort(parentId: string | number | undefined): number {
+  if (parentId === undefined || parentId === null) {
+    return 1;
+  }
+
+  if (!props.menuOptions || !Array.isArray(props.menuOptions) || props.menuOptions.length === 0) {
+    return 1;
+  }
+
+  // 如果是顶级菜单（parentId为"0"），查找顶级菜单下的子菜单
+  const parentIdStr = String(parentId);
+  let children: any[] = [];
+
+  if (parentIdStr === "0") {
+    // 顶级菜单，查找menuOptions中id为"0"的节点的children
+    const topMenu = props.menuOptions.find((item) => String(item.id) === "0");
+    if (topMenu && topMenu.children && Array.isArray(topMenu.children)) {
+      children = topMenu.children;
+    }
+  } else {
+    // 非顶级菜单，递归查找
+    children = findChildrenByParentId(props.menuOptions, parentId);
+  }
+
+  // 计算最大sort值
+  if (children.length === 0) {
+    return 1;
+  }
+
+  const sortValues = children
+    .map((child) => {
+      const sort = child.sort;
+      if (typeof sort === "number") {
+        return sort;
+      } else if (typeof sort === "string") {
+        const num = Number(sort);
+        return isNaN(num) ? 0 : num;
+      }
+      return 0;
+    })
+    .filter((val) => val >= 0); // 过滤掉无效值
+
+  if (sortValues.length === 0) {
+    return 1;
+  }
+
+  const maxSort = Math.max(...sortValues);
+  return maxSort + 1;
+}
 
 // 表单验证规则
 const rules = reactive({
@@ -288,7 +383,9 @@ watch(
   () => props.editData,
   (newData) => {
     if (newData) {
-      formData.value = { ...newData };
+      // 编辑模式：直接设置表单数据，不触发排序计算
+      // 使用 Object.assign 而不是展开运算符，避免触发深度监听
+      Object.assign(formData.value, newData);
     } else {
       resetForm();
     }
@@ -296,15 +393,54 @@ watch(
   { immediate: true, deep: true }
 );
 
-// 监听parentId变化
+// 监听parentId变化（从props传入）
 watch(
   () => props.parentId,
   (newParentId) => {
-    if (newParentId && !props.editData) {
+    // 只在新增模式下处理
+    if (newParentId && !isEditMode.value) {
       formData.value.parentId = newParentId;
+      // 自动计算排序值（仅在新增模式下）
+      formData.value.sort = calculateNextSort(newParentId);
     }
   },
   { immediate: true }
+);
+
+// 监听formData.parentId变化（用户手动选择父级菜单时），自动计算排序值（仅在新增模式下）
+watch(
+  () => formData.value.parentId,
+  (newParentId, oldParentId) => {
+    // 只在新增模式下自动计算排序值，且parentId确实发生了变化（避免初始化时触发）
+    if (!isEditMode.value && newParentId && newParentId !== oldParentId) {
+      // 使用 setTimeout 确保 menuOptions 已经更新
+      setTimeout(() => {
+        // 再次检查是否是编辑模式，避免异步执行时状态已改变
+        if (!isEditMode.value) {
+          const nextSort = calculateNextSort(newParentId);
+          formData.value.sort = nextSort;
+        }
+      }, 0);
+    }
+  }
+);
+
+// 监听menuOptions变化，如果当前有parentId且是新增模式，重新计算排序值
+watch(
+  () => props.menuOptions,
+  () => {
+    // 只在新增模式下且已有parentId时重新计算
+    if (!isEditMode.value && formData.value.parentId) {
+      setTimeout(() => {
+        // 再次检查是否是编辑模式，避免异步执行时状态已改变
+        if (!isEditMode.value) {
+          const nextSort = calculateNextSort(formData.value.parentId);
+          formData.value.sort = nextSort;
+        }
+      }, 0);
+    }
+  },
+  { deep: true }
 );
 
 // 监听visible变化，重置表单
@@ -316,6 +452,12 @@ watch(visible, (newValue) => {
       resetForm();
       if (props.parentId) {
         formData.value.parentId = props.parentId;
+        // 自动计算排序值
+        formData.value.sort = calculateNextSort(props.parentId);
+      } else {
+        // 如果没有指定parentId，默认使用"0"（顶级菜单）
+        formData.value.parentId = "0";
+        formData.value.sort = calculateNextSort("0");
       }
     }
   } else {
