@@ -128,7 +128,7 @@ const pageData = ref<AudLog[]>([]);
 const total = ref(0);
 const queryParams = reactive<QueryParams>({
   page: 1,
-  pageSize: 10,
+  pageSize: 20,
   keyWord: "",
   eventId: "",
   levelId: "",
