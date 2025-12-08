@@ -6,6 +6,7 @@
     :close-on-click-modal="false"
     draggable
     @close="handleClose"
+    @closed="handleClosed"
   >
     <div v-loading="loading" class="transfer-container">
       <el-transfer
@@ -346,6 +347,10 @@ function filterMethod(query: string, item: any) {
 // 关闭对话框
 function handleClose() {
   dialogVisible.value = false;
+}
+
+// 对话框完全关闭后清空数据
+function handleClosed() {
   selectedDeviceKeys.value = [];
   unboundDeviceList.value = [];
   boundDeviceList.value = [];

@@ -111,6 +111,7 @@
       width="50%"
       draggable
       @close="handleCloseDialog"
+      @closed="handleDialogClosed"
     >
       <ElForm
         ref="apiFormRef"
@@ -394,6 +395,9 @@ function handleSubmit() {
  */
 function handleCloseDialog() {
   dialog.visible = false;
+}
+
+function handleDialogClosed() {
   resetForm();
 }
 

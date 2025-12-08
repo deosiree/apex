@@ -6,6 +6,7 @@
       title="导入数据"
       width="600px"
       @close="handleClose"
+      @closed="handleClosed"
     >
       <el-scrollbar max-height="60vh">
         <el-form
@@ -191,7 +192,11 @@ const handleCloseResult = () => {
 
 // 关闭弹窗
 const handleClose = () => {
-  importFormData.files.length = 0;
   visible.value = false;
+};
+
+// 对话框完全关闭后清空数据
+const handleClosed = () => {
+  importFormData.files.length = 0;
 };
 </script>

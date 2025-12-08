@@ -7,6 +7,7 @@
       title="导入数据"
       width="500px"
       @close="handleClose"
+      @closed="handleClosed"
     >
       <el-scrollbar max-height="60vh">
         <ElForm
@@ -278,9 +279,13 @@ const handleShowResult = () => {
 
 // 关闭弹窗
 const handleClose = () => {
+  visible.value = false;
+};
+
+// 对话框完全关闭后清空表单
+const handleClosed = () => {
   importFormData.files = [];
   importFormData.productId = undefined;
-  visible.value = false;
   importFormRef.value?.resetFields();
 };
 </script>
