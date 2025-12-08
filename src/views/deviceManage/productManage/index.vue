@@ -234,8 +234,8 @@ const rules = reactive({
     { required: true, message: "设备型号标识不能为空", trigger: "blur" },
     { min: 1, max: 4, message: "设备型号标识长度为1-4位", trigger: "blur" },
     {
-      pattern: /^[a-zA-Z]{1,4}$/,
-      message: "设备型号标识必须是1-4位英文字母",
+      pattern: /^[a-zA-Z0-9]{1,4}$/,
+      message: "设备型号标识必须是1-4位英文字母或数字",
       trigger: "blur",
     },
   ],
