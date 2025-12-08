@@ -44,6 +44,7 @@
             <!--            v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"-->
 
             <el-button
+              v-if="scope.row.roleName !== '超级管理员'"
               v-hasPerm="'sys:role:configPerm'"
               type="primary"
               size="small"
@@ -54,6 +55,7 @@
               权限配置
             </el-button>
             <el-button
+              v-if="scope.row.roleName !== '超级管理员'"
               v-hasPerm="'sys:role:edit'"
               type="primary"
               size="small"
@@ -64,6 +66,7 @@
               编辑
             </el-button>
             <el-button
+              v-if="scope.row.roleName !== '超级管理员'"
               v-hasPerm="'sys:role:delete'"
               type="danger"
               size="small"
@@ -139,6 +142,7 @@ import Pagination from "@/components/Pagination/index.vue";
 import type { PermNode, PermissionSubmitData } from "./components/types";
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import menuApi from "@/api/system/menu.api";
+import { showNotification } from "@/utils/notification";
 defineOptions({
   name: "Role",
   inheritAttrs: false,
@@ -247,13 +251,13 @@ function handleSubmit() {
     if (valid) {
       if (dialog.title.includes("修改")) {
         RoleAPI.update(formData).then(() => {
-          ElMessage.success("修改成功");
+          showNotification("修改成功", { type: "success" });
           handleCloseDialog();
           handleResetQuery();
         });
       } else {
         RoleAPI.create(formData).then(() => {
-          ElMessage.success({ type: "success", message: "新增成功" });
+          showNotification("新增成功", { type: "success" });
           handleCloseDialog();
           handleResetQuery();
         });
@@ -275,7 +279,7 @@ function handleClosedDialog() {
 function handleDelete(roleId?: number) {
   const roleIds = roleId !== undefined ? [roleId] : ids.value;
   if (!roleIds) {
-    ElMessage.warning("请勾选删除项");
+    showNotification("请勾选删除项", { type: "warning" });
     return;
   }
 
@@ -286,12 +290,12 @@ function handleDelete(roleId?: number) {
   }).then(
     () => {
       RoleAPI.deleteByIds({ ids: roleIds }).then(() => {
-        ElMessage.success("删除成功");
+        showNotification("删除成功", { type: "success" });
         handleResetQuery();
       });
     },
     () => {
-      ElMessage.info("已取消删除");
+      showNotification("已取消删除", { type: "info" });
     }
   );
 }
@@ -326,7 +330,7 @@ function handlePermissionSubmit(data: PermissionSubmitData) {
     menuIds: data.menuIds,
   })
     .then(() => {
-      ElMessage.success("分配权限成功");
+      showNotification("分配权限成功", { type: "success" });
       assignPermDialogVisible.value = false;
       handleResetQuery();
     })

@@ -199,7 +199,7 @@
 
 <script lang="ts" setup>
 import { ref, reactive, onMounted } from "vue";
-import { ElMessage } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import type { FormInstance, FormRules } from "element-plus";
 
 import UserAPI, {
@@ -365,7 +365,7 @@ const handleSubmit = async () => {
     try {
       await userProfileFormRef.value?.validate();
       await UserAPI.updateProfile(userProfileForm);
-      ElMessage.success("基本信息修改成功");
+      showNotification("基本信息修改成功", { type: "success" });
       dialog.visible = false;
       await loadUserProfile();
     } catch (error) {
@@ -380,7 +380,7 @@ const handleSubmit = async () => {
         oldPassword: encryptPasswordOrThrow(passwordChangeForm.oldPassword),
       };
       UserAPI.changePassword(data).then(() => {
-        ElMessage.success("密码修改成功");
+        showNotification("密码修改成功", { type: "success" });
         dialog.visible = false;
       });
     }
@@ -389,7 +389,7 @@ const handleSubmit = async () => {
       phone: mobileUpdateForm.mobile,
       id: Number(useUserStoreHook().userInfo.id),
     }).then(() => {
-      ElMessage.success("手机号更新成功");
+      showNotification("手机号更新成功", { type: "success" });
       dialog.visible = false;
       loadUserProfile();
     });
@@ -398,7 +398,7 @@ const handleSubmit = async () => {
       ...emailUpdateForm,
       id: Number(useUserStoreHook().userInfo.id),
     }).then(() => {
-      ElMessage.success("邮箱更新成功");
+      showNotification("邮箱更新成功", { type: "success" });
       dialog.visible = false;
       loadUserProfile();
     });
@@ -476,10 +476,10 @@ const handleFileChange = async (event: Event) => {
       await UserAPI.updateProfile({
         avatar: data.url,
       });
-      ElMessage.success("头像更新成功");
+      showNotification("头像更新成功", { type: "success" });
     } catch (error) {
       console.error("头像上传失败：" + error);
-      ElMessage.error("头像上传失败");
+      showNotification("头像上传失败", { type: "error" });
     }
   }
 };

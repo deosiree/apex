@@ -404,6 +404,7 @@ import productApi from "@/api/device/product.api";
 import { downloadFile } from "@/utils/file";
 import TemplateAPI from "@/api/resource/template.api";
 import ResourceAPI from "@/api/resource/resource.api";
+import { showNotification } from "@/utils/notification";
 
 defineOptions({
   name: "Device",
@@ -524,7 +525,7 @@ const handleOpenExportDialog = async () => {
     // 使用公共方法下载文件
     downloadFile(content, fileName, {
       onSuccess: () => {
-        ElMessage.success("导出成功");
+        showNotification("导出成功", { type: "success" });
       },
     });
   } catch {
@@ -578,7 +579,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
   }).then(async () => {
     try {
       await DeviceAPI.forbidden({ ids: forbiddenIds, disabled: disable! });
-      ElMessage.success(`${action}成功`);
+      showNotification(`${action}成功`, { type: "success" });
       fetchData();
     } catch {
       return;
@@ -595,7 +596,7 @@ const handleDelete = (id?: number) => {
   }).then(async () => {
     try {
       await DeviceAPI.delete({ ids: deleteIds });
-      ElMessage.success("删除成功");
+      showNotification("删除成功", { type: "success" });
       fetchData();
     } catch {
       return;
@@ -672,7 +673,7 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
     // 检查是否都是未激活状态
     // const invalidDevices = devices.filter((device) => device.status !== DEVICE_STATUS.UNACTIVATED);
     // if (invalidDevices.length > 0) {
-    //   ElMessage.warning("只能选择未激活状态的设备进行绑定");
+    //   showNotification("只能选择未激活状态的设备进行绑定");
     //   return;
     // }
 
@@ -699,7 +700,7 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
     //     device.status !== DEVICE_STATUS.ACTIVATED && device.status !== DEVICE_STATUS.ONLINE
     // );
     // if (invalidDevices.length > 0) {
-    //   ElMessage.warning("只能选择已激活状态的设备进行解绑");
+    //   showNotification("只能选择已激活状态的设备进行解绑");
     //   return;
     // }
     const deviceNames = devices.map((d) => d.machineCode).join("、");
@@ -714,7 +715,7 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
     await DeviceAPI.deviceActivate({
       deactivateDeviceIds,
     });
-    ElMessage.success("设备批量解绑成功");
+    showNotification("设备批量解绑成功", { type: "success" });
     fetchData();
   } catch {
     return;
@@ -753,7 +754,7 @@ watch(
  */
 function handleOpenResourceDialog(row: DeviceForm) {
   if (!row?.deviceKey) {
-    ElMessage.warning("该设备没有设备Key,无法进行资源绑定");
+    showNotification("该设备没有设备Key,无法进行资源绑定", { type: "warning" });
     return;
   }
   // 初始化表单数据并传递给弹窗组件
@@ -949,7 +950,7 @@ const handleSaveDeviceDesc = async (row: DeviceForm) => {
 
     // 更新本地数据，确保页面显示新值
     row.deviceDesc = newDesc;
-    ElMessage.success("设备描述修改成功");
+    showNotification("设备描述修改成功", { type: "success" });
   } catch {
     // 保存失败时恢复原始值
     row.editingDeviceDesc = originalDesc || "";

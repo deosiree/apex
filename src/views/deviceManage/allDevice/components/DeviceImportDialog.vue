@@ -107,7 +107,8 @@
 </template>
 
 <script lang="ts" setup>
-import { ElForm, ElMessage, type UploadUserFile } from "element-plus";
+import { ElForm, type UploadUserFile } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import deviceApi from "@/api/device/device.api";
 import { downloadFile } from "@/utils/file";
 const emit = defineEmits(["import-success"]);
@@ -184,7 +185,7 @@ const importFormRules = {
 
 // 文件超出个数限制
 const handleFileExceed = () => {
-  ElMessage.warning("只能上传一个文件");
+  showNotification("只能上传一个文件", { type: "warning" });
 };
 // 文件变化处理
 const handleFileChange = (file: UploadUserFile, fileList: UploadUserFile[]) => {
@@ -195,18 +196,18 @@ const handleFileChange = (file: UploadUserFile, fileList: UploadUserFile[]) => {
     const isLt10M = file.raw.size / 1024 / 1024 < 10;
 
     if (!isExcel) {
-      ElMessage.error("只能上传 .xlsx 或 .xls 格式的 Excel 文件!");
+      showNotification("只能上传 .xlsx 或 .xls 格式的 Excel 文件!", { type: "error" });
       importFormData.files = []; // 清空无效文件
       return;
     }
     if (!isLt10M) {
-      ElMessage.error("文件大小不能超过 10MB!");
+      showNotification("文件大小不能超过 10MB!", { type: "error" });
       importFormData.files = []; // 清空无效文件
       return;
     }
   } else if (file.raw && !file.name) {
     // 处理没有文件名的情况
-    ElMessage.error("文件名称无效，请重新选择文件!");
+    showNotification("文件名称无效，请重新选择文件!", { type: "error" });
     importFormData.files = [];
     return;
   }
@@ -224,7 +225,7 @@ const handleDownloadTemplate = async () => {
     // 使用公共方法下载文件
     downloadFile(content, fileName, {
       onSuccess: () => {
-        ElMessage.success("模板下载成功");
+        showNotification("模板下载成功", { type: "success" });
       },
     });
   } catch {
@@ -261,7 +262,7 @@ const handleUpload = async () => {
       file: base64,
       productId: importFormData.productId,
     });
-    ElMessage.success("设备导入成功");
+    showNotification("设备导入成功", { type: "success" });
     emit("import-success");
     handleClose();
   } catch {

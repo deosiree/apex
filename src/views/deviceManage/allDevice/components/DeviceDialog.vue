@@ -60,6 +60,7 @@
 import deviceApi, { DeviceForm } from "@/api/device/device.api";
 import { requiredRule } from "@/utils/formRules";
 import { ElForm } from "element-plus";
+import { showNotification } from "@/utils/notification";
 
 const props = defineProps<{
   visible: boolean;
@@ -99,10 +100,10 @@ const handleSubmit = async () => {
     await formRef.value.validate();
     if (props.isEdit) {
       await deviceApi.update(localForm);
-      ElMessage.success("修改成功");
+      showNotification("修改成功", { type: "success" });
     } else {
       await deviceApi.create(localForm);
-      ElMessage.success("新增成功");
+      showNotification("新增成功", { type: "success" });
     }
     emits("submit-success");
   } catch {

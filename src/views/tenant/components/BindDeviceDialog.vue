@@ -1,8 +1,8 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="绑定设备"
-    width="1000px"
+    :title="dialogTitle"
+    width="70%"
     :close-on-click-modal="false"
     draggable
     @close="handleClose"
@@ -12,17 +12,57 @@
         ref="transferRef"
         v-model="selectedDeviceKeys"
         :data="transferData"
-        :titles="transferTitles"
-        :button-texts="['解绑', '绑定']"
         filterable
         :filter-method="filterMethod"
-        filter-placeholder="请输入设备名称或机器码"
+        filter-placeholder="请输入关键字进行模糊搜索"
+        :titles="transferTitles"
+        :button-texts="['解绑', '绑定']"
         class="full-height-transfer"
       >
+        <template #left-footer>
+          <div class="transfer-header">
+            <div class="header-item">设备名称</div>
+            <div class="header-item">设备描述</div>
+            <div class="header-item">机器码</div>
+            <div class="header-item">租户</div>
+            <div class="header-item">状态</div>
+          </div>
+        </template>
+
+        <template #right-footer>
+          <div class="transfer-header">
+            <div class="header-item">设备名称</div>
+            <div class="header-item">设备描述</div>
+            <div class="header-item">机器码</div>
+            <div class="header-item">租户</div>
+            <div class="header-item">状态</div>
+          </div>
+        </template>
+
         <template #default="{ option }">
           <div class="transfer-item">
-            <div class="transfer-item__name">{{ option.label }}</div>
-            <div class="transfer-item__desc">{{ option.desc }}</div>
+            <div class="transfer-item__desc" :title="option.device?.deviceDesc">
+              {{ option.device?.deviceName || "-" }}
+            </div>
+            <div class="transfer-item__desc" :title="option.device?.deviceDesc">
+              {{ option.device?.deviceDesc || "-" }}
+            </div>
+            <div class="transfer-item__desc" :title="option.device?.machineCode">
+              {{ option.device?.machineCode || "-" }}
+            </div>
+            <div class="transfer-item__desc" :title="option.device?.tenantName">
+              {{ option.device?.tenantName || "-" }}
+            </div>
+            <div class="transfer-item__desc">
+              <el-tag
+                v-if="option.device?.status && DEVICE_STATUS_CONFIG[option.device.status]"
+                :type="DEVICE_STATUS_CONFIG[option.device.status].type"
+                size="small"
+              >
+                {{ DEVICE_STATUS_CONFIG[option.device.status].label }}
+              </el-tag>
+              <span v-else>-</span>
+            </div>
           </div>
         </template>
       </el-transfer>
@@ -41,7 +81,7 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, nextTick } from "vue";
-import { ElMessage } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import DeviceAPI, { DEVICE_STATUS_CONFIG, DEVICE_STATUS } from "@/api/device/device.api";
 
 interface Props {
@@ -66,6 +106,15 @@ const emit = defineEmits<Emits>();
 const dialogVisible = computed({
   get: () => props.visible,
   set: (value) => emit("update:visible", value),
+});
+
+// 动态生成对话框标题，包含租户名称
+const dialogTitle = computed(() => {
+  const baseTitle = "绑定设备";
+  if (props.tenantName) {
+    return `【${props.tenantName}】${baseTitle}`;
+  }
+  return baseTitle;
 });
 
 const loading = ref(false);
@@ -152,7 +201,7 @@ async function loadUnboundDeviceList() {
     buildTransferData();
   } catch (error) {
     console.error("加载未绑定设备列表失败:", error);
-    ElMessage.error("加载未绑定设备列表失败");
+    showNotification("加载未绑定设备列表失败", { type: "error" });
     unboundDeviceList.value = [];
     unboundTotal.value = 0;
   }
@@ -227,7 +276,7 @@ async function loadBoundDeviceList() {
     buildTransferData();
   } catch (error) {
     console.error("加载已绑定设备列表失败:", error);
-    ElMessage.error("加载已绑定设备列表失败");
+    showNotification("加载已绑定设备列表失败", { type: "error" });
     boundDeviceList.value = [];
     boundTotal.value = 0;
   }
@@ -243,7 +292,7 @@ async function loadDeviceList() {
     await Promise.all([loadUnboundDeviceList(), loadBoundDeviceList()]);
   } catch (error) {
     console.error("加载设备列表失败:", error);
-    ElMessage.error("加载设备列表失败");
+    showNotification("加载设备列表失败", { type: "error" });
     unboundDeviceList.value = [];
     boundDeviceList.value = [];
     transferData.value = [];
@@ -332,7 +381,7 @@ function handleClose() {
 // 绑定设备
 async function handleSubmit() {
   if (!props.tenantId || !props.tenantName) {
-    ElMessage.warning("租户信息不存在");
+    showNotification("租户信息不存在", { type: "warning" });
     return;
   }
 
@@ -360,13 +409,13 @@ async function handleSubmit() {
       deviceName: "",
     });
     if (res) {
-      ElMessage.success("操作成功");
+      showNotification("操作成功", { type: "success" });
     }
     handleClose();
     emit("success");
   } catch (error) {
     console.error("操作设备失败:", error);
-    ElMessage.error("操作设备失败，请重试");
+    showNotification("操作设备失败，请重试", { type: "error" });
   } finally {
     submitting.value = false;
   }
@@ -401,17 +450,53 @@ async function handleSubmit() {
   }
 
   :deep(.el-transfer-panel) {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     height: 100%;
     margin: 0;
-
+    .el-transfer-panel__filter {
+      padding: 4px !important;
+    }
+    .el-transfer-panel__header {
+      flex-shrink: 0;
+      order: 1;
+    }
     .el-transfer-panel__body {
-      height: calc(100% - 40px);
+      order: 3;
+      height: 100%;
+    }
+
+    // 将 footer 移到 body 之前作为表头
+    .el-transfer-panel__footer {
+      flex-shrink: 0;
+      order: 2;
+      height: 25px !important;
+      padding: 0;
+      margin: 0;
+      border-top: none;
     }
 
     .el-transfer-panel__list {
-      height: 85%;
-      max-height: 90%;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    // 调整 checkbox 高度与列表项一致
+    .el-checkbox {
+      display: flex;
+      align-items: center;
+      margin-right: 8px;
+      .el-checkbox__inner {
+        margin: 0;
+      }
+    }
+
+    // 列表项容器
+    .el-transfer-panel__item {
+      display: flex;
+      justify-content: center;
     }
   }
 
@@ -442,18 +527,60 @@ async function handleSubmit() {
   left: 6px;
 }
 
+/* 表头样式 */
+.transfer-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  padding: 4px 18px 4px 38px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #606266;
+  background: #f5f7fa;
+
+  .header-title {
+    grid-column: 1 / -1;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    border-bottom: 1px solid var(--el-border-color-light);
+  }
+
+  .header-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  :nth-child(5).header-item {
+    padding: 0 7px;
+  }
+}
+
 .transfer-item {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  font-size: 12px;
 
   &__name {
+    flex: 1;
+    padding: 0 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 500;
     color: var(--el-text-color-primary);
+    white-space: nowrap;
   }
 
   &__desc {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--el-text-color-regular);
+    text-align: left;
+    white-space: nowrap;
   }
 }
 </style>

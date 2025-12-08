@@ -169,7 +169,8 @@ defineOptions({
   inheritAttrs: false,
 });
 
-import { ElMessage, ElMessageBox, ElForm } from "element-plus";
+import { ElMessageBox, ElForm } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import ApiAPI, { ApiPageQuery, ApiForm, ApiVO } from "@/api/system/api.api";
 import { useWindowSize } from "@vueuse/core";
 import Pagination from "@/components/Pagination/index.vue";
@@ -289,7 +290,7 @@ async function fetchData() {
     }
   } catch (error) {
     console.error("获取API列表失败:", error);
-    ElMessage.error("获取API列表失败");
+    showNotification("获取API列表失败", { type: "error" });
   } finally {
     loading.value = false;
   }
@@ -323,12 +324,12 @@ async function handleOpenDialog(id?: string) {
           required: apiItem.required || false,
         };
       } else {
-        ElMessage.warning("未找到该接口信息");
+        showNotification("未找到该接口信息", { type: "warning" });
         resetForm();
       }
     } catch (error) {
       console.error("获取API详情失败:", error);
-      ElMessage.error("获取API详情失败");
+      showNotification("获取API详情失败", { type: "error" });
       resetForm();
     }
   } else {
@@ -363,25 +364,25 @@ function handleSubmit() {
         // 编辑
         ApiAPI.update(submitData)
           .then(() => {
-            ElMessage.success("修改成功");
+            showNotification("修改成功", { type: "success" });
             handleCloseDialog();
             fetchData();
           })
           .catch((error) => {
             console.error("修改失败:", error);
-            ElMessage.error("修改失败");
+            showNotification("修改失败", { type: "error" });
           });
       } else {
         // 新增
         ApiAPI.create(submitData)
           .then(() => {
-            ElMessage.success("新增成功");
+            showNotification("新增成功", { type: "success" });
             handleCloseDialog();
             fetchData();
           })
           .catch((error) => {
             console.error("新增失败:", error);
-            ElMessage.error("新增失败");
+            showNotification("新增失败", { type: "error" });
           });
       }
     }
@@ -401,7 +402,7 @@ function handleCloseDialog() {
  */
 function handleDelete(id: string) {
   if (!id) {
-    ElMessage.warning("请选择要删除的项");
+    showNotification("请选择要删除的项", { type: "warning" });
     return;
   }
 
@@ -414,19 +415,19 @@ function handleDelete(id: string) {
       loading.value = true;
       ApiAPI.deleteByIds([Number(id)])
         .then(() => {
-          ElMessage.success("删除成功");
+          showNotification("删除成功", { type: "success" });
           fetchData();
         })
         .catch((error) => {
           console.error("删除失败:", error);
-          ElMessage.error("删除失败");
+          showNotification("删除失败", { type: "error" });
         })
         .finally(() => {
           loading.value = false;
         });
     })
     .catch(() => {
-      ElMessage.info("已取消删除");
+      showNotification("已取消删除", { type: "info" });
     });
 }
 
@@ -435,7 +436,7 @@ function handleDelete(id: string) {
  */
 function handleBatchDelete() {
   if (selectedRows.value.length === 0) {
-    ElMessage.warning("请选择要删除的项");
+    showNotification("请选择要删除的项", { type: "warning" });
     return;
   }
 
@@ -449,20 +450,20 @@ function handleBatchDelete() {
       loading.value = true;
       ApiAPI.deleteByIds(ids)
         .then(() => {
-          ElMessage.success("删除成功");
+          showNotification("删除成功", { type: "success" });
           selectedRows.value = [];
           fetchData();
         })
         .catch((error) => {
           console.error("删除失败:", error);
-          ElMessage.error("删除失败");
+          showNotification("删除失败", { type: "error" });
         })
         .finally(() => {
           loading.value = false;
         });
     })
     .catch(() => {
-      ElMessage.info("已取消删除");
+      showNotification("已取消删除", { type: "info" });
     });
 }
 

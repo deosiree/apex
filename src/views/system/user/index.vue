@@ -286,7 +286,7 @@ defineOptions({
   inheritAttrs: false,
 });
 import userApi from "@/api/system/user.api";
-import { ElMessage } from "element-plus";
+import { showNotification } from "@/utils/notification";
 
 import TenantApi from "@/api/system/tenant.api";
 
@@ -415,21 +415,21 @@ function handleRoleChange() {
 //锁定用户
 function handleRockUser(row: UserPageVO) {
   if (isCurrentUser(row.id)) {
-    ElMessage.warning("不能操作自己的账户");
+    showNotification("不能操作自己的账户", { type: "warning" });
     return;
   }
   userApi.lockUser({ id: row.id }).then(() => {
-    ElMessage.success("禁用成功");
+    showNotification("禁用成功", { type: "success" });
     fetchData();
   });
 }
 function handleUnRockUser(row: UserPageVO) {
   if (isCurrentUser(row.id)) {
-    ElMessage.warning("不能操作自己的账户");
+    showNotification("不能操作自己的账户", { type: "warning" });
     return;
   }
   userApi.unlockUser({ id: row.id }).then(() => {
-    ElMessage.success("启用成功");
+    showNotification("启用成功", { type: "success" });
     fetchData();
   });
 }
@@ -442,7 +442,7 @@ function handleUnRockUser(row: UserPageVO) {
 async function handleOpenDialog(row?: UserForm) {
   // 如果是编辑模式且是当前用户，则不允许编辑
   if (row && row.id && isCurrentUser(row.id)) {
-    ElMessage.warning("不能编辑自己的账户");
+    showNotification("不能编辑自己的账户", { type: "warning" });
     return;
   }
 
@@ -505,14 +505,16 @@ const handleSubmit = useDebounceFn(async () => {
     try {
       submitData.password = encryptPasswordOrThrow(submitData.password);
     } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : "密码加密失败，请重试");
+      showNotification(error instanceof Error ? error.message : "密码加密失败，请重试", {
+        type: "error",
+      });
       return;
     }
   }
 
   // 新增模式下，密码为空则提示错误
   if (!isEditMode && !submitData.password) {
-    ElMessage.warning("新增用户时密码不能为空");
+    showNotification("新增用户时密码不能为空", { type: "warning" });
     return;
   }
 
@@ -521,12 +523,12 @@ const handleSubmit = useDebounceFn(async () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     isEditMode ? await UserAPI.update(submitData) : await UserAPI.create(submitData);
 
-    ElMessage.success(isEditMode ? "修改用户成功" : "新增用户成功");
+    showNotification(isEditMode ? "修改用户成功" : "新增用户成功", { type: "success" });
     handleCloseDialog();
     handleQuery();
   } catch (error) {
     console.error("提交用户失败:", error);
-    ElMessage.error("操作失败，请重试");
+    showNotification("操作失败，请重试", { type: "error" });
   } finally {
     loading.value = false;
   }
@@ -540,14 +542,14 @@ const handleSubmit = useDebounceFn(async () => {
 function handleDelete(id?: number) {
   const userIds = id !== undefined ? [id] : selectIds.value;
   if (!userIds) {
-    ElMessage.warning("请勾选删除项");
+    showNotification("请勾选删除项", { type: "warning" });
     return;
   }
 
   // 检查是否包含当前用户
   const hasCurrentUser = userIds.some((userId) => isCurrentUser(userId?.toString()));
   if (hasCurrentUser) {
-    ElMessage.warning("不能删除自己的账户");
+    showNotification("不能删除自己的账户", { type: "warning" });
     return;
   }
 
@@ -560,13 +562,13 @@ function handleDelete(id?: number) {
       loading.value = true;
       UserAPI.deleteByIds({ ids: userIds })
         .then(() => {
-          ElMessage.success("删除成功");
+          showNotification("删除成功", { type: "success" });
           handleQuery();
         })
         .finally(() => (loading.value = false));
     },
     function () {
-      ElMessage.info("已取消删除");
+      showNotification("已取消删除", { type: "info" });
     }
   );
 }
@@ -603,7 +605,6 @@ onMounted(async () => {
   // 获取当前用户信息
   try {
     currentUserId.value = Storage.get<UserInfo>("userInfo")?.id;
-    console.log(currentUserId.value);
   } catch (error) {
     console.error("获取当前用户信息失败:", error);
   }

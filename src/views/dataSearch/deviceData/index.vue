@@ -69,7 +69,7 @@
         <!-- 主内容区域 -->
 
         <div class="main-content">
-          <Split style="width: 100%" class="flex" :gutter-size="13">
+          <Split style="width: 100%" class="flex" :gutter-size="2">
             <SplitArea :size="20" :min-size="280" min-w="280px">
               <!-- 左侧树形结构 -->
               <div class="sidebar h-full">
@@ -935,7 +935,8 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessageBox } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import { Plus, Delete, Edit, DocumentCopy, RefreshRight, Search } from "@element-plus/icons-vue";
 import TemplateAPI from "@/api/resource/template.api";
 import TenantAPI from "@/api/system/tenant.api";
@@ -1207,15 +1208,15 @@ const openTableHeaderMap = ref<Record<string, any[]>>({});
 async function handleSearch() {
   // 验证必填项
   if (!selectedTenant.value) {
-    ElMessage.warning("请选择所属租户");
+    showNotification("请选择所属租户", { type: "warning" });
     return;
   }
   if (!selectedDevice.value) {
-    ElMessage.warning("请选择设备");
+    showNotification("请选择设备", { type: "warning" });
     return;
   }
   if (!selectedTemplateInfo.value) {
-    ElMessage.warning("请选择模板");
+    showNotification("请选择模板", { type: "warning" });
     return;
   }
 
@@ -1514,7 +1515,7 @@ const filterNode = (value: string, data: any) => {
 // 加载表格数据
 async function loadTableData(data: TreeNode, page: number = 1, pageSize: number = 20) {
   if (!selectedTemplateInfo.value || !selectedDevice.value) {
-    ElMessage.warning("请先选择设备和模板");
+    showNotification("请先选择设备和模板", { type: "warning" });
     return;
   }
 
@@ -1553,7 +1554,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
         break;
       case 2: // 时序数据库
         if (!startTime.value || !endTime.value) {
-          ElMessage.warning("时序数据库需要选择时间范围");
+          showNotification("时序数据库需要选择时间范围", { type: "warning" });
           return;
         }
         response = await DeviceAPI.getTsdbData({
@@ -1566,7 +1567,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
         response = await DeviceAPI.getCdbData(baseParams);
         break;
       default:
-        ElMessage.warning("未知的模板类型");
+        showNotification("未知的模板类型", { type: "warning" });
         return;
     }
 
@@ -1606,7 +1607,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
     });
   } catch (error: any) {
     console.error("加载表格数据失败:", error);
-    ElMessage.error(error?.message || "加载表格数据失败");
+    showNotification(error?.message || "加载表格数据失败", { type: "error" });
     openTableDataMap.value[data.id] = [];
     if (openTablePagination.value[data.id]) {
       openTablePagination.value[data.id].total = 0;
@@ -1811,7 +1812,7 @@ const handleOpenListType = async (data: TreeNode) => {
     };
   } catch (error) {
     console.error("获取数据失败:", error);
-    ElMessage.error("获取数据失败");
+    showNotification("获取数据失败", { type: "error" });
   }
 };
 
@@ -1872,14 +1873,14 @@ const handleTableSearch = async (tab: TabItem) => {
 
   // 验证时间范围
   if (!dateRange.value || !startTime.value || !endTime.value) {
-    ElMessage.warning("请选择时间范围");
+    showNotification("请选择时间范围", { type: "warning" });
     return;
   }
 
   // 根据 tab.id 找到对应的节点
   const node = findNodeById(treeData.value, tab.id);
   if (!node) {
-    ElMessage.warning("未找到对应的表节点");
+    showNotification("未找到对应的表节点", { type: "warning" });
     return;
   }
 
@@ -1890,32 +1891,32 @@ const handleTableSearch = async (tab: TabItem) => {
 // 复制key值
 const handleCopyKey = (tab: TabItem) => {
   if (!tab.stringKey) {
-    ElMessage.warning("没有可复制的内容");
+    showNotification("没有可复制的内容", { type: "warning" });
     return;
   }
   navigator.clipboard
     .writeText(tab.stringKey)
     .then(() => {
-      ElMessage.success("已复制到剪贴板");
+      showNotification("已复制到剪贴板", { type: "success" });
     })
     .catch(() => {
-      ElMessage.warning("复制失败");
+      showNotification("复制失败", { type: "warning" });
     });
 };
 
 // 复制value值
 const handleCopyValue = (tab: TabItem) => {
   if (!tab.stringValue) {
-    ElMessage.warning("没有可复制的内容");
+    showNotification("没有可复制的内容", { type: "warning" });
     return;
   }
   navigator.clipboard
     .writeText(tab.stringValue)
     .then(() => {
-      ElMessage.success("已复制到剪贴板");
+      showNotification("已复制到剪贴板", { type: "success" });
     })
     .catch(() => {
-      ElMessage.warning("复制失败");
+      showNotification("复制失败", { type: "warning" });
     });
 };
 
@@ -1988,7 +1989,7 @@ const handleQueryContentChange = (tab: TabItem, value: string) => {
 // 处理运行查询
 const handleRunQuery = async (tab: TabItem) => {
   if (!tab.queryContent || !tab.queryContent.trim()) {
-    ElMessage.warning("请输入SQL查询语句");
+    showNotification("请输入SQL查询语句", { type: "warning" });
     return;
   }
 
@@ -2018,7 +2019,7 @@ const handleRunQuery = async (tab: TabItem) => {
         rowCount: 0,
         columnCount: 0,
       };
-      ElMessage.error("查询执行失败");
+      showNotification("查询执行失败", { type: "error" });
       return;
     }
 
@@ -2055,7 +2056,7 @@ const handleRunQuery = async (tab: TabItem) => {
       };
     }
 
-    ElMessage.success("查询执行成功");
+    showNotification("查询执行成功", { type: "success" });
   } catch (error: any) {
     const executionTime = Date.now() - startTime;
     tab.queryError = error.message || "查询执行失败";
@@ -2065,7 +2066,7 @@ const handleRunQuery = async (tab: TabItem) => {
       rowCount: 0,
       columnCount: 0,
     };
-    ElMessage.error("查询执行失败");
+    showNotification("查询执行失败");
   }
 };
 
@@ -2231,7 +2232,7 @@ const confirmEditTable = async () => {
   const tagPattern = /^[A-Za-z_]+$/;
   for (const t of normalizedTags) {
     if (!tagPattern.test(t)) {
-      ElMessage.error("TAG 仅支持英文与下划线");
+      showNotification("TAG 仅支持英文与下划线", { type: "error" });
       return;
     }
   }
@@ -2251,7 +2252,7 @@ const confirmEditTable = async () => {
     }
   } catch (error) {
     console.error("操作失败:", error);
-    ElMessage.error("操作失败，请重试");
+    showNotification("操作失败，请重试", { type: "error" });
   }
 };
 
@@ -2283,7 +2284,7 @@ const handleEditTable = async (formData: {
   });
 
   if (res) {
-    ElMessage.success("已更新数据库层级信息");
+    showNotification("已更新数据库层级信息", { type: "success" });
     editTableDialogVisible.value = false;
   }
 };
@@ -2361,7 +2362,7 @@ const handleDeleteTableNode = async (node: TreeNode) => {
           if (activeTabId.value === removed.id) activeTabId.value = activeTabs.value[0]?.id || "";
         }
         if (selectedNode.value?.id === node.id) selectedNode.value = null;
-        ElMessage.success("删除成功");
+        showNotification("删除成功", { type: "success" });
       }
     }
   } catch {
@@ -2886,16 +2887,16 @@ const canDeleteQueryRow = (tab: TabItem) => {
 // 保存查询结果
 const handleSaveQueryResults = async (tab: TabItem) => {
   if (!tab.queryResults) {
-    ElMessage.warning("没有可保存的数据");
+    showNotification("没有可保存的数据", { type: "warning" });
     return;
   }
-  ElMessage.success("数据保存成功");
+  showNotification("数据保存成功", { type: "success" });
 };
 
 // 添加查询结果行
 const handleAddQueryRow = (tab: TabItem) => {
   if (!tab.queryResults || !tab.queryColumns) {
-    ElMessage.warning("请先执行查询");
+    showNotification("请先执行查询", { type: "warning" });
     return;
   }
 
@@ -2915,7 +2916,7 @@ const handleAddQueryRow = (tab: TabItem) => {
 const handleDeleteQueryRow = (tab: TabItem) => {
   const selectedRows = querySelectedRows.value[tab.id] || [];
   if (selectedRows.length === 0) {
-    ElMessage.warning("请先选择要删除的行");
+    showNotification("请先选择要删除的行", { type: "warning" });
     return;
   }
 
@@ -2929,7 +2930,7 @@ const handleDeleteQueryRow = (tab: TabItem) => {
     .filter((idx) => idx !== -1);
 
   if (selectedIndices.length === 0) {
-    ElMessage.warning("未找到选中的行");
+    showNotification("未找到选中的行", { type: "warning" });
     return;
   }
 
@@ -2944,7 +2945,7 @@ const handleDeleteQueryRow = (tab: TabItem) => {
   // 清空选中
   querySelectedRows.value[tab.id] = [];
 
-  ElMessage.success(`已删除 ${selectedIndices.length} 行`);
+  showNotification(`已删除 ${selectedIndices.length} 行`, { type: "success" });
 };
 
 // 处理表格选择变化
@@ -2977,7 +2978,7 @@ const canDeleteRow = computed(() => {
 // 打开表的操作函数
 const handleSaveOpenTable = async (tab: TabItem) => {
   const data = openTableDataMap.value[tab.id] || [];
-  ElMessage.success("数据保存成功");
+  showNotification("数据保存成功", { type: "success" });
   console.log("保存的数据:", data);
   // 这里可以调用 API 保存数据
 };
@@ -3000,13 +3001,13 @@ const handleAddRow = (tab: TabItem) => {
   // 触发响应式更新
   openTableDataMap.value[tab.id] = [...openTableDataMap.value[tab.id]];
 
-  ElMessage.success("已添加 1 行");
+  showNotification("已添加 1 行", { type: "success" });
 };
 
 const handleInsertRow = (tab: TabItem) => {
   const selectedRows = openTableSelectedRows.value[tab.id] || [];
   if (selectedRows.length !== 1) {
-    ElMessage.warning("请先选择一行进行插入");
+    showNotification("请先选择一行进行插入", { type: "warning" });
     return;
   }
 
@@ -3029,13 +3030,13 @@ const handleInsertRow = (tab: TabItem) => {
   // 更新选中行索引
   openTableSelectedRows.value[tab.id] = [selectedIndex];
 
-  ElMessage.success("行插入成功");
+  showNotification("行插入成功", { type: "success" });
 };
 
 const handleDeleteRow = (tab: TabItem) => {
   const selectedRows = openTableSelectedRows.value[tab.id] || [];
   if (selectedRows.length === 0) {
-    ElMessage.warning("请先选择要删除的行");
+    showNotification("请先选择要删除的行", { type: "warning" });
     return;
   }
 
@@ -3051,7 +3052,7 @@ const handleDeleteRow = (tab: TabItem) => {
   openTableDataMap.value[tab.id] = [...data];
   openTableSelectedRows.value[tab.id] = [];
 
-  ElMessage.success(`已删除 ${deletedCount} 行`);
+  showNotification(`已删除 ${deletedCount} 行`, { type: "success" });
 };
 
 const currentType = ref("");
@@ -3121,7 +3122,7 @@ onMounted(async () => {
   gap: 12px;
   align-items: center;
   height: 40px;
-  margin-bottom: 13px;
+  // margin-bottom: 13px;
   background-color: var(--el-bg-color);
 
   .filter-item {
