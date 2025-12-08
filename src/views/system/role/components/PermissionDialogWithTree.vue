@@ -102,7 +102,6 @@ function handleSubmit(): void {
 }
 
 .dialog-footer {
-  margin-top: 16px;
   text-align: right;
 }
 </style>

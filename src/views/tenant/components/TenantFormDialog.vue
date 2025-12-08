@@ -8,11 +8,20 @@
     @close="handleClose"
     @closed="handleClosed"
   >
-    <el-form ref="formRef" :model="localFormData" :rules="rules as any" label-width="80px">
+    <el-form ref="formRef" :model="localFormData" :rules="rules as any" label-width="120px">
       <el-form-item label="租户名" prop="tenantName">
         <el-input
           v-model="localFormData.tenantName"
           placeholder="请输入租户名"
+          :disabled="!!localFormData.id"
+        />
+      </el-form-item>
+      <el-form-item label="设备型号标识" prop="productKey">
+        <el-input
+          v-model="localFormData.productKey"
+          placeholder="请输入设备型号标识"
+          maxlength="32"
+          clearable
           :disabled="!!localFormData.id"
         />
       </el-form-item>
@@ -90,6 +99,15 @@ const rules = reactive({
   contactPhone: [
     { required: true, message: "手机号码不能为空", trigger: "blur" },
     ...formRules.phone,
+  ],
+  productKey: [
+    { required: true, message: "设备型号标识不能为空", trigger: "blur" },
+    { min: 1, max: 4, message: "设备型号标识长度为1-4位", trigger: "blur" },
+    {
+      pattern: /^[a-zA-Z0-9]{1,4}$/,
+      message: "设备型号标识必须是1-4位英文字母或数字",
+      trigger: "blur",
+    },
   ],
   contactEmail: [{ required: true, message: "邮箱不能为空", trigger: "blur" }, ...formRules.email],
 });

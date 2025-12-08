@@ -93,7 +93,7 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
-      width="40%"
+      width="35%"
       draggable
       @close="handleCloseDialog"
       @closed="handleClosedDialog"

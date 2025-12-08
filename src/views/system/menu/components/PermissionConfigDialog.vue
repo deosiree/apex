@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     :title="`${parentMenuName} - 权限配置（包含列表按钮等）`"
-    width="60%"
+    width="50%"
     draggable
     @close="handleClose"
   >
@@ -13,9 +13,21 @@
           type="primary"
           size="small"
           icon="plus"
+          plain
           @click="handleAddPermission"
         >
           新增权限
+        </el-button>
+        <el-button
+          v-hasPerm="'sys:menu:delete'"
+          type="danger"
+          size="small"
+          icon="delete"
+          plain
+          :disabled="selectedIds.length === 0"
+          @click="handleBatchDelete"
+        >
+          批量删除
         </el-button>
       </div>
       <el-table
@@ -25,7 +37,9 @@
         stripe
         :style="{ width: '100%' }"
         :max-height="400"
+        @selection-change="handleSelectionChange"
       >
+        <el-table-column type="selection" width="55" align="center" />
         <el-table-column type="index" label="#" width="60" align="center" />
         <el-table-column label="权限名称" prop="menuName" min-width="150" />
         <el-table-column label="权限标识" prop="perm" min-width="200" />
@@ -106,7 +120,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
-import { ElMessage, ElMessageBox, ElForm } from "element-plus";
+import { ElMessageBox, ElForm } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import MenuAPI from "@/api/system/menu.api";
 import type { MenuVO } from "@/api/system/menu.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
@@ -130,6 +145,7 @@ const visible = defineModel<boolean>("modelValue", {
 
 const loading = ref(false);
 const tableData = ref<MenuVO[]>([]);
+const selectedIds = ref<string[]>([]);
 const formRef = ref<InstanceType<typeof ElForm>>();
 
 const formDialog = reactive({
@@ -168,6 +184,7 @@ watch(
 watch(visible, (newValue) => {
   if (!newValue) {
     tableData.value = [];
+    selectedIds.value = [];
     formDialog.visible = false;
   }
 });
@@ -204,12 +221,51 @@ function handleEditPermission(row: MenuVO) {
 }
 
 /**
+ * 表格多选变化
+ */
+function handleSelectionChange(selection: MenuVO[]) {
+  selectedIds.value = selection.map((item) => item.id).filter((id): id is string => !!id);
+}
+
+/**
+ * 批量删除权限
+ */
+function handleBatchDelete() {
+  if (selectedIds.value.length === 0) {
+    showNotification("请选择要删除的权限", { type: "warning" });
+    return;
+  }
+
+  ElMessageBox.confirm(`确认删除选中的 ${selectedIds.value.length} 个权限?`, "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  }).then(
+    () => {
+      loading.value = true;
+      MenuAPI.deleteById({ ids: selectedIds.value })
+        .then(() => {
+          showNotification("删除成功", { type: "success" });
+          selectedIds.value = [];
+          emit("success");
+        })
+        .finally(() => {
+          loading.value = false;
+        });
+    },
+    () => {
+      showNotification("已取消删除", { type: "info" });
+    }
+  );
+}
+
+/**
  * 删除权限
  * @param menuId 菜单ID
  */
 function handleDeletePermission(menuId: string) {
   if (!menuId) {
-    ElMessage.warning("请选择要删除的权限");
+    showNotification("请选择要删除的权限", { type: "warning" });
     return;
   }
 
@@ -222,7 +278,7 @@ function handleDeletePermission(menuId: string) {
       loading.value = true;
       MenuAPI.deleteById({ ids: [menuId] })
         .then(() => {
-          ElMessage.success("删除成功");
+          showNotification("删除成功", { type: "success" });
           emit("success");
         })
         .finally(() => {
@@ -230,7 +286,7 @@ function handleDeletePermission(menuId: string) {
         });
     },
     () => {
-      ElMessage.info("已取消删除");
+      showNotification("已取消删除", { type: "info" });
     }
   );
 }
@@ -251,7 +307,7 @@ function handleSubmitPermission() {
           type: MenuTypeEnum.BUTTON,
           perm: formData.value.perm,
         }).then(() => {
-          ElMessage.success("修改成功");
+          showNotification("修改成功", { type: "success" });
           handleCloseFormDialog();
           emit("success");
         });
@@ -264,7 +320,7 @@ function handleSubmitPermission() {
           type: MenuTypeEnum.BUTTON,
           perm: formData.value.perm,
         }).then(() => {
-          ElMessage.success("新增成功");
+          showNotification("新增成功", { type: "success" });
           handleCloseFormDialog();
           emit("success");
         });
@@ -299,7 +355,10 @@ function handleClose() {
 <style lang="scss" scoped>
 .permission-dialog-content {
   .permission-toolbar {
-    margin-bottom: 16px;
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-bottom: 8px;
   }
 }
 
