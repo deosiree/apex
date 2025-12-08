@@ -8,6 +8,7 @@
     destroy-on-close
     @update:model-value="(v) => emit('update:visible', v)"
     @close="handleClose"
+    @closed="handleClosed"
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" label-position="right">
       <el-form-item label="数据资源名称" prop="name">
@@ -503,9 +504,12 @@ const resetForm = () => {
 
 // 关闭弹窗
 const handleClose = () => {
-  // 关闭时清空所有数据
-  resetForm();
   emit("update:visible", false);
+};
+
+// 对话框完全关闭后清空表单
+const handleClosed = () => {
+  resetForm();
 };
 // 树形数据
 const data = ref<any[]>([]);

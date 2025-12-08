@@ -178,6 +178,7 @@
       width="40%"
       draggable
       @close="handleCloseDialog"
+      @closed="handleDialogClosed"
     >
       <el-form
         ref="userFormRef"
@@ -479,11 +480,15 @@ async function handleOpenDialog(row?: UserForm) {
   }
 }
 
-// 关闭弹窗
+// 关闭弹窗（只关闭，不清空表单）
 function handleCloseDialog() {
   dialog.visible = false;
-  userFormRef.value.resetFields();
-  userFormRef.value.clearValidate();
+}
+
+// 对话框完全关闭后清空表单（用户看不到清空过程）
+function handleDialogClosed() {
+  userFormRef.value?.resetFields();
+  userFormRef.value?.clearValidate();
   formData.id = undefined;
   formData.enable = 1;
   formData.orgId = [];

@@ -1,5 +1,12 @@
 <template>
-  <el-dialog v-model="visible" title="导入菜单" width="600px" draggable @close="handleClose">
+  <el-dialog
+    v-model="visible"
+    title="导入菜单"
+    width="600px"
+    draggable
+    @close="handleClose"
+    @closed="handleClosed"
+  >
     <ElForm
       ref="importFormRef"
       :model="importFormData"
@@ -193,6 +200,12 @@ function handleImport() {
  */
 function handleClose() {
   visible.value = false;
+}
+
+/**
+ * 对话框完全关闭后清空表单
+ */
+function handleClosed() {
   importFormRef.value?.resetFields();
   importFormRef.value?.clearValidate();
   importFormData.files = [];

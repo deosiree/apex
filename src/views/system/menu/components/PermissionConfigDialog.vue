@@ -84,6 +84,7 @@
       width="40%"
       draggable
       @close="handleCloseFormDialog"
+      @closed="handleFormDialogClosed"
     >
       <ElForm
         ref="formRef"
@@ -334,6 +335,12 @@ function handleSubmitPermission() {
  */
 function handleCloseFormDialog() {
   formDialog.visible = false;
+}
+
+/**
+ * 权限编辑对话框完全关闭后清空表单
+ */
+function handleFormDialogClosed() {
   formRef.value?.resetFields();
   formData.value = {
     id: undefined,

@@ -12,7 +12,7 @@
             <div class="kpi-info">
               <div class="kpi-title">租户总数</div>
               <div class="kpi-value">{{ kpiData.tenantTotal }}</div>
-              <div class="kpi-detail">
+              <!-- <div class="kpi-detail">
                 <span class="detail-item">
                   <span class="detail-label">启用：</span>
                   <span class="detail-value enabled">{{ kpiData.tenantEnabled }}</span>
@@ -21,7 +21,7 @@
                   <span class="detail-label">禁用：</span>
                   <span class="detail-value disabled">{{ kpiData.tenantDisabled }}</span>
                 </span>
-              </div>
+              </div> -->
             </div>
           </div>
         </el-card>
@@ -184,6 +184,8 @@ import { OfficeBuilding } from "@element-plus/icons-vue";
 import ECharts from "@/components/ECharts/index.vue";
 import * as echarts from "echarts/core";
 import DeviceAPI from "@/api/device/device.api";
+import TenantAPI from "@/api/system/tenant.api";
+import UserAPI from "@/api/system/user.api";
 
 // KPI数据
 const kpiData = ref({
@@ -296,6 +298,14 @@ const userStatusChartOptions = computed(() => {
       right: "right",
       itemWidth: 12,
       itemHeight: 12,
+      formatter: (name: string) => {
+        if (name === "启用") {
+          return `启用：${formatNumberWithSeparator(enabled)}人`;
+        } else if (name === "禁用") {
+          return `禁用：${formatNumberWithSeparator(disabled)}人`;
+        }
+        return name;
+      },
       data: [
         { name: "启用", icon: "rect" },
         { name: "禁用", icon: "rect" },
@@ -305,7 +315,7 @@ const userStatusChartOptions = computed(() => {
       {
         name: "用户状态",
         type: "pie",
-        radius: ["40%", "70%"],
+        radius: ["50%", "70%"],
         avoidLabelOverlap: false,
         itemStyle: {
           borderRadius: 10,
@@ -454,8 +464,49 @@ const loadDashboardData = async () => {
   // TODO: 对接真实API
   // const data = await DashboardAPI.getStatistics();
   // kpiData.value = data;
+
+  // 获取设备概览数据
   const viewRes = await DeviceAPI.overview();
   Object.assign(deviceOverView, viewRes);
+
+  // 获取租户总数
+  try {
+    const tenantRes = await TenantAPI.getPage({
+      page: 1,
+      pageSize: 1,
+    });
+    kpiData.value.tenantTotal = tenantRes.totalCount || 0;
+  } catch (error) {
+    console.error("获取租户总数失败:", error);
+  }
+
+  // 获取用户统计数据
+  try {
+    // 获取用户总数
+    const userTotalRes = await UserAPI.getPage({
+      page: 1,
+      pageSize: 1,
+    });
+    kpiData.value.userTotal = userTotalRes.totalCount || 0;
+
+    // 获取启用的用户数量（enable: 1）
+    const userEnabledRes = await UserAPI.getPage({
+      page: 1,
+      pageSize: 1,
+      enable: 1,
+    });
+    kpiData.value.userEnabled = userEnabledRes.totalCount || 0;
+
+    // 获取禁用的用户数量（enable: 0）
+    const userDisabledRes = await UserAPI.getPage({
+      page: 1,
+      pageSize: 1,
+      enable: 0,
+    });
+    kpiData.value.userDisabled = userDisabledRes.totalCount || 0;
+  } catch (error) {
+    console.error("获取用户统计数据失败:", error);
+  }
 };
 
 onMounted(() => {
@@ -474,7 +525,6 @@ onMounted(() => {
 .kpi-card {
   height: 100%;
   transition: all 0.3s;
-
   &:hover {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     transform: translateY(-5px);

@@ -8,6 +8,7 @@
     draggable
     @update:model-value="(v) => emit('update:visible', v)"
     @close="handleClose"
+    @closed="handleClosed"
   >
     <el-form
       ref="formRef"
@@ -127,6 +128,10 @@ const rules = reactive<FormRules<ServiceItem>>({
 // 关闭弹窗
 const handleClose = () => {
   emit("update:visible", false);
+};
+
+// 对话框完全关闭后清空表单
+const handleClosed = () => {
   formRef.value?.clearValidate();
   // 重置表单数据
   localFormData.value = {
