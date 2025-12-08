@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     :title="dialogTitle"
-    width="70%"
+    width="65%"
     :close-on-click-modal="false"
     draggable
     @close="handleClose"
@@ -427,7 +427,6 @@ async function handleSubmit() {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
-  margin-top: 16px;
 }
 
 .transfer-container {
@@ -479,6 +478,8 @@ async function handleSubmit() {
 
     .el-transfer-panel__list {
       flex: 1;
+      //pannel 的高度减去 filter 的高度
+      height: calc(100% - var(--el-transfer-filter-height)) !important;
       min-height: 0;
       overflow-y: auto;
     }

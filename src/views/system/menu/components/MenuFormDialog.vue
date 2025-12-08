@@ -553,19 +553,4 @@ function handleClose() {
 }
 </script>
 
-<style lang="scss" scoped>
-//.menu-dialog-form {
-//  .el-form-item__content {
-//    width: 100%;
-//  }
-//  .el-input,
-//  .el-select,
-//  .el-tree-select,
-//  .el-cascader,
-//  .el-input-number,
-//  .el-date-editor,
-//  .el-textarea {
-//    width: 100%;
-//  }
-//}
-</style>
+<style lang="scss" scoped></style>

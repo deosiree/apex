@@ -65,13 +65,13 @@
               <span>{{ tenantDeviceCountMap[scope.row.id] || 0 }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="状态" align="center" prop="enable" width="100">
-            <template #default="scope">
-              <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
-                {{ scope.row.enable == 1 ? "开启" : "关闭" }}
-              </el-tag>
-            </template>
-          </el-table-column>
+          <!--          <el-table-column label="状态" align="center" prop="enable" width="100">-->
+          <!--            <template #default="scope">-->
+          <!--              <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">-->
+          <!--                {{ scope.row.enable == 1 ? "开启" : "关闭" }}-->
+          <!--              </el-tag>-->
+          <!--            </template>-->
+          <!--          </el-table-column>-->
           <el-table-column label="创建时间" align="center" prop="createdAt" min-width="140" />
           <el-table-column label="操作" fixed="right" width="280">
             <template #default="scope">
@@ -147,7 +147,7 @@ defineOptions({
   name: "Tenant",
   inheritAttrs: false,
 });
-import { ElNotification, ElMessageBox } from "element-plus";
+import { ElMessageBox } from "element-plus";
 import { showNotification } from "@/utils/notification";
 import DeviceAPI from "@/api/device/device.api";
 const queryParams = reactive<TenantPageQuery>({
@@ -329,9 +329,7 @@ async function handleDelete(id?: number) {
         ?.filter((item) => tenantsWithDevices.includes(item.id))
         .map((item) => item.tenantName)
         .join("、") || "";
-    ElNotification({
-      title: "删除失败",
-      message: `租户"${tenantNames}"已绑定设备，请先解绑设备后再删除`,
+    showNotification("租户" + tenantNames + "已绑定设备，请先解绑设备后再删除", {
       type: "warning",
     });
     return;
