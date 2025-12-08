@@ -4,6 +4,7 @@ import { useUserStoreHook } from "@/store/modules/user.store";
 import { ResultEnum } from "@/enums/api/result.enum";
 import { Auth } from "@/utils/auth";
 import router from "@/router";
+import { showNotification } from "@/utils/notification";
 
 /**
  * 创建 HTTP 请求实例
@@ -62,7 +63,7 @@ httpRequest.interceptors.response.use(
       await redirectToLogin("登录已过期，请重新登录");
     }
     // 业务错误
-    ElMessage.error(message || "系统出错");
+    showNotification(message || "系统出错", { type: "error" });
     return Promise.reject(new Error(message || "Business Error"));
   },
   async (error) => {
@@ -72,7 +73,7 @@ httpRequest.interceptors.response.use(
 
     // 网络错误或服务器无响应
     if (!response) {
-      ElMessage.error("网络连接失败，请检查网络设置");
+      showNotification("网络连接失败，请检查网络设置", { type: "error" });
       return Promise.reject(error);
     }
 
@@ -89,7 +90,7 @@ httpRequest.interceptors.response.use(
         return Promise.reject(new Error(message || "Refresh Token Invalid"));
 
       default:
-        ElMessage.error(data?.message || "请求失败");
+        showNotification(data?.message || "请求失败", { type: "error" });
         return Promise.reject(new Error(message || "Request Error"));
     }
   }

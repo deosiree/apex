@@ -206,7 +206,8 @@
 import { computed } from "vue";
 import { useWindowSize } from "@vueuse/core";
 import { Edit, Delete } from "@element-plus/icons-vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessageBox } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import MenuAPI, { MenuQuery, MenuForm, MenuVO } from "@/api/system/menu.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
 import MenuImportDialog from "./components/MenuImportDialog.vue";
@@ -550,7 +551,7 @@ function handleFormSuccess() {
 // 删除菜单
 function handleDelete(menuId: string) {
   if (!menuId) {
-    ElMessage.warning("请勾选删除项");
+    showNotification("请勾选删除项", { type: "warning" });
     return false;
   }
 
@@ -563,7 +564,7 @@ function handleDelete(menuId: string) {
       loading.value = true;
       MenuAPI.deleteById({ ids: [menuId] })
         .then(() => {
-          ElMessage.success("删除成功");
+          showNotification("删除成功", { type: "success" });
           handleQuery();
         })
         .finally(() => {
@@ -571,7 +572,7 @@ function handleDelete(menuId: string) {
         });
     },
     () => {
-      ElMessage.info("已取消删除");
+      showNotification("已取消删除", { type: "info" });
     }
   );
 }
@@ -594,7 +595,7 @@ function handleCloseDialog() {
  */
 function handleOpenPermissionDialog(row: MenuVO) {
   if (!row.id) {
-    ElMessage.warning("菜单ID不存在");
+    showNotification("菜单ID不存在", { type: "warning" });
     return;
   }
   permissionDialog.visible = true;
@@ -609,7 +610,7 @@ function handleOpenPermissionDialog(row: MenuVO) {
  */
 function loadPermissionData(parentId: string) {
   if (!parentId) {
-    ElMessage.warning("父菜单ID不存在");
+    showNotification("父菜单ID不存在", { type: "warning" });
     return;
   }
   // 直接从map中获取数据，无需调用API
@@ -687,18 +688,18 @@ function handleExport() {
           downloadLink.click();
           document.body.removeChild(downloadLink);
           window.URL.revokeObjectURL(downloadUrl);
-          ElMessage.success("导出成功");
+          showNotification("导出成功", { type: "success" });
         })
         .catch((error) => {
           console.error("导出失败:", error);
-          ElMessage.error(error?.message || "导出失败");
+          showNotification(error?.message || "导出失败", { type: "error" });
         })
         .finally(() => {
           loading.value = false;
         });
     })
     .catch(() => {
-      ElMessage.info("已取消导出");
+      showNotification("已取消导出", { type: "info" });
     });
 }
 
@@ -735,22 +736,6 @@ onMounted(() => {
     height: 100% !important;
   }
 }
-
-/* 统一弹窗表单内输入控件宽度 */
-//.menu-dialog-form {
-//  .el-form-item__content {
-//    width: 100%;
-//  }
-//  .el-input,
-//  .el-select,
-//  .el-tree-select,
-//  .el-cascader,
-//  .el-input-number,
-//  .el-date-editor,
-//  .el-textarea {
-//    width: 100%;
-//  }
-//}
 
 /* 工具栏响应式，避免拥挤时变形 */
 .data-table__toolbar {

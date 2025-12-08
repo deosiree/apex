@@ -1,6 +1,6 @@
 <template>
-  <el-dialog v-model="visible" :title="title" width="40%" draggable @close="handleClose">
-    <ElForm
+  <el-dialog v-model="visible" :title="title" width="40%" draggable @closed="handleClose">
+    <el-form
       ref="menuFormRef"
       :model="formData"
       :rules="rules"
@@ -171,7 +171,7 @@
       <el-form-item v-if="formData.type == MenuTypeEnum.CATALOG" label="跳转路由">
         <el-input v-model="formData.redirect" placeholder="跳转路由" />
       </el-form-item>
-    </ElForm>
+    </el-form>
 
     <template #footer>
       <div class="dialog-footer">
@@ -184,7 +184,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from "vue";
-import { ElMessage, ElForm } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import { QuestionFilled, CirclePlusFilled, DeleteFilled } from "@element-plus/icons-vue";
 import MenuAPI from "@/api/system/menu.api";
 import type { MenuForm } from "@/api/system/menu.api";
@@ -490,14 +490,14 @@ function handleSubmit() {
     if (isValid) {
       // 顶级菜单不能添加按钮
       if (isTopLevelMenu.value && formData.value.type === MenuTypeEnum.BUTTON) {
-        ElMessage.error("顶级菜单不能添加按钮");
+        showNotification("顶级菜单不能添加按钮");
         return;
       }
       const menuId = formData.value.id;
       if (menuId) {
         //修改时父级菜单不能为当前菜单
         if (formData.value.parentId == menuId) {
-          ElMessage.error("父级菜单不能为当前菜单");
+          showNotification("父级菜单不能为当前菜单", { type: "error" });
           return;
         }
         MenuAPI.update({
@@ -515,7 +515,7 @@ function handleSubmit() {
           perm: formData.value.perm,
           params: JSON.stringify(formData.value.params),
         }).then(() => {
-          ElMessage.success("修改成功");
+          showNotification("修改成功", { type: "success" });
           handleClose();
           emit("success");
         });
@@ -535,7 +535,7 @@ function handleSubmit() {
           params: JSON.stringify(formData.value.params),
         };
         MenuAPI.create(requestData).then(() => {
-          ElMessage.success("新增成功");
+          showNotification("新增成功", { type: "success" });
           handleClose();
           emit("success");
         });

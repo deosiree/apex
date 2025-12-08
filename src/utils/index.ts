@@ -56,3 +56,6 @@ export function formatGrowthRate(growthRate: number) {
     .replace(/\.?0+$/, "");
   return formattedRate + "%";
 }
+
+// 导出通知工具函数
+export { showNotification } from "./notification";

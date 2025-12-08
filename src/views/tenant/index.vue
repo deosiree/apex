@@ -147,7 +147,8 @@ defineOptions({
   name: "Tenant",
   inheritAttrs: false,
 });
-import { ElMessage, ElNotification, ElMessageBox } from "element-plus";
+import { ElNotification, ElMessageBox } from "element-plus";
+import { showNotification } from "@/utils/notification";
 import DeviceAPI from "@/api/device/device.api";
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
@@ -247,7 +248,11 @@ function handleSelectionChange(selection: any[]) {
 async function handleOpenDialog(row?: TenantForm) {
   dialog.visible = true;
   if (row?.id) {
-    dialog.title = t("tenant.editTenant");
+    // 编辑模式下，标题加上租户名称
+    const tenantName = row.tenantName || "";
+    dialog.title = tenantName
+      ? `【${tenantName}】${t("tenant.editTenant")}`
+      : t("tenant.editTenant");
     formData.id = row.id;
     // 回填数据
     Object.keys(formData).forEach((key) => {
@@ -282,12 +287,12 @@ async function handleSubmitTenant(data: TenantForm) {
   try {
     if (userId) {
       await TenantAPI.update(data);
-      ElMessage.success("修改租户成功");
+      showNotification("修改租户成功", { type: "success" });
       handleCloseDialog();
       handleResetQuery();
     } else {
       await TenantAPI.create(data);
-      ElMessage.success("新增租户成功");
+      showNotification("新增租户成功", { type: "success" });
       handleCloseDialog();
       handleResetQuery();
     }
@@ -304,7 +309,7 @@ async function handleSubmitTenant(data: TenantForm) {
 async function handleDelete(id?: number) {
   const userIds = id !== undefined ? [id] : selectIds.value;
   if (!userIds || userIds.length === 0) {
-    ElMessage.warning("请勾选删除项");
+    showNotification("请勾选删除项", { type: "warning" });
     return;
   }
 
@@ -328,13 +333,11 @@ async function handleDelete(id?: number) {
       title: "删除失败",
       message: `租户"${tenantNames}"已绑定设备，请先解绑设备后再删除`,
       type: "warning",
-      position: "top-right",
-      duration: 4500,
     });
     return;
   }
 
-  ElMessageBox.confirm("确认删除用户?", "警告", {
+  ElMessageBox.confirm("确认删除租户?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
@@ -343,7 +346,7 @@ async function handleDelete(id?: number) {
       loading.value = true;
       TenantAPI.deleteByIds({ ids: userIds })
         .then(() => {
-          ElMessage.success("删除成功");
+          showNotification("删除成功", { type: "success" });
           // 清理已删除租户的设备绑定状态
           userIds.forEach((tenantId) => {
             delete tenantDeviceCountMap.value[tenantId];
@@ -353,7 +356,7 @@ async function handleDelete(id?: number) {
         .finally(() => (loading.value = false));
     },
     function () {
-      ElMessage.info("已取消删除");
+      showNotification("已取消删除", { type: "info" });
     }
   );
 }
