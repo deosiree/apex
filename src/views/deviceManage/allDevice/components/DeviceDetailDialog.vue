@@ -69,6 +69,7 @@
 
 <script setup lang="ts">
 import { DeviceForm, DEVICE_STATUS_CONFIG } from "@/api/device/device.api";
+import { showNotification } from "@/utils/notification";
 // Props
 interface Props {
   visible: boolean;
@@ -94,10 +95,10 @@ const handleCopySecret = () => {
   navigator.clipboard
     .writeText(secret)
     .then(() => {
-      ElMessage.success("设备密钥已复制到剪贴板");
+      showNotification("设备密钥已复制到剪贴板", { type: "success" });
     })
     .catch(() => {
-      ElMessage.warning("复制失败");
+      showNotification("复制失败", { type: "warning" });
     });
 };
 
@@ -107,10 +108,10 @@ const handleCopyMachineCode = () => {
   navigator.clipboard
     .writeText(machineCode)
     .then(() => {
-      ElMessage.success("机器码已复制到剪贴板");
+      showNotification("机器码已复制到剪贴板", { type: "success" });
     })
     .catch(() => {
-      ElMessage.warning("复制失败");
+      showNotification("复制失败", { type: "warning" });
     });
 };
 

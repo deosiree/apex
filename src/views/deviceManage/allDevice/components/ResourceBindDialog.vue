@@ -55,7 +55,7 @@
 import { ref, reactive, computed, watch, nextTick } from "vue";
 import TenantAPI from "@/api/system/tenant.api";
 import ResourceAPI from "@/api/resource/resource.api";
-import { ElMessage } from "element-plus";
+import { showNotification } from "@/utils/notification";
 
 interface ResourceFormData {
   tenantId?: string | number;
@@ -449,7 +449,7 @@ function handleClose() {
  */
 async function handleSubmit() {
   if (!innerForm.deviceId) {
-    ElMessage.warning("设备ID不存在");
+    showNotification("设备ID不存在", { type: "warning" });
     return;
   }
 
@@ -497,7 +497,7 @@ async function handleSubmit() {
           const deleteIds = (bindRes as any)?.tenantBinds?.[0]?.binds?.map((item: any) => item.id);
           const res = await ResourceAPI.deleteResource({ ids: deleteIds });
           if (res) {
-            ElMessage.success("解绑成功");
+            showNotification("解绑成功", { type: "success" });
           }
         }
         handleClose();
@@ -510,13 +510,13 @@ async function handleSubmit() {
         };
 
         await TenantAPI.updateResourceBindInfo(bindData);
-        ElMessage.success("数据资源绑定成功");
+        showNotification("数据资源绑定成功", { type: "success" });
         handleClose();
         emit("success");
       }
     } catch (error) {
       console.error("绑定数据资源失败:", error);
-      ElMessage.error("绑定数据资源失败");
+      showNotification("绑定数据资源失败", { type: "error" });
     } finally {
       submitLoading.value = false;
     }

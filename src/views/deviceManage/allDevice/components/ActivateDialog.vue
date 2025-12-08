@@ -73,7 +73,7 @@ import { ref, reactive, watch } from "vue";
 import { Loading } from "@element-plus/icons-vue";
 import DeviceAPI, { DeviceForm } from "@/api/device/device.api";
 import TenantAPI, { TenantPageQuery, TenantPageVO } from "@/api/system/tenant.api";
-
+import { showNotification } from "@/utils/notification";
 interface Props {
   visible: boolean;
   deviceInfo: DeviceForm | null; // 从父组件传来的设备信息对象
@@ -181,7 +181,7 @@ const handleSubmit = async () => {
     // 调用后端接口提交升级任务
     await DeviceAPI.deviceActivate({ ...formData, autoDeviceKey: formData.autoDeviceKey === 1 });
     // 成功后提示并关闭弹窗
-    ElMessage.success("设备绑定成功");
+    showNotification("设备绑定成功", { type: "success" });
     emit("confirm");
     emit("update:visible", false);
   } catch {

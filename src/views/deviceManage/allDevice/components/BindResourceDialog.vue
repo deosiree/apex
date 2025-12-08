@@ -38,8 +38,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
-import { ElMessage, type FormInstance, type FormRules } from "element-plus";
-
+import { type FormInstance, type FormRules } from "element-plus";
+import { showNotification } from "@/utils/notification";
 // 表单数据类型
 export interface BindResourceForm {
   resourceId: string;
@@ -121,7 +121,7 @@ const handleSubmit = async () => {
   try {
     await formRef.value.validate();
     emit("submit", { ...form });
-    ElMessage.success("绑定成功");
+    showNotification("绑定成功", { type: "success" });
     handleClose();
   } catch (error) {
     console.error("表单验证失败:", error);

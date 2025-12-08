@@ -171,6 +171,7 @@ defineOptions({
 import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
 import UpgradePackageManager from "@/views/deviceManage/productManage/components/UpgradePackageManager.vue";
 import { ElForm } from "element-plus";
+import { showNotification } from "@/utils/notification";
 const productFormRef = ref<InstanceType<typeof ElForm>>();
 const loading = ref(false);
 const submitting = ref(false);
@@ -290,10 +291,10 @@ const handleSubmit = async () => {
     await productFormRef.value?.validate();
     if (dialog.isEdit && formData.id) {
       await productApi.update(formData);
-      ElMessage.success("修改成功");
+      showNotification("修改成功", { type: "success" });
     } else {
       await productApi.create(formData);
-      ElMessage.success("新增成功");
+      showNotification("新增成功", { type: "success" });
     }
     handleCloseDialog();
     fetchData();
@@ -310,7 +311,7 @@ const handleDelete = (id?: number | string) => {
     .then(async () => {
       const deleteIds = id ? [id] : ids.value;
       await productApi.delete({ ids: deleteIds });
-      ElMessage.success("删除成功");
+      showNotification("删除成功", { type: "success" });
       fetchData();
     })
     .catch(() => {});

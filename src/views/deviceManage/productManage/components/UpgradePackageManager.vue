@@ -103,7 +103,6 @@
 </template>
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
-import { ElMessage } from "element-plus";
 import NewPackageDialog from "./components/NewPackageDrawer.vue";
 import PkgDetailDialog from "./components/PkgDetailDialog.vue";
 import { ProductForm } from "@/api/device/product.api";
@@ -115,6 +114,7 @@ import otaUpgradeApi, {
   OTA_PACKAGE_STATUS_CONFIG,
 } from "@/api/device/otaUpgrade.api";
 import fileApi from "@/api/file.api";
+import { showNotification } from "@/utils/notification";
 defineOptions({
   name: "UpgradePackageManager",
   inheritAttrs: false,
@@ -231,7 +231,7 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
         packageVersion: "v" + data.packageVersion,
       });
       callback();
-      ElMessage.success("升级包创建成功");
+      showNotification("升级包创建成功", { type: "success" });
       dialog.visible = false;
       // 重新加载数据
       handleQuery();
@@ -265,7 +265,7 @@ const handleAbandon = (id: number, status: boolean) => {
           id,
           enable: status,
         });
-        ElMessage.success(`${status ? "启用" : "废弃"}成功`);
+        showNotification(`${status ? "启用" : "废弃"}成功`, { type: "success" });
         handleQuery();
       } catch {
         return;
@@ -292,7 +292,7 @@ const handleAbandon = (id: number, status: boolean) => {
 //           ids: deleteIds,
 //         })
 //         .then(() => {
-//           ElMessage.success("删除成功");
+//           showNotification("删除成功", { type: "success" });
 //           handleQuery();
 //         })
 //         .finally(() => (loading.value = false));

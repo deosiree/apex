@@ -126,11 +126,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from "vue";
-import { ElMessage } from "element-plus";
 import { Upload } from "@element-plus/icons-vue";
 import { calculateFileMD5 } from "@/utils/md5";
 import { useProductData } from "@/api/device/useProductData";
-
+import { showNotification } from "@/utils/notification";
 // 定义组件属性
 interface Props {
   visible: boolean;
@@ -349,12 +348,12 @@ const beforeUpload = (file: File) => {
   const isValidSize = file.size / 1024 / 1024 < 1024; // 支持最大 1G
 
   if (!isValidType) {
-    ElMessage.error("只支持 .bin, .zip, .tar.gz 格式的文件");
+    showNotification("只支持 .bin, .zip, .tar.gz 格式的文件", { type: "error" });
     return false;
   }
 
   if (!isValidSize) {
-    ElMessage.error("文件大小不能超过 1G");
+    showNotification("文件大小不能超过 1G", { type: "error" });
     return false;
   }
   return true;
