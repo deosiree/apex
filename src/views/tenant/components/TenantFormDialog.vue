@@ -10,16 +10,12 @@
   >
     <el-form ref="formRef" :model="localFormData" :rules="rules as any" label-width="120px">
       <el-form-item label="租户名" prop="tenantName">
-        <el-input
-          v-model="localFormData.tenantName"
-          placeholder="请输入租户名"
-          :disabled="!!localFormData.id"
-        />
+        <el-input v-model="localFormData.tenantName" placeholder="请输入租户名" />
       </el-form-item>
-      <el-form-item label="设备型号标识" prop="productKey">
+      <el-form-item label="租户标识" prop="tenantType">
         <el-input
-          v-model="localFormData.productKey"
-          placeholder="请输入设备型号标识"
+          v-model="localFormData.tenantType"
+          placeholder="请输入租户标识"
           maxlength="32"
           clearable
           :disabled="!!localFormData.id"
@@ -83,15 +79,7 @@ const localFormData = computed({
 });
 
 const rules = reactive({
-  tenantName: [
-    { required: true, message: "租户名不能为空", trigger: "blur" },
-    { min: 1, max: 8, message: "长度在 1 到 8 个字符", trigger: "blur" },
-    {
-      pattern: /^[^\u4e00-\u9fa5]+$/,
-      message: "租户名不能包含中文",
-      trigger: ["blur", "change"],
-    },
-  ],
+  tenantName: [{ required: true, message: "租户名不能为空", trigger: "blur" }],
   contactName: [
     { required: true, message: "联系人不能为空", trigger: "blur" },
     { min: 2, max: 30, message: "长度在 2 到 30 个字符", trigger: "blur" },
@@ -100,13 +88,18 @@ const rules = reactive({
     { required: true, message: "手机号码不能为空", trigger: "blur" },
     ...formRules.phone,
   ],
-  productKey: [
-    { required: true, message: "设备型号标识不能为空", trigger: "blur" },
-    { min: 1, max: 4, message: "设备型号标识长度为1-4位", trigger: "blur" },
+  tenantType: [
+    { required: true, message: "租户标识不能为空", trigger: "blur" },
+    { min: 1, max: 4, message: "租户标识长度为1-4位", trigger: "blur" },
     {
       pattern: /^[a-zA-Z0-9]{1,4}$/,
-      message: "设备型号标识必须是1-4位英文字母或数字",
+      message: "租户标识必须是1-4位英文字母或数字",
       trigger: "blur",
+    },
+    {
+      pattern: /^[^\u4e00-\u9fa5]+$/,
+      message: "租户标识不能包含中文",
+      trigger: ["blur", "change"],
     },
   ],
   contactEmail: [{ required: true, message: "邮箱不能为空", trigger: "blur" }, ...formRules.email],

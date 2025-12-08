@@ -89,6 +89,7 @@ export interface TenantForm {
   id?: number;
   tenantName: string;
   productKey?: string;
+  tenantType?: string;
   description?: string;
   contactName: string;
   contactPhone?: string;
