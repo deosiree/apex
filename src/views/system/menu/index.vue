@@ -446,99 +446,141 @@ const processMenuData = (result: any) => {
   }
 };
 /**
+ * 从已有的菜单数据生成 menuOptions（用于下拉选择）
+ */
+function buildMenuOptionsFromData(menuData: MenuVO[]): any[] {
+  const list = menuData.map((item: any) => processMenuItem(item)).filter(Boolean);
+  if (list.length > 0) {
+    return [
+      {
+        id: "0",
+        name: "顶级菜单",
+        children: list,
+      },
+    ];
+  }
+  return [
+    {
+      id: "0",
+      name: "顶级菜单",
+      children: [],
+    },
+  ];
+}
+
+/**
+ * 递归在树结构中查找指定 id 的菜单节点
+ * @param {any[]} nodes 树形菜单列表
+ * @param {string} id 目标菜单ID
+ * @returns {any | null} 命中的菜单节点或 null
+ */
+function findMenuById(nodes: any[], id: string): any | null {
+  if (!Array.isArray(nodes)) return null;
+  for (const node of nodes) {
+    if (node?.id?.toString() === id.toString()) return node;
+    if (node?.children?.length) {
+      const hit = findMenuById(node.children, id);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+/**
+ * 将后端菜单节点映射为表单模型并回填
+ * @param {any} node 菜单节点（后端字段）
+ */
+function backfillFormFromNode(node: any): MenuForm {
+  if (!node) return {} as MenuForm;
+  return {
+    id: node.id?.toString(),
+    parentId: (node.parentId ?? "0")?.toString(),
+    name: node.menuName ?? node.name ?? "",
+    type: node.type,
+    routeName: node.routeName ?? "",
+    routePath: node.routePath ?? "",
+    component: node.component ?? "",
+    perm: node.perm ?? "",
+    icon: node.icon ?? "",
+    visible: Number(node.enable ?? node.visible ?? 1),
+    sort: node.sort ?? 1,
+    redirect: node.redirect ?? "",
+    keepAlive: typeof node.keepAlive === "number" ? node.keepAlive : node.keepAlive ? 1 : 0,
+    alwaysShow: typeof node.alwaysShow === "number" ? node.alwaysShow : node.alwaysShow ? 1 : 0,
+    params: node.params ? JSON.parse(node.params) : [],
+  };
+}
+
+/**
  * 打开表单弹窗
  *
  * @param parentId 父菜单ID
  * @param menuId 菜单ID
  */
 function handleOpenDialog(parentId?: string, menuId?: string) {
-  dialog.visible = true;
-  MenuAPI.getRoutes({ types: [0, 1] })
-    .then((result) => {
-      const list = processMenuData(result);
-      if (list.length > 0) {
-        menuOptions.value = [
-          {
-            id: "0",
-            name: "顶级菜单",
-            children: list,
-          },
-        ];
-      } else {
-        // 如果没有有效数据，设置默认值
-        menuOptions.value = [
-          {
-            id: "0",
-            name: "顶级菜单",
-            children: [],
-          },
-        ];
-        console.warn("未获取到有效的菜单数据");
-      }
-    })
-    .then(() => {
-      dialog.visible = true;
-      if (menuId) {
-        dialog.title = "编辑菜单";
-        /**
-         * 递归在树结构中查找指定 id 的菜单节点
-         * @param {any[]} nodes 树形菜单列表
-         * @param {string} id 目标菜单ID
-         * @returns {any | null} 命中的菜单节点或 null
-         */
-        const findMenuById = (nodes: any[], id: string): any | null => {
-          if (!Array.isArray(nodes)) return null;
-          for (const node of nodes) {
-            if (node?.id?.toString() === id.toString()) return node;
-            if (node?.children?.length) {
-              const hit = findMenuById(node.children, id);
-              if (hit) return hit;
-            }
-          }
-          return null;
-        };
+  // 优先使用已有的 menuTableData，避免重复调用 API
+  if (menuTableData.value && menuTableData.value.length > 0) {
+    // 使用已有数据生成 menuOptions
+    menuOptions.value = buildMenuOptionsFromData(menuTableData.value);
 
-        /**
-         * 将后端菜单节点映射为表单模型并回填
-         * @param {any} node 菜单节点（后端字段）
-         */
-        const backfillFormFromNode = (node: any): MenuForm => {
-          if (!node) return {} as MenuForm;
-          return {
-            id: node.id?.toString(),
-            parentId: (node.parentId ?? "0")?.toString(),
-            name: node.menuName ?? node.name ?? "",
-            type: node.type,
-            routeName: node.routeName ?? "",
-            routePath: node.routePath ?? "",
-            component: node.component ?? "",
-            perm: node.perm ?? "",
-            icon: node.icon ?? "",
-            visible: Number(node.enable ?? node.visible ?? 1),
-            sort: node.sort ?? 1,
-            redirect: node.redirect ?? "",
-            keepAlive: typeof node.keepAlive === "number" ? node.keepAlive : node.keepAlive ? 1 : 0,
-            alwaysShow:
-              typeof node.alwaysShow === "number" ? node.alwaysShow : node.alwaysShow ? 1 : 0,
-            params: node.params ? JSON.parse(node.params) : [],
-          };
-        };
-
-        const currentTree = menuTableData.value as any[];
-        const target = findMenuById(currentTree, menuId);
-        if (target) {
-          dialog.editData = backfillFormFromNode(target);
-        } else {
-          console.warn("在当前菜单树中未找到要编辑的节点: ", menuId);
-          dialog.editData = null;
-        }
+    // 设置对话框状态
+    if (menuId) {
+      dialog.title = "编辑菜单";
+      const currentTree = menuTableData.value as any[];
+      const target = findMenuById(currentTree, menuId);
+      if (target) {
+        dialog.editData = backfillFormFromNode(target);
       } else {
-        dialog.title = "新增菜单";
+        console.warn("在当前菜单树中未找到要编辑的节点: ", menuId);
         dialog.editData = null;
-        dialog.parentId = parentId?.toString();
       }
-      dialog.visible = true;
-    });
+    } else {
+      dialog.title = "新增菜单";
+      dialog.editData = null;
+      dialog.parentId = parentId?.toString();
+    }
+    dialog.visible = true;
+  } else {
+    // 如果 menuTableData 为空，才调用 API（这种情况应该很少）
+    dialog.visible = true;
+    MenuAPI.getRoutes({ types: [0, 1] })
+      .then((result) => {
+        const list = processMenuData(result);
+        menuOptions.value =
+          list.length > 0
+            ? [
+                {
+                  id: "0",
+                  name: "顶级菜单",
+                  children: list,
+                },
+              ]
+            : [
+                {
+                  id: "0",
+                  name: "顶级菜单",
+                  children: [],
+                },
+              ];
+      })
+      .then(() => {
+        if (menuId) {
+          dialog.title = "编辑菜单";
+          const currentTree = menuTableData.value as any[];
+          const target = findMenuById(currentTree, menuId);
+          if (target) {
+            dialog.editData = backfillFormFromNode(target);
+          } else {
+            console.warn("在当前菜单树中未找到要编辑的节点: ", menuId);
+            dialog.editData = null;
+          }
+        } else {
+          dialog.title = "新增菜单";
+          dialog.editData = null;
+          dialog.parentId = parentId?.toString();
+        }
+      });
+  }
 }
 
 /**

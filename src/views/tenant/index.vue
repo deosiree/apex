@@ -65,6 +65,7 @@
               <span>{{ tenantDeviceCountMap[scope.row.id] || 0 }}</span>
             </template>
           </el-table-column>
+          <el-table-column label="租户标识" align="center" prop="tenantType" width="auto" />
           <!--          <el-table-column label="状态" align="center" prop="enable" width="100">-->
           <!--            <template #default="scope">-->
           <!--              <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">-->
