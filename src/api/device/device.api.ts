@@ -51,10 +51,11 @@ const DeviceAPI = {
   /**
    * 查询设备总览
    */
-  overview() {
+  overview(data?: { productId?: string | number }) {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/overview`,
       method: "post",
+      data,
     });
   },
   /**

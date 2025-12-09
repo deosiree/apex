@@ -3,32 +3,22 @@
     <!-- KPI卡片区域 -->
     <el-row :gutter="13" class="mb-[13px]">
       <!-- 租户总数 -->
-      <el-col :span="6" :xs="24" :sm="12" :md="6">
+      <el-col :span="8" :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="kpi-card">
-          <div class="kpi-content">
+          <div class="kpi-content h-full">
             <div class="kpi-icon" style="background-color: #ecf5ff">
               <el-icon :size="32"><OfficeBuilding color="#369fff" /></el-icon>
             </div>
-            <div class="kpi-info">
-              <div class="kpi-title">租户总数</div>
-              <div class="kpi-value">{{ kpiData.tenantTotal }}</div>
-              <!-- <div class="kpi-detail">
-                <span class="detail-item">
-                  <span class="detail-label">启用：</span>
-                  <span class="detail-value enabled">{{ kpiData.tenantEnabled }}</span>
-                </span>
-                <span class="detail-item">
-                  <span class="detail-label">禁用：</span>
-                  <span class="detail-value disabled">{{ kpiData.tenantDisabled }}</span>
-                </span>
-              </div> -->
+            <div class="kpi-info flex-col">
+              <div class="kpi-title flex-1">租户总数</div>
+              <div class="kpi-value flex-1">{{ kpiData.tenantTotal }}</div>
             </div>
           </div>
         </el-card>
       </el-col>
 
       <!-- 用户总数 -->
-      <el-col :span="6" :xs="24" :sm="12" :md="6">
+      <el-col :span="8" :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="kpi-card">
           <div class="kpi-content">
             <div class="kpi-icon" style="background-color: #f0f9eb">
@@ -53,7 +43,7 @@
       </el-col>
 
       <!-- 设备总数 -->
-      <el-col :span="6" :xs="24" :sm="12" :md="6">
+      <el-col :span="8" :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="kpi-card">
           <div class="kpi-content">
             <div class="kpi-icon" style="background-color: #ecf5ff">
@@ -92,52 +82,10 @@
           </div>
         </el-card>
       </el-col>
-
-      <!-- 资源使用 -->
-      <el-col :span="6" :xs="24" :sm="12" :md="6">
-        <el-card shadow="hover" class="kpi-card">
-          <div class="kpi-content">
-            <div class="kpi-icon" style="background-color: #f0f9eb">
-              <div
-                class="i-svg:common-pie-chart w-[32px] h-[32px]"
-                color="#67C23A"
-                style="color: #67c23a"
-              ></div>
-            </div>
-            <div class="kpi-info">
-              <div class="kpi-title">资源使用</div>
-              <div class="kpi-resource">
-                <div class="resource-item">
-                  <span class="resource-label">接入设备量：</span>
-                  <span class="resource-value">
-                    {{ kpiData.accessDevices }}/{{ kpiData.maxAccessDevices }}
-                  </span>
-                </div>
-                <div class="resource-item">
-                  <span class="resource-label">接入点数：</span>
-                  <span class="resource-value">
-                    {{ kpiData.accessPoints }}/{{ kpiData.maxAccessPoints }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
     </el-row>
 
     <!-- 状态分布图表区域 -->
     <el-row :gutter="13" class="mb-[13px] chart-row">
-      <!-- 租户状态分布 -->
-      <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
-        <el-card shadow="hover" class="chart-card-full">
-          <template #header>
-            <div class="card-header">租户状态分布</div>
-          </template>
-          <ECharts :options="tenantStatusChartOptions" height="100%" />
-        </el-card>
-      </el-col>
-
       <!-- 用户状态分布 -->
       <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
         <el-card shadow="hover" class="chart-card-full">
@@ -147,27 +95,70 @@
           <ECharts :options="userStatusChartOptions" height="100%" />
         </el-card>
       </el-col>
-    </el-row>
 
-    <!-- 设备状态和访问趋势 -->
-    <el-row :gutter="13" class="chart-row">
-      <!-- 设备状态分布 -->
+      <!-- 资源使用状况 -->
       <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
         <el-card shadow="hover" class="chart-card-full">
           <template #header>
-            <div class="card-header">设备状态分布</div>
+            <div class="card-header-with-filter">
+              <span>资源使用状况</span>
+              <el-select
+                v-model="selectedProject"
+                placeholder="项目01"
+                style="width: 120px"
+                clearable
+              >
+                <el-option label="项目01" value="project01" />
+                <el-option label="全部" value="all" />
+              </el-select>
+            </div>
           </template>
-          <ECharts :options="deviceStatusChartOptions" height="100%" />
+          <div class="resource-usage-content">
+            <div class="access-devices-info">
+              <span class="access-devices-label">接入设备量：</span>
+              <span class="access-devices-value">{{ kpiData.accessDevices }}</span>
+            </div>
+            <div class="access-points-chart">
+              <ECharts :options="accessPointsChartOptions" height="100%" />
+            </div>
+          </div>
         </el-card>
       </el-col>
+    </el-row>
 
-      <!-- 系统访问趋势 -->
-      <el-col :span="12" :xs="24" :sm="24" :md="12" class="chart-col">
+    <!-- 设备状况图表区域 -->
+    <el-row :gutter="13" class="chart-row">
+      <el-col :span="24" :xs="24" :sm="24" :md="24" class="chart-col">
         <el-card shadow="hover" class="chart-card-full">
           <template #header>
-            <div class="card-header">系统访问趋势</div>
+            <div class="card-header-with-filter">
+              <span>设备状况</span>
+              <el-select
+                v-model="selectedDeviceFilter"
+                placeholder="全部"
+                style="width: 120px"
+                clearable
+                @change="handleDeviceFilterChange"
+              >
+                <el-option
+                  v-for="option in productOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-select>
+            </div>
           </template>
-          <ECharts :options="accessTrendChartOptions" height="100%" />
+          <div class="device-status-container">
+            <div class="device-chart-item">
+              <div class="chart-title">分配状况</div>
+              <ECharts :options="deviceAllocationChartOptions" height="100%" />
+            </div>
+            <div class="device-chart-item">
+              <div class="chart-title">已分配设备使用状况</div>
+              <ECharts :options="allocatedDeviceStatusChartOptions" height="100%" />
+            </div>
+          </div>
         </el-card>
       </el-col>
     </el-row>
@@ -186,6 +177,7 @@ import * as echarts from "echarts/core";
 import DeviceAPI from "@/api/device/device.api";
 import TenantAPI from "@/api/system/tenant.api";
 import UserAPI from "@/api/system/user.api";
+import ProductAPI from "@/api/device/product.api";
 
 // KPI数据
 const kpiData = ref({
@@ -197,8 +189,8 @@ const kpiData = ref({
   userDisabled: 2389,
   accessDevices: 100,
   maxAccessDevices: 200,
-  accessPoints: "10K",
-  maxAccessPoints: "1000W",
+  accessPoints: 9103000, // 已接入点数（910.3万）
+  maxAccessPoints: 10000000, // 总接入点数（1000W = 1000万 = 10000000）
 });
 
 // 设备概览数据
@@ -209,7 +201,18 @@ const deviceOverView = reactive({
   disabled: 0,
   offline: 0,
   unactivated: 0,
+  allocated: 0, // 已分配
+  unallocated: 0, // 未分配
 });
+
+// 筛选器
+const selectedProject = ref("project01");
+const selectedDeviceFilter = ref("all");
+
+// 产品选项列表
+const productOptions = ref<Array<{ label: string; value: string | number }>>([
+  { label: "全部", value: "all" },
+]);
 
 /**
  * 格式化数字，添加千分符
@@ -223,70 +226,11 @@ function formatNumberWithSeparator(value: number | undefined | null): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
-// 租户状态分布环形图
-const tenantStatusChartOptions = computed(() => {
-  const enabled = kpiData.value.tenantEnabled;
-  const disabled = kpiData.value.tenantDisabled;
-
-  return {
-    tooltip: {
-      trigger: "item",
-      formatter: "{b}: {c} ({d}%)",
-    },
-    legend: {
-      orient: "vertical",
-      right: "right",
-      itemWidth: 12,
-      itemHeight: 12,
-      data: [
-        { name: "启用", icon: "rect" },
-        { name: "禁用", icon: "rect" },
-      ],
-    },
-    series: [
-      {
-        name: "租户状态",
-        type: "pie",
-        radius: ["40%", "70%"],
-        avoidLabelOverlap: false,
-        itemStyle: {
-          borderRadius: 10,
-          borderColor: "#fff",
-          borderWidth: 2,
-        },
-        label: {
-          show: true,
-          formatter: "{b}\n{d}%",
-          position: "outside",
-        },
-        emphasis: {
-          label: {
-            show: true,
-            fontSize: 16,
-            fontWeight: "bold",
-          },
-        },
-        labelLine: {
-          show: true,
-          length: 15,
-          length2: 10,
-          lineStyle: {
-            width: 1,
-          },
-        },
-        data: [
-          { value: enabled, name: "启用", itemStyle: { color: "#67c23a" } },
-          { value: disabled, name: "禁用", itemStyle: { color: "#909399" } },
-        ],
-      },
-    ],
-  } as echarts.EChartsCoreOption;
-});
-
-// 用户状态分布环形图
+// 用户状态分布环形图（中间显示用户总数）
 const userStatusChartOptions = computed(() => {
   const enabled = kpiData.value.userEnabled;
   const disabled = kpiData.value.userDisabled;
+  const total = kpiData.value.userTotal;
 
   return {
     tooltip: {
@@ -300,9 +244,9 @@ const userStatusChartOptions = computed(() => {
       itemHeight: 12,
       formatter: (name: string) => {
         if (name === "启用") {
-          return `启用：${formatNumberWithSeparator(enabled)}人`;
+          return `启用 ${formatNumberWithSeparator(enabled)}人`;
         } else if (name === "禁用") {
-          return `禁用：${formatNumberWithSeparator(disabled)}人`;
+          return `禁用 ${formatNumberWithSeparator(disabled)}人`;
         }
         return name;
       },
@@ -315,8 +259,9 @@ const userStatusChartOptions = computed(() => {
       {
         name: "用户状态",
         type: "pie",
-        radius: ["50%", "70%"],
+        radius: ["45%", "60%"],
         avoidLabelOverlap: false,
+        center: ["40%", "50%"],
         itemStyle: {
           borderRadius: 10,
           borderColor: "#fff",
@@ -343,20 +288,155 @@ const userStatusChartOptions = computed(() => {
           },
         },
         data: [
-          { value: enabled, name: "启用", itemStyle: { color: "#67c23a" } },
+          { value: enabled, name: "启用", itemStyle: { color: "#39D070" } },
           { value: disabled, name: "禁用", itemStyle: { color: "#909399" } },
         ],
+      },
+      {
+        // 内层显示总数
+        name: "用户总数",
+        type: "pie",
+        radius: ["0%", "40%"],
+        center: ["40%", "50%"],
+        label: {
+          show: true,
+          position: "center",
+          formatter: () => {
+            return `{title|用户总数}\n\n{value|${formatNumberWithSeparator(total)}}`;
+          },
+          rich: {
+            title: {
+              fontSize: 16,
+              fontWeight: "normal",
+              color: "#303133",
+              lineHeight: 20,
+            },
+            value: {
+              fontSize: 24,
+              fontWeight: "bold",
+              color: "#303133",
+              lineHeight: 24,
+            },
+          },
+        },
+        labelLine: {
+          show: false,
+        },
+        data: [{ value: total, name: "" }],
+        itemStyle: {
+          color: "transparent",
+        },
       },
     ],
   } as echarts.EChartsCoreOption;
 });
 
-// 设备状态分布饼图
-const deviceStatusChartOptions = computed(() => {
-  const online = deviceOverView.online || 0;
-  const offline = deviceOverView.offline || 0;
-  const disabled = deviceOverView.disabled || 0;
-  const activated = deviceOverView.activated || 0;
+// 接入点数状况环形图
+const accessPointsChartOptions = computed(() => {
+  const connected = kpiData.value.accessPoints || 0;
+  const total = kpiData.value.maxAccessPoints || 10000000;
+  const unconnected = Math.max(0, total - connected);
+
+  return {
+    tooltip: {
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)",
+    },
+    legend: {
+      orient: "vertical",
+      right: "right",
+      itemWidth: 12,
+      itemHeight: 12,
+      data: [
+        { name: "已接入", icon: "rect" },
+        { name: "未接入", icon: "rect" },
+      ],
+    },
+    series: [
+      {
+        name: "接入点数",
+        type: "pie",
+        radius: ["50%", "70%"],
+        avoidLabelOverlap: false,
+        center: ["40%", "50%"],
+        itemStyle: {
+          borderRadius: 10,
+          borderColor: "#fff",
+          borderWidth: 2,
+        },
+        label: {
+          show: true,
+          formatter: "{b}\n{d}%",
+          position: "outside",
+        },
+        emphasis: {
+          label: {
+            show: true,
+            fontSize: 16,
+            fontWeight: "bold",
+          },
+        },
+        labelLine: {
+          show: true,
+          length: 15,
+          length2: 10,
+          lineStyle: {
+            width: 1,
+          },
+        },
+        data: [
+          { value: connected, name: "已接入", itemStyle: { color: "#39D070" } },
+          { value: unconnected, name: "未接入", itemStyle: { color: "#909399" } },
+        ],
+      },
+      {
+        // 内层显示总量
+        name: "可接入总量",
+        type: "pie",
+        radius: ["0%", "40%"],
+        center: ["40%", "50%"],
+        label: {
+          show: true,
+          position: "center",
+          formatter: () => {
+            // 1000W = 1000万 = 10000000
+            const totalStr =
+              total >= 10000000
+                ? `${(total / 10000000).toFixed(0)}W`
+                : formatNumberWithSeparator(total);
+            return `{title|可接入总量}\n\n{value|${totalStr}}`;
+          },
+          rich: {
+            title: {
+              fontSize: 16,
+              fontWeight: "normal",
+              color: "#303133",
+              lineHeight: 20,
+            },
+            value: {
+              fontSize: 24,
+              fontWeight: "bold",
+              color: "#303133",
+              lineHeight: 24,
+            },
+          },
+        },
+        labelLine: {
+          show: false,
+        },
+        data: [{ value: total, name: "" }],
+        itemStyle: {
+          color: "transparent",
+        },
+      },
+    ],
+  } as echarts.EChartsCoreOption;
+});
+
+// 设备状况饼图（已分配/未分配）
+const deviceAllocationChartOptions = computed(() => {
+  const allocated = deviceOverView.allocated || 0;
+  const unallocated = deviceOverView.unallocated || 0;
 
   return {
     tooltip: {
@@ -369,25 +449,21 @@ const deviceStatusChartOptions = computed(() => {
       itemWidth: 12,
       itemHeight: 12,
       formatter: (name: string) => {
-        const statusMap: Record<string, number> = {
-          在线: online,
-          离线: offline,
-          未投运: activated,
-          禁用: disabled,
-        };
-        const count = statusMap[name] || 0;
-        return `${name} ${formatNumberWithSeparator(count)}`;
+        if (name === "已分配") {
+          return `已分配 ${formatNumberWithSeparator(allocated)}`;
+        } else if (name === "未分配") {
+          return `未分配 ${formatNumberWithSeparator(unallocated)}`;
+        }
+        return name;
       },
       data: [
-        { name: "在线", icon: "rect" },
-        { name: "离线", icon: "rect" },
-        { name: "未投运", icon: "rect" },
-        { name: "禁用", icon: "rect" },
+        { name: "已分配", icon: "rect" },
+        { name: "未分配", icon: "rect" },
       ],
     },
     series: [
       {
-        name: "设备状态",
+        name: "分配状况",
         type: "pie",
         radius: "60%",
         itemStyle: {
@@ -399,61 +475,69 @@ const deviceStatusChartOptions = computed(() => {
           formatter: "{b}: {d}%",
         },
         data: [
-          { value: online, name: "在线", itemStyle: { color: "#67c23a" } },
-          { value: offline, name: "离线", itemStyle: { color: "#909399" } },
-          { value: activated, name: "未投运", itemStyle: { color: "#4080ff" } },
-          { value: disabled, name: "禁用", itemStyle: { color: "#f56c6c" } },
+          { value: allocated, name: "已分配", itemStyle: { color: "#39D070" } },
+          { value: unallocated, name: "未分配", itemStyle: { color: "#909399" } },
         ],
       },
     ],
   } as echarts.EChartsCoreOption;
 });
 
-// 系统访问趋势折线图
-const accessTrendChartOptions = computed(() => {
+// 已分配设备使用状况饼图（在线/离线/未投运/禁用）
+const allocatedDeviceStatusChartOptions = computed(() => {
+  const online = deviceOverView.online || 0;
+  const offline = deviceOverView.offline || 0;
+  const activated = deviceOverView.activated || 0;
+  const disabled = deviceOverView.disabled || 0;
+
   return {
     tooltip: {
-      trigger: "axis",
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)",
     },
-    grid: {
-      left: "3%",
-      right: "4%",
-      bottom: "3%",
-      containLabel: true,
-    },
-    xAxis: {
-      type: "category",
-      boundaryGap: false,
-      data: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
-    },
-    yAxis: {
-      type: "value",
-      min: 0,
-      max: 200,
-      interval: 50,
+    legend: {
+      orient: "vertical",
+      right: "right",
+      itemWidth: 12,
+      itemHeight: 12,
+      formatter: (name: string) => {
+        if (name === "在线") {
+          return `在线 ${formatNumberWithSeparator(online)}`;
+        } else if (name === "离线") {
+          return `离线 ${formatNumberWithSeparator(offline)}`;
+        } else if (name === "未投运") {
+          return `未投运 ${formatNumberWithSeparator(activated)}`;
+        } else if (name === "禁用") {
+          return `禁用 ${formatNumberWithSeparator(disabled)}`;
+        }
+        return name;
+      },
+      data: [
+        { name: "在线", icon: "rect" },
+        { name: "离线", icon: "rect" },
+        { name: "未投运", icon: "rect" },
+        { name: "禁用", icon: "rect" },
+      ],
     },
     series: [
       {
-        name: "访问量",
-        type: "line",
-        smooth: true,
+        name: "使用状况",
+        type: "pie",
+        radius: "60%",
         itemStyle: {
-          color: "#409eff",
+          borderRadius: 10,
+          borderColor: "#fff",
+          borderWidth: 2,
         },
-        areaStyle: {
-          color: {
-            type: "linear",
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: "rgba(64, 158, 255, 0.3)" },
-              { offset: 1, color: "rgba(64, 158, 255, 0.1)" },
-            ],
-          },
+        label: {
+          formatter: "{b}: {d}%",
         },
-        data: [120, 190, 140, 70, 70, 120, 130],
+        data: [
+          { value: online, name: "在线", itemStyle: { color: "#39D070" } },
+          { value: offline, name: "离线", itemStyle: { color: "#909399" } },
+          { value: activated, name: "未投运", itemStyle: { color: "#4080ff" } },
+          { value: disabled, name: "禁用", itemStyle: { color: "#f56c6c" } },
+        ],
       },
     ],
   } as echarts.EChartsCoreOption;
@@ -466,8 +550,22 @@ const loadDashboardData = async () => {
   // kpiData.value = data;
 
   // 获取设备概览数据
-  const viewRes = await DeviceAPI.overview();
+  const overviewParams =
+    selectedDeviceFilter.value === "all" || !selectedDeviceFilter.value
+      ? undefined
+      : { productId: selectedDeviceFilter.value };
+  const viewRes = await DeviceAPI.overview(overviewParams);
   Object.assign(deviceOverView, viewRes);
+
+  // 计算已分配和未分配设备数量
+  // 已分配 = 在线 + 离线 + 未投运 + 禁用，未分配 = 总数 - 已分配
+  const allocated =
+    (deviceOverView.online || 0) +
+    (deviceOverView.offline || 0) +
+    (deviceOverView.activated || 0) +
+    (deviceOverView.disabled || 0);
+  deviceOverView.allocated = allocated;
+  deviceOverView.unallocated = Math.max(0, (deviceOverView.total || 0) - allocated);
 
   // 获取租户总数
   try {
@@ -507,6 +605,49 @@ const loadDashboardData = async () => {
   } catch (error) {
     console.error("获取用户统计数据失败:", error);
   }
+
+  try {
+    const productRes = await ProductAPI.get({
+      page: 1,
+      pageSize: 1000, // 获取所有产品
+    });
+    if (productRes.list && Array.isArray(productRes.list)) {
+      productOptions.value = [
+        { label: "全部", value: "all" },
+        ...productRes.list.map((product: any) => ({
+          label: product.productType || product.productDesc,
+          value: product.id,
+        })),
+      ];
+    }
+  } catch (error) {
+    console.error("获取产品列表失败:", error);
+  }
+};
+
+// 处理设备筛选变化
+const handleDeviceFilterChange = async () => {
+  try {
+    // 获取设备概览数据
+    const overviewParams =
+      selectedDeviceFilter.value === "all" || !selectedDeviceFilter.value
+        ? undefined
+        : { productId: selectedDeviceFilter.value };
+    const viewRes = await DeviceAPI.overview(overviewParams);
+    Object.assign(deviceOverView, viewRes);
+
+    // 计算已分配和未分配设备数量
+    // 已分配 = 在线 + 离线 + 未投运 + 禁用，未分配 = 总数 - 已分配
+    const allocated =
+      (deviceOverView.online || 0) +
+      (deviceOverView.offline || 0) +
+      (deviceOverView.activated || 0) +
+      (deviceOverView.disabled || 0);
+    deviceOverView.allocated = allocated;
+    deviceOverView.unallocated = Math.max(0, (deviceOverView.total || 0) - allocated);
+  } catch (error) {
+    console.error("获取设备概览数据失败:", error);
+  }
 };
 
 onMounted(() => {
@@ -520,6 +661,9 @@ onMounted(() => {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  :deep(.el-card__body) {
+    height: 100%;
+  }
 }
 
 .kpi-card {
@@ -533,7 +677,7 @@ onMounted(() => {
   .kpi-content {
     display: flex;
     gap: 16px;
-    align-items: flex-start;
+    align-items: center;
 
     .kpi-icon {
       display: flex;
@@ -630,6 +774,71 @@ onMounted(() => {
   font-size: 16px;
   font-weight: 500;
   color: #303133;
+}
+
+.card-header-with-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.resource-usage-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  height: 100%;
+
+  .access-devices-info {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+
+    .access-devices-label {
+      color: #909399;
+    }
+
+    .access-devices-value {
+      font-size: 16px;
+      font-weight: 500;
+      color: #303133;
+    }
+  }
+
+  .access-points-chart {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.device-status-container {
+  display: flex;
+  gap: 20px;
+  height: 100%;
+  min-height: 0;
+
+  .device-chart-item {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    .chart-title {
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #303133;
+      text-align: center;
+    }
+
+    :deep(.echarts-container) {
+      flex: 1;
+      min-height: 0;
+    }
+  }
 }
 
 // 图表行和列样式，使图表能够自适应高度
