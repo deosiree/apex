@@ -114,10 +114,10 @@
             </div>
           </template>
           <div class="resource-usage-content">
-            <div class="access-devices-info">
-              <span class="access-devices-label">接入设备量：</span>
-              <span class="access-devices-value">{{ kpiData.accessDevices }}</span>
-            </div>
+            <!--            <div class="access-devices-info">-->
+            <!--              <span class="access-devices-label">接入设备量：</span>-->
+            <!--              <span class="access-devices-value">{{ kpiData.accessDevices }}</span>-->
+            <!--            </div>-->
             <div class="access-points-chart">
               <ECharts :options="accessPointsChartOptions" height="100%" />
             </div>
@@ -276,7 +276,7 @@ const userStatusChartOptions = computed(() => {
       {
         name: "用户状态",
         type: "pie",
-        radius: ["55%", "70%"],
+        radius: ["50%", "70%"],
         avoidLabelOverlap: false,
         center: ["40%", "50%"],
         itemStyle: {
@@ -379,7 +379,7 @@ const accessPointsChartOptions = computed(() => {
       {
         name: "接入点数",
         type: "pie",
-        radius: ["60%", "80%"],
+        radius: ["50%", "70%"],
         avoidLabelOverlap: false,
         center: ["40%", "50%"],
         itemStyle: {
@@ -499,10 +499,11 @@ const deviceAllocationChartOptions = computed(() => {
         name: "分配状况",
         type: "pie",
         radius: "70%",
+        center: ["40%", "50%"],
         itemStyle: {
-          borderRadius: 10,
+          borderRadius: 0,
           borderColor: "#fff",
-          borderWidth: 2,
+          borderWidth: 0,
         },
         label: {
           formatter: "{b}: {d}%",
@@ -557,6 +558,7 @@ const allocatedDeviceStatusChartOptions = computed(() => {
         name: "使用状况",
         type: "pie",
         radius: "70%",
+        center: ["40%", "50%"],
         itemStyle: {
           borderRadius: 10,
           borderColor: "#fff",
@@ -578,10 +580,6 @@ const allocatedDeviceStatusChartOptions = computed(() => {
 
 // 加载数据
 const loadDashboardData = async () => {
-  // TODO: 对接真实API
-  // const data = await DashboardAPI.getStatistics();
-  // kpiData.value = data;
-
   // 获取设备概览数据
   const overviewParams =
     selectedDeviceFilter.value === "all" || !selectedDeviceFilter.value
