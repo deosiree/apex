@@ -449,7 +449,7 @@ async function handleOpenDialog(row?: UserForm) {
 
   dialog.visible = true;
   if (row && row.id) {
-    dialog.title = "编辑用户";
+    dialog.title = `【${row.userName}】编辑用户`;
     // 编辑时回填数据
     Object.assign(formData, {
       id: row.id,
