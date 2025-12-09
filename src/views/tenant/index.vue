@@ -178,6 +178,7 @@ const formData = reactive<TenantForm>({
   contactEmail: "",
   enable: 1,
   tableId: "",
+  tenantType: "",
 });
 
 // 选中的用户ID

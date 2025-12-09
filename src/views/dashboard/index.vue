@@ -135,8 +135,7 @@
               <span>设备状况</span>
               <el-select
                 v-model="selectedDeviceFilter"
-                placeholder="全部"
-                style="width: 120px"
+                style="width: 180px"
                 clearable
                 @change="handleDeviceFilterChange"
               >
