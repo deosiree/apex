@@ -225,11 +225,29 @@ function formatNumberWithSeparator(value: number | undefined | null): string {
   return new Intl.NumberFormat("en-US").format(value);
 }
 
+// 响应式窗口宽度
+const windowWidth = ref(typeof window !== "undefined" ? window.innerWidth : 1920);
+
+// 响应式字体大小
+const getResponsiveFontSize = () => {
+  const width = windowWidth.value;
+  if (width < 768) {
+    // 小屏幕
+    return { title: 10, value: 14 };
+  } else if (width < 1200) {
+    // 中等屏幕
+    return { title: 12, value: 18 };
+  }
+  // 大屏幕
+  return { title: 16, value: 24 };
+};
+
 // 用户状态分布环形图（中间显示用户总数）
 const userStatusChartOptions = computed(() => {
   const enabled = kpiData.value.userEnabled;
   const disabled = kpiData.value.userDisabled;
   const total = kpiData.value.userTotal;
+  const fontSize = getResponsiveFontSize();
 
   return {
     tooltip: {
@@ -258,7 +276,7 @@ const userStatusChartOptions = computed(() => {
       {
         name: "用户状态",
         type: "pie",
-        radius: ["45%", "60%"],
+        radius: ["55%", "70%"],
         avoidLabelOverlap: false,
         center: ["40%", "50%"],
         itemStyle: {
@@ -297,6 +315,11 @@ const userStatusChartOptions = computed(() => {
         type: "pie",
         radius: ["0%", "40%"],
         center: ["40%", "50%"],
+        tooltip: {
+          formatter: () => {
+            return `用户总数: ${formatNumberWithSeparator(total)}`;
+          },
+        },
         label: {
           show: true,
           position: "center",
@@ -305,23 +328,23 @@ const userStatusChartOptions = computed(() => {
           },
           rich: {
             title: {
-              fontSize: 16,
+              fontSize: fontSize.title,
               fontWeight: "normal",
               color: "#303133",
-              lineHeight: 20,
+              lineHeight: fontSize.title + 4,
             },
             value: {
-              fontSize: 24,
+              fontSize: fontSize.value,
               fontWeight: "bold",
               color: "#303133",
-              lineHeight: 24,
+              lineHeight: fontSize.value,
             },
           },
         },
         labelLine: {
           show: false,
         },
-        data: [{ value: total, name: "" }],
+        data: [{ value: total, name: "用户总数" }],
         itemStyle: {
           color: "transparent",
         },
@@ -335,6 +358,7 @@ const accessPointsChartOptions = computed(() => {
   const connected = kpiData.value.accessPoints || 0;
   const total = kpiData.value.maxAccessPoints || 10000000;
   const unconnected = Math.max(0, total - connected);
+  const fontSize = getResponsiveFontSize();
 
   return {
     tooltip: {
@@ -355,7 +379,7 @@ const accessPointsChartOptions = computed(() => {
       {
         name: "接入点数",
         type: "pie",
-        radius: ["50%", "70%"],
+        radius: ["60%", "80%"],
         avoidLabelOverlap: false,
         center: ["40%", "50%"],
         itemStyle: {
@@ -394,6 +418,16 @@ const accessPointsChartOptions = computed(() => {
         type: "pie",
         radius: ["0%", "40%"],
         center: ["40%", "50%"],
+        tooltip: {
+          formatter: () => {
+            // 1000W = 1000万 = 10000000
+            const totalStr =
+              total >= 10000000
+                ? `${(total / 10000000).toFixed(0)}W`
+                : formatNumberWithSeparator(total);
+            return `可接入总量: ${totalStr}`;
+          },
+        },
         label: {
           show: true,
           position: "center",
@@ -407,23 +441,23 @@ const accessPointsChartOptions = computed(() => {
           },
           rich: {
             title: {
-              fontSize: 16,
+              fontSize: fontSize.title,
               fontWeight: "normal",
               color: "#303133",
-              lineHeight: 20,
+              lineHeight: fontSize.title + 4,
             },
             value: {
-              fontSize: 24,
+              fontSize: fontSize.value,
               fontWeight: "bold",
               color: "#303133",
-              lineHeight: 24,
+              lineHeight: fontSize.value,
             },
           },
         },
         labelLine: {
           show: false,
         },
-        data: [{ value: total, name: "" }],
+        data: [{ value: total, name: "可接入总量" }],
         itemStyle: {
           color: "transparent",
         },
@@ -464,7 +498,7 @@ const deviceAllocationChartOptions = computed(() => {
       {
         name: "分配状况",
         type: "pie",
-        radius: "60%",
+        radius: "70%",
         itemStyle: {
           borderRadius: 10,
           borderColor: "#fff",
@@ -522,7 +556,7 @@ const allocatedDeviceStatusChartOptions = computed(() => {
       {
         name: "使用状况",
         type: "pie",
-        radius: "60%",
+        radius: "70%",
         itemStyle: {
           borderRadius: 10,
           borderColor: "#fff",
@@ -649,8 +683,18 @@ const handleDeviceFilterChange = async () => {
   }
 };
 
+// 监听窗口大小变化
+const handleResize = () => {
+  windowWidth.value = window.innerWidth;
+};
+
 onMounted(() => {
   loadDashboardData();
+  window.addEventListener("resize", handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("resize", handleResize);
 });
 </script>
 
