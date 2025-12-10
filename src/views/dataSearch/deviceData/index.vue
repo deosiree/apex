@@ -66,171 +66,20 @@
             新建查询
           </el-button>
         </div>
-        <!-- 主内容区域 -->
-
         <div class="main-content">
           <Split style="width: 100%" class="flex" :gutter-size="2">
             <SplitArea :size="20" :min-size="280" min-w="280px">
               <!-- 左侧树形结构 -->
-              <div class="sidebar h-full">
-                <!-- 搜索框 - 固定在顶部 -->
-                <div class="tree-search-wrapper">
-                  <el-input
-                    v-model="treeSearchKeyword"
-                    placeholder="请输入关键字搜索"
-                    clearable
-                    class="tree-search-input"
-                  >
-                    <template #prefix>
-                      <el-icon><Search /></el-icon>
-                    </template>
-                  </el-input>
-                </div>
-                <!-- 树容器 - 可滚动 -->
-                <div class="tree-container">
-                  <el-tree
-                    ref="treeRef"
-                    :data="treeData"
-                    :props="treeProps"
-                    node-key="id"
-                    :expand-on-click-node="false"
-                    :default-expand-all="true"
-                    :filter-node-method="filterNode"
-                    @node-click="handleNodeClick"
-                  >
-                    <template #default="{ data }">
-                      <div
-                        class="tree-node"
-                        :class="{ active: selectedNode?.id === data.id }"
-                        @contextmenu.prevent="handleTreeNodeContextMenu($event, data)"
-                      >
-                        <div class="node-content">
-                          <div
-                            :class="`i-svg:${getNodeIcon(data)} mr-5px`"
-                            style="width: 16px; height: 16px"
-                          />
-                          <span class="node-label">{{ getDisplayName(data) }}</span>
-                        </div>
-                        <div
-                          v-if="data.type === 'table'"
-                          class="node-actions"
-                          style="display: none"
-                        >
-                          <el-button
-                            link
-                            size="small"
-                            title="删除"
-                            @click.stop="handleDeleteTableNode(data)"
-                          >
-                            <el-icon><Delete /></el-icon>
-                          </el-button>
-                          <el-button
-                            link
-                            size="small"
-                            title="重命名"
-                            @click.stop="handleRenameTableNode(data)"
-                          >
-                            <el-icon><Edit /></el-icon>
-                          </el-button>
-                        </div>
-                        <!-- 模式节点下面可以新增模型库 -->
-                        <div
-                          v-else-if="data.type === 'schema'"
-                          class="node-actions"
-                          style="display: none"
-                        >
-                          <el-button
-                            link
-                            size="small"
-                            title="新增"
-                            @click.stop="handleAddDirNode(data)"
-                          >
-                            <el-icon><Plus /></el-icon>
-                          </el-button>
-                        </div>
-                        <!--历史库第一层是数据库第二层直接是表，库节点也可以有新增按钮-->
-                        <div
-                          v-else-if="
-                            data.type === 'database' && data?.children[0]?.type != 'schema'
-                          "
-                          class="node-actions"
-                          style="display: none"
-                        >
-                          <el-button
-                            link
-                            size="small"
-                            title="新增表"
-                            @click.stop="handleAddDirNode(data)"
-                          >
-                            <el-icon><Plus /></el-icon>
-                          </el-button>
-                        </div>
-                      </div>
-                    </template>
-                  </el-tree>
-
-                  <!-- 节点编辑对话框 -->
-                  <el-dialog
-                    v-model="editTableDialogVisible"
-                    :title="isEditMode ? '修改表' : '新增表'"
-                    width="40%"
-                    :close-on-click-modal="false"
-                    :close-on-press-escape="false"
-                    draggable
-                  >
-                    <el-form
-                      ref="editTableFormRef"
-                      :model="editTableForm"
-                      :rules="tableFormRules"
-                      label-width="80px"
-                    >
-                      <el-form-item label="名称" prop="name">
-                        <el-input v-model="editTableForm.name" placeholder="英文名，例如: user" />
-                      </el-form-item>
-                      <el-form-item label="别名">
-                        <el-input
-                          v-model="editTableForm.alias"
-                          placeholder="中文名，例如: 用户表"
-                        />
-                      </el-form-item>
-                      <el-form-item label="描述">
-                        <el-input v-model="editTableForm.description" placeholder="描述" />
-                      </el-form-item>
-                      <el-form-item v-if="currentType === '2'" label="TAG标签">
-                        <div class="w-full flex flex-wrap">
-                          <div
-                            v-for="(item, rIdx) in editTableForm.tagNames"
-                            :key="`tag-row-${rIdx}`"
-                            style="gap: 8px; width: 48%"
-                            class="mb-[10px] mr-[10px]"
-                          >
-                            <div class="flex items-center w-full" style="gap: 8px">
-                              <el-input
-                                v-model="editTableForm.tagNames[rIdx]"
-                                placeholder="仅支持英文与下划线"
-                                class="w-full"
-                              />
-                              <el-icon
-                                v-if="rIdx === editTableForm.tagNames.length - 1"
-                                @click="addTag"
-                              >
-                                <Plus />
-                              </el-icon>
-                              <el-icon @click="removeTag(rIdx)"><Delete /></el-icon>
-                            </div>
-                          </div>
-                        </div>
-                      </el-form-item>
-                    </el-form>
-                    <template #footer>
-                      <span class="dialog-footer">
-                        <el-button @click="editTableDialogVisible = false">取消</el-button>
-                        <el-button type="primary" @click="confirmEditTable">确定</el-button>
-                      </span>
-                    </template>
-                  </el-dialog>
-                </div>
-              </div>
+              <DataTree
+                :tree-data="treeData"
+                :selected-node="selectedNode"
+                :tree-props="treeProps"
+                :get-node-icon="getNodeIcon"
+                :get-display-name="getDisplayName"
+                :filter-node="filterNode"
+                @node-click="handleNodeClick"
+                @node-contextmenu="handleTreeNodeContextMenu"
+              />
             </SplitArea>
             <SplitArea :size="80">
               <!-- 右侧内容区域 -->
@@ -537,47 +386,23 @@
                             </table>
                           </div>
                           <!-- 可滚动的表体 -->
-                          <div
-                            :ref="(el) => setBodyRef(el as HTMLElement | null, tab.id)"
-                            class="custom-table-body-wrapper"
-                            @scroll="handleCustomTableScroll($event, tab.id)"
-                          >
-                            <table class="custom-table" :data-tab-id="tab.id">
-                              <tbody>
-                                <tr
-                                  v-for="(row, rowIndex) in getTableOpenData(tab.id)"
-                                  :key="rowIndex"
-                                  @dblclick="handleRowDoubleClick(row, tab.id, 'open')"
-                                >
-                                  <td
-                                    v-for="(column, colIndex) in getExcelColumns(tab.id)"
-                                    :key="column.prop"
-                                    :class="{
-                                      'selected-cell': isCellSelected(tab.id, rowIndex, colIndex),
-                                      'row-selected': isRowSelected(tab.id, rowIndex),
-                                    }"
-                                    :data-row-index="rowIndex"
-                                    :data-col-index="colIndex"
-                                  >
-                                    <div
-                                      class="cell-content"
-                                      @click.stop="
-                                        handleCellClick(
-                                          { row, $index: rowIndex },
-                                          tab.id,
-                                          column.prop
-                                        )
-                                      "
-                                    >
-                                      <div class="cell-text">
-                                        {{ row[column.prop] || "" }}
-                                      </div>
-                                    </div>
-                                  </td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
+                          <CustomDataTable
+                            :tab-id="tab.id"
+                            :table-data="getTableOpenData(tab.id)"
+                            :columns="getExcelColumns(tab.id)"
+                            :is-cell-selected="
+                              (rowIndex: number, colIndex: number) =>
+                                isCellSelected(tab.id, rowIndex, colIndex)
+                            "
+                            :is-row-selected="(rowIndex: number) => isRowSelected(tab.id, rowIndex)"
+                            @cell-click="
+                              (row, rowIndex, colKey) =>
+                                handleCellClick({ row, $index: rowIndex }, tab.id, colKey)
+                            "
+                            @row-double-click="(row) => handleRowDoubleClick(row, tab.id, 'open')"
+                            @body-ref="(el) => setBodyRef(el, tab.id)"
+                            @scroll="(event) => handleCustomTableScroll(event, tab.id)"
+                          />
                         </div>
                         <!-- 分页组件 -->
                         <div class="table-pagination">
@@ -852,170 +677,45 @@
       </div>
     </el-card>
     <!-- 行信息弹窗 -->
-    <el-dialog
+    <RowInfoDialog
       v-model="rowInfoDialogVisible"
-      title="行信息详情"
-      width="60%"
-      :close-on-click-modal="false"
-      draggable
-    >
-      <div class="row-info-grid">
-        <div v-for="(value, key) in currentRowData" :key="key" class="row-info-item">
-          <div class="row-info-label">
-            <span>{{ key }}</span>
-            <div
-              v-if="currentRowPrimaryKeys.has(key)"
-              class="i-svg:table-key w-[15px] h-[15px]"
-              color="#606266"
-            ></div>
-          </div>
-          <div class="row-info-value">
-            {{ value !== null && value !== undefined ? String(value) : "-" }}
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <span class="dialog-footer mt-10px">
-          <el-button type="primary" size="small" @click="rowInfoDialogVisible = false">
-            关闭
-          </el-button>
-        </span>
-      </template>
-    </el-dialog>
+      :row-data="currentRowData"
+      :primary-keys="currentRowPrimaryKeys"
+    />
     <!-- 表头信息弹窗 -->
-    <el-dialog
-      v-model="headerInfoDialogVisible"
-      title="表头信息详情"
-      width="50%"
-      :close-on-click-modal="false"
-      draggable
-    >
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="字段名">
-          {{ currentHeaderData.name || "-" }}
-        </el-descriptions-item>
-        <el-descriptions-item label="数据类型">
-          {{ currentHeaderData.type || "-" }}
-        </el-descriptions-item>
-        <el-descriptions-item label="字段描述">
-          {{ currentHeaderData.description || "-" }}
-        </el-descriptions-item>
-        <el-descriptions-item label="是否主键">
-          <el-tag :type="currentHeaderData.isKey ? 'success' : 'info'">
-            {{ currentHeaderData.isKey ? "是" : "否" }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="是否可为空">
-          <el-tag :type="currentHeaderData.isNullable ? 'warning' : 'danger'">
-            {{ currentHeaderData.isNullable ? "是" : "否" }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item v-if="currentHeaderData.isTag !== undefined" label="是否标签">
-          <el-tag :type="currentHeaderData.isTag ? 'success' : 'info'">
-            {{ currentHeaderData.isTag ? "是" : "否" }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item
-          v-if="currentHeaderData.length !== undefined && currentHeaderData.length !== null"
-          label="长度"
-        >
-          {{ currentHeaderData.length }}
-        </el-descriptions-item>
-      </el-descriptions>
-      <template #footer>
-        <span class="dialog-footer mt-10px">
-          <el-button type="primary" size="small" @click="headerInfoDialogVisible = false">
-            关闭
-          </el-button>
-        </span>
-      </template>
-    </el-dialog>
+    <HeaderInfoDialog v-model="headerInfoDialogVisible" :header-data="currentHeaderData" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
-import { ElMessageBox } from "element-plus";
 import { showNotification } from "@/utils/notification";
-import { Plus, Delete, Edit, DocumentCopy, RefreshRight, Search } from "@element-plus/icons-vue";
+import { getFieldTypeName } from "@/utils/dataType";
+import { Plus, Delete, DocumentCopy, RefreshRight } from "@element-plus/icons-vue";
 import TemplateAPI from "@/api/resource/template.api";
 import TenantAPI from "@/api/system/tenant.api";
 import DeviceAPI from "@/api/device/device.api";
 import Pagination from "@/components/Pagination/index.vue";
 import CodeMirror from "codemirror-editor-vue3";
+import CustomDataTable from "./components/CustomDataTable.vue";
+import RowInfoDialog from "./components/RowInfoDialog.vue";
+import HeaderInfoDialog from "./components/HeaderInfoDialog.vue";
+import DataTree from "./components/DataTree.vue";
+import type {
+  TreeNode,
+  QueryColumn,
+  ListItem,
+  TabItem,
+  TableField,
+  SelectionRange,
+  TablePagination,
+} from "./types";
 import "codemirror/mode/sql/sql.js";
 import "codemirror/lib/codemirror.css";
 
-// 类型定义
-interface TreeNode {
-  id: string;
-  name: string;
-  alias?: string;
-  type: string;
-  description: string;
-  children?: TreeNode[];
-  fields?: TableField[]; // 添加字段数据存储
-  tagNames?: string[]; // 可选：表的标签集合
-  typeName?: string; // keyInfo 的类型名称，用于区分图标
-  keyName?: string; // keyInfo 的显示名称
-}
-
-interface QueryColumn {
-  prop: string;
-  name: string;
-  type?: string;
-}
-
-interface ListItem {
-  id: string;
-  value: string;
-  score?: number; // zset 类型的分数
-  key?: string; // hash 类型的键
-}
-
-interface TabItem {
-  id: string;
-  name: string;
-  type: string;
-  tabType?: "open" | "query" | "string" | "hash" | "zset" | "list" | "set"; // 打开表、查询页面、string编辑页面或其他Redis类型
-  queryContent?: string; // 查询页面的SQL内容
-  queryResults?: any[]; // 查询结果数据
-  queryError?: string; // 查询错误信息
-  queryColumns?: QueryColumn[]; // 查询结果的列定义
-  queryInfo?: {
-    executionTime?: number; // 执行时间（毫秒）
-    rowCount?: number; // 行数
-    columnCount?: number; // 列数
-    executedAt?: string; // 执行时间
-  }; // 查询信息
-  queryActiveTab?: string; // 查询结果区域的激活tab（data/info）
-  stringKey?: string; // string类型的key
-  stringValue?: string; // string类型的value
-  stringDataId?: string; // string类型的数据ID
-  listItems?: ListItem[]; // list/set/zset/hash 类型的数据项
-  listDataId?: string; // list/set/zset/hash 类型的数据ID
-  filterMode?: string; // 筛选模式：全文匹配等
-  ttl?: any;
-}
-
-interface TableField {
-  id: string | number;
-  name: string;
-  type: string;
-  length?: string | number;
-  isKey?: boolean;
-  isNullable?: boolean;
-  description: string;
-  dataType?: number;
-  isIndex?: boolean;
-  isTag?: boolean;
-}
-
-const treeRef = ref();
 const selectedNode = ref<TreeNode | null>(null);
 const activeTabs = ref<TabItem[]>([]);
 const activeTabId = ref("");
-const treeSearchKeyword = ref("");
 
 // 单文档展示的Redis类型数据（string、list、set、zset、hash）
 const currentRedisData = ref<TabItem | null>(null);
@@ -1086,7 +786,6 @@ async function loadTemplateOptions(deviceId?: string | number) {
     const res = await TemplateAPI.getDeviceBindInfo({
       deviceId: String(deviceId),
     });
-    console.log(res);
     if (res?.templates && res.templates.length > 0) {
       templateOptions.value = res.templates.map((item: any) => ({
         label: item.name,
@@ -1399,12 +1098,6 @@ const treeData = ref<TreeNode[]>([]);
 // 打开表的数据映射（Excel风格）
 const openTableDataMap = ref<Record<string, any[]>>({});
 
-// 打开表的分页信息（每个 tab 对应自己的分页信息）
-interface TablePagination {
-  page: number;
-  limit: number;
-  total: number;
-}
 const openTablePagination = ref<Record<string, TablePagination>>({});
 
 // 表格最大高度（统一计算，所有表格共用）
@@ -1417,12 +1110,6 @@ const bodyRefs = ref<Record<string, HTMLElement>>({});
 const openTableSelectedRows = ref<Record<string, number[]>>({});
 
 // 打开表的选择状态（每个tab的选择范围）
-interface SelectionRange {
-  startRow: number;
-  startCol: number;
-  endRow: number;
-  endCol: number;
-}
 const openTableSelection = ref<Record<string, SelectionRange | null>>({});
 const isSelecting = ref<Record<string, boolean>>({});
 const currentEditingCell = ref<Record<string, { rowIndex: number; colKey: string } | null>>({});
@@ -1821,31 +1508,11 @@ const handleOpenTable = async (data: TreeNode) => {
   if (!data || data.type !== "表") return;
   contextMenu.visible = false;
 
-  // 检查是否已经存在该打开表tab
-  const existingTab = activeTabs.value.find((tab) => tab.id === data.id && tab.tabType === "open");
-  if (existingTab) {
-    // 如果tab已存在，直接激活它，不创建新的
-    activeTabId.value = existingTab.id;
-    // 如果是历史库（type === 2），数据可能还没加载，这里不返回，让用户可以继续操作
-    // 如果是其他类型且数据已存在，则返回
-    if (
-      selectedTemplateInfo.value &&
-      selectedTemplateInfo.value.type !== 2 &&
-      openTableDataMap.value[existingTab.id]
-    ) {
-      return;
-    }
-    // 如果是历史库或数据不存在，继续执行，但不创建新tab
-    if (
-      selectedTemplateInfo.value &&
-      selectedTemplateInfo.value.type !== 2 &&
-      !openTableDataMap.value[existingTab.id]
-    ) {
-      // 非历史库且数据不存在，重新加载数据
-      await loadTableData(data);
-    }
-    return;
-  }
+  // 先关闭所有已存在的tab（每次只打开一个）
+  activeTabs.value.forEach((tab) => {
+    cleanupTabData(tab.id);
+  });
+  activeTabs.value = [];
 
   // 创建新的打开表tab
   const newTab: TabItem = {
@@ -1934,35 +1601,14 @@ const handleRefreshRedisData = async () => {
   await handleNodeClick(selectedNode.value);
 };
 
-// 将数字类型转换为字符串类型名称
-function getFieldTypeName(typeNumber: number): string {
-  const typeMap: Record<number, string> = {
-    0: "UNKNOWN",
-    1: "BOOL",
-    2: "BYTE",
-    3: "OCTET",
-    4: "SHORT",
-    5: "USHORT",
-    6: "LONG",
-    7: "ULONG",
-    8: "LONGLONG",
-    9: "ULONGLONG",
-    10: "FLOAT",
-    11: "DOUBLE",
-    12: "STRING",
-    13: "TIMESTAMP",
-    14: "TIME",
-    15: "RTIME",
-    16: "STIME",
-    17: "RSTIME",
-    18: "DATE",
-    19: "JSON",
-  };
-  return typeMap[typeNumber] || "无";
-}
-
 // 处理新建查询
 const handleNewQuery = () => {
+  // 先关闭所有已存在的tab（每次只打开一个）
+  activeTabs.value.forEach((tab) => {
+    cleanupTabData(tab.id);
+  });
+  activeTabs.value = [];
+
   queryCounter.value++;
   const newTabId = `query-${Date.now()}-${queryCounter.value}`;
   const newTabName = `无标题新建查询页面 ${queryCounter.value}`;
@@ -2003,10 +1649,6 @@ const handleRunQuery = async (tab: TabItem) => {
   const startTime = Date.now();
 
   try {
-    // TODO: 调用实际的SQL执行API
-    // const res = await QueryAPI.executeSql({ sql: tab.queryContent });
-
-    // 模拟查询执行（后续需要替换为真实API调用）
     const sql = tab.queryContent.trim().toUpperCase();
 
     // 模拟错误情况
@@ -2070,32 +1712,36 @@ const handleRunQuery = async (tab: TabItem) => {
   }
 };
 
+// 清理tab相关数据
+const cleanupTabData = (tabId: string) => {
+  delete openTableDataMap.value[tabId];
+  delete openTablePagination.value[tabId];
+  delete openTableSelection.value[tabId];
+  delete openTableSelectedRows.value[tabId];
+  delete isSelecting.value[tabId];
+  delete currentEditingCell.value[tabId];
+  // 清理编辑相关的原始值
+  Object.keys(editingOriginalValue.value).forEach((key) => {
+    if (key.startsWith(`${tabId}-`)) {
+      delete editingOriginalValue.value[key];
+    }
+  });
+  // 清理查询编辑状态
+  delete queryEditingCell.value[tabId];
+  delete querySelectedRows.value[tabId];
+  Object.keys(queryEditingOriginalValue.value).forEach((key) => {
+    if (key.startsWith(`${tabId}-`)) {
+      delete queryEditingOriginalValue.value[key];
+    }
+  });
+};
+
 // 处理tab移除
 const handleTabRemove = (tabId: string) => {
   const index = activeTabs.value.findIndex((tab) => tab.id === tabId);
   if (index > -1) {
     activeTabs.value.splice(index, 1);
-    delete openTableDataMap.value[tabId];
-    delete openTablePagination.value[tabId];
-    delete openTableSelection.value[tabId];
-    delete openTableSelectedRows.value[tabId];
-    delete isSelecting.value[tabId];
-    delete currentEditingCell.value[tabId];
-    // 清理编辑相关的原始值
-    Object.keys(editingOriginalValue.value).forEach((key) => {
-      if (key.startsWith(`${tabId}-`)) {
-        delete editingOriginalValue.value[key];
-      }
-    });
-
-    // 清理查询编辑状态
-    delete queryEditingCell.value[tabId];
-    delete querySelectedRows.value[tabId];
-    Object.keys(queryEditingOriginalValue.value).forEach((key) => {
-      if (key.startsWith(`${tabId}-`)) {
-        delete queryEditingOriginalValue.value[key];
-      }
-    });
+    cleanupTabData(tabId);
 
     if (activeTabId.value === tabId) {
       activeTabId.value = activeTabs.value.length > 0 ? activeTabs.value[0].id : "";
@@ -2145,231 +1791,6 @@ const getDisplayName = (node: TreeNode) => {
   return name;
 };
 
-// 新增目录节点
-const handleAddDirNode = (parentNode: TreeNode) => {
-  isEditMode.value = false;
-  editingNode.value = parentNode;
-  editTableForm.id = "";
-  editTableForm.name = "";
-  editTableForm.alias = "";
-  editTableForm.description = "";
-  editTableForm.nodeType = "table"; // 默认选择目录
-  editTableForm.tagNames = [""];
-  editTableDialogVisible.value = true;
-};
-
-const editTableDialogVisible = ref(false);
-const isEditMode = ref(false);
-const editingNode = ref<TreeNode | null>(null);
-const editTableForm = reactive<{
-  id: string;
-  name: string;
-  alias: string;
-  description: string;
-  nodeType: string; // 新增：节点类型选择
-  tagNames: string[];
-}>({
-  id: "",
-  name: "",
-  alias: "",
-  description: "",
-  nodeType: "table", // 默认选择表
-  tagNames: [""],
-});
-const editTableFormRef = ref();
-
-const addTag = () => {
-  if (!Array.isArray(editTableForm.tagNames)) editTableForm.tagNames = [] as any;
-  editTableForm.tagNames.push("");
-};
-
-const removeTag = (index: number) => {
-  if (index >= 0 && index < editTableForm.tagNames.length) {
-    editTableForm.tagNames.splice(index, 1);
-    if (editTableForm.tagNames.length === 0) {
-      editTableForm.tagNames.push("");
-    }
-  }
-};
-
-// 通用表单校验规则：名称必填且英文（字母开头，字母数字下划线）
-const tableFormRules = reactive({
-  name: [
-    { required: true, message: "请输入英文名称", trigger: "blur" },
-    {
-      pattern: /^[a-zA-Z][a-zA-Z0-9_]*$/,
-      message: "仅限英文字母开头，包含字母数字下划线",
-      trigger: ["blur", "change"],
-    },
-  ],
-});
-
-const handleRenameTableNode = (node: TreeNode) => {
-  if (!node || node.type !== "table") return;
-  console.log(node);
-  isEditMode.value = true;
-  editingNode.value = node;
-  editTableForm.id = node.id;
-  editTableForm.name = node.name || "";
-  editTableForm.alias = node.alias || "";
-  editTableForm.description = node.description || "";
-  // 回填标签，若无则提供一个空输入位
-  editTableForm.tagNames =
-    (node as any).tagNames && (node as any).tagNames.length > 0 ? (node as any).tagNames : [""];
-  editTableDialogVisible.value = true;
-};
-//确认新增表
-const confirmEditTable = async () => {
-  if (!editTableFormRef.value || !editingNode.value) return;
-
-  const isValid = await editTableFormRef.value.validate();
-  if (!isValid) return;
-
-  // 仅在点击确定时校验 TAG（英文与下划线）
-  const normalizedTags = (editTableForm.tagNames || [])
-    .map((t) => (t || "").trim())
-    .filter((t) => t.length > 0);
-  const tagPattern = /^[A-Za-z_]+$/;
-  for (const t of normalizedTags) {
-    if (!tagPattern.test(t)) {
-      showNotification("TAG 仅支持英文与下划线", { type: "error" });
-      return;
-    }
-  }
-
-  try {
-    const formData = {
-      name: editTableForm.name.trim(),
-      alias: editTableForm.alias.trim(),
-      description: editTableForm.description.trim(),
-      tagNames: normalizedTags,
-    };
-
-    if (isEditMode.value) {
-      await handleEditTable(formData);
-    } else {
-      await handleAddTable(formData);
-    }
-  } catch (error) {
-    console.error("操作失败:", error);
-    showNotification("操作失败，请重试", { type: "error" });
-  }
-};
-
-// 编辑表节点
-const handleEditTable = async (formData: {
-  name: string;
-  alias: string;
-  description: string;
-  tagNames: string[];
-}) => {
-  const node = editingNode.value!;
-
-  // 更新节点数据
-  Object.assign(node, formData);
-
-  // 更新对应的tab名称
-  const tab = activeTabs.value.find((t) => t.id === node.id);
-  if (tab) {
-    tab.name = node.name;
-  }
-
-  // 更新
-  const res = await TemplateAPI.updateTableInfoById({
-    tableId: node.id,
-    name: formData.name,
-    alias: formData.alias,
-    description: formData.description,
-    tagNames: formData.tagNames,
-  });
-
-  if (res) {
-    showNotification("已更新数据库层级信息", { type: "success" });
-    editTableDialogVisible.value = false;
-  }
-};
-
-// 新增表节点
-const handleAddTable = async (formData: {
-  name: string;
-  alias: string;
-  description: string;
-  tagNames: string[];
-}) => {
-  if (editTableForm.nodeType !== "table") return;
-
-  const res = await TemplateAPI.addTableByTemplateId({
-    templateId: queryParams.ids[0],
-    table: formData,
-  });
-
-  if (res) {
-    const parent = editingNode.value!;
-    const idPrefix = currentType.value === "1" ? "model" : "history";
-    const newNode: TreeNode = {
-      id: `${idPrefix}-${res.id}`,
-      name: formData.name,
-      alias: formData.alias,
-      type: "table",
-      description: formData.description,
-      tagNames: formData.tagNames,
-    };
-
-    parent.children = parent.children || [];
-    parent.children.push(newNode);
-    editTableDialogVisible.value = false;
-  }
-};
-
-// 递归查找父节点与索引
-const findNodeParentAndIndex = (
-  nodes: TreeNode[],
-  nodeId: string,
-  parent: TreeNode | null = null
-): { parent: TreeNode | null; index: number } | null => {
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    if (node.id === nodeId) return { parent, index: i };
-    if (node.children) {
-      const res = findNodeParentAndIndex(node.children, nodeId, node);
-      if (res) return res;
-    }
-  }
-  return null;
-};
-
-const handleDeleteTableNode = async (node: TreeNode) => {
-  if (!node || node.type !== "table") return;
-  try {
-    await ElMessageBox.confirm(`确定删除表"${node.name}"吗？`, "删除确认", {
-      confirmButtonText: "删除",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
-    const res = findNodeParentAndIndex(treeData.value, node.id);
-    if (res) {
-      //先删除库里面的结构
-      const result = await TemplateAPI.deleteTemplate({ ids: [node.id] });
-      if (result) {
-        //再从前端的树上删除
-        const { parent, index } = res;
-        if (parent && parent.children) parent.children.splice(index, 1);
-        else treeData.value.splice(index, 1);
-        // 关闭对应tab
-        const idx = activeTabs.value.findIndex((t) => t.id === node.id);
-        if (idx > -1) {
-          const removed = activeTabs.value.splice(idx, 1)[0];
-          if (activeTabId.value === removed.id) activeTabId.value = activeTabs.value[0]?.id || "";
-        }
-        if (selectedNode.value?.id === node.id) selectedNode.value = null;
-        showNotification("删除成功", { type: "success" });
-      }
-    }
-  } catch {
-    // ignore
-  }
-};
-
 // 获取打开表数据（Excel风格）
 const getTableOpenData = (tabId: string) => {
   return openTableDataMap.value[tabId] || [];
@@ -2386,11 +1807,6 @@ const calculateTableHeight = () => {
   const maxHeight = tabContainer.getBoundingClientRect().height - 160;
   tableMaxHeight.value = Math.max(maxHeight, 500);
 };
-
-// 获取表格最大高度
-// const getTableMaxHeight = (): number => {
-//   return tableMaxHeight.value;
-// };
 
 // 设置表头引用
 const setHeaderRef = (el: HTMLElement | null, tabId: string) => {
@@ -2618,12 +2034,6 @@ const isRowSelected = (tabId: string, rowIndex: number): boolean => {
   return selectedRows.includes(rowIndex);
 };
 
-// 判断单元格是否在编辑状态
-// const isEditingCell = (tabId: string, rowIndex: number, colKey: string): boolean => {
-//   const editing = currentEditingCell.value[tabId];
-//   return editing?.rowIndex === rowIndex && editing?.colKey === colKey;
-// };
-
 // 处理单元格输入框聚焦
 const handleCellInputFocus = (event: FocusEvent) => {
   const target = event.target as HTMLInputElement;
@@ -2657,47 +2067,6 @@ const handleCellClick = async (scope: any, tabId: string, colKey: string) => {
     }
   }
 };
-
-// 处理单元格编辑完成（失去焦点或按回车）
-// const handleCellEditBlur = (scope: any, tabId: string, colKey: string) => {
-//   // 更新数据
-//   const data = openTableDataMap.value[tabId];
-//   if (data && data[scope.$index]) {
-//     data[scope.$index][colKey] = scope.row[colKey];
-//     // 触发响应式更新
-//     openTableDataMap.value[tabId] = [...data];
-//   }
-//
-//   // 清除原始值
-//   const key = `${tabId}-${scope.$index}-${colKey}`;
-//   delete editingOriginalValue.value[key];
-//
-//   // 退出编辑模式
-//   currentEditingCell.value[tabId] = null;
-// };
-
-// 处理单元格编辑取消（按ESC）
-// const handleCellEditCancel = (tabId: string) => {
-//   const editing = currentEditingCell.value[tabId];
-//   if (!editing) return;
-//
-//   // 恢复原始值
-//   const key = `${tabId}-${editing.rowIndex}-${editing.colKey}`;
-//   const originalValue = editingOriginalValue.value[key];
-//
-//   if (originalValue !== undefined) {
-//     const data = openTableDataMap.value[tabId];
-//     if (data && data[editing.rowIndex]) {
-//       data[editing.rowIndex][editing.colKey] = originalValue;
-//       // 触发响应式更新
-//       openTableDataMap.value[tabId] = [...data];
-//     }
-//     delete editingOriginalValue.value[key];
-//   }
-//
-//   // 退出编辑模式
-//   currentEditingCell.value[tabId] = null;
-// };
 
 // 判断查询结果单元格是否在编辑状态
 const isEditingQueryCell = (tabId: string, rowIndex: number, colKey: string): boolean => {
@@ -2978,9 +2347,8 @@ const canDeleteRow = computed(() => {
 // 打开表的操作函数
 const handleSaveOpenTable = async (tab: TabItem) => {
   const data = openTableDataMap.value[tab.id] || [];
+  console.log(data, tab); //调用保存接口
   showNotification("数据保存成功", { type: "success" });
-  console.log("保存的数据:", data);
-  // 这里可以调用 API 保存数据
 };
 
 const handleAddRow = (tab: TabItem) => {
@@ -3054,16 +2422,6 @@ const handleDeleteRow = (tab: TabItem) => {
 
   showNotification(`已删除 ${deletedCount} 行`, { type: "success" });
 };
-
-const currentType = ref("");
-
-const queryParams = reactive({
-  ids: [] as string[],
-  page: 1,
-  type: 0,
-  pageSize: 1000,
-  returnTotal: true,
-});
 onUnmounted(() => {
   // 清理窗口大小变化监听
   window.removeEventListener("resize", handleResize);
@@ -3082,16 +2440,6 @@ watch(
   }
 );
 
-// 监听搜索关键词变化，过滤树节点
-watch(
-  () => treeSearchKeyword.value,
-  (val) => {
-    if (treeRef.value) {
-      treeRef.value.filter(val);
-    }
-  }
-);
-
 onMounted(async () => {
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
@@ -3105,1165 +2453,5 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="scss">
-// 覆盖 el-card 的 body 样式
-// 使用更具体的选择器来提高优先级，确保能覆盖 Element Plus 的默认样式
-.data-search {
-  height: 100%;
-  :deep(.el-card) {
-    .el-card__body {
-      height: 100%;
-      padding: 13px;
-    }
-  }
-}
-// 搜索条件区域样式
-.search-wrapper {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  height: 40px;
-  // margin-bottom: 13px;
-  background-color: var(--el-bg-color);
-
-  .filter-item {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-
-    .filter-label {
-      font-size: 14px;
-      color: var(--el-text-color-regular);
-      white-space: nowrap;
-    }
-  }
-
-  // 选择器样式
-  .filter-select {
-    width: 200px;
-    max-width: 300px;
-  }
-}
-
-/* 分割线按钮样式 */
-:deep(.gutter-horizontal) {
-  position: relative;
-  background: var(--sidebar-split-color);
-  border-right: 1px solid var(--sidebar-split-color);
-  border-left: 1px solid var(--sidebar-split-color);
-
-  &::before {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 10;
-    width: 32px;
-    height: 32px;
-    cursor: pointer;
-    content: "";
-    background: var(--sidebar-background);
-    border: 2px solid #fff;
-    border-radius: 50%;
-    box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
-    transform: translate(-50%, -50%);
-    transition: all 0.3s ease;
-  }
-
-  &::after {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 11;
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
-    content: "";
-    background-image: url("@/assets/icons/shensuo.svg");
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: contain;
-    filter: brightness(0) invert(1);
-    transform: translate(-50%, -50%);
-  }
-
-  &:hover::before {
-    background: var(--sidebar-background);
-    box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
-    transform: translate(-50%, -50%) scale(1.1);
-  }
-
-  &:active::before {
-    transform: translate(-50%, -50%) scale(0.95);
-  }
-}
-
-// 通用选择器 - 必须在更具体的选择器之前
-.table-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px;
-  margin-bottom: 16px;
-  background-color: var(--el-fill-color-lighter);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-}
-
-.table-name {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  min-width: 120px;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-
-  &::before {
-    margin-right: 8px;
-    font-size: 16px;
-    content: "📊";
-  }
-}
-
-.table-actions {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.table-wrapper {
-  flex: 1;
-  // 设置最大高度，由外层容器控制滚动
-  max-height: 100%;
-  overflow-x: auto;
-  overflow-y: auto;
-}
-
-.cell-text {
-  width: 100%;
-  min-height: 23px;
-  padding: 4px 8px;
-  line-height: 1.5;
-}
-
-.cell-input {
-  width: 100%;
-
-  :deep(.el-input__wrapper) {
-    min-height: 23px;
-    padding: 4px 8px;
-    outline: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  :deep(.el-input__inner) {
-    height: auto;
-    padding: 0;
-    line-height: 1.5;
-  }
-}
-
-.table-manage-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  background-color: var(--el-bg-color-page);
-
-  .main-content {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .sidebar {
-    display: flex;
-    flex-direction: column;
-    background-color: var(--menu-background);
-
-    .tree-search-wrapper {
-      flex-shrink: 0;
-      padding: 10px 10px 0 0;
-      background-color: var(--menu-background);
-
-      .tree-search-input {
-        width: 100%;
-      }
-    }
-
-    .tree-container {
-      flex: 1;
-      min-height: 0;
-      padding: 8px;
-      overflow-x: hidden;
-      overflow-y: auto;
-
-      .tree-node {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        cursor: pointer;
-        border: 1px solid transparent;
-        border-radius: 4px;
-        transition: all 0.2s ease;
-
-        &.active {
-          background-color: var(--el-tree-active-color);
-          border-color: var(--el-color-primary);
-        }
-
-        .node-content {
-          display: flex;
-          flex: 1;
-          align-items: center;
-
-          .node-label {
-            font-size: 14px;
-          }
-        }
-      }
-    }
-  }
-
-  .content-area {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    overflow: hidden;
-    background-color: var(--el-bg-color);
-
-    .redis-single-view {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
-
-    .tab-container {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      overflow: hidden;
-
-      .custom-tabs {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-
-        :deep(.el-tabs__header) {
-          margin: 0 0 16px 0;
-          border-bottom: 1px solid var(--el-border-color-lighter);
-
-          .el-tabs__nav-wrap {
-            padding: 0 16px;
-          }
-
-          .el-tabs__nav {
-            border: none;
-          }
-
-          .el-tabs__item {
-            padding: 8px 16px;
-            margin-right: 4px;
-            color: var(--el-text-color-regular);
-            background-color: var(--el-fill-color-light);
-            border: 1px solid var(--el-border-color);
-            border-bottom: none;
-            border-radius: 6px 6px 0 0;
-            transition: all 0.3s ease;
-
-            &:hover {
-              color: var(--el-text-color-primary);
-              background-color: var(--el-fill-color);
-            }
-
-            &.is-active {
-              color: white;
-              background-color: var(--el-color-primary);
-              border-color: var(--el-color-primary);
-            }
-
-            .el-tabs__close {
-              visibility: visible;
-              margin-left: 8px;
-              color: inherit;
-              opacity: 1;
-              transition: color 0.3s ease;
-
-              &:hover {
-                color: var(--el-color-danger);
-              }
-            }
-          }
-        }
-
-        :deep(.el-tabs__content) {
-          flex: 1;
-          padding: 0 0px 13px 13px;
-          overflow: hidden;
-        }
-
-        :deep(.el-tab-pane) {
-          height: 100%;
-          overflow: hidden;
-        }
-      }
-    }
-
-    .empty-state {
-      display: flex;
-      flex: 1;
-      align-items: center;
-      justify-content: center;
-      background-color: var(--menu-background);
-    }
-  }
-
-  .table-editor {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-    background-color: var(--el-bg-color);
-
-    .table-wrapper {
-      position: relative;
-    }
-
-    :deep(.editable-table) {
-      background-color: var(--el-bg-color);
-      border-radius: 8px;
-
-      .el-table__header {
-        background-color: var(--el-fill-color-lighter);
-
-        th {
-          font-weight: 600;
-          color: var(--el-text-color-primary);
-          // 覆盖通用 th 样式
-          background-color: var(--el-fill-color-lighter) !important;
-          border-bottom: 2px solid var(--el-border-color);
-        }
-      }
-
-      .el-table__body {
-        tr {
-          &:hover {
-            background-color: var(--el-fill-color-light);
-          }
-        }
-
-        td {
-          padding: 12px 8px;
-          color: var(--el-text-color-primary);
-          // 覆盖通用 td 样式
-          background-color: var(--el-bg-color) !important;
-          border-bottom: 1px solid var(--el-border-color-lighter);
-        }
-      }
-
-      .el-input,
-      .el-select {
-        width: 100%;
-
-        /* stylelint-disable-next-line no-descending-specificity */
-        .el-input__wrapper {
-          border: 1px solid var(--el-border-color);
-          border-radius: 4px;
-          box-shadow: none;
-
-          &:hover {
-            border-color: var(--el-color-primary);
-          }
-
-          &.is-focus {
-            border-color: var(--el-color-primary);
-            box-shadow: 0 0 0 2px var(--el-color-primary-light-8);
-          }
-        }
-      }
-
-      .el-checkbox {
-        .el-checkbox__input.is-checked .el-checkbox__inner {
-          background-color: var(--el-color-primary);
-          border-color: var(--el-color-primary);
-        }
-      }
-
-      .design-table-cell-text {
-        padding: 4px 8px;
-        cursor: pointer;
-        border-radius: 4px;
-        transition: background-color 0.2s;
-
-        &:hover {
-          background-color: var(--el-fill-color-light);
-        }
-      }
-    }
-  }
-}
-
-// 自定义滚动条样式
-:deep(.el-table__body-wrapper) {
-  &::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #f8f8f9;
-    border-radius: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb:hover {
-    background: #e4e7ed;
-  }
-}
-
-.table-manage-container .open-table-wrapper {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-
-  .table-header {
-    flex-shrink: 0;
-
-    :deep(.el-input .el-input__wrapper) {
-      border: none !important;
-    }
-    :deep(.el-table__body td) {
-      padding: 2px 0 !important;
-    }
-    :deep(.el-select .el-select__wrapper) {
-      padding: 0 !important;
-      box-shadow: none !important;
-    }
-    :deep(.el-input .el-input__wrapper.is-focus) {
-      box-shadow: none !important;
-    }
-  }
-
-  .table-wrapper {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-  }
-
-  .table-pagination {
-    position: sticky;
-    bottom: 0;
-    z-index: 10;
-    display: flex;
-    flex-shrink: 0;
-    justify-content: flex-end;
-    padding: 16px;
-    background-color: var(--el-bg-color);
-  }
-}
-
-.table-manage-container .table-editor .table-header .el-table .el-table__cell {
-  text-align: left !important;
-}
-
-// 目录提示文字样式
-.dir-tip {
-  font-size: 12px;
-  color: #909399;
-}
-
-// 查询编辑器样式
-.query-editor-wrapper {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 16px;
-  background-color: var(--el-bg-color);
-  :deep(.gutter-vertical) {
-    cursor: n-resize !important;
-  }
-
-  .query-toolbar {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    padding-bottom: 12px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
-  }
-
-  .query-editor-container {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-
-    .query-codemirror {
-      height: 100%;
-
-      :deep(.CodeMirror) {
-        height: 100%;
-        font-family: "Consolas", "Monaco", "Courier New", monospace;
-        font-size: 14px;
-        border: 1px solid var(--el-border-color);
-        border-radius: 4px;
-
-        .CodeMirror-scroll {
-          min-height: 100%;
-        }
-
-        .CodeMirror-lines {
-          padding: 12px 0;
-        }
-
-        .CodeMirror-line {
-          padding: 0 12px;
-        }
-
-        .CodeMirror-gutters {
-          background-color: var(--el-fill-color-lighter);
-          border-right: 1px solid var(--el-border-color);
-        }
-
-        &.CodeMirror-focused {
-          border-color: var(--el-color-primary);
-        }
-      }
-    }
-  }
-
-  // 查询结果tabs容器
-  .query-results-tabs {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-
-    .query-results-tabs-inner {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-
-      :deep(.el-tabs__content) {
-        flex: 1;
-        overflow: hidden;
-
-        .el-tab-pane {
-          height: 100%;
-          overflow: hidden;
-        }
-      }
-    }
-  }
-
-  // 查询结果显示区域
-  .query-results-container {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-
-    .query-error-table {
-      height: 100%;
-
-      :deep(.el-table) {
-        height: 100%;
-      }
-    }
-
-    .query-results-table {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      overflow: hidden;
-
-      .query-results-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 16px;
-        margin-bottom: 16px;
-        background-color: var(--el-fill-color-lighter);
-        border: 1px solid var(--el-border-color-lighter);
-        border-radius: 8px;
-
-        .query-results-title {
-          font-size: 18px;
-          font-weight: 600;
-          color: #000000;
-        }
-
-        .query-results-actions {
-          display: flex;
-          gap: 12px;
-        }
-      }
-
-      :deep(.el-input__wrapper) {
-        outline: none !important;
-        border: none !important;
-        border-radius: 0;
-        box-shadow: none !important;
-      }
-      :deep(.el-input__wrapper.is-focus) {
-        outline: none !important;
-        border: none !important;
-        box-shadow: none !important;
-      }
-
-      :deep(.el-input__inner) {
-        height: auto;
-        padding: 0;
-      }
-
-      .query-results-el-table {
-        flex: 1;
-        overflow: hidden;
-
-        :deep(.el-table__body-wrapper) {
-          user-select: none;
-        }
-
-        // 禁用行hover背景色
-        :deep(.el-table__body) {
-          tr:hover {
-            background-color: transparent !important;
-
-            td {
-              background-color: transparent !important;
-            }
-          }
-        }
-
-        // 表头样式 - 与打开表保持一致
-        :deep(.el-table__header) {
-          background-color: var(--el-fill-color-lighter);
-
-          th {
-            background-color: var(--el-fill-color-lighter);
-            border-bottom: 2px solid var(--el-border-color);
-          }
-        }
-
-        :deep(.cell-content) {
-          display: flex;
-          align-items: center;
-          width: 100%;
-          min-height: 23px;
-          padding: 0;
-
-          .cell-text {
-            // 覆盖通用 .cell-text 样式
-            padding: 0;
-          }
-
-          .cell-input {
-            // 覆盖通用 .cell-input 样式
-            :deep(.el-input__wrapper) {
-              min-height: 23px;
-              padding: 4px 8px;
-              outline: none;
-              border: none;
-              border-radius: 0;
-              box-shadow: none;
-            }
-
-            :deep(.el-input__inner) {
-              height: auto;
-              padding: 0;
-              line-height: 1.5;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  .query-results-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-  }
-
-  .query-info-container {
-    height: 100%;
-    padding: 16px;
-    overflow-y: auto;
-
-    .query-sql-preview {
-      max-height: 200px;
-      padding: 12px;
-      margin: 0;
-      overflow-y: auto;
-      font-family: "Consolas", "Monaco", "Courier New", monospace;
-      font-size: 12px;
-      word-break: break-all;
-      white-space: pre-wrap;
-      background-color: var(--el-fill-color-lighter);
-      border-radius: 4px;
-    }
-  }
-}
-
-// String编辑界面样式
-.string-editor-wrapper {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 10px;
-  padding-right: 0;
-  background-color: var(--el-bg-color);
-  :deep(.el-input--small .el-input__wrapper) {
-    padding-left: 1px;
-  }
-  .string-editor-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 10px;
-
-    .string-editor-label {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--el-text-color-regular);
-    }
-
-    .string-editor-input {
-      flex-shrink: 0;
-    }
-
-    .string-value-wrapper {
-      position: relative;
-      flex: 1;
-      min-height: 0;
-
-      .string-editor-textarea {
-        width: 100%;
-        height: 100%;
-
-        :deep(.el-textarea__inner) {
-          padding-right: 40px;
-          font-family: "Consolas", "Monaco", "Courier New", monospace;
-          font-size: 14px;
-          line-height: 1.6;
-          resize: none;
-        }
-      }
-
-      .copy-value-btn {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        z-index: 10;
-        padding: 4px;
-      }
-    }
-  }
-}
-
-// List/Set/Zset/Hash编辑界面样式
-.listOrOther-editor-wrapper {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 10px;
-  padding-right: 0;
-  background-color: var(--el-bg-color);
-
-  :deep(.el-input--small .el-input__wrapper) {
-    padding-left: 1px;
-  }
-
-  .list-editor-field {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    margin-top: 10px;
-
-    .list-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 0;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--el-border-color-lighter);
-
-      .toolbar-left {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-
-        .filter-tag {
-          margin-left: 4px;
-        }
-      }
-
-      .toolbar-right {
-        display: flex;
-        gap: 4px;
-        align-items: center;
-      }
-    }
-
-    .list-table {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-
-      :deep(.el-table) {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-      }
-
-      :deep(.el-table__inner-wrapper) {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        min-height: 0;
-      }
-
-      :deep(.el-table__header-wrapper) {
-        flex-shrink: 0;
-      }
-
-      :deep(.el-table__body-wrapper) {
-        flex: 1;
-        min-height: 0;
-        overflow-x: auto;
-        overflow-y: auto;
-      }
-    }
-  }
-}
-
-// 自定义表格容器样式
-.custom-table-container {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-// 固定表头容器
-.custom-table-header-wrapper {
-  flex-shrink: 0;
-  margin-right: 4px;
-  overflow-y: hidden;
-  background-color: var(--el-fill-color-lighter);
-  border-bottom: 1px solid var(--el-border-color);
-
-  // 有数据时隐藏横向滚动条
-  &.has-data {
-    overflow-x: hidden;
-  }
-
-  // 没有数据时显示横向滚动条
-  &.no-data {
-    overflow-x: auto;
-  }
-  &::-webkit-scrollbar {
-    height: 8px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #f8f8f9;
-    border-radius: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb:hover {
-    background: #e4e7ed;
-  }
-}
-
-// 可滚动表体容器
-.custom-table-body-wrapper {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-    height: 8px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #f8f8f9;
-    border-radius: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb:hover {
-    background: #e4e7ed;
-  }
-}
-
-// 自定义表格样式
-.custom-table {
-  width: 100%;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
-  table-layout: auto;
-  border-collapse: collapse;
-  border: 1px solid var(--el-border-color);
-
-  thead {
-    background-color: var(--el-fill-color-lighter);
-
-    /* stylelint-disable-next-line no-descending-specificity */
-    th {
-      position: relative;
-      padding: 8px;
-      font-weight: 600;
-      color: #000000;
-      text-align: left;
-      white-space: nowrap;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      user-select: none;
-      border: 1px solid var(--el-border-color);
-      border-bottom: 1px solid var(--el-border-color);
-    }
-  }
-
-  tbody {
-    /* stylelint-disable-next-line no-descending-specificity */
-    tr {
-      cursor: pointer;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      user-select: none;
-
-      /* stylelint-disable-next-line no-descending-specificity */
-      &:hover {
-        background-color: var(--el-fill-color-light);
-      }
-
-      &.row-selected {
-        background-color: var(--el-color-primary-light-9);
-      }
-    }
-
-    /* stylelint-disable-next-line no-descending-specificity */
-    td {
-      padding: 0;
-      white-space: nowrap;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      user-select: none;
-      border: 1px solid var(--el-border-color-lighter);
-
-      &.selected-cell {
-        background-color: var(--el-color-primary-light-8);
-      }
-    }
-  }
-}
-
-// 打开表选中单元格样式
-.open-table {
-  // 禁止表格本身产生滚动条
-  :deep(.el-table) {
-    // 移除表格的默认高度限制
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  :deep(.el-table--default .cell) {
-    padding: 0 4px;
-  }
-
-  // 设置表格布局为自动，支持列宽自适应
-  // 确保表头和表体在同一个滚动上下文中
-  :deep(.el-table__inner-wrapper) {
-    display: block !important;
-    overflow: visible !important;
-    table-layout: auto !important;
-  }
-
-  :deep(.el-table__header-wrapper) {
-    position: relative;
-    width: 100%;
-    margin: 0 !important;
-    overflow: visible !important;
-    background-color: var(--el-fill-color-lighter);
-
-    table {
-      width: 100% !important;
-      margin: 0 !important;
-      table-layout: auto !important;
-    }
-  }
-
-  :deep(.el-table__body-wrapper) {
-    position: relative;
-    width: 100%;
-    margin: 0 !important;
-    overflow: visible !important;
-    user-select: none;
-
-    table {
-      width: 100% !important;
-      margin: 0 !important;
-      table-layout: auto !important;
-    }
-  }
-
-  // 确保表头和表体的列对齐
-  :deep(.el-table__header),
-  :deep(.el-table__body) {
-    table-layout: auto !important;
-  }
-
-  // 表头单元格和内容单元格自动宽度
-  :deep(.el-table__header th),
-  :deep(.el-table__body td) {
-    width: auto !important;
-    min-width: fit-content;
-    white-space: nowrap;
-  }
-
-  // 禁止表格本身产生滚动条
-  :deep(.el-table__body) {
-    overflow: visible !important;
-  }
-
-  // 确保表头单元格内容完全显示
-  :deep(.el-table__header th) {
-    overflow: visible !important;
-    white-space: nowrap !important;
-  }
-
-  :deep(.selected-cell) {
-    position: relative;
-  }
-
-  :deep(.cell-content) {
-    // cursor: default;
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 23px;
-    padding: 0;
-  }
-}
-
-// 行信息弹窗 grid 布局
-.row-info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-  max-height: 60vh;
-  overflow-y: auto;
-
-  .row-info-item {
-    display: flex;
-    flex-direction: column;
-    background-color: var(--el-bg-color);
-    border: 1px solid #dcdcdc;
-    border-radius: 4px;
-    transition: all 0.2s;
-    &:hover {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    }
-
-    .row-info-label {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      min-height: 32px;
-      padding: 8px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--el-text-color-primary);
-      background-color: var(--el-fill-color-lighter);
-      border-bottom: 1px solid var(--el-border-color-lighter);
-    }
-
-    .row-info-value {
-      display: flex;
-      align-items: center;
-      min-height: 32px;
-      padding: 8px 12px;
-      font-size: 13px;
-      line-height: 1.5;
-      color: var(--el-text-color-regular);
-      word-break: break-all;
-    }
-  }
-}
-
-// 响应式调整
-@media (max-width: 1200px) {
-  .row-info-grid {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  }
-}
-
-@media (max-width: 768px) {
-  .row-info-grid {
-    grid-template-columns: 1fr;
-  }
-}
-.header-type {
-  margin-top: 2px;
-  font-size: 10px;
-  font-weight: normal;
-  color: #909399;
-}
-.table-header-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  line-height: 1.5;
-
-  .header-name {
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 23px; // 与Element Plus默认表头行高一致
-    color: #000000;
-  }
-}
-// String类型tab的特殊样式
-.string-tab-label {
-  display: inline-block;
-  padding: 4px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #369fff;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  background-color: #c9eeff;
-  border-radius: 4px;
-}
+@import "./index";
 </style>

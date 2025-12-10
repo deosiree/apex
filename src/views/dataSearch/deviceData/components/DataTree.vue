@@ -1,0 +1,159 @@
+<template>
+  <div class="sidebar h-full">
+    <!-- 搜索框 - 固定在顶部 -->
+    <div class="tree-search-wrapper">
+      <el-input
+        v-model="searchKeyword"
+        :placeholder="searchPlaceholder"
+        clearable
+        class="tree-search-input"
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+    </div>
+    <!-- 树容器 - 可滚动 -->
+    <div class="tree-container">
+      <el-tree
+        ref="treeRef"
+        :data="treeData"
+        :props="treeProps"
+        node-key="id"
+        :expand-on-click-node="false"
+        :default-expand-all="true"
+        :filter-node-method="filterNode"
+        @node-click="handleNodeClick"
+      >
+        <template #default="{ data }">
+          <div
+            class="tree-node"
+            :class="{ active: selectedNode?.id === data.id }"
+            @contextmenu.prevent="handleContextMenu($event, data)"
+          >
+            <div class="node-content">
+              <div :class="`i-svg:${getNodeIcon(data)} mr-5px`" style="width: 16px; height: 16px" />
+              <span class="node-label">{{ getDisplayName(data) }}</span>
+            </div>
+          </div>
+        </template>
+      </el-tree>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from "vue";
+import { Search } from "@element-plus/icons-vue";
+import type { TreeNode } from "../types";
+
+interface Props {
+  treeData: TreeNode[];
+  selectedNode?: TreeNode | null;
+  treeProps?: {
+    children: string;
+    label: string;
+  };
+  searchPlaceholder?: string;
+  getNodeIcon?: (data: TreeNode) => string;
+  getDisplayName?: (data: TreeNode) => string;
+  filterNode?: (value: string, data: any) => boolean;
+}
+
+withDefaults(defineProps<Props>(), {
+  selectedNode: null,
+  treeProps: () => ({
+    children: "children",
+    label: "name",
+  }),
+  searchPlaceholder: "请输入关键字搜索",
+  getNodeIcon: (data: any) => {
+    if ((data as any)?.isKey && (data as any)?.isKey === true) {
+      return "table-key";
+    }
+    if ((data as any)?.isIndex && (data as any)?.isIndex === true) {
+      return "isIndex";
+    }
+    if ((data as any)?.isTag && (data as any)?.isTag === true) {
+      return "tagName";
+    }
+    const iconMap: Record<string, string> = {
+      表: "table",
+      数据库: "tenant-bind-source",
+      模式: "schema",
+      字段: "table-fields",
+      缓存数据库: "redis",
+      关系数据库: "postgres",
+      时序数据库: "influxdb",
+      string: "common-s-filled",
+      zset: "common-z-filled",
+      set: "common-e-filled",
+      list: "common-l-filled",
+      hash: "common-h-filled",
+    };
+    return iconMap[data.type] || "directory";
+  },
+  getDisplayName: (node: TreeNode) => {
+    if (node?.type === "keyInfo" && node?.keyName) {
+      return node.keyName;
+    }
+    const name = (node?.name || "").trim();
+    if (node.description) {
+      return `${name} (${node.description})`;
+    }
+    return name;
+  },
+  filterNode: (value: string, data: any) => {
+    if (!value) return true;
+    const keyword = value.toLowerCase().trim();
+    if (!keyword) return true;
+
+    const nodeName = ((data as TreeNode).name || "").toLowerCase();
+    const keyName = ((data as TreeNode).keyName || "").toLowerCase();
+    const description = ((data as TreeNode).description || "").toLowerCase();
+    const alias = ((data as TreeNode).alias || "").toLowerCase();
+
+    return (
+      nodeName.includes(keyword) ||
+      keyName.includes(keyword) ||
+      description.includes(keyword) ||
+      alias.includes(keyword)
+    );
+  },
+});
+
+const emit = defineEmits<{
+  "node-click": [data: TreeNode];
+  "node-contextmenu": [event: MouseEvent, data: TreeNode];
+}>();
+
+const searchKeyword = ref("");
+const treeRef = ref<InstanceType<typeof import("element-plus").ElTree>>();
+
+// 监听搜索关键词变化
+watch(
+  () => searchKeyword.value,
+  (val) => {
+    if (treeRef.value) {
+      treeRef.value.filter(val);
+    }
+  }
+);
+
+const handleNodeClick = (data: TreeNode) => {
+  emit("node-click", data);
+};
+
+const handleContextMenu = (event: MouseEvent, data: TreeNode) => {
+  emit("node-contextmenu", event, data);
+};
+
+// 暴露 treeRef 供父组件使用
+defineExpose({
+  treeRef,
+});
+</script>
+
+<style lang="scss" scoped>
+@import "../index";
+</style>
