@@ -26,8 +26,8 @@
             >
               <el-option
                 v-for="item in deviceTypeList"
-                :key="item.deviceTypeKey ?? ''"
-                :label="item.deviceTypeKey ?? ''"
+                :key="item.id"
+                :label="item.deviceTypeName"
                 :value="item.id ?? ''"
               />
             </el-select>

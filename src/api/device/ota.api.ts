@@ -11,13 +11,6 @@ const OtaAPI = {
       data,
     });
   },
-  // update(data: OTAForm) {
-  //   return request<any, any>({
-  //     url: `${OTA_BASE_URL}/update`,
-  //     method: "post",
-  //     data,
-  //   });
-  // },
   //创建升级包
   create(data: OTAForm) {
     return request<any, any>({
@@ -42,6 +35,14 @@ const OtaAPI = {
   //     data,
   //   });
   // },
+  // 获取升级包可用的前置版本列表
+  getPreVersion(data: any) {
+    return request<any, any>({
+      url: `${OTA_BASE_URL}/package/pre/version`,
+      method: "post",
+      data,
+    });
+  },
   //升级包确认
   packageConfirm(data: any) {
     return request<any, any>({

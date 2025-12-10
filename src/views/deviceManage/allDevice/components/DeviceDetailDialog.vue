@@ -46,7 +46,7 @@
         {{ deviceInfo?.deviceTypeDesc || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="设备型号标识">
-        {{ deviceInfo?.deviceTypeKey || "-" }}
+        {{ deviceInfo?.deviceTypeName || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="固件版本">
         {{ deviceInfo?.version || "-" }}

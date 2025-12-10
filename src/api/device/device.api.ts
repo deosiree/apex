@@ -10,14 +10,6 @@ const DeviceAPI = {
       data,
     });
   },
-  //查询设备列表
-  getDeviceVersionList(data: any) {
-    return request<any, any>({
-      url: `${DEVICE_BASE_URL}/version/list`,
-      method: "post",
-      data,
-    });
-  },
   //修改产品
   update(data: DeviceForm) {
     return request<any, any>({
@@ -183,7 +175,7 @@ export interface DeviceForm {
   id?: number;
   lastOnlineTime?: string;
   deviceTypeDesc?: string;
-  deviceTypeKey?: string;
+  deviceTypeName?: string;
   deviceDesc?: string;
   status?: any;
   ids?: any[];

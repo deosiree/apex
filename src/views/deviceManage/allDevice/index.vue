@@ -211,7 +211,7 @@
         :row-key="(row) => row.id"
         highlight-current-row
         stripe
-        border
+        :border="true"
         :max-height="tableMaxHeight"
         class="data-table__content deviceManage"
         @selection-change="handleSelectionChange"
@@ -257,13 +257,13 @@
         </el-table-column>
         <el-table-column
           label="设备型号"
-          prop="deviceTypeDesc"
-          :filters="deviceTypeFilters"
-          :filter-method="filterDeviceType"
+          prop="deviceTypeName"
+          :filters="deviceTypeNameFilters"
+          :filter-method="filterDeviceTypeName"
           filter-placement="bottom-end"
         >
           <template #default="{ row }">
-            {{ row.deviceTypeDesc + (row.version ? `（版本:${row.version}）` : "") }}
+            {{ row.deviceTypeName + (row.version ? `（版本:${row.version}）` : "") }}
           </template>
         </el-table-column>
         <el-table-column label="租户名" prop="tenantName" />
@@ -293,16 +293,6 @@
               <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
               查看
             </el-button>
-            <!-- <el-button
-              v-hasPerm="'deviceManage:device:edit'"
-              type="primary"
-              size="small"
-              link
-              icon="edit"
-              @click="handleOpenDialog(row, true)"
-            >
-              编辑
-            </el-button> -->
             <el-button
               type="primary"
               size="small"
@@ -452,7 +442,6 @@ const formData = reactive<DeviceForm>({
   deviceDesc: "",
   deviceSecret: "",
   deviceTypeId: undefined,
-  deviceTypeKey: "",
   deviceTypeDesc: "",
   status: 0,
   lastOnlineTime: "",
@@ -556,7 +545,6 @@ const handleOpenDialog = (row?: DeviceForm, isEdit?: boolean) => {
     formData.deviceName = "";
     formData.deviceDesc = "";
     formData.deviceTypeId = undefined;
-    formData.deviceTypeKey = "";
     formData.deviceTypeDesc = "";
     formData.status = 0;
     formData.lastOnlineTime = "";
@@ -998,16 +986,15 @@ const handleKeydown = (event: KeyboardEvent) => {
 };
 /************************** 双击表格中设备描述编辑功能 end ***************************/
 // 定义一个响应式变量来存储设备型号过滤器的选项
-const deviceTypeFilters = ref<Array<{ text: string; value: string }>>([]);
+const deviceTypeNameFilters = ref<Array<{ text: string; value: string }>>([]);
 /**
  * 监听 deviceTypeList 变化，生成表格过滤器的选项
- * 注意：这里使用 deviceType.deviceTypeDesc 作为 text 和 value
  */
 watch(
   deviceTypeList,
   (newValue) => {
-    const uniqueDescs = new Set(newValue.map((p) => p.deviceTypeKey).filter(Boolean));
-    deviceTypeFilters.value = Array.from(uniqueDescs).map((desc) => ({
+    const uniqueDescs = new Set(newValue.map((p) => p.deviceTypeName).filter(Boolean));
+    deviceTypeNameFilters.value = Array.from(uniqueDescs).map((desc) => ({
       text: desc,
       value: desc,
     }));
@@ -1016,15 +1003,15 @@ watch(
 );
 
 /**
- * 前端过滤方法：根据选择的设备型号描述 (deviceTypeDesc) 过滤表格数据
+ * 前端过滤方法：根据选择的设备型号描述 (deviceTypeName) 过滤表格数据
  *
- * @param value 过滤器选中的值 (deviceTypeDesc 字符串)
+ * @param value 过滤器选中的值 (deviceTypeName 字符串)
  * @param row 当前行数据
  * @returns {boolean} 是否保留该行
  */
-const filterDeviceType = (value: string, row: DeviceForm) => {
+const filterDeviceTypeName = (value: string, row: DeviceForm) => {
   // 直接匹配行数据的设备型号描述是否等于选中的过滤器值
-  return row.deviceTypeDesc === value;
+  return row.deviceTypeName === value;
 };
 /**
  *
@@ -1086,7 +1073,7 @@ onUnmounted(() => {
 .overview-cards {
   display: flex;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 13px;
   .el-col {
     :deep(.el-card__body) {
       padding: 10px;
@@ -1236,7 +1223,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center; /* 垂直居中对齐图标和文字容器 */
   height: 100%;
-  padding: 10px 0; /* 增加一点上下间距，使内容不紧贴边缘 */
+  padding: 10px; /* 增加一点上下间距，使内容不紧贴边缘 */
 }
 
 /* 通用间距 */
@@ -1303,13 +1290,13 @@ onUnmounted(() => {
 .card-content-layout {
   display: flex;
   .sub-stats {
-    width: 40%;
+    width: 45%;
   }
   .sub-num-content {
     display: flex;
     flex-wrap: wrap; /* 允许项目换行 */
     align-items: center;
-    width: 60%;
+    width: 55%;
     .sub-stat-item {
       width: 50%;
     }
