@@ -379,11 +379,11 @@
   />
 </template>
 <script setup lang="ts">
-import DeviceImport from "@/views/deviceManage/allDevice/components/DeviceImportDialog.vue";
-import DeviceDetail from "@/views/deviceManage/allDevice/components/DeviceDetailDialog.vue";
-import ActivateDialog from "@/views/deviceManage/allDevice/components/ActivateDialog.vue";
-import DeviceDialog from "@/views/deviceManage/allDevice/components/DeviceDialog.vue";
-import ResourceBindDialog from "@/views/deviceManage/allDevice/components/ResourceBindDialog.vue";
+import DeviceImport from "@/views/deviceManage/device/components/DeviceImportDialog.vue";
+import DeviceDetail from "@/views/deviceManage/device/components/DeviceDetailDialog.vue";
+import ActivateDialog from "@/views/deviceManage/device/components/ActivateDialog.vue";
+import DeviceDialog from "@/views/deviceManage/device/components/DeviceDialog.vue";
+import ResourceBindDialog from "@/views/deviceManage/device/components/ResourceBindDialog.vue";
 import DeviceAPI, {
   DEVICE_STATUS,
   DeviceForm,

@@ -79,15 +79,15 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "deviceType",
-        name: "deviceType",
+        path: "deviceTypeList",
+        name: "deviceTypeList",
         component: () => import("@/views/deviceManage/deviceType/index.vue"),
         meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
       },
       {
-        path: "allDevice",
-        name: "allDevice",
-        component: () => import("@/views/deviceManage/allDevice/index.vue"),
+        path: "deviceList",
+        name: "deviceList",
+        component: () => import("@/views/deviceManage/device/index.vue"),
         meta: { title: "边端设备列表", isInSiderMenu: true, icon: "system" },
       },
     ],
