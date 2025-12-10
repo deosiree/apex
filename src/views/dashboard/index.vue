@@ -583,7 +583,7 @@ const loadDashboardData = async () => {
   const overviewParams =
     selectedDeviceFilter.value === "all" || !selectedDeviceFilter.value
       ? undefined
-      : { productId: selectedDeviceFilter.value };
+      : { deviceTypeId: selectedDeviceFilter.value };
   const viewRes = await DeviceAPI.overview(overviewParams);
   Object.assign(deviceOverView, viewRes);
 
@@ -645,7 +645,7 @@ const loadDashboardData = async () => {
       productOptions.value = [
         { label: "全部", value: "all" },
         ...productRes.list.map((product: any) => ({
-          label: product.productType || product.productDesc,
+          label: product.deviceTypeName || product.deviceTypeAlias,
           value: product.id,
         })),
       ];
@@ -662,7 +662,7 @@ const handleDeviceFilterChange = async () => {
     const overviewParams =
       selectedDeviceFilter.value === "all" || !selectedDeviceFilter.value
         ? undefined
-        : { productId: selectedDeviceFilter.value };
+        : { deviceTypeId: selectedDeviceFilter.value };
     const viewRes = await DeviceAPI.overview(overviewParams);
     Object.assign(deviceOverView, viewRes);
 
