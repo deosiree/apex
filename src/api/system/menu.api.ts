@@ -103,14 +103,11 @@ const MenuAPI = {
   /**
    * 导入菜单
    */
-  menuImport(data: FormData) {
+  menuImport(data: any) {
     return request({
       url: `${MENU_BASE_URL}/import`,
       method: "post",
       data,
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
     });
   },
   /**
