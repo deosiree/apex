@@ -403,14 +403,12 @@ function handleSelectionChange(selection: any[]) {
 
 // 角色变化处理
 function handleRoleChange() {
-  // 如果选择的是特殊角色，清空租户选择
-  if (isSpecialRole.value) {
-    formData.tenantId = undefined;
-    // 清除租户字段的验证错误
-    nextTick(() => {
-      userFormRef.value?.clearValidate("tenantId");
-    });
-  }
+  // 切换角色时，清空租户选择（让用户重新选择）
+  formData.tenantId = undefined;
+  // 清除租户字段的验证错误
+  nextTick(() => {
+    userFormRef.value?.clearValidate("tenantId");
+  });
 }
 
 //锁定用户
@@ -451,6 +449,9 @@ async function handleOpenDialog(row?: UserForm) {
   if (row && row.id) {
     dialog.title = `【${row.userName}】编辑用户`;
     // 编辑时回填数据
+    // 处理 tenantId：如果是 "0" 或无效值，设置为 undefined
+    const tenantId = row.tenantId && row.tenantId !== "0" ? row.tenantId : undefined;
+
     Object.assign(formData, {
       id: row.id,
       userName: row.userName,
@@ -458,7 +459,7 @@ async function handleOpenDialog(row?: UserForm) {
       email: row.email,
       enable: row.enable,
       roleId: row.roleId?.toString(), // 转换为字符串以匹配下拉框的value类型
-      tenantId: row.tenantId?.toString(), // tenantId 已经是字符串类型
+      tenantId, // 处理 0 值，避免显示 "0"
       // 编辑时不回填密码
       password: undefined,
       confirmPassword: undefined,

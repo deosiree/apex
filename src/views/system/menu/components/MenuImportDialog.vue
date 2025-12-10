@@ -65,16 +65,11 @@
 
 <script setup lang="ts">
 import { reactive, ref, watch } from "vue";
-import {
-  ElMessage,
-  ElForm,
-  type UploadInstance,
-  type UploadRawFile,
-  type UploadUserFile,
-} from "element-plus";
+import { ElForm, type UploadInstance, type UploadRawFile, type UploadUserFile } from "element-plus";
 import { UploadFilled } from "@element-plus/icons-vue";
 import { genFileId } from "element-plus";
 import MenuAPI from "@/api/system/menu.api";
+import { showNotification } from "@/utils/notification";
 
 const emit = defineEmits(["success"]);
 
@@ -143,11 +138,11 @@ function handleDownloadTemplate() {
       downloadLink.click();
       document.body.removeChild(downloadLink);
       window.URL.revokeObjectURL(downloadUrl);
-      ElMessage.success("模板下载成功");
+      showNotification("模板下载成功", { type: "success" });
     })
     .catch((error) => {
       console.error("下载模板失败:", error);
-      ElMessage.error(error?.message || "下载模板失败");
+      showNotification(error?.message || "下载模板失败", { type: "error" });
     });
 }
 
@@ -158,7 +153,7 @@ function handleSubmit() {
   importFormRef.value?.validate((valid: boolean) => {
     if (valid) {
       if (!importFormData.files.length) {
-        ElMessage.warning("请选择文件");
+        showNotification("请选择文件", { type: "warning" });
         return;
       }
       handleImport();
@@ -172,7 +167,7 @@ function handleSubmit() {
 function handleImport() {
   const file = importFormData.files[0].raw as File;
   if (!file) {
-    ElMessage.warning("请选择文件");
+    showNotification("请选择文件", { type: "warning" });
     return;
   }
 
@@ -182,13 +177,13 @@ function handleImport() {
   loading.value = true;
   MenuAPI.menuImport(formData)
     .then(() => {
-      ElMessage.success("导入成功");
+      showNotification("导入成功", { type: "success" });
       handleClose();
       emit("success");
     })
     .catch((error) => {
       console.error("导入失败:", error);
-      ElMessage.error(error?.message || "导入失败");
+      showNotification(error?.message || "导入失败", { type: "error" });
     })
     .finally(() => {
       loading.value = false;

@@ -1,6 +1,6 @@
 <template>
   <el-dialog v-model="visible" :title="title" width="40%" draggable @closed="handleClose">
-    <el-form
+    <ElForm
       ref="menuFormRef"
       :model="formData"
       :rules="rules"
@@ -171,7 +171,7 @@
       <el-form-item v-if="formData.type == MenuTypeEnum.CATALOG" label="跳转路由">
         <el-input v-model="formData.redirect" placeholder="跳转路由" />
       </el-form-item>
-    </el-form>
+    </ElForm>
 
     <template #footer>
       <div class="dialog-footer">
@@ -184,6 +184,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, computed } from "vue";
+import { ElForm } from "element-plus";
 import { showNotification } from "@/utils/notification";
 import { QuestionFilled, CirclePlusFilled, DeleteFilled } from "@element-plus/icons-vue";
 import MenuAPI from "@/api/system/menu.api";
