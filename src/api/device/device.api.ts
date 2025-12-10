@@ -10,7 +10,7 @@ const DeviceAPI = {
       data,
     });
   },
-  //修改产品
+  //修改设备型号
   update(data: DeviceForm) {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/update`,
@@ -18,7 +18,7 @@ const DeviceAPI = {
       data,
     });
   },
-  //新增产品
+  //新增设备型号
   create(data: DeviceForm) {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/create`,
@@ -51,7 +51,7 @@ const DeviceAPI = {
     });
   },
   /**
-   * 导入产品
+   * 导入设备型号
    *
    * @param deptId 部门ID
    * @param file 导入文件
@@ -168,6 +168,7 @@ export interface DevicePageQuery extends PageQuery {
   deviceTypeId?: number | string;
   // 设备状态
   status?: string[] | number[];
+  tenantId?: number | string;
 }
 export interface DeviceForm {
   deviceTypeId?: number | string;
