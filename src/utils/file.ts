@@ -94,3 +94,19 @@ export const downloadFile = (
     options?.onError?.(error as Error);
   }
 };
+
+export const fileToBase64 = (file: File) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      // reader.result 包含 base64 字符串
+      const base64 = (reader.result as string)?.split(",")[1];
+      resolve(base64);
+    };
+    reader.onerror = (error) => {
+      reject(error);
+    };
+    // 读取文件为 Data URL (base64)
+    reader.readAsDataURL(file);
+  });
+};

@@ -70,6 +70,7 @@ import { UploadFilled } from "@element-plus/icons-vue";
 import { genFileId } from "element-plus";
 import MenuAPI from "@/api/system/menu.api";
 import { showNotification } from "@/utils/notification";
+import { fileToBase64 } from "@/utils/file";
 
 const emit = defineEmits(["success"]);
 
@@ -164,18 +165,15 @@ function handleSubmit() {
 /**
  * 执行导入
  */
-function handleImport() {
+async function handleImport() {
   const file = importFormData.files[0].raw as File;
   if (!file) {
     showNotification("请选择文件", { type: "warning" });
     return;
   }
-
-  const formData = new FormData();
-  formData.append("file", file);
-
   loading.value = true;
-  MenuAPI.menuImport(formData)
+  const base64 = await fileToBase64(file);
+  MenuAPI.menuImport({ file: base64 })
     .then(() => {
       showNotification("导入成功", { type: "success" });
       handleClose();
