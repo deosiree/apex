@@ -51,7 +51,7 @@ const DeviceAPI = {
   /**
    * 查询设备总览
    */
-  overview(data?: { productId?: string | number }) {
+  overview(data?: { deviceTypeId?: string | number }) {
     return request<any, any>({
       url: `${DEVICE_BASE_URL}/overview`,
       method: "post",
@@ -64,10 +64,10 @@ const DeviceAPI = {
    * @param deptId 部门ID
    * @param file 导入文件
    */
-  import({ file, productId }: { file: any; productId: any }) {
+  import({ file, deviceTypeId }: { file: any; deviceTypeId: any }) {
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("productId", productId);
+    formData.append("deviceTypeId", deviceTypeId);
     return request<any, ExcelResult>({
       url: `${DEVICE_BASE_URL}/import`,
       method: "post",
@@ -170,25 +170,20 @@ const DeviceAPI = {
 };
 
 export interface DevicePageQuery extends PageQuery {
-  deviceDesc?: string;
   /** 搜索关键字 */
   keyword?: string;
-  //产品id
-  productId?: any;
-  //设备名称
-  deviceName?: string;
+  // 设备型号
+  deviceTypeId?: number | string;
   // 设备状态
   status?: string[] | number[];
-  //产品搜索词
-  productKeywords?: number;
 }
 export interface DeviceForm {
-  productId?: number | string;
+  deviceTypeId?: number | string;
   deviceName?: string;
   id?: number;
   lastOnlineTime?: string;
-  productDesc?: string;
-  productKey?: string;
+  deviceTypeDesc?: string;
+  deviceTypeKey?: string;
   deviceDesc?: string;
   status?: any;
   ids?: any[];

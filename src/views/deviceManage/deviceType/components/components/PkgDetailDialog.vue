@@ -8,12 +8,12 @@
     append-to-body
     @update:model-value="emit('update:visible', $event)"
   >
-    <el-descriptions :column="1" border>
+    <el-descriptions :column="1" :border="true">
       <el-descriptions-item label="升级包名称">
         {{ detailData.packageName }}
       </el-descriptions-item>
       <el-descriptions-item label="设备型号标识">
-        {{ detailData.productKey }}
+        {{ detailData.deviceTypeMark }}
       </el-descriptions-item>
       <el-descriptions-item label="升级包版本">
         {{ detailData.packageVersion }}
@@ -60,9 +60,9 @@
 </template>
 
 <script setup lang="ts">
-import { OTA_PACKAGE_STATUS_CONFIG } from "@/api/device/otaUpgrade.api";
+import { OTA_PACKAGE_STATUS_CONFIG } from "@/api/device/ota.api";
 defineOptions({
-  name: "ProductDetailDialog",
+  name: "PackageDetailDialog",
   inheritAttrs: false,
 });
 // 定义组件属性

@@ -5,8 +5,8 @@
         <div class="flex-y-center" style="font-size: 14px">边端设备型号列表</div>
         <div class="data-table__toolbar--actions">
           <el-input
-            v-model="queryParams.keywords"
-            placeholder="请输入产品描述"
+            v-model="queryParams.keyword"
+            placeholder="请输入设备型号描述"
             clearable
             class="mr-12px"
             size="small"
@@ -33,19 +33,19 @@
 
       <el-table
         v-loading="loading"
-        :data="productList"
+        :data="deviceTypeList"
         highlight-current-row
         stripe
-        border
+        :border="true"
         class="data-table__content"
         :max-height="tableMaxHeight"
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="设备型号" prop="productType" />
-        <el-table-column label="设备型号标识" prop="productKey" />
-        <el-table-column label="设备型号别名" prop="productAlias" />
-        <el-table-column label="设备型号描述" prop="productDesc" />
+        <el-table-column label="设备型号" prop="deviceTypeName" />
+        <el-table-column label="设备型号标识" prop="deviceTypeMark" />
+        <el-table-column label="设备型号别名" prop="deviceTypeAlias" />
+        <el-table-column label="设备型号描述" prop="deviceTypeDesc" />
         <el-table-column fixed="right" label="操作" align="center" width="240px">
           <template #default="{ row }">
             <el-button
@@ -58,7 +58,7 @@
               升级包管理
             </el-button>
             <el-button
-              v-hasPerm="'deviceManage:product:edit'"
+              v-hasPerm="'deviceManage:deviceType:edit'"
               type="primary"
               size="small"
               link
@@ -68,7 +68,7 @@
               编辑
             </el-button>
             <el-button
-              v-hasPerm="'deviceManage:device:delete'"
+              v-hasPerm="'deviceManage:deviceType:delete'"
               type="danger"
               size="small"
               link
@@ -100,34 +100,34 @@
       @close="handleCloseDialog"
       @closed="resetForm"
     >
-      <ElForm ref="productFormRef" :model="formData" :rules="rules" label-width="120px">
-        <el-form-item label="设备型号" prop="productType">
+      <ElForm ref="deviceTypeFormRef" :model="formData" :rules="rules" label-width="120px">
+        <el-form-item label="设备型号" prop="deviceTypeName">
           <el-input
-            v-model="formData.productType"
+            v-model="formData.deviceTypeName"
             placeholder="请输入设备型号"
             maxlength="32"
             clearable
           />
         </el-form-item>
-        <el-form-item label="设备型号标识" prop="productKey">
+        <el-form-item label="设备型号标识" prop="deviceTypeMark">
           <el-input
-            v-model="formData.productKey"
+            v-model="formData.deviceTypeMark"
             placeholder="请输入设备型号标识"
             maxlength="32"
             clearable
           />
         </el-form-item>
-        <el-form-item label="设备型号别名" prop="productAlias">
+        <el-form-item label="设备型号别名" prop="deviceTypeAlias">
           <el-input
-            v-model="formData.productAlias"
+            v-model="formData.deviceTypeAlias"
             placeholder="请输入设备型号别名"
             maxlength="32"
             clearable
           />
         </el-form-item>
-        <el-form-item label="设备型号描述" prop="productDesc">
+        <el-form-item label="设备型号描述" prop="deviceTypeDesc">
           <el-input
-            v-model="formData.productDesc"
+            v-model="formData.deviceTypeDesc"
             placeholder="请输入设备型号描述"
             maxlength="64"
             clearable
@@ -159,24 +159,144 @@
       destroy-on-close
       draggable
     >
-      <UpgradePackageManager :product="upgradeDialog.product" />
+      <UpgradePackageManager :device-type="upgradeDialog.deviceType" />
     </el-dialog>
   </div>
 </template>
 <script setup lang="ts">
 defineOptions({
-  name: "Product",
+  name: "DeviceType",
   inheritAttrs: false,
 });
-import productApi, { ProductForm, ProductPageQuery } from "@/api/device/product.api";
-import UpgradePackageManager from "@/views/deviceManage/productManage/components/UpgradePackageManager.vue";
+import TypeAPI, { DeviceTypeForm, DeviceTypePageQuery } from "@/api/device/type.api";
+import UpgradePackageManager from "@/views/deviceManage/deviceType/components/UpgradePackageManager.vue";
 import { ElForm } from "element-plus";
 import { showNotification } from "@/utils/notification";
-const productFormRef = ref<InstanceType<typeof ElForm>>();
+const deviceTypeFormRef = ref<InstanceType<typeof ElForm>>();
 const loading = ref(false);
 const submitting = ref(false);
 const ids = ref<(number | string)[]>([]);
 const total = ref(0);
+// 设备型号表单
+const formData = reactive<DeviceTypeForm>({
+  id: undefined,
+  deviceTypeName: "",
+  deviceTypeMark: "",
+  deviceTypeAlias: "",
+  deviceTypeDesc: "",
+});
+const queryParams = reactive<DeviceTypePageQuery>({
+  page: 1,
+  pageSize: 10,
+  keyword: "",
+});
+// 弹窗
+const dialog = reactive({
+  title: "",
+  visible: false,
+  isEdit: false,
+});
+const rules = reactive({
+  deviceTypeName: [{ required: true, message: "设备型号不能为空", trigger: "blur" }],
+  deviceTypeMark: [
+    { required: true, message: "设备型号标识不能为空", trigger: "blur" },
+    { min: 1, max: 4, message: "设备型号标识长度为1-4位", trigger: "blur" },
+    {
+      pattern: /^[a-zA-Z0-9]{1,4}$/,
+      message: "设备型号标识必须是1-4位英文字母或数字",
+      trigger: "blur",
+    },
+  ],
+});
+const deviceTypeList = ref<DeviceTypeForm[]>([]);
+// 获取数据
+const fetchData = async () => {
+  loading.value = true;
+  try {
+    const res = await TypeAPI.list({
+      page: queryParams.page,
+      pageSize: queryParams.pageSize,
+      keyword: queryParams.keyword,
+    });
+    deviceTypeList.value = res.list || [];
+    total.value = Number(res.total || 0);
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 查询（重置页码后获取数据）
+const handleQuery = () => {
+  queryParams.page = 1;
+  fetchData();
+};
+
+// 行复选框选中
+const handleSelectionChange = (selection: DeviceTypeForm[]) => {
+  ids.value = selection.map((item) => item.id as number | string);
+};
+// 打开弹窗
+const handleOpenDialog = (row?: DeviceTypeForm) => {
+  dialog.visible = true;
+  dialog.isEdit = !!row;
+  dialog.title = row ? "修改边端设备型号" : "新建边端设备型号";
+  Object.assign(formData, {
+    id: row?.id ?? undefined,
+    deviceTypeName: row?.deviceTypeName ?? "",
+    deviceTypeMark: row?.deviceTypeMark ?? "",
+    deviceTypeAlias: row?.deviceTypeAlias ?? "",
+    deviceTypeDesc: row?.deviceTypeDesc ?? "",
+  });
+};
+
+const handleSubmit = async () => {
+  if (!deviceTypeFormRef.value) return;
+  submitting.value = true;
+  try {
+    await deviceTypeFormRef.value?.validate();
+    if (dialog.isEdit && formData.id) {
+      await TypeAPI.update(formData);
+      showNotification("修改成功", { type: "success" });
+    } else {
+      await TypeAPI.create(formData);
+      showNotification("新增成功", { type: "success" });
+    }
+    handleCloseDialog();
+    fetchData();
+  } catch {
+    return;
+  } finally {
+    submitting.value = false;
+  }
+};
+const handleDelete = (id?: number | string) => {
+  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
+    type: "warning",
+  })
+    .then(async () => {
+      const deleteIds = id ? [id] : ids.value;
+      await TypeAPI.delete({ ids: deleteIds });
+      showNotification("删除成功", { type: "success" });
+      fetchData();
+    })
+    .catch(() => {});
+};
+// 关闭弹窗
+const handleCloseDialog = () => {
+  dialog.visible = false;
+};
+const resetForm = () => {
+  deviceTypeFormRef.value?.resetFields();
+  deviceTypeFormRef.value?.clearValidate();
+};
+const upgradeDialog = reactive({
+  visible: false,
+  deviceType: null as DeviceTypeForm | null,
+});
+const handleUpgradeManage = (row: DeviceTypeForm) => {
+  upgradeDialog.deviceType = row;
+  upgradeDialog.visible = true;
+};
 // 表格最大高度（根据屏幕大小动态计算）
 const tableMaxHeight = ref<number>(600);
 // 计算表格最大高度
@@ -209,129 +329,6 @@ function calculateTableMaxHeight() {
   // 设置最小高度为 300px，最大高度不超过计算值
   tableMaxHeight.value = Math.max(400, availableHeight);
 }
-// 产品表单
-const formData = reactive<ProductForm>({
-  id: undefined,
-  productKey: "",
-  productType: "",
-  productAlias: "",
-  productDesc: "",
-});
-const queryParams = reactive<ProductPageQuery>({
-  page: 1,
-  pageSize: 10,
-  keywords: "",
-  productId: null,
-});
-// 弹窗
-const dialog = reactive({
-  title: "",
-  visible: false,
-  isEdit: false,
-});
-const rules = reactive({
-  productType: [{ required: true, message: "设备型号不能为空", trigger: "blur" }],
-  productKey: [
-    { required: true, message: "设备型号标识不能为空", trigger: "blur" },
-    { min: 1, max: 4, message: "设备型号标识长度为1-4位", trigger: "blur" },
-    {
-      pattern: /^[a-zA-Z0-9]{1,4}$/,
-      message: "设备型号标识必须是1-4位英文字母或数字",
-      trigger: "blur",
-    },
-  ],
-});
-// 角色表格数据
-const productList = ref<ProductForm[]>([]);
-// 获取数据
-const fetchData = async () => {
-  loading.value = true;
-  try {
-    const res = await productApi.get({
-      page: queryParams.page,
-      pageSize: queryParams.pageSize,
-      productDesc: queryParams.keywords,
-      productId: formData.id,
-    });
-    productList.value = res.list || [];
-    total.value = Number(res.total || 0);
-  } finally {
-    loading.value = false;
-  }
-};
-
-// 查询（重置页码后获取数据）
-const handleQuery = () => {
-  queryParams.page = 1;
-  fetchData();
-};
-
-// 行复选框选中
-const handleSelectionChange = (selection: ProductForm[]) => {
-  ids.value = selection.map((item) => item.id as number | string);
-};
-// 打开弹窗
-const handleOpenDialog = (row?: ProductForm) => {
-  dialog.visible = true;
-  dialog.isEdit = !!row;
-  dialog.title = row ? "修改边端设备型号" : "新建边端设备型号";
-  Object.assign(formData, {
-    id: row?.id ?? undefined,
-    productType: row?.productType ?? "",
-    productKey: row?.productKey ?? "",
-    productAlias: row?.productAlias ?? "",
-    productDesc: row?.productDesc ?? "",
-  });
-};
-
-const handleSubmit = async () => {
-  if (!productFormRef.value) return;
-  submitting.value = true;
-  try {
-    await productFormRef.value?.validate();
-    if (dialog.isEdit && formData.id) {
-      await productApi.update(formData);
-      showNotification("修改成功", { type: "success" });
-    } else {
-      await productApi.create(formData);
-      showNotification("新增成功", { type: "success" });
-    }
-    handleCloseDialog();
-    fetchData();
-  } catch {
-    return;
-  } finally {
-    submitting.value = false;
-  }
-};
-const handleDelete = (id?: number | string) => {
-  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
-    type: "warning",
-  })
-    .then(async () => {
-      const deleteIds = id ? [id] : ids.value;
-      await productApi.delete({ ids: deleteIds });
-      showNotification("删除成功", { type: "success" });
-      fetchData();
-    })
-    .catch(() => {});
-};
-// 关闭弹窗
-const handleCloseDialog = () => {
-  dialog.visible = false;
-};
-const resetForm = () => {
-  productFormRef.value?.resetFields();
-  productFormRef.value?.clearValidate();
-};
-const upgradeDialog = reactive({
-  visible: false,
-  product: null as ProductForm | null,
-});
-const handleUpgradeManage = (row: ProductForm) => {
-  upgradeDialog.product = row;
-  upgradeDialog.visible = true;
-};
 onMounted(() => {
   // 初始化计算表格高度
   calculateTableMaxHeight();

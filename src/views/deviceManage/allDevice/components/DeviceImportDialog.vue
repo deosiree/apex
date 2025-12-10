@@ -16,18 +16,18 @@
           :model="importFormData"
           :rules="importFormRules"
         >
-          <el-form-item label="设备型号" prop="productId">
+          <el-form-item label="设备型号" prop="deviceTypeId">
             <el-select
-              v-model="importFormData.productId"
+              v-model="importFormData.deviceTypeId"
               placeholder="请选择设备型号"
               filterable
               clearable
               style="width: 100%"
             >
               <el-option
-                v-for="item in productList"
-                :key="item.productKey ?? ''"
-                :label="item.productKey ?? ''"
+                v-for="item in deviceTypeList"
+                :key="item.deviceTypeKey ?? ''"
+                :label="item.deviceTypeKey ?? ''"
                 :value="item.id ?? ''"
               />
             </el-select>
@@ -119,23 +119,23 @@ const visible = defineModel("modelValue", {
   default: false,
 });
 const props = defineProps<{
-  productList:
+  deviceTypeList:
     | Array<{
         id?: string | number;
-        productKey?: string;
-        productDesc?: string;
+        deviceTypeKey?: string;
+        deviceTypeDesc?: string;
         [key: string]: any;
       }>
     | undefined;
-  productId: number | undefined;
+  deviceTypeId: string | number | undefined;
 }>();
-watch([visible, () => props.productId], ([newVisible, newProductId]) => {
+watch([visible, () => props.deviceTypeId], ([newVisible, newDeviceTypeId]) => {
   if (newVisible) {
     resultData.value = [];
     resultVisible.value = false;
     invalidCount.value = 0;
     validCount.value = 0;
-    importFormData.productId = newProductId;
+    importFormData.deviceTypeId = newDeviceTypeId;
     // 重置表单验证
     nextTick(() => {
       importFormRef.value?.clearValidate();
@@ -152,10 +152,10 @@ const uploadRef = ref(null);
 
 const importFormData = reactive<{
   files: UploadUserFile[];
-  productId: any;
+  deviceTypeId: any;
 }>({
   files: [],
-  productId: undefined,
+  deviceTypeId: undefined,
 });
 
 watch(visible, (newValue) => {
@@ -168,7 +168,7 @@ watch(visible, (newValue) => {
 });
 
 const importFormRules = {
-  productId: [{ required: true, message: "设备型号不能为空", trigger: "blur" }],
+  deviceTypeId: [{ required: true, message: "设备型号不能为空", trigger: "blur" }],
   files: [
     {
       required: true,
@@ -261,7 +261,7 @@ const handleUpload = async () => {
     const base64 = await fileToBase64(file);
     await deviceApi.import({
       file: base64,
-      productId: importFormData.productId,
+      deviceTypeId: importFormData.deviceTypeId,
     });
     showNotification("设备导入成功", { type: "success" });
     emit("import-success");
@@ -285,7 +285,7 @@ const handleClose = () => {
 // 对话框完全关闭后清空表单
 const handleClosed = () => {
   importFormData.files = [];
-  importFormData.productId = undefined;
+  importFormData.deviceTypeId = undefined;
   importFormRef.value?.resetFields();
 };
 </script>

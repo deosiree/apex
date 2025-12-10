@@ -1,22 +1,22 @@
 import { ref } from "vue";
-import productApi from "@/api/device/product.api";
+import TypeAPI from "@/api/device/type.api";
 import deviceApi from "@/api/device/device.api";
 
-export function useProductData() {
-  const productOptions = ref<Array<{ label: string; value: string }>>([]);
+export function useDeviceTypeData() {
+  const deviceTypeOptions = ref<Array<{ label: string; value: string }>>([]);
   const versionOptions = ref<Array<{ label: string; value: string }>>([]);
 
-  // 获取产品列表
-  const loadProductOptions = async (): Promise<void> => {
-    productOptions.value = [];
+  // 获取设备型号列表
+  const loadDeviceTypeOptions = async (): Promise<void> => {
+    deviceTypeOptions.value = [];
     try {
-      const res = await productApi.get({
+      const res = await TypeAPI.list({
         page: 1,
       });
       if (res.list && Array.isArray(res.list)) {
-        productOptions.value = res.list.map((product: any) => ({
-          label: product.productDesc || product.productKey,
-          value: product.id,
+        deviceTypeOptions.value = res.list.map((deviceType: any) => ({
+          label: deviceType.deviceTypeName,
+          value: deviceType.id,
         }));
       }
     } catch {
@@ -25,13 +25,13 @@ export function useProductData() {
   };
 
   // 获取版本列表
-  const getVersionList = async (productId: string): Promise<void> => {
-    if (!productId) {
+  const getVersionList = async (deviceTypeId: string): Promise<void> => {
+    if (!deviceTypeId) {
       versionOptions.value = [];
       return;
     }
     try {
-      const res = await deviceApi.getDeviceVersionList({ productId });
+      const res = await deviceApi.getDeviceVersionList({ deviceTypeId });
       if (res.list && Array.isArray(res.list)) {
         versionOptions.value = res.list.map((item: any) => ({
           label: item,
@@ -46,9 +46,9 @@ export function useProductData() {
   };
 
   return {
-    productOptions,
+    deviceTypeOptions,
     versionOptions,
-    loadProductOptions,
+    loadDeviceTypeOptions,
     getVersionList,
   };
 }

@@ -257,13 +257,13 @@
         </el-table-column>
         <el-table-column
           label="设备型号"
-          prop="productDesc"
-          :filters="productFilters"
-          :filter-method="filterProduct"
+          prop="deviceTypeDesc"
+          :filters="deviceTypeFilters"
+          :filter-method="filterDeviceType"
           filter-placement="bottom-end"
         >
           <template #default="{ row }">
-            {{ row.productDesc + (row.version ? `（版本:${row.version}）` : "") }}
+            {{ row.deviceTypeDesc + (row.version ? `（版本:${row.version}）` : "") }}
           </template>
         </el-table-column>
         <el-table-column label="租户名" prop="tenantName" />
@@ -359,14 +359,14 @@
     v-model:visible="dialog.visible"
     :is-edit="isEditTag"
     :form-data="formData"
-    :product-list="productList"
+    :device-type-list="deviceTypeList"
     @submit-success="handleSubmitSuccess"
   />
   <!-- 用户导入 -->
   <DeviceImport
     v-model="importDialogVisible"
-    :product-list="productList"
-    :product-id="queryParams.productId"
+    :device-type-list="deviceTypeList"
+    :device-type-id="queryParams.deviceTypeId"
     @import-success="fetchData()"
   />
 
@@ -400,7 +400,7 @@ import DeviceAPI, {
   DevicePageQuery,
   DEVICE_STATUS_CONFIG,
 } from "@/api/device/device.api";
-import productApi from "@/api/device/product.api";
+import TypeAPI from "@/api/device/type.api";
 import { downloadFile } from "@/utils/file";
 import TemplateAPI from "@/api/resource/template.api";
 import ResourceAPI from "@/api/resource/resource.api";
@@ -422,7 +422,7 @@ const importDialogVisible = ref(false);
 const deviceDetailVisible = ref(false);
 const currentDeviceInfo = ref<DeviceForm>({});
 const deviceList = ref<Array<DeviceForm>>([]);
-const productList = ref<any[]>([]);
+const deviceTypeList = ref<any[]>([]);
 /**
  * 新建/编辑设备弹窗状态
  */
@@ -451,9 +451,9 @@ const formData = reactive<DeviceForm>({
   deviceName: "",
   deviceDesc: "",
   deviceSecret: "",
-  productId: undefined,
-  productKey: "",
-  productDesc: "",
+  deviceTypeId: undefined,
+  deviceTypeKey: "",
+  deviceTypeDesc: "",
   status: 0,
   lastOnlineTime: "",
 });
@@ -509,7 +509,7 @@ const handleOpenDeviceDetail = (row?: DeviceForm) => {
  * 打开导入设备数据弹窗
  */
 const handleOpenImportDialog = () => {
-  fetchProductList();
+  fetchDeviceTypeList();
   importDialogVisible.value = true;
 };
 const exportLoading = ref(false);
@@ -546,7 +546,7 @@ const handleSelectionChange = (selection: any) => {
  * @param isEdit 是否编辑模式
  */
 const handleOpenDialog = (row?: DeviceForm, isEdit?: boolean) => {
-  fetchProductList();
+  fetchDeviceTypeList();
   isEditTag.value = isEdit ?? false;
   dialog.visible = true;
   if (isEdit && row) {
@@ -555,9 +555,9 @@ const handleOpenDialog = (row?: DeviceForm, isEdit?: boolean) => {
     formData.id = undefined;
     formData.deviceName = "";
     formData.deviceDesc = "";
-    formData.productId = undefined;
-    formData.productKey = "";
-    formData.productDesc = "";
+    formData.deviceTypeId = undefined;
+    formData.deviceTypeKey = "";
+    formData.deviceTypeDesc = "";
     formData.status = 0;
     formData.lastOnlineTime = "";
     formData.deviceSecret = "";
@@ -724,24 +724,24 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
 /**
  * 获取设备型号列表
  */
-const fetchProductList = async () => {
+const fetchDeviceTypeList = async () => {
   try {
-    const res = await productApi.get({
+    const res = await TypeAPI.list({
       page: 1,
     });
-    productList.value = res.list;
+    deviceTypeList.value = res.list;
   } catch {
-    productList.value = [];
+    deviceTypeList.value = [];
   }
 };
 /**
- * 路由入参监听：支持通过设备型号跳转带入 productId
+ * 路由入参监听：支持通过设备型号跳转带入 deviceTypeId
  */
 watch(
-  () => route.query.productId,
-  (newProductId) => {
-    if (newProductId) {
-      queryParams.productId = Number(newProductId);
+  () => route.query.deviceTypeId,
+  (newDeviceTypeId) => {
+    if (newDeviceTypeId) {
+      queryParams.deviceTypeId = Number(newDeviceTypeId);
     }
   },
   { immediate: true }
@@ -998,17 +998,16 @@ const handleKeydown = (event: KeyboardEvent) => {
 };
 /************************** 双击表格中设备描述编辑功能 end ***************************/
 // 定义一个响应式变量来存储设备型号过滤器的选项
-const productFilters = ref<Array<{ text: string; value: string }>>([]);
+const deviceTypeFilters = ref<Array<{ text: string; value: string }>>([]);
 /**
- * 监听 productList 变化，生成表格过滤器的选项
- * 注意：这里使用 product.productDesc 作为 text 和 value
+ * 监听 deviceTypeList 变化，生成表格过滤器的选项
+ * 注意：这里使用 deviceType.deviceTypeDesc 作为 text 和 value
  */
 watch(
-  productList,
-  (newProducts) => {
-    // 使用 Set 来确保设备型号描述（productDesc）的唯一性，防止重复的过滤选项
-    const uniqueDescs = new Set(newProducts.map((p) => p.productKey).filter(Boolean));
-    productFilters.value = Array.from(uniqueDescs).map((desc) => ({
+  deviceTypeList,
+  (newValue) => {
+    const uniqueDescs = new Set(newValue.map((p) => p.deviceTypeKey).filter(Boolean));
+    deviceTypeFilters.value = Array.from(uniqueDescs).map((desc) => ({
       text: desc,
       value: desc,
     }));
@@ -1017,15 +1016,15 @@ watch(
 );
 
 /**
- * 前端过滤方法：根据选择的设备型号描述 (productDesc) 过滤表格数据
+ * 前端过滤方法：根据选择的设备型号描述 (deviceTypeDesc) 过滤表格数据
  *
- * @param value 过滤器选中的值 (productDesc 字符串)
+ * @param value 过滤器选中的值 (deviceTypeDesc 字符串)
  * @param row 当前行数据
  * @returns {boolean} 是否保留该行
  */
-const filterProduct = (value: string, row: DeviceForm) => {
+const filterDeviceType = (value: string, row: DeviceForm) => {
   // 直接匹配行数据的设备型号描述是否等于选中的过滤器值
-  return row.productDesc === value;
+  return row.deviceTypeDesc === value;
 };
 /**
  *
@@ -1051,7 +1050,7 @@ onMounted(() => {
   // 监听窗口大小变化
   window.addEventListener("resize", calculateTableMaxHeight);
   fetchData();
-  fetchProductList();
+  fetchDeviceTypeList();
   // 初始化时加载所有类型的数据资源
   loadAllResourceData();
 });

@@ -43,10 +43,10 @@
         {{ deviceInfo?.tenantId || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="设备型号描述">
-        {{ deviceInfo?.productDesc || "-" }}
+        {{ deviceInfo?.deviceTypeDesc || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="设备型号标识">
-        {{ deviceInfo?.productKey || "-" }}
+        {{ deviceInfo?.deviceTypeKey || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="固件版本">
         {{ deviceInfo?.version || "-" }}

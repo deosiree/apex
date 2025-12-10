@@ -24,14 +24,14 @@
     :data="upgradePackageList"
     highlight-current-row
     stripe
-    border
+    :border="true"
     class="data-table__content"
     max-height="500"
     @selection-change="handleSelectionChange"
   >
     <!-- <el-table-column type="selection" width="55" align="center" /> -->
     <el-table-column label="升级包名称" prop="packageName" />
-    <el-table-column label="设备型号标识" prop="productKey" />
+    <el-table-column label="设备型号标识" prop="deviceTypeMark" />
     <el-table-column label="版本号" prop="packageVersion" />
     <el-table-column label="状态">
       <template #default="{ row }">
@@ -85,7 +85,7 @@
   />
   <!-- 新增升级包弹窗 -->
   <NewPackageDialog
-    :product="product"
+    :device-type="deviceType"
     :visible="dialog.visible"
     :title="'新建升级包'"
     :edit-data="formData"
@@ -105,22 +105,22 @@
 import { ref, reactive, onMounted } from "vue";
 import NewPackageDialog from "./components/NewPackageDrawer.vue";
 import PkgDetailDialog from "./components/PkgDetailDialog.vue";
-import { ProductForm } from "@/api/device/product.api";
-import otaUpgradeApi, {
+import { DeviceTypeForm } from "@/api/device/type.api";
+import OtaAPI, {
   UpgradeFormData,
   UpgradePageQuery,
   DialogModel,
   OTAPACKAGESTATUS,
   OTA_PACKAGE_STATUS_CONFIG,
-} from "@/api/device/otaUpgrade.api";
+} from "@/api/device/ota.api";
 import fileApi from "@/api/file.api";
 import { showNotification } from "@/utils/notification";
 defineOptions({
   name: "UpgradePackageManager",
   inheritAttrs: false,
 });
-const props = defineProps<{ product: ProductForm | null }>();
-const productFormRef = ref();
+const props = defineProps<{ deviceType: DeviceTypeForm | null }>();
+const deviceTypeFormRef = ref();
 const loading = ref(false);
 const ids = ref<number[]>([]);
 const total = ref(0);
@@ -128,7 +128,7 @@ const total = ref(0);
 const queryParams = reactive<UpgradePageQuery>({
   page: 1,
   pageSize: 10,
-  productId: undefined,
+  deviceTypeId: undefined,
   packageName: "",
 });
 
@@ -146,13 +146,13 @@ const detailDialog = reactive<DialogModel>({
 });
 
 // 详情数据
-const detailData = ref<ProductForm>({});
+const detailData = ref<DeviceTypeForm>();
 
 // 升级包表单
 const formData = reactive<UpgradeFormData>({
   id: "",
   packageName: "",
-  productId: undefined,
+  deviceTypeId: undefined,
   packageVersion: "",
   targetVersion: "",
   description: "",
@@ -161,7 +161,7 @@ const formData = reactive<UpgradeFormData>({
 // 获取数据
 const fetchData = async () => {
   loading.value = true;
-  const res = await otaUpgradeApi.get(queryParams);
+  const res = await OtaAPI.list(queryParams);
   if (res.list && Array.isArray(res.list)) {
     upgradePackageList.value = res.list;
     loading.value = false;
@@ -176,7 +176,7 @@ const handleQuery = () => {
 };
 
 // 行复选框选中
-const handleSelectionChange = (selection: ProductForm[]) => {
+const handleSelectionChange = (selection: DeviceTypeForm[]) => {
   ids.value = selection.map((item: any) => item.id);
 };
 
@@ -184,10 +184,9 @@ const handleSelectionChange = (selection: ProductForm[]) => {
 const handleOpenDialog = () => {
   dialog.visible = true;
   dialog.title = "新建升级包";
-  // 设置 productId
   resetForm();
-  if (props.product?.id) {
-    formData.productId = props.product.id;
+  if (props.deviceType?.id) {
+    formData.deviceTypeId = props.deviceType.id;
   }
 };
 
@@ -196,20 +195,20 @@ const resetForm = () => {
   Object.assign(formData, {
     id: "",
     packageName: "",
-    productId: undefined,
+    deviceTypeId: undefined,
     packageVersion: "",
     targetVersion: "",
     description: "",
     packageFile: "",
   });
-  productFormRef.value?.clearValidate();
+  deviceTypeFormRef.value?.clearValidate();
 };
 
 // 新增升级包确认
 const handleNewPackageConfirm = async (data: any, callback: any) => {
   try {
     const dataReq = {
-      productId: data.productId,
+      deviceTypeId: data.deviceTypeId,
       packageVersion: "v" + data.packageVersion,
       packageName: data.packageName,
       packageDesc: data.packageDesc,
@@ -218,7 +217,7 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
       availableVersions: data.targetVersion,
       packageCreateTime: data.packageCreateTime ? data.packageCreateTime.getTime() : "",
     };
-    const res = await otaUpgradeApi.create(dataReq);
+    const res = await OtaAPI.create(dataReq);
 
     if (res.fields) {
       await fileApi.upload({
@@ -226,8 +225,8 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
         payload: Object.assign(res.fields, { file: data.uploadFile }),
         md5: data.packageFileMd5,
       });
-      await otaUpgradeApi.packageConfirm({
-        productId: data.productId,
+      await OtaAPI.packageConfirm({
+        deviceTypeId: data.deviceTypeId,
         packageVersion: "v" + data.packageVersion,
       });
       callback();
@@ -242,7 +241,7 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
 };
 
 // 查看详情
-const handleViewDetails = (row: ProductForm) => {
+const handleViewDetails = (row: DeviceTypeForm) => {
   // 合并行数据到详情数据，保留默认值作为后备
   detailData.value = row;
   detailDialog.visible = true;
@@ -261,7 +260,7 @@ const handleAbandon = (id: number, status: boolean) => {
     async () => {
       loading.value = true;
       try {
-        await otaUpgradeApi.enable({
+        await OtaAPI.enable({
           id,
           enable: status,
         });
@@ -287,7 +286,7 @@ const handleAbandon = (id: number, status: boolean) => {
 //     () => {
 //       loading.value = true;
 //       const deleteIds = id !== undefined ? [id] : ids.value;
-//       otaUpgradeApi
+//       OtaAPI
 //         .delete({
 //           ids: deleteIds,
 //         })
@@ -304,7 +303,7 @@ const handleAbandon = (id: number, status: boolean) => {
 // };
 
 onMounted(() => {
-  queryParams.productId = props.product?.id;
+  queryParams.deviceTypeId = props.deviceType?.id;
   handleQuery();
 });
 </script>

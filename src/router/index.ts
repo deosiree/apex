@@ -81,7 +81,7 @@ export const constantRoutes: RouteRecordRaw[] = [
       {
         path: "product", // 二级路由访问地址：/product/list
         name: "product",
-        component: () => import("@/views/deviceManage/productManage/index.vue"),
+        component: () => import("@/views/deviceManage/deviceType/index.vue"),
         meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
       },
       {

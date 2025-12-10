@@ -24,18 +24,18 @@
           clearable
         />
       </el-form-item>
-      <el-form-item v-if="!isEdit" label="设备型号" prop="productId">
+      <el-form-item v-if="!isEdit" label="设备型号" prop="deviceTypeId">
         <el-select
-          v-model="localForm.productId"
+          v-model="localForm.deviceTypeId"
           placeholder="请选择设备型号"
           filterable
           clearable
           style="width: 100%"
         >
           <el-option
-            v-for="item in productList"
+            v-for="item in deviceTypeList"
             :key="item.id"
-            :label="item.productKey"
+            :label="item.deviceTypeKey"
             :value="item.id"
           />
         </el-select>
@@ -66,7 +66,7 @@ const props = defineProps<{
   visible: boolean;
   isEdit: boolean;
   formData: DeviceForm;
-  productList: Array<any>;
+  deviceTypeList: Array<any>;
 }>();
 
 const emits = defineEmits(["update:visible", "submit-success"]);
@@ -88,7 +88,7 @@ watch(
 );
 
 const rules = reactive({
-  productId: requiredRule("请选择设备型号"),
+  deviceTypeId: requiredRule("请选择设备型号"),
   deviceSecret: requiredRule("请输入设备密钥"),
   machineCode: requiredRule("请输入机器码"),
 });

@@ -175,7 +175,7 @@ import * as echarts from "echarts/core";
 import DeviceAPI from "@/api/device/device.api";
 import TenantAPI from "@/api/system/tenant.api";
 import UserAPI from "@/api/system/user.api";
-import ProductAPI from "@/api/device/product.api";
+import TypeAPI from "@/api/device/type.api";
 
 // KPI数据
 const kpiData = ref({
@@ -637,7 +637,7 @@ const loadDashboardData = async () => {
   }
 
   try {
-    const productRes = await ProductAPI.get({
+    const productRes = await TypeAPI.list({
       page: 1,
       pageSize: 1000, // 获取所有产品
     });
