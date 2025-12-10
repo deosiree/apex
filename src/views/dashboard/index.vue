@@ -1,6 +1,5 @@
 <template>
   <div class="dashboard-container">
-    <!-- KPI卡片区域 -->
     <el-row :gutter="13" class="mb-[13px]">
       <!-- 租户总数 -->
       <el-col :span="8" :xs="24" :sm="12" :md="8">

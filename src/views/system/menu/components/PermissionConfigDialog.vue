@@ -73,7 +73,7 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button size="small" @click="handleClose">关 闭</el-button>
+        <el-button size="small" type="primary" @click="handleClose">关 闭</el-button>
       </div>
     </template>
 
