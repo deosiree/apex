@@ -1049,7 +1049,6 @@ async function handleSearch() {
       const existingChildren = treeData.value[0].children || [];
       treeData.value[0].children = [...existingChildren, ...processedChildren, ...keyInfoNodes];
     }
-    console.log(treeHuancun);
   }
 
   // 默认点击第1个子节点的表，不让右边表格直接是空
@@ -2446,12 +2445,12 @@ onMounted(async () => {
 
   await loadTenantOptions();
   // 初始计算表格高度（使用 nextTick 确保 DOM 已渲染）
-  nextTick(() => {
+  await nextTick(() => {
     calculateTableHeight();
   });
 });
 </script>
 
 <style scoped lang="scss">
-@import "./index";
+@use "./index" as *;
 </style>
