@@ -1,0 +1,995 @@
+// 覆盖 el-card 的 body 样式
+// 使用更具体的选择器来提高优先级，确保能覆盖 Element Plus 的默认样式
+.data-search {
+  height: 100%;
+  :deep(.el-card) {
+    .el-card__body {
+      height: 100%;
+      padding: 13px;
+    }
+  }
+}
+// 搜索条件区域样式
+.search-wrapper {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 40px;
+  // margin-bottom: 13px;
+  background-color: var(--el-bg-color);
+
+  .filter-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    .filter-label {
+      font-size: 14px;
+      color: var(--el-text-color-regular);
+      white-space: nowrap;
+    }
+  }
+
+  // 选择器样式
+  .filter-select {
+    width: 200px;
+    max-width: 300px;
+  }
+}
+
+/* 分割线按钮样式 */
+:deep(.gutter-horizontal) {
+  position: relative;
+  background: var(--sidebar-split-color);
+  border-right: 1px solid var(--sidebar-split-color);
+  border-left: 1px solid var(--sidebar-split-color);
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 10;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    content: "";
+    background: var(--sidebar-background);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: all 0.3s ease;
+  }
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 11;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    content: "";
+    background-image: url("@/assets/icons/shensuo.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    filter: brightness(0) invert(1);
+    transform: translate(-50%, -50%);
+  }
+
+  &:hover::before {
+    background: var(--sidebar-background);
+    box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  &:active::before {
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+}
+
+// 通用选择器 - 必须在更具体的选择器之前
+.table-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  margin-bottom: 16px;
+  background-color: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+}
+
+.table-name {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 120px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+
+  &::before {
+    margin-right: 8px;
+    font-size: 16px;
+    content: "📊";
+  }
+}
+
+.table-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cell-text {
+  width: 100%;
+  min-height: 23px;
+  padding: 4px 8px;
+  line-height: 1.5;
+}
+
+.cell-input {
+  width: 100%;
+
+  :deep(.el-input__wrapper) {
+    min-height: 23px;
+    padding: 4px 8px;
+    outline: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  :deep(.el-input__inner) {
+    height: auto;
+    padding: 0;
+    line-height: 1.5;
+  }
+}
+
+.table-manage-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--el-bg-color-page);
+
+  .main-content {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--menu-background);
+
+    .tree-search-wrapper {
+      flex-shrink: 0;
+      padding: 10px 10px 0 0;
+      background-color: var(--menu-background);
+
+      .tree-search-input {
+        width: 100%;
+      }
+    }
+
+    .tree-container {
+      flex: 1;
+      min-height: 0;
+      padding: 8px;
+      overflow-x: hidden;
+      overflow-y: auto;
+
+      .tree-node {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        cursor: pointer;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+
+        &.active {
+          background-color: var(--el-tree-active-color);
+          border-color: var(--el-color-primary);
+        }
+
+        .node-content {
+          display: flex;
+          flex: 1;
+          align-items: center;
+
+          .node-label {
+            font-size: 14px;
+          }
+        }
+      }
+    }
+  }
+
+  .content-area {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--el-bg-color);
+
+    .redis-single-view {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .tab-container {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+
+      .custom-tabs {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+
+        :deep(.el-tabs__header) {
+          margin: 0 0 16px 0;
+          border-bottom: 1px solid var(--el-border-color-lighter);
+
+          .el-tabs__nav-wrap {
+            padding: 0 16px;
+          }
+
+          .el-tabs__nav {
+            border: none;
+          }
+
+          .el-tabs__item {
+            padding: 8px 16px;
+            margin-right: 4px;
+            color: var(--el-text-color-regular);
+            background-color: var(--el-fill-color-light);
+            border: 1px solid var(--el-border-color);
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            transition: all 0.3s ease;
+
+            &:hover {
+              color: var(--el-text-color-primary);
+              background-color: var(--el-fill-color);
+            }
+
+            &.is-active {
+              color: white;
+              background-color: var(--el-color-primary);
+              border-color: var(--el-color-primary);
+            }
+
+            .el-tabs__close {
+              visibility: visible;
+              margin-left: 8px;
+              color: inherit;
+              opacity: 1;
+              transition: color 0.3s ease;
+
+              &:hover {
+                color: var(--el-color-danger);
+              }
+            }
+          }
+        }
+
+        :deep(.el-tabs__content) {
+          flex: 1;
+          padding: 0 0px 13px 13px;
+          overflow: hidden;
+        }
+
+        :deep(.el-tab-pane) {
+          height: 100%;
+          overflow: hidden;
+        }
+      }
+    }
+
+    .empty-state {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--menu-background);
+    }
+  }
+}
+
+// 自定义滚动条样式
+:deep(.el-table__body-wrapper) {
+  &::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #f8f8f9;
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #e4e7ed;
+  }
+}
+
+.table-manage-container .open-table-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  .table-header {
+    flex-shrink: 0;
+
+    :deep(.el-input .el-input__wrapper) {
+      border: none !important;
+    }
+    :deep(.el-table__body td) {
+      padding: 2px 0 !important;
+    }
+    :deep(.el-select .el-select__wrapper) {
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
+    :deep(.el-input .el-input__wrapper.is-focus) {
+      box-shadow: none !important;
+    }
+  }
+
+  .table-pagination {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    padding: 16px;
+    background-color: var(--el-bg-color);
+  }
+}
+
+// 查询编辑器样式
+.query-editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 16px;
+  background-color: var(--el-bg-color);
+  :deep(.gutter-vertical) {
+    cursor: n-resize !important;
+  }
+
+  .query-toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .query-editor-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    .query-codemirror {
+      height: 100%;
+
+      :deep(.CodeMirror) {
+        height: 100%;
+        font-family: "Consolas", "Monaco", "Courier New", monospace;
+        font-size: 14px;
+        border: 1px solid var(--el-border-color);
+        border-radius: 4px;
+
+        .CodeMirror-scroll {
+          min-height: 100%;
+        }
+
+        .CodeMirror-lines {
+          padding: 12px 0;
+        }
+
+        .CodeMirror-line {
+          padding: 0 12px;
+        }
+
+        .CodeMirror-gutters {
+          background-color: var(--el-fill-color-lighter);
+          border-right: 1px solid var(--el-border-color);
+        }
+
+        &.CodeMirror-focused {
+          border-color: var(--el-color-primary);
+        }
+      }
+    }
+  }
+
+  // 查询结果tabs容器
+  .query-results-tabs {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    .query-results-tabs-inner {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+
+      :deep(.el-tabs__content) {
+        flex: 1;
+        overflow: hidden;
+
+        .el-tab-pane {
+          height: 100%;
+          overflow: hidden;
+        }
+      }
+    }
+  }
+
+  // 查询结果显示区域
+  .query-results-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+
+    .query-error-table {
+      height: 100%;
+
+      :deep(.el-table) {
+        height: 100%;
+      }
+    }
+
+    .query-results-table {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+
+      .query-results-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px;
+        margin-bottom: 16px;
+        background-color: var(--el-fill-color-lighter);
+        border: 1px solid var(--el-border-color-lighter);
+        border-radius: 8px;
+
+        .query-results-title {
+          font-size: 18px;
+          font-weight: 600;
+          color: #000000;
+        }
+
+        .query-results-actions {
+          display: flex;
+          gap: 12px;
+        }
+      }
+
+      :deep(.el-input__wrapper) {
+        outline: none !important;
+        border: none !important;
+        border-radius: 0;
+        box-shadow: none !important;
+      }
+      :deep(.el-input__wrapper.is-focus) {
+        outline: none !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      :deep(.el-input__inner) {
+        height: auto;
+        padding: 0;
+      }
+
+      .query-results-el-table {
+        flex: 1;
+        overflow: hidden;
+
+        :deep(.el-table__body-wrapper) {
+          user-select: none;
+        }
+
+        // 禁用行hover背景色
+        :deep(.el-table__body) {
+          tr:hover {
+            background-color: transparent !important;
+
+            td {
+              background-color: transparent !important;
+            }
+          }
+        }
+
+        // 表头样式 - 与打开表保持一致
+        :deep(.el-table__header) {
+          background-color: var(--el-fill-color-lighter);
+
+          th {
+            background-color: var(--el-fill-color-lighter);
+            border-bottom: 2px solid var(--el-border-color);
+          }
+        }
+
+        :deep(.cell-content) {
+          display: flex;
+          align-items: center;
+          width: 100%;
+          min-height: 23px;
+          padding: 0;
+
+          .cell-text {
+            // 覆盖通用 .cell-text 样式
+            padding: 0;
+          }
+
+          .cell-input {
+            // 覆盖通用 .cell-input 样式
+            :deep(.el-input__wrapper) {
+              min-height: 23px;
+              padding: 4px 8px;
+              outline: none;
+              border: none;
+              border-radius: 0;
+              box-shadow: none;
+            }
+
+            :deep(.el-input__inner) {
+              height: auto;
+              padding: 0;
+              line-height: 1.5;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .query-results-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+  }
+
+  .query-info-container {
+    height: 100%;
+    padding: 16px;
+    overflow-y: auto;
+
+    .query-sql-preview {
+      max-height: 200px;
+      padding: 12px;
+      margin: 0;
+      overflow-y: auto;
+      font-family: "Consolas", "Monaco", "Courier New", monospace;
+      font-size: 12px;
+      word-break: break-all;
+      white-space: pre-wrap;
+      background-color: var(--el-fill-color-lighter);
+      border-radius: 4px;
+    }
+  }
+}
+
+// String编辑界面样式
+.string-editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px;
+  padding-right: 0;
+  background-color: var(--el-bg-color);
+  :deep(.el-input--small .el-input__wrapper) {
+    padding-left: 1px;
+  }
+  .string-editor-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+
+    .string-editor-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--el-text-color-regular);
+    }
+
+    .string-editor-input {
+      flex-shrink: 0;
+    }
+
+    .string-value-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+
+      .string-editor-textarea {
+        width: 100%;
+        height: 100%;
+
+        :deep(.el-textarea__inner) {
+          padding-right: 40px;
+          font-family: "Consolas", "Monaco", "Courier New", monospace;
+          font-size: 14px;
+          line-height: 1.6;
+          resize: none;
+        }
+      }
+
+      .copy-value-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 10;
+        padding: 4px;
+      }
+    }
+  }
+}
+
+// List/Set/Zset/Hash编辑界面样式
+.listOrOther-editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px;
+  padding-right: 0;
+  background-color: var(--el-bg-color);
+
+  :deep(.el-input--small .el-input__wrapper) {
+    padding-left: 1px;
+  }
+
+  .list-editor-field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: 10px;
+
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--el-border-color-lighter);
+
+      .toolbar-left {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+
+        .filter-tag {
+          margin-left: 4px;
+        }
+      }
+
+      .toolbar-right {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+    }
+
+    .list-table {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+
+      :deep(.el-table) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+      }
+
+      :deep(.el-table__inner-wrapper) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      :deep(.el-table__header-wrapper) {
+        flex-shrink: 0;
+      }
+
+      :deep(.el-table__body-wrapper) {
+        flex: 1;
+        min-height: 0;
+        overflow-x: auto;
+        overflow-y: auto;
+      }
+    }
+  }
+}
+
+// 自定义表格容器样式
+.custom-table-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+// 固定表头容器
+.custom-table-header-wrapper {
+  flex-shrink: 0;
+  margin-right: 4px;
+  overflow-y: hidden;
+  background-color: var(--el-fill-color-lighter);
+  border-bottom: 1px solid var(--el-border-color);
+
+  // 有数据时隐藏横向滚动条
+  &.has-data {
+    overflow-x: hidden;
+  }
+
+  // 没有数据时显示横向滚动条
+  &.no-data {
+    overflow-x: auto;
+  }
+  &::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #f8f8f9;
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #e4e7ed;
+  }
+}
+
+// 可滚动表体容器
+.custom-table-body-wrapper {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #f8f8f9;
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #e4e7ed;
+  }
+}
+
+// 自定义表格样式
+.custom-table {
+  width: 100%;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  table-layout: auto;
+  border-collapse: collapse;
+  border: 1px solid var(--el-border-color);
+
+  thead {
+    background-color: var(--el-fill-color-lighter);
+
+    /* stylelint-disable-next-line no-descending-specificity */
+    th {
+      position: relative;
+      padding: 8px;
+      font-weight: 600;
+      color: #000000;
+      text-align: left;
+      white-space: nowrap;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      border: 1px solid var(--el-border-color);
+      border-bottom: 1px solid var(--el-border-color);
+    }
+  }
+
+  tbody {
+    /* stylelint-disable-next-line no-descending-specificity */
+    tr {
+      cursor: pointer;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+
+      /* stylelint-disable-next-line no-descending-specificity */
+      &:hover {
+        background-color: var(--el-fill-color-light);
+      }
+
+      &.row-selected {
+        background-color: var(--el-color-primary-light-9);
+      }
+    }
+
+    /* stylelint-disable-next-line no-descending-specificity */
+    td {
+      padding: 0;
+      white-space: nowrap;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      border: 1px solid var(--el-border-color-lighter);
+
+      &.selected-cell {
+        background-color: var(--el-color-primary-light-8);
+      }
+    }
+  }
+}
+
+// 打开表选中单元格样式
+.open-table {
+  // 禁止表格本身产生滚动条
+  :deep(.el-table) {
+    // 移除表格的默认高度限制
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  :deep(.el-table--default .cell) {
+    padding: 0 4px;
+  }
+
+  // 设置表格布局为自动，支持列宽自适应
+  // 确保表头和表体在同一个滚动上下文中
+  :deep(.el-table__inner-wrapper) {
+    display: block !important;
+    overflow: visible !important;
+    table-layout: auto !important;
+  }
+
+  :deep(.el-table__header-wrapper) {
+    position: relative;
+    width: 100%;
+    margin: 0 !important;
+    overflow: visible !important;
+    background-color: var(--el-fill-color-lighter);
+
+    table {
+      width: 100% !important;
+      margin: 0 !important;
+      table-layout: auto !important;
+    }
+  }
+
+  :deep(.el-table__body-wrapper) {
+    position: relative;
+    width: 100%;
+    margin: 0 !important;
+    overflow: visible !important;
+    user-select: none;
+
+    table {
+      width: 100% !important;
+      margin: 0 !important;
+      table-layout: auto !important;
+    }
+  }
+
+  // 确保表头和表体的列对齐
+  :deep(.el-table__header),
+  :deep(.el-table__body) {
+    table-layout: auto !important;
+  }
+
+  // 表头单元格和内容单元格自动宽度
+  :deep(.el-table__header th),
+  :deep(.el-table__body td) {
+    width: auto !important;
+    min-width: fit-content;
+    white-space: nowrap;
+  }
+
+  // 禁止表格本身产生滚动条
+  :deep(.el-table__body) {
+    overflow: visible !important;
+  }
+
+  // 确保表头单元格内容完全显示
+  :deep(.el-table__header th) {
+    overflow: visible !important;
+    white-space: nowrap !important;
+  }
+
+  :deep(.selected-cell) {
+    position: relative;
+  }
+
+  :deep(.cell-content) {
+    // cursor: default;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 23px;
+    padding: 0;
+  }
+}
+
+.header-type {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: normal;
+  color: #909399;
+}
+.table-header-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  line-height: 1.5;
+
+  .header-name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 23px; // 与Element Plus默认表头行高一致
+    color: #000000;
+  }
+}
+// String类型tab的特殊样式
+.string-tab-label {
+  display: inline-block;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #369fff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background-color: #c9eeff;
+  border-radius: 4px;
+}
