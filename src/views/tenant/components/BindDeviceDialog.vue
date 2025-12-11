@@ -360,6 +360,7 @@ async function handleSubmit() {
   flex: 1;
   width: 100%;
   min-height: 0;
+  overflow: hidden;
 
   :deep(.el-transfer) {
     display: flex;
@@ -523,13 +524,21 @@ async function handleSubmit() {
   flex-direction: column;
   width: 100%;
   height: 500px;
+  :deep(.el-panel__header) {
+    padding-bottom: 10px;
+    margin: 0;
+  }
+  :deep(.el-panel__footer) {
+    padding: 10px 0;
+    margin: 0;
+  }
   :deep(.el-panel) {
     width: 50% !important;
   }
 
   :deep(.el-panel__body) {
     // 100% 减去 header（约40px）、filter（约40px）和 footer（25px）的高度
-    height: calc(100% - 130px) !important;
+    height: calc(100% - 120px) !important;
   }
 
   :deep(.el-panel__header .el-checkbox__label) {
