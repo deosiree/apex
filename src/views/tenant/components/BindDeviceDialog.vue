@@ -282,22 +282,17 @@ function handleClosed() {
   // 清空搜索框的值
   nextTick(() => {
     if (transferRef.value) {
-      // 清空左侧搜索框
-      const leftPanel = transferRef.value.$el?.querySelector(".el-transfer-panel:first-child");
-      if (leftPanel) {
-        const leftInput = leftPanel.querySelector(".el-transfer-panel__filter input");
-        if (leftInput) {
-          (leftInput as HTMLInputElement).value = "";
-          leftInput.dispatchEvent(new Event("input", { bubbles: true }));
+      // 使用组件暴露的方法清空搜索框
+      if (transferRef.value.clearQuery) {
+        transferRef.value.clearQuery("left");
+        transferRef.value.clearQuery("right");
+      } else if (transferRef.value.leftPanel && transferRef.value.rightPanel) {
+        // 备用方案：直接访问面板的 query ref
+        if (transferRef.value.leftPanel.query !== undefined) {
+          transferRef.value.leftPanel.query = "";
         }
-      }
-      // 清空右侧搜索框
-      const rightPanel = transferRef.value.$el?.querySelector(".el-transfer-panel:last-child");
-      if (rightPanel) {
-        const rightInput = rightPanel.querySelector(".el-transfer-panel__filter input");
-        if (rightInput) {
-          (rightInput as HTMLInputElement).value = "";
-          rightInput.dispatchEvent(new Event("input", { bubbles: true }));
+        if (transferRef.value.rightPanel.query !== undefined) {
+          transferRef.value.rightPanel.query = "";
         }
       }
     }
