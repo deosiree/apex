@@ -101,22 +101,21 @@
           <template #header>
             <div class="card-header-with-filter">
               <span>资源使用状况</span>
-              <el-select
-                v-model="selectedProject"
-                placeholder="项目01"
-                style="width: 120px"
-                clearable
-              >
-                <el-option label="项目01" value="project01" />
-                <el-option label="全部" value="all" />
+              <el-select v-model="selectedProject" style="width: 180px" clearable>
+                <el-option
+                  v-for="option in projectOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
               </el-select>
             </div>
           </template>
           <div class="resource-usage-content">
-            <!--            <div class="access-devices-info">-->
-            <!--              <span class="access-devices-label">接入设备量：</span>-->
-            <!--              <span class="access-devices-value">{{ kpiData.accessDevices }}</span>-->
-            <!--            </div>-->
+            <div class="access-devices-info">
+              <span class="access-devices-label">接入设备量：</span>
+              <span class="access-devices-value">{{ kpiData.accessDevices }}</span>
+            </div>
             <div class="access-points-chart">
               <ECharts :options="accessPointsChartOptions" height="100%" />
             </div>
@@ -176,7 +175,7 @@ import DeviceAPI from "@/api/device/device.api";
 import TenantAPI from "@/api/system/tenant.api";
 import UserAPI from "@/api/system/user.api";
 import TypeAPI from "@/api/device/type.api";
-
+import ProjectAPI from "@/api/resource/project.api";
 // KPI数据
 const kpiData = ref({
   tenantTotal: 156,
@@ -204,8 +203,13 @@ const deviceOverView = reactive({
 });
 
 // 筛选器
-const selectedProject = ref("project01");
+const selectedProject = ref("all");
 const selectedDeviceFilter = ref("all");
+
+// 项目选项列表
+const projectOptions = ref<Array<{ label: string; value: string | number }>>([
+  { label: "全部", value: "all" },
+]);
 
 // 产品选项列表
 const productOptions = ref<Array<{ label: string; value: string | number }>>([
@@ -370,8 +374,8 @@ const accessPointsChartOptions = computed(() => {
       itemWidth: 12,
       itemHeight: 12,
       data: [
-        { name: "已接入", icon: "rect" },
-        { name: "未接入", icon: "rect" },
+        { name: "已使用", icon: "rect" },
+        { name: "未使用", icon: "rect" },
       ],
     },
     series: [
@@ -407,13 +411,13 @@ const accessPointsChartOptions = computed(() => {
           },
         },
         data: [
-          { value: connected, name: "已接入", itemStyle: { color: "#39D070" } },
-          { value: unconnected, name: "未接入", itemStyle: { color: "#909399" } },
+          { value: connected, name: "已使用", itemStyle: { color: "#39D070" } },
+          { value: unconnected, name: "未使用", itemStyle: { color: "#909399" } },
         ],
       },
       {
         // 内层显示总量
-        name: "可接入总量",
+        name: "可使用资源",
         type: "pie",
         radius: ["0%", "40%"],
         center: ["40%", "50%"],
@@ -424,7 +428,7 @@ const accessPointsChartOptions = computed(() => {
               total >= 10000000
                 ? `${(total / 10000000).toFixed(0)}W`
                 : formatNumberWithSeparator(total);
-            return `可接入总量: ${totalStr}`;
+            return `可使用资源: ${totalStr}`;
           },
         },
         label: {
@@ -436,7 +440,7 @@ const accessPointsChartOptions = computed(() => {
               total >= 10000000
                 ? `${(total / 10000000).toFixed(0)}W`
                 : formatNumberWithSeparator(total);
-            return `{title|可接入总量}\n\n{value|${totalStr}}`;
+            return `{title|可使用资源}\n\n{value|${totalStr}}`;
           },
           rich: {
             title: {
@@ -456,7 +460,7 @@ const accessPointsChartOptions = computed(() => {
         labelLine: {
           show: false,
         },
-        data: [{ value: total, name: "可接入总量" }],
+        data: [{ value: total, name: "可使用资源" }],
         itemStyle: {
           color: "transparent",
         },
@@ -636,6 +640,32 @@ const loadDashboardData = async () => {
     console.error("获取用户统计数据失败:", error);
   }
 
+  // 获取项目列表
+  try {
+    const projectRes = await ProjectAPI.getProjectList({
+      page: 1,
+      pageSize: 1000, // 获取所有项目
+    });
+    if (
+      projectRes.projects &&
+      Array.isArray(projectRes.projects) &&
+      projectRes.projects.length > 0
+    ) {
+      projectOptions.value = [
+        ...projectRes.projects.map((project: any) => ({
+          label: project.name,
+          value: project.id,
+        })),
+      ];
+      // 默认选中第一个项目
+      selectedProject.value = projectRes.projects[0].id;
+      // 根据选中的项目获取项目版本资源
+      await loadProjectVersionResource();
+    }
+  } catch (error) {
+    console.error("获取项目列表失败:", error);
+  }
+
   try {
     const productRes = await TypeAPI.list({
       page: 1,
@@ -652,6 +682,17 @@ const loadDashboardData = async () => {
     }
   } catch (error) {
     console.error("获取产品列表失败:", error);
+  }
+};
+
+// 获取项目版本资源
+const loadProjectVersionResource = async () => {
+  if (!selectedProject.value || selectedProject.value === "all") {
+    // 如果未选中项目或选中"全部"，重置相关数据
+    kpiData.value.accessDevices = 0;
+    kpiData.value.accessPoints = 0;
+    kpiData.value.maxAccessPoints = 10000000;
+    return;
   }
 };
 
@@ -679,6 +720,16 @@ const handleDeviceFilterChange = async () => {
     console.error("获取设备概览数据失败:", error);
   }
 };
+
+// 监听项目切换
+watch(
+  () => selectedProject.value,
+  async (newValue) => {
+    if (newValue) {
+      await loadProjectVersionResource();
+    }
+  }
+);
 
 // 监听窗口大小变化
 const handleResize = () => {

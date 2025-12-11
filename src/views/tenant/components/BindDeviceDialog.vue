@@ -9,7 +9,7 @@
     @closed="handleClosed"
   >
     <div v-loading="loading" class="transfer-container">
-      <el-transfer
+      <customTransfer
         ref="transferRef"
         v-model="selectedDeviceKeys"
         :data="transferData"
@@ -19,6 +19,7 @@
         :titles="transferTitles"
         :button-texts="['解绑', '绑定']"
         class="full-height-transfer"
+        :virtual-scroll="true"
       >
         <template #left-footer>
           <div class="transfer-header">
@@ -66,7 +67,7 @@
             </div>
           </div>
         </template>
-      </el-transfer>
+      </customTransfer>
     </div>
 
     <template #footer>
@@ -84,7 +85,7 @@
 import { ref, watch, computed, nextTick } from "vue";
 import { showNotification } from "@/utils/notification";
 import DeviceAPI, { DEVICE_STATUS_CONFIG, DEVICE_STATUS } from "@/api/device/device.api";
-
+import customTransfer from "@/components/transfer/src/transfer.vue";
 interface Props {
   visible?: boolean;
   tenantId?: number | string;
@@ -131,9 +132,6 @@ const unboundTotal = ref(0);
 // 已绑定设备总数
 const boundTotal = ref(0);
 
-// 每页加载数量
-const pageSize = 100;
-
 // 动态生成穿梭框标题，显示总数
 const transferTitles = computed<[string, string]>(() => {
   return [`待绑定设备 (${unboundTotal.value})`, `已绑定设备 (${boundTotal.value})`];
@@ -150,55 +148,21 @@ watch(
   }
 );
 
-// 分批加载未绑定设备列表（自动加载所有数据）
+// 加载未绑定设备列表（一次性加载所有数据）
 async function loadUnboundDeviceList() {
   if (!props.tenantId) return;
 
   try {
-    // 先获取第一页，获取总数
-    const firstRes = await DeviceAPI.get({
+    const res = await DeviceAPI.get({
       page: 1,
-      pageSize,
+      pageSize: 999999, // 设置一个很大的值，一次性加载所有数据
       productId: 0,
       status: [DEVICE_STATUS.UNACTIVATED],
     });
 
-    const total = firstRes?.total || 0;
+    const total = res?.total || 0;
     unboundTotal.value = total;
-
-    if (total === 0) {
-      unboundDeviceList.value = [];
-      buildTransferData();
-      return;
-    }
-
-    // 计算需要加载的页数
-    const totalPages = Math.ceil(total / pageSize);
-    const allDevices: any[] = [...(firstRes?.list || [])];
-
-    // 如果有多页，继续加载剩余页
-    if (totalPages > 1) {
-      const promises = [];
-      for (let page = 2; page <= totalPages; page++) {
-        promises.push(
-          DeviceAPI.get({
-            page,
-            pageSize,
-            productId: 0,
-            status: [DEVICE_STATUS.UNACTIVATED],
-          })
-        );
-      }
-
-      const results = await Promise.all(promises);
-      results.forEach((res) => {
-        if (res?.list) {
-          allDevices.push(...res.list);
-        }
-      });
-    }
-
-    unboundDeviceList.value = allDevices;
+    unboundDeviceList.value = res?.list || [];
     buildTransferData();
   } catch (error) {
     console.error("加载未绑定设备列表失败:", error);
@@ -208,17 +172,16 @@ async function loadUnboundDeviceList() {
   }
 }
 
-// 分批加载已绑定设备列表（自动加载所有数据）
+// 加载已绑定设备列表（一次性加载所有数据）
 async function loadBoundDeviceList() {
   if (!props.tenantId) return;
 
   try {
     const tenantId = typeof props.tenantId === "string" ? Number(props.tenantId) : props.tenantId;
 
-    // 先获取第一页，获取总数
-    const firstRes = await DeviceAPI.get({
+    const res = await DeviceAPI.get({
       page: 1,
-      pageSize,
+      pageSize: 999999, // 设置一个很大的值，一次性加载所有数据
       productId: 0,
       status: [
         DEVICE_STATUS.ACTIVATED, //2
@@ -229,51 +192,9 @@ async function loadBoundDeviceList() {
       tenantId,
     });
 
-    const total = firstRes?.total || 0;
+    const total = res?.total || 0;
     boundTotal.value = total;
-
-    if (total === 0) {
-      boundDeviceList.value = [];
-      buildTransferData();
-      return;
-    }
-
-    // 计算需要加载的页数
-    const totalPages = Math.ceil(total / pageSize);
-    const allDevices: any[] = [...(firstRes?.list || [])];
-
-    // 定义状态数组，与第一次请求保持一致
-    const statusList = [
-      DEVICE_STATUS.ACTIVATED, //2
-      DEVICE_STATUS.OFFLINE, //3
-      DEVICE_STATUS.ONLINE, //4
-      DEVICE_STATUS.DISABLED, //5
-    ];
-
-    // 如果有多页，继续加载剩余页
-    if (totalPages > 1) {
-      const promises = [];
-      for (let page = 2; page <= totalPages; page++) {
-        promises.push(
-          DeviceAPI.get({
-            page,
-            pageSize,
-            productId: 0,
-            status: statusList,
-            tenantId,
-          })
-        );
-      }
-
-      const results = await Promise.all(promises);
-      results.forEach((res) => {
-        if (res?.list) {
-          allDevices.push(...res.list);
-        }
-      });
-    }
-
-    boundDeviceList.value = allDevices;
+    boundDeviceList.value = res?.list || [];
     buildTransferData();
   } catch (error) {
     console.error("加载已绑定设备列表失败:", error);
@@ -434,13 +355,6 @@ async function handleSubmit() {
   justify-content: flex-end;
 }
 
-.transfer-container {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 500px;
-}
-
 .full-height-transfer {
   display: flex;
   flex: 1;
@@ -461,14 +375,24 @@ async function handleSubmit() {
     margin: 0;
     .el-transfer-panel__filter {
       padding: 4px !important;
+      // 定义 filter 高度变量（输入框高度约32px + padding 8px）
+      --el-transfer-filter-height: 40px;
     }
+
     .el-transfer-panel__header {
       flex-shrink: 0;
       order: 1;
+      // 定义 header 高度变量（checkbox + padding，约40px）
+      --el-transfer-header-height: 40px;
     }
+
     .el-transfer-panel__body {
+      display: flex;
+      flex-direction: column;
       order: 3;
       height: 100%;
+      min-height: 0;
+      overflow: hidden;
     }
 
     // 将 footer 移到 body 之前作为表头
@@ -479,14 +403,18 @@ async function handleSubmit() {
       padding: 0;
       margin: 0;
       border-top: none;
+      // 定义 footer 高度变量
+      --el-transfer-footer-height: 25px;
     }
 
     .el-transfer-panel__list {
+      display: flex;
       flex: 1;
+      flex-direction: column;
       //pannel 的高度减去 filter 的高度
-      height: calc(100% - var(--el-transfer-filter-height)) !important;
+      height: calc(100% - var(--el-transfer-filter-height, 40px)) !important;
       min-height: 0;
-      overflow-y: auto;
+      overflow: hidden;
     }
 
     // 调整 checkbox 高度与列表项一致
@@ -537,7 +465,7 @@ async function handleSubmit() {
 .transfer-header {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-  padding: 4px 18px 4px 38px;
+  padding: 4px 20px;
   font-size: 12px;
   font-weight: 600;
   color: #606266;
@@ -587,6 +515,30 @@ async function handleSubmit() {
     color: var(--el-text-color-regular);
     text-align: left;
     white-space: nowrap;
+  }
+}
+// 限定在 transfer-container 容器内，避免影响其他页面
+.transfer-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 500px;
+  :deep(.el-panel) {
+    width: 50% !important;
+  }
+
+  :deep(.el-panel__body) {
+    // 100% 减去 header（约40px）、filter（约40px）和 footer（25px）的高度
+    height: calc(100% - 130px) !important;
+  }
+
+  :deep(.el-panel__header .el-checkbox__label) {
+    font-size: 16px;
+    font-weight: 550;
+  }
+
+  :deep(.el-transfer-panel__item) {
+    padding-left: 0px;
   }
 }
 </style>
