@@ -114,7 +114,7 @@ const useNamespace = () => {
   return { b, be, is };
 };
 
-const ns = useNamespace("transfer");
+const ns = useNamespace();
 
 const panelState = reactive<TransferPanelState>({
   checked: [],
