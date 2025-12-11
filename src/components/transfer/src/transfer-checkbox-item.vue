@@ -1,7 +1,7 @@
 <template>
   <el-checkbox
     class="el-transfer-panel__item"
-    :label="source[keyProp]"
+    :value="source[keyProp]"
     :disabled="source[disabledProp]"
   >
     <OptionContent :option="source" />

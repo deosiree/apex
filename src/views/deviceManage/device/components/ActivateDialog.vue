@@ -44,7 +44,7 @@
       </el-form-item>
       <el-form-item v-if="!isBatchMode" label="设备ID生成方式" prop="autoDeviceKey">
         <el-radio-group v-model="formData.autoDeviceKey">
-          <el-radio :value="1">随机设备ID</el-radio>
+          <el-radio :value="1">自动生成</el-radio>
           <el-radio :value="0">设备标识_租户标识</el-radio>
         </el-radio-group>
       </el-form-item>
