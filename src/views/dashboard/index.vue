@@ -112,10 +112,10 @@
             </div>
           </template>
           <div class="resource-usage-content">
-            <div class="access-devices-info">
-              <span class="access-devices-label">接入设备量：</span>
-              <span class="access-devices-value">{{ kpiData.accessDevices }}</span>
-            </div>
+            <!--            <div class="access-devices-info">-->
+            <!--              <span class="access-devices-label">接入设备量：</span>-->
+            <!--              <span class="access-devices-value">{{ kpiData.accessDevices }}</span>-->
+            <!--            </div>-->
             <div class="access-points-chart">
               <ECharts :options="accessPointsChartOptions" height="100%" />
             </div>
@@ -148,11 +148,11 @@
           </template>
           <div class="device-status-container">
             <div class="device-chart-item">
-              <div class="chart-title">分配状况</div>
+              <!--              <div class="chart-title">分配状况</div>-->
               <ECharts :options="deviceAllocationChartOptions" height="100%" />
             </div>
             <div class="device-chart-item">
-              <div class="chart-title">已分配设备使用状况</div>
+              <!--              <div class="chart-title">已分配设备使用状况</div>-->
               <ECharts :options="allocatedDeviceStatusChartOptions" height="100%" />
             </div>
           </div>
@@ -364,6 +364,13 @@ const accessPointsChartOptions = computed(() => {
   const fontSize = getResponsiveFontSize();
 
   return {
+    title: {
+      text: "接入设备量： 100",
+      textStyle: {
+        fontSize: 15,
+        fontWeight: 400,
+      },
+    },
     tooltip: {
       trigger: "item",
       formatter: "{b}: {c} ({d}%)",
@@ -475,6 +482,14 @@ const deviceAllocationChartOptions = computed(() => {
   const unallocated = deviceOverView.unallocated || 0;
 
   return {
+    title: {
+      text: "分配状况",
+      textStyle: {
+        fontSize: 15,
+        fontWeight: 400,
+      },
+      left: "auto",
+    },
     tooltip: {
       trigger: "item",
       formatter: "{b}: {c} ({d}%)",
@@ -528,6 +543,14 @@ const allocatedDeviceStatusChartOptions = computed(() => {
   const disabled = deviceOverView.disabled || 0;
 
   return {
+    title: {
+      text: "已分配设备使用状况",
+      textStyle: {
+        fontSize: 15,
+        fontWeight: 400,
+      },
+      left: "auto",
+    },
     tooltip: {
       trigger: "item",
       formatter: "{b}: {c} ({d}%)",
@@ -983,8 +1006,4 @@ onUnmounted(() => {
 .danger-value {
   color: #f56c6c;
 }
-
-// :deep(.el-card__body) {
-//   padding: 20px;
-// }
 </style>
