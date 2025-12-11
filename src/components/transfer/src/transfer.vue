@@ -176,7 +176,7 @@ watch(
   () => props.modelValue,
   () => {
     if (props.validateEvent) {
-      formItem?.validate?.("change").catch((err) => debugWarn(err));
+      formItem?.validate?.().catch((err) => debugWarn(err));
     }
   }
 );
