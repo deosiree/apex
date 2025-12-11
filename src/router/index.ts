@@ -79,15 +79,15 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "product", // 二级路由访问地址：/product/list
-        name: "product",
+        path: "deviceTypeList",
+        name: "deviceTypeList",
         component: () => import("@/views/deviceManage/deviceType/index.vue"),
         meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
       },
       {
-        path: "allDevice",
-        name: "deviceDetail",
-        component: () => import("@/views/deviceManage/allDevice/index.vue"),
+        path: "deviceList",
+        name: "deviceList",
+        component: () => import("@/views/deviceManage/device/index.vue"),
         meta: { title: "边端设备列表", isInSiderMenu: true, icon: "system" },
       },
     ],
@@ -102,7 +102,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "deviceData", // 二级路由访问地址：/product/list
+        path: "deviceData",
         name: "deviceData",
         component: () => import("@/views/dataSearch/deviceData/index.vue"),
         meta: { title: "设备数据", isInSiderMenu: true, icon: "database" },

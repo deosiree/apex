@@ -130,7 +130,7 @@ export default defineMock([
           children: [
             {
               path: "device",
-              component: "deviceManage/allDevice/index",
+              component: "deviceManage/device/index",
               name: "device",
               meta: {
                 title: "设备列表",

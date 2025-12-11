@@ -45,6 +45,7 @@
       <el-form-item label="支持所有版本" prop="supportAllVersions">
         <el-radio-group
           v-model="formData.supportAllVersions"
+          :disabled="!versionOptions.length"
           @change="handleSupportAllVersionsChange"
         >
           <el-radio :value="true">是</el-radio>
@@ -292,13 +293,13 @@ const handleSubmit = async () => {
 };
 
 /**
- * 处理产品选择变化
+ * 处理设备型号选择变化
  */
 const handleDeviceTypeChange = (deviceTypeId: string) => {
   if (!deviceTypeId) return;
   // 清空待升级版本选择
   formData.targetVersion = [];
-  // 通知父组件产品变化，获取对应的版本列表
+  // 通知父组件设备型号变化，获取对应的版本列表
   getVersionList(deviceTypeId);
 };
 
@@ -396,6 +397,9 @@ const resetUploadState = () => {
   formData.packageFileName = "";
   formData.packageFileMd5 = "";
 };
+watch(versionOptions, (newVal) => {
+  if (newVal.length === 0) formData.supportAllVersions = true;
+});
 
 defineExpose({
   resetForm,

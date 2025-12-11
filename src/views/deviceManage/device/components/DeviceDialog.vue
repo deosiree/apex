@@ -35,7 +35,7 @@
           <el-option
             v-for="item in deviceTypeList"
             :key="item.id"
-            :label="item.deviceTypeKey"
+            :label="item.deviceTypeName"
             :value="item.id"
           />
         </el-select>

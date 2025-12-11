@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import TypeAPI from "@/api/device/type.api";
-import deviceApi from "@/api/device/device.api";
+import OtaAPI from "@/api/device/ota.api";
 
 export function useDeviceTypeData() {
   const deviceTypeOptions = ref<Array<{ label: string; value: string }>>([]);
@@ -31,7 +31,7 @@ export function useDeviceTypeData() {
       return;
     }
     try {
-      const res = await deviceApi.getDeviceVersionList({ deviceTypeId });
+      const res = await OtaAPI.getPreVersion({ deviceTypeId });
       if (res.list && Array.isArray(res.list)) {
         versionOptions.value = res.list.map((item: any) => ({
           label: item,
