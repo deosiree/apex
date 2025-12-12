@@ -109,6 +109,16 @@ export const constantRoutes: RouteRecordRaw[] = [
       },
     ],
   },
+  {
+    path: "/apiDoc",
+    name: "ApiDoc",
+    component: () => import("@/views/apiDocument/index.vue"),
+    meta: {
+      title: "接口文档",
+      isInSiderMenu: true,
+      icon: "el-icon-Document",
+    },
+  },
 ];
 
 /**
