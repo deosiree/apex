@@ -216,7 +216,7 @@
         class="data-table__content deviceManage"
         @selection-change="handleSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column type="selection" width="55" :align="'center'" />
         <el-table-column label="设备名称" prop="deviceName" />
         <el-table-column label="机器码" prop="machineCode" />
         <el-table-column prop="deviceDesc">
@@ -695,7 +695,7 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
     // }
     const deviceNames = devices.map((d) => d.machineCode).join("、");
     await ElMessageBox.confirm(
-      `<div><p>确定要解绑以下设备：</p><p style="height:50px;overflow-y:auto">${deviceNames}</p></div>`,
+      `<div><p>确定要解绑以下设备：</p><p style="max-height:50px;overflow-y:auto">${deviceNames}</p></div>`,
       "批量解绑租户",
       {
         dangerouslyUseHTMLString: true,
