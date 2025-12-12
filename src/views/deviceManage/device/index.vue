@@ -312,17 +312,7 @@
             >
               {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
             </el-button>
-            <!-- 数据资源绑定按钮 - 已注释 -->
-            <!-- <el-button
-              v-hasPerm="'deviceManage:device:resource'"
-              type="primary"
-              link
-              size="small"
-              @click="handleOpenResourceDialog(row)"
-            >
-              <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
-              资源绑定
-            </el-button> -->
+
             <el-button
               v-hasPerm="'deviceManage:device:resource'"
               type="primary"
@@ -635,7 +625,7 @@ const handleMultiToggleActivate = async (action: "bind" | "unbind") => {
     await handleMultiBind(selectedDevices);
   } else {
     // 批量解绑
-    await handleMultiUnbind(selectedDevices);
+    await handleMultiUnbind(selectedDevices, true); // 用于确认是否批量解绑
   }
 };
 
@@ -666,7 +656,7 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
 /**
  * 批量解绑租户
  */
-const handleMultiUnbind = async (devices: DeviceForm[]) => {
+const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
   try {
     // 检查是否都是已激活状态
     // const invalidDevices = devices.filter(
@@ -677,24 +667,20 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
     //   showNotification("只能选择已激活状态的设备进行解绑");
     //   return;
     // }
-    const deviceNames = devices.map((d) => d.machineCode).join("、");
-    await ElMessageBox.confirm(
-      `<div><p>确定要解绑以下设备：</p><p style="height:50px;overflow-y:auto">${deviceNames}</p></div>`,
-      "批量解绑租户",
-      {
-        dangerouslyUseHTMLString: true,
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning",
-      }
-    );
+
+    await ElMessageBox.confirm(`${isMulti ? "批量" : ""}解绑租户`, "批量解绑租户", {
+      dangerouslyUseHTMLString: true,
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
 
     // 调用批量解绑接口
     const deactivateDeviceIds = devices.map((d) => d.id!).filter(Boolean);
     await DeviceAPI.deviceActivate({
       deactivateDeviceIds,
     });
-    showNotification("设备批量解绑成功", { type: "success" });
+    showNotification(`设备${isMulti ? "批量" : ""}解绑成功`, { type: "success" });
     await fetchData();
   } catch {
     return;

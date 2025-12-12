@@ -88,7 +88,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 // 添加计算属性
 const isBatchMode = computed(() => {
-  return formData.activateDeviceIds.length > 1;
+  return props.deviceInfo?.batchDevices;
 });
 const batchMachineCodes = computed(() => {
   // 如果有批量设备信息，显示所有机器码
