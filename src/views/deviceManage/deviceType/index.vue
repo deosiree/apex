@@ -94,7 +94,7 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
-      width="500px"
+      width="30%"
       draggable
       :close-on-click-modal="false"
       @close="handleCloseDialog"
@@ -154,7 +154,7 @@
     <el-dialog
       v-model="upgradeDialog.visible"
       title="升级包管理"
-      width="80%"
+      width="65%"
       :close-on-click-modal="false"
       destroy-on-close
       draggable

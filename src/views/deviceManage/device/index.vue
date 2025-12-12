@@ -692,11 +692,16 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
     //   return;
     // }
     const deviceNames = devices.map((d) => d.machineCode).join("、");
-    await ElMessageBox.confirm(`确定要解绑设备 "${deviceNames}" 吗？`, "批量解绑租户", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      `<div><p>确定要解绑以下设备：</p><p style="height:50px;overflow-y:auto">${deviceNames}</p></div>`,
+      "批量解绑租户",
+      {
+        dangerouslyUseHTMLString: true,
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      }
+    );
 
     // 调用批量解绑接口
     const deactivateDeviceIds = devices.map((d) => d.id!).filter(Boolean);

@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     :title="isEdit ? '修改设备' : '新建设备'"
-    width="500px"
+    width="30%"
     draggable
     :close-on-click-modal="false"
     @closed="handleClosed"
