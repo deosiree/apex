@@ -216,7 +216,7 @@
         class="data-table__content deviceManage"
         @selection-change="handleSelectionChange"
       >
-        <el-table-column type="selection" width="55" :align="'center'" />
+        <el-table-column type="selection" width="55" align="center" />
         <el-table-column label="设备名称" prop="deviceName" />
         <el-table-column label="机器码" prop="machineCode" />
         <el-table-column prop="deviceDesc">
@@ -312,15 +312,16 @@
             >
               {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
             </el-button>
+
             <el-button
               v-hasPerm="'deviceManage:device:resource'"
               type="primary"
               link
               size="small"
-              @click="handleOpenResourceDialog(row)"
+              @click="handleOpenProjectResourceDialog(row)"
             >
               <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
-              资源绑定
+              项目资源绑定
             </el-button>
             <el-button
               v-hasPerm="'deviceManage:device:delete'"
@@ -369,13 +370,14 @@
     @update:visible="(val) => (activateDialogVisible = val)"
     @confirm="fetchData"
   />
-  <!-- 数据资源绑定对话框 -->
-  <ResourceBindDialog
-    v-model:visible="resourceDialog.visible"
-    v-model:form-data="resourceFormData"
-    :tenant-name="resourceFormData.tenantName"
-    :resource-data="resourceDataCache"
-    @success="handleResourceBindSuccess"
+
+  <!-- 项目资源绑定对话框 -->
+  <ProjectResourceBindDialog
+    v-model:visible="projectResourceDialog.visible"
+    v-model:form-data="projectResourceFormData"
+    :bind-info-cache="deviceProjectBindInfoCache"
+    :cascader-options="projectCascaderOptions"
+    @success="handleProjectResourceBindSuccess"
   />
 </template>
 <script setup lang="ts">
@@ -383,7 +385,7 @@ import DeviceImport from "@/views/deviceManage/device/components/DeviceImportDia
 import DeviceDetail from "@/views/deviceManage/device/components/DeviceDetailDialog.vue";
 import ActivateDialog from "@/views/deviceManage/device/components/ActivateDialog.vue";
 import DeviceDialog from "@/views/deviceManage/device/components/DeviceDialog.vue";
-import ResourceBindDialog from "@/views/deviceManage/device/components/ResourceBindDialog.vue";
+import ProjectResourceBindDialog from "@/views/deviceManage/device/components/ProjectResourceBindDialog.vue";
 import DeviceAPI, {
   DEVICE_STATUS,
   DeviceForm,
@@ -392,8 +394,7 @@ import DeviceAPI, {
 } from "@/api/device/device.api";
 import TypeAPI from "@/api/device/type.api";
 import { downloadFile } from "@/utils/file";
-import TemplateAPI from "@/api/resource/template.api";
-import ResourceAPI from "@/api/resource/resource.api";
+import ProjectAPI from "@/api/resource/project.api";
 import { showNotification } from "@/utils/notification";
 
 defineOptions({
@@ -480,6 +481,7 @@ const fetchData = async () => {
     }
     const viewRes = await DeviceAPI.overview();
     Object.assign(deviceOverView, viewRes);
+    await loadAllProjectResourcesCache();
   } catch {
     return;
   } finally {
@@ -598,34 +600,6 @@ const handleDelete = (id?: number) => {
  */
 const activateDialogVisible = ref(false);
 
-// 数据资源绑定弹窗
-const resourceDialog = reactive({
-  visible: false,
-});
-
-const resourceFormData = reactive<{
-  tenantId?: string | number;
-  tenantName: string;
-  resourceIds: string[];
-  libraryType?: string;
-  deviceId: number | string;
-}>({
-  deviceId: "",
-  tenantName: "",
-  resourceIds: [],
-});
-
-// 数据资源缓存（按类型分组）
-const resourceDataCache = reactive<{
-  [key: string]: {
-    options: any[];
-    idToTpl: Record<string, string>;
-  };
-}>({
-  "1": { options: [], idToTpl: {} },
-  "2": { options: [], idToTpl: {} },
-  "3": { options: [], idToTpl: {} },
-});
 /**
  * 单个设备绑定/解绑
  */
@@ -666,6 +640,7 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
     //   showNotification("只能选择未激活状态的设备进行绑定");
     //   return;
     // }
+
     // 打开绑定弹窗，传入选中的设备
     currentDeviceInfo.value = {
       activateDeviceIds: devices.map((d) => d.id!).filter(Boolean) as number[],
@@ -692,17 +667,13 @@ const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
     //   showNotification("只能选择已激活状态的设备进行解绑");
     //   return;
     // }
-    const deviceNames = devices.map((d) => d.machineCode).join("、");
-    await ElMessageBox.confirm(
-      `<div><p>确定要解绑以下设备：</p><p style="max-height:50px;overflow-y:auto">${deviceNames}</p></div>`,
-      `${isMulti ? "批量" : ""}解绑租户`,
-      {
-        dangerouslyUseHTMLString: true,
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning",
-      }
-    );
+
+    await ElMessageBox.confirm(`${isMulti ? "批量" : ""}解绑租户`, "批量解绑租户", {
+      dangerouslyUseHTMLString: true,
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
 
     // 调用批量解绑接口
     const deactivateDeviceIds = devices.map((d) => d.id!).filter(Boolean);
@@ -710,7 +681,7 @@ const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
       deactivateDeviceIds,
     });
     showNotification(`设备${isMulti ? "批量" : ""}解绑成功`, { type: "success" });
-    fetchData();
+    await fetchData();
   } catch {
     return;
   }
@@ -740,110 +711,160 @@ watch(
   },
   { immediate: true }
 );
+// 项目资源绑定弹窗
+const projectResourceDialog = reactive({
+  visible: false,
+});
+
+const projectResourceFormData = reactive<{
+  deviceId: number | string;
+  deviceName: string;
+  resourceIds: string[];
+}>({
+  deviceId: "",
+  deviceName: "",
+  resourceIds: [],
+});
+
+// 所有设备的项目资源绑定信息缓存
+// 结构：{ deviceId: { resourceIds: string[], binds: any[], selectedPaths: string[][] } }
+const deviceProjectBindInfoCache = ref<Record<string | number, any>>({});
+// 项目级联选择器数据结构缓存（完整的 el-cascader 结构）
+const projectCascaderOptions = ref<any[]>([]);
+
 /**
- * 打开数据资源绑定弹窗
- * 弹窗内部会实时从接口加载设备绑定信息，不使用缓存
- *
+ * 打开项目资源绑定弹窗
  * @param row 设备表单数据
  */
-function handleOpenResourceDialog(row: DeviceForm) {
+async function handleOpenProjectResourceDialog(row: DeviceForm) {
   if (!row?.deviceKey) {
-    showNotification("该设备没有设备Key,无法进行资源绑定", { type: "warning" });
+    showNotification("该设备没有设备Key,无法进行项目资源绑定", { type: "warning" });
     return;
   }
-  // 初始化表单数据并传递给弹窗组件
-  // 弹窗打开时会实时从接口加载绑定信息，不使用缓存
-  Object.assign(resourceFormData, {
-    deviceId: String(row.deviceKey), // 设备ID（字符串类型）
-    tenantId: row.tenantId, // 租户ID（用于显示）
-    tenantName: row.tenantName || "", // 租户名称（用于显示）
-    resourceIds: [], // 资源ID列表（弹窗内部会从接口实时加载并回填）
-    libraryType: "1", // 数据库类型（默认关系库，弹窗内部会根据实际数据调整）
+
+  const deviceId = String(row.deviceKey);
+
+  // 如果级联选择器数据还没有加载，先加载
+  if (projectCascaderOptions.value.length === 0) {
+    await loadAllProjectResourcesCache();
+  }
+
+  // 获取该设备的绑定信息
+  const selectedPaths: string[][] = [];
+  try {
+    const bindRes = await ProjectAPI.getDeviceBindInfo({
+      deviceIds: [deviceId],
+      page: 1,
+      pageSize: 1000,
+    });
+    const deviceBinds = bindRes?.deviceBinds || [];
+    if (deviceBinds.length > 0) {
+      const binds = deviceBinds[0]?.binds || [];
+      const resourceIds = binds.map((bind: any) => bind.pvrId || bind.id).filter(Boolean);
+      // 根据 resourceId 在级联选择器数据中找到对应的 projectId
+      for (const projectOption of projectCascaderOptions.value) {
+        const projectId = projectOption.value;
+        const children = projectOption.children || [];
+        for (const resourceOption of children) {
+          if (resourceIds.includes(resourceOption.value)) {
+            selectedPaths.push([projectId, resourceOption.value]);
+            break; // 每个项目只选一个资源
+          }
+        }
+      }
+    }
+  } catch (error) {
+    console.error("加载设备绑定信息失败:", error);
+  }
+
+  // 初始化表单数据
+  Object.assign(projectResourceFormData, {
+    deviceId, // 设备ID（字符串类型）
+    deviceName: row.deviceName || "", // 设备名称（用于显示）
+    resourceIds: [], // 资源ID列表（弹窗内部会从缓存或接口加载并回填）
   });
-  resourceDialog.visible = true;
+
+  // 缓存已选中的路径（如果没有绑定信息，selectedPaths 为空数组）
+  deviceProjectBindInfoCache.value[deviceId] = {
+    deviceId,
+    selectedPaths: selectedPaths || [],
+  };
+
+  projectResourceDialog.visible = true;
 }
 
 /**
- * 数据资源绑定成功回调
+ * 项目资源绑定成功回调
  */
-async function handleResourceBindSuccess() {
-  fetchData();
+async function handleProjectResourceBindSuccess() {
+  // 清除该设备的缓存，下次打开时会重新加载
+  const deviceId = projectResourceFormData.deviceId;
+  if (deviceId) {
+    delete deviceProjectBindInfoCache.value[deviceId];
+  }
+  // 重新加载设备列表
+  await fetchData();
 }
 
-// 加载所有类型的数据资源
-async function loadAllResourceData() {
+/**
+ * 加载所有项目的资源列表，组织成完整的 el-cascader 结构
+ */
+async function loadAllProjectResourcesCache() {
   try {
-    // 并行加载三种类型的数据资源
-    await Promise.all(
-      ["1", "2", "3"].map(async (type) => {
+    // 先加载项目列表
+    const res = await ProjectAPI.getProjectList({
+      page: 1,
+      pageSize: 1000,
+    });
+    const projects = res?.projects || [];
+
+    if (projects.length === 0) {
+      projectCascaderOptions.value = [];
+      return;
+    }
+
+    // 并行加载所有项目的资源列表
+    const cascaderOptions = await Promise.all(
+      projects.map(async (project: any) => {
+        const projectId = String(project.id);
         try {
-          // 获取该类型的模板列表
-          const tplRes = await TemplateAPI.getTemplateList({
+          // 获取该项目的资源列表
+          const resourceRes = await ProjectAPI.getProjectResourceList({
+            projectId,
             page: 1,
             pageSize: 1000,
-            type: Number(type),
           });
-          const templates: any[] = tplRes?.templates ?? [];
+          const resources = resourceRes?.resources || resourceRes?.list || [];
 
-          const options: any[] = [];
-          const idToTpl: Record<string, string> = {};
+          // 构建级联选择器的子节点
+          const children = resources.map((resource: any) => ({
+            value: String(resource.id),
+            label: resource.name || resource.resourceName,
+            leaf: true,
+          }));
 
-          // 并行获取每个模板的资源
-          await Promise.all(
-            templates.map(async (tpl: any) => {
-              try {
-                const res = await ResourceAPI.getResourceList({
-                  page: 1,
-                  pageSize: 1000,
-                  templateIds: [tpl.id],
-                  type: Number(type),
-                });
-                const resources: any[] = res?.resources ?? [];
-                resources.forEach((r: any) => {
-                  idToTpl[String(r.id)] = String(tpl.id);
-                });
-                options.push({
-                  value: String(tpl.id),
-                  label: `${tpl.name}`,
-                  children: resources.map((r: any) => ({
-                    value: String(r.id),
-                    label: `${r.name}【${formatResourceLabel(r)}】`,
-                  })),
-                });
-              } catch (error) {
-                console.error(`加载模板 ${tpl.id} 的资源失败:`, error);
-              }
-            })
-          );
-
-          resourceDataCache[type] = {
-            options,
-            idToTpl,
+          return {
+            value: projectId,
+            label: project.name,
+            children,
           };
         } catch (error) {
-          console.error(`加载类型 ${type} 的数据资源失败:`, error);
+          console.error(`加载项目 ${projectId} 的资源失败:`, error);
+          // 即使加载失败，也返回项目节点（没有子节点）
+          return {
+            value: projectId,
+            label: project.name,
+            children: [],
+          };
         }
       })
     );
-  } catch (error) {
-    console.error("加载数据资源失败:", error);
-  }
-}
 
-// 格式化资源标签（用于级联选择器显示）
-function formatResourceLabel(resource: any): string {
-  const ins = Array.isArray(resource?.instanceNos) ? resource.instanceNos : [];
-  let instanceText = "";
-  if (ins.length === 3) {
-    instanceText = `数据库:${ins[0]} / 模式:${ins[1]} / 表:${ins[2]}`;
-  } else if (ins.length === 2) {
-    instanceText = `数据库:${ins[0]} / 表:${ins[1]}`;
-  } else if (ins.length === 1) {
-    instanceText = `数据库:${ins[0]}`;
-  } else {
-    instanceText = "实例:无";
+    projectCascaderOptions.value = cascaderOptions;
+  } catch (error) {
+    console.error("加载项目资源列表失败:", error);
+    projectCascaderOptions.value = [];
   }
-  return instanceText;
 }
 
 // 计算表格最大高度
@@ -1045,7 +1066,7 @@ onMounted(() => {
   fetchData();
   fetchDeviceTypeList();
   // 初始化时加载所有类型的数据资源
-  loadAllResourceData();
+  // loadAllResourceData();
 });
 
 onUnmounted(() => {

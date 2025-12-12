@@ -60,6 +60,7 @@
                 v-if="option.device?.status && DEVICE_STATUS_CONFIG[option.device.status]"
                 :type="DEVICE_STATUS_CONFIG[option.device.status].type"
                 size="small"
+                disable-transitions
               >
                 {{ DEVICE_STATUS_CONFIG[option.device.status].label }}
               </el-tag>
