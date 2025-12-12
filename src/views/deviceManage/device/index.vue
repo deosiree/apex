@@ -651,7 +651,7 @@ const handleMultiToggleActivate = async (action: "bind" | "unbind") => {
     await handleMultiBind(selectedDevices);
   } else {
     // 批量解绑
-    await handleMultiUnbind(selectedDevices);
+    await handleMultiUnbind(selectedDevices, true); // 用于确认是否批量解绑
   }
 };
 
@@ -666,7 +666,6 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
     //   showNotification("只能选择未激活状态的设备进行绑定");
     //   return;
     // }
-
     // 打开绑定弹窗，传入选中的设备
     currentDeviceInfo.value = {
       activateDeviceIds: devices.map((d) => d.id!).filter(Boolean) as number[],
@@ -682,7 +681,7 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
 /**
  * 批量解绑租户
  */
-const handleMultiUnbind = async (devices: DeviceForm[]) => {
+const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
   try {
     // 检查是否都是已激活状态
     // const invalidDevices = devices.filter(
@@ -696,7 +695,7 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
     const deviceNames = devices.map((d) => d.machineCode).join("、");
     await ElMessageBox.confirm(
       `<div><p>确定要解绑以下设备：</p><p style="max-height:50px;overflow-y:auto">${deviceNames}</p></div>`,
-      "批量解绑租户",
+      `${isMulti ? "批量" : ""}解绑租户`,
       {
         dangerouslyUseHTMLString: true,
         confirmButtonText: "确定",
@@ -710,7 +709,7 @@ const handleMultiUnbind = async (devices: DeviceForm[]) => {
     await DeviceAPI.deviceActivate({
       deactivateDeviceIds,
     });
-    showNotification("设备批量解绑成功", { type: "success" });
+    showNotification(`设备${isMulti ? "批量" : ""}解绑成功`, { type: "success" });
     fetchData();
   } catch {
     return;
