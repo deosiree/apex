@@ -9,8 +9,11 @@
     @close="handleClose"
   >
     <el-descriptions :column="2" border>
-      <el-descriptions-item label="设备标识">
+      <el-descriptions-item label="设备名称">
         {{ deviceInfo?.deviceName ?? "-" }}
+      </el-descriptions-item>
+      <el-descriptions-item label="设备标识">
+        {{ deviceInfo?.deviceMark ?? "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="设备ID">
         {{ deviceInfo?.deviceKey || "-" }}

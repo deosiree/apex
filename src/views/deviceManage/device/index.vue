@@ -217,8 +217,8 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
+        <el-table-column label="设备名称" prop="deviceName" />
         <el-table-column label="机器码" prop="machineCode" />
-        <el-table-column label="设备标识" prop="deviceName" />
         <el-table-column prop="deviceDesc">
           <template #header>
             <div style="display: flex; align-items: center">
@@ -439,6 +439,7 @@ const allocated = computed(() =>
 const formData = reactive<DeviceForm>({
   id: undefined,
   deviceName: "",
+  deviceMark: "",
   deviceDesc: "",
   deviceSecret: "",
   deviceTypeId: undefined,
@@ -543,6 +544,7 @@ const handleOpenDialog = (row?: DeviceForm, isEdit?: boolean) => {
   } else {
     formData.id = undefined;
     formData.deviceName = "";
+    formData.deviceMark = "";
     formData.deviceDesc = "";
     formData.deviceTypeId = undefined;
     formData.deviceTypeDesc = "";

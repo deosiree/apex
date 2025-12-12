@@ -173,6 +173,7 @@ export interface DevicePageQuery extends PageQuery {
 export interface DeviceForm {
   deviceTypeId?: number | string;
   deviceName?: string;
+  deviceMark?: string;
   id?: number;
   lastOnlineTime?: string;
   deviceTypeDesc?: string;

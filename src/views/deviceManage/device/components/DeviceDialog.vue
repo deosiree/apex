@@ -8,6 +8,14 @@
     @closed="handleClosed"
   >
     <ElForm ref="formRef" :model="localForm" :rules="rules" label-width="120px">
+      <el-form-item label="设备名称" prop="deviceName">
+        <el-input
+          v-model="localForm.deviceName"
+          placeholder="请输入设备名称"
+          :disabled="isEdit"
+          clearable
+        />
+      </el-form-item>
       <el-form-item label="机器码" prop="machineCode">
         <el-input
           v-model="localForm.machineCode"
@@ -91,6 +99,7 @@ const rules = reactive({
   deviceTypeId: requiredRule("请选择设备型号"),
   deviceSecret: requiredRule("请输入设备密钥"),
   machineCode: requiredRule("请输入机器码"),
+  deviceName: requiredRule("请输入设备名称"),
 });
 
 const handleSubmit = async () => {

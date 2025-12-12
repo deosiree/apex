@@ -51,9 +51,9 @@
       <el-form-item
         v-if="!isBatchMode && formData.autoDeviceKey == 0"
         label="设备标识"
-        prop="deviceName"
+        prop="deviceMark"
       >
-        <el-input v-model="formData.deviceName" placeholder="请输入设备标识" clearable />
+        <el-input v-model="formData.deviceMark" placeholder="请输入设备标识" clearable />
       </el-form-item>
     </el-form>
 
@@ -112,7 +112,7 @@ const formData = reactive({
   machineCode: "",
   tenantId: "",
   tenantName: "",
-  deviceName: "",
+  deviceMark: "",
   autoDeviceKey: 1,
   activateDeviceIds: <number[]>[],
 });
@@ -148,7 +148,7 @@ const validateDeviceName = (rule: any, value: any, callback: any) => {
 const rules = {
   tenantId: [{ required: true, message: "请选择租户", trigger: "change" }],
   autoDeviceKey: [{ required: true, message: "请选择设备ID生成方式", trigger: "change" }],
-  deviceName: [
+  deviceMark: [
     { required: true, message: "请输入设备标识", trigger: "blur" },
     { validator: validateDeviceName, trigger: "blur" },
   ],
@@ -199,7 +199,7 @@ watch(
       formData.machineCode = props.deviceInfo.machineCode || "";
       formData.tenantId = "";
       formData.tenantName = "";
-      formData.deviceName = "";
+      formData.deviceMark = "";
       formData.autoDeviceKey = 1;
       // 使用批量设备ID或单个设备ID
       formData.activateDeviceIds =
