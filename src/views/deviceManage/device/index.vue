@@ -380,14 +380,7 @@
     @update:visible="(val) => (activateDialogVisible = val)"
     @confirm="fetchData"
   />
-  <!-- 数据资源绑定对话框 - 已注释 -->
-  <!-- <ResourceBindDialog
-    v-model:visible="resourceDialog.visible"
-    v-model:form-data="resourceFormData"
-    :tenant-name="resourceFormData.tenantName"
-    :resource-data="resourceDataCache"
-    @success="handleResourceBindSuccess"
-  /> -->
+
   <!-- 项目资源绑定对话框 -->
   <ProjectResourceBindDialog
     v-model:visible="projectResourceDialog.visible"
@@ -617,34 +610,6 @@ const handleDelete = (id?: number) => {
  */
 const activateDialogVisible = ref(false);
 
-// 数据资源绑定弹窗 - 已注释
-// const resourceDialog = reactive({
-//   visible: false,
-// });
-
-// const resourceFormData = reactive<{
-//   tenantId?: string | number;
-//   tenantName: string;
-//   resourceIds: string[];
-//   libraryType?: string;
-//   deviceId: number | string;
-// }>({
-//   deviceId: "",
-//   tenantName: "",
-//   resourceIds: [],
-// });
-
-// 数据资源缓存（按类型分组）- 已注释
-// const resourceDataCache = reactive<{
-//   [key: string]: {
-//     options: any[];
-//     idToTpl: Record<string, string>;
-//   };
-// }>({
-//   "1": { options: [], idToTpl: {} },
-//   "2": { options: [], idToTpl: {} },
-//   "3": { options: [], idToTpl: {} },
-// });
 /**
  * 单个设备绑定/解绑
  */
@@ -760,37 +725,6 @@ watch(
   },
   { immediate: true }
 );
-// 数据资源绑定相关函数 - 已注释
-// /**
-//  * 打开数据资源绑定弹窗
-//  * 弹窗内部会实时从接口加载设备绑定信息，不使用缓存
-//  *
-//  * @param row 设备表单数据
-//  */
-// function handleOpenResourceDialog(row: DeviceForm) {
-//   if (!row?.deviceKey) {
-//     showNotification("该设备没有设备Key,无法进行资源绑定", { type: "warning" });
-//     return;
-//   }
-//   // 初始化表单数据并传递给弹窗组件
-//   // 弹窗打开时会实时从接口加载绑定信息，不使用缓存
-//   Object.assign(resourceFormData, {
-//     deviceId: String(row.deviceKey), // 设备ID（字符串类型）
-//     tenantId: row.tenantId, // 租户ID（用于显示）
-//     tenantName: row.tenantName || "", // 租户名称（用于显示）
-//     resourceIds: [], // 资源ID列表（弹窗内部会从接口实时加载并回填）
-//     libraryType: "1", // 数据库类型（默认关系库，弹窗内部会根据实际数据调整）
-//   });
-//   resourceDialog.visible = true;
-// }
-
-// /**
-//  * 数据资源绑定成功回调
-//  */
-// async function handleResourceBindSuccess() {
-//   await fetchData();
-// }
-
 // 项目资源绑定弹窗
 const projectResourceDialog = reactive({
   visible: false,
