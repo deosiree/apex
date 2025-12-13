@@ -55,10 +55,10 @@
         {{ deviceInfo?.version || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="创建时间">
-        {{ deviceInfo?.create_time || "-" }}
+        {{ deviceInfo?.createTime || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="激活时间">
-        {{ deviceInfo?.activate_time || "-" }}
+        {{ deviceInfo?.activateTime || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="在线时间">
         {{ deviceInfo?.lastOnlineTime || "-" }}
@@ -73,6 +73,7 @@
 <script setup lang="ts">
 import { DeviceForm, DEVICE_STATUS_CONFIG } from "@/api/device/device.api";
 import { showNotification } from "@/utils/notification";
+import { copyToClipboard } from "@/utils/clipboard";
 // Props
 interface Props {
   visible: boolean;
@@ -94,28 +95,22 @@ const dialogVisible = computed({
 
 // 复制设备密钥
 const handleCopySecret = () => {
-  const secret = props.deviceInfo?.deviceSecret || "111111";
-  navigator.clipboard
-    .writeText(secret)
-    .then(() => {
-      showNotification("设备密钥已复制到剪贴板", { type: "success" });
-    })
-    .catch(() => {
-      showNotification("复制失败", { type: "warning" });
-    });
+  const secret = props.deviceInfo?.deviceSecret || "";
+  copyToClipboard(
+    secret,
+    showNotification, // 传入你的通知函数
+    "设备密钥已复制到剪贴板"
+  );
 };
 
 // 复制机器码
 const handleCopyMachineCode = () => {
-  const machineCode = props.deviceInfo?.machineCode || "111111";
-  navigator.clipboard
-    .writeText(machineCode)
-    .then(() => {
-      showNotification("机器码已复制到剪贴板", { type: "success" });
-    })
-    .catch(() => {
-      showNotification("复制失败", { type: "warning" });
-    });
+  const machineCode = props.deviceInfo?.machineCode || "";
+  copyToClipboard(
+    machineCode,
+    showNotification, // 传入你的通知函数
+    "机器码已复制到剪贴板"
+  );
 };
 
 // 关闭弹窗

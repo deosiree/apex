@@ -183,10 +183,10 @@ export interface DeviceForm {
   ids?: any[];
   deviceSecret?: string;
   machineCode?: string; //机器码
-  create_time?: string; //创建事件
+  createTime?: string; //创建事件
   address?: string;
   tenantId?: string; //租户id
-  activate_time?: string;
+  activateTime?: string;
   version?: string;
   tenantName?: string;
   deviceKey?: string;
