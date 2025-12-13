@@ -54,6 +54,7 @@
               <el-input
                 v-model="queryParams.keyWord"
                 placeholder="请输入关键字进行查询"
+                maxlength="256"
                 clearable
                 class="search-select"
                 size="small"

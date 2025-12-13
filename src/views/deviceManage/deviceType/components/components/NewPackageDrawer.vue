@@ -28,12 +28,13 @@
         </el-select>
       </el-form-item>
       <el-form-item label="升级包名称" prop="packageName">
-        <el-input v-model="formData.packageName" placeholder="请输入" clearable />
+        <el-input v-model="formData.packageName" placeholder="请输入" maxlength="64" clearable />
       </el-form-item>
       <el-form-item label="升级包版本" prop="packageVersion">
         <el-input
           v-model="formData.packageVersion"
           placeholder="请输入版本号，如：1.0.0"
+          maxlength="64"
           clearable
           style="width: 100%"
         />
@@ -107,6 +108,7 @@
         <el-input
           v-model="formData.packageDesc"
           type="textarea"
+          maxlength="128"
           :rows="3"
           placeholder="请输入"
           resize="vertical"

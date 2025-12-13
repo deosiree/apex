@@ -24,7 +24,7 @@
             </div>
           </div>
         </div>
-        <el-input v-else v-model="formData.machineCode" readonly size="small" />
+        <el-input v-else v-model="formData.machineCode" maxlength="64" readonly size="small" />
       </el-form-item>
       <el-form-item label="租户" prop="tenantId">
         <el-select
@@ -53,7 +53,12 @@
         label="设备标识"
         prop="deviceMark"
       >
-        <el-input v-model="formData.deviceMark" placeholder="请输入设备标识" clearable />
+        <el-input
+          v-model="formData.deviceMark"
+          placeholder="请输入设备标识"
+          maxlength="64"
+          clearable
+        />
       </el-form-item>
     </el-form>
 

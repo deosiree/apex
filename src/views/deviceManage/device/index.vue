@@ -112,8 +112,9 @@
             </div>
             <el-input
               v-model="queryParams.keyword"
-              placeholder="请输入搜索关键字"
+              placeholder="请输入关键字进行查询"
               class="search-input mr-12px"
+              maxlength="256"
               clearable
               size="small"
               @keyup.enter="fetchData"
@@ -241,6 +242,7 @@
                 ref="deviceDescInputRef"
                 v-model="row.editingDeviceDesc"
                 size="small"
+                maxlength="256"
                 placeholder="请输入设备描述"
                 @blur="handleSaveDeviceDesc(row)"
                 @keyup.enter="handleSaveDeviceDesc(row)"

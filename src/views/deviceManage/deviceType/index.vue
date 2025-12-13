@@ -6,7 +6,8 @@
         <div class="data-table__toolbar--actions">
           <el-input
             v-model="queryParams.keyword"
-            placeholder="请输入设备型号描述"
+            placeholder="请输入关键字进行查询"
+            maxlength="256"
             clearable
             class="mr-12px"
             size="small"
@@ -105,7 +106,7 @@
           <el-input
             v-model="formData.deviceTypeName"
             placeholder="请输入设备型号"
-            maxlength="32"
+            maxlength="64"
             clearable
           />
         </el-form-item>

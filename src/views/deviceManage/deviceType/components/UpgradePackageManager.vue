@@ -3,7 +3,8 @@
     <div class="data-table__toolbar--tools">
       <el-input
         v-model="queryParams.packageName"
-        placeholder="请输入升级包名称"
+        placeholder="请输入升级包名称进行查询"
+        maxlength="256"
         clearable
         class="search-input mr-12px"
         size="small"

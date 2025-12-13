@@ -11,6 +11,7 @@
       <el-form-item label="设备名称" prop="deviceName">
         <el-input
           v-model="localForm.deviceName"
+          maxlength="64"
           placeholder="请输入设备名称"
           :disabled="isEdit"
           clearable
@@ -19,6 +20,7 @@
       <el-form-item label="机器码" prop="machineCode">
         <el-input
           v-model="localForm.machineCode"
+          maxlength="64"
           placeholder="请输入设备机器码"
           :disabled="isEdit"
           clearable
@@ -27,6 +29,7 @@
       <el-form-item label="设备密钥" prop="deviceSecret">
         <el-input
           v-model="localForm.deviceSecret"
+          maxlength="64"
           placeholder="请输入设备密钥"
           :disabled="isEdit"
           clearable
@@ -49,7 +52,14 @@
         </el-select>
       </el-form-item>
       <el-form-item label="设备描述" prop="deviceDesc">
-        <el-input v-model="localForm.deviceDesc" placeholder="请输入设备描述" clearable />
+        <el-input
+          v-model="localForm.deviceDesc"
+          type="textarea"
+          placeholder="请输入设备描述"
+          maxlength="256"
+          :rows="3"
+          resize="vertical"
+        />
       </el-form-item>
     </ElForm>
 
