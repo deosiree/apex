@@ -20,6 +20,7 @@
       </el-descriptions-item>
       <el-descriptions-item label="机器码" width="35%">
         <el-tooltip
+          effect="light"
           :content="deviceInfo?.machineCode"
           placement="top"
           :popper-style="{ 'max-width': '400px' }"
@@ -32,6 +33,7 @@
       </el-descriptions-item>
       <el-descriptions-item label="设备密钥" width="35%">
         <el-tooltip
+          effect="light"
           :content="deviceInfo?.deviceSecret"
           placement="top"
           :popper-style="{ 'max-width': '400px' }"

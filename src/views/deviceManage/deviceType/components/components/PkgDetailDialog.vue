@@ -48,6 +48,7 @@
       </el-descriptions-item>
       <el-descriptions-item label="升级包描述" width="35%">
         <el-tooltip
+          effect="light"
           :content="detailData?.packageDesc"
           placement="top"
           :popper-style="{ 'max-width': '400px' }"
