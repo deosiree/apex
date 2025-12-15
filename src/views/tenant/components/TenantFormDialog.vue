@@ -10,7 +10,12 @@
   >
     <el-form ref="formRef" :model="localFormData" :rules="rules as any" label-width="120px">
       <el-form-item label="租户名" prop="tenantName">
-        <el-input v-model="localFormData.tenantName" placeholder="请输入租户名" maxlength="255" />
+        <el-input
+          v-model="localFormData.tenantName"
+          placeholder="请输入租户名"
+          maxlength="255"
+          @input="handleTenantNameInput"
+        />
       </el-form-item>
       <el-form-item label="租户标识" prop="tenantType">
         <el-input
@@ -83,7 +88,14 @@ const localFormData = computed({
 });
 
 const rules = reactive({
-  tenantName: [{ required: true, message: "租户名不能为空", trigger: "blur" }],
+  tenantName: [
+    { required: true, message: "租户名不能为空", trigger: "blur" },
+    {
+      pattern: /^[\u4e00-\u9fa5a-zA-Z0-9_]+$/,
+      message: "租户名只能包含中文、字母、数字和下划线",
+      trigger: ["blur", "change"],
+    },
+  ],
   contactName: [
     { required: true, message: "联系人不能为空", trigger: "blur" },
     { min: 2, max: 30, message: "长度在 2 到 30 个字符", trigger: "blur" },
@@ -108,6 +120,18 @@ const rules = reactive({
   ],
   contactEmail: [{ required: true, message: "邮箱不能为空", trigger: "blur" }, ...formRules.email],
 });
+
+// 租户名输入处理：过滤特殊字符，只允许中文、字母、数字和下划线
+function handleTenantNameInput(value: string) {
+  // 只保留中文、字母、数字和下划线
+  const filteredValue = value.replace(/[^\u4e00-\u9fa5a-zA-Z0-9_]/g, "");
+  if (filteredValue !== value) {
+    emit("update:formData", {
+      ...localFormData.value,
+      tenantName: filteredValue,
+    });
+  }
+}
 
 function handleClose() {
   dialogVisible.value = false;
