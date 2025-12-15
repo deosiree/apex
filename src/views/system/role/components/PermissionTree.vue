@@ -17,7 +17,6 @@
         <el-button type="primary" plain size="small" @click="clearAllStates">清空</el-button>
       </div>
     </div>
-    <!-- 树容器 - 可滚动 -->
     <div class="tree-wrapper">
       <el-tree
         ref="treeRef"
@@ -276,11 +275,19 @@ watch(
   }
 );
 
+/**
+ * 清空搜索框
+ */
+function clearSearchKeyword(): void {
+  treeSearchKeyword.value = "";
+}
+
 // 暴露方法给父组件
 defineExpose({
   clearAllStates,
   selectAllNodes,
   setCheckedKeys,
+  clearSearchKeyword,
 });
 </script>
 
