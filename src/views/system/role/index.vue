@@ -100,11 +100,11 @@
     >
       <el-form ref="roleFormRef" :model="formData" :rules="rules" label-width="100px">
         <el-form-item label="角色名称" prop="roleName">
-          <el-input v-model="formData.roleName" placeholder="请输入角色名称" />
+          <el-input v-model="formData.roleName" placeholder="请输入角色名称" maxlength="255" />
         </el-form-item>
 
         <el-form-item label="描述" prop="description">
-          <el-input v-model="formData.description" placeholder="请输入角色描述" />
+          <el-input v-model="formData.description" placeholder="请输入角色描述" maxlength="255" />
         </el-form-item>
       </el-form>
 

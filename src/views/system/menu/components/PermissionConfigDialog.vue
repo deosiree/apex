@@ -94,10 +94,10 @@
         class="permission-form"
       >
         <el-form-item label="权限名称" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入权限名称" />
+          <el-input v-model="formData.name" placeholder="请输入权限名称" maxlength="10" />
         </el-form-item>
         <el-form-item label="权限标识" prop="perm">
-          <el-input v-model="formData.perm" placeholder="sys:user:add" />
+          <el-input v-model="formData.perm" placeholder="sys:user:add" maxlength="50" />
         </el-form-item>
         <el-form-item label="排序" prop="sort">
           <el-input-number

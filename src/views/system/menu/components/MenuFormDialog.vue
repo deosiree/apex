@@ -20,7 +20,7 @@
       </el-form-item>
 
       <el-form-item label="菜单名称" prop="name">
-        <el-input v-model="formData.name" placeholder="请输入菜单名称" />
+        <el-input v-model="formData.name" placeholder="请输入菜单名称" maxlength="10" />
       </el-form-item>
 
       <el-form-item label="菜单类型" prop="type">
@@ -42,7 +42,7 @@
             </el-tooltip>
           </div>
         </template>
-        <el-input v-model="formData.routeName" placeholder="User" />
+        <el-input v-model="formData.routeName" placeholder="User" maxlength="64" />
       </el-form-item>
 
       <el-form-item
@@ -68,7 +68,7 @@
           v-model="formData.routePath"
           placeholder="system"
         />
-        <el-input v-else v-model="formData.routePath" placeholder="/user" />
+        <el-input v-else v-model="formData.routePath" placeholder="/user" maxlength="64" />
       </el-form-item>
 
       <!-- <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="component">

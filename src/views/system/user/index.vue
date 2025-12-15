@@ -188,7 +188,7 @@
         :validate-on-rule-change="false"
       >
         <el-form-item label="用户名" prop="userName">
-          <el-input v-model="formData.userName" placeholder="请输入用户名" />
+          <el-input v-model="formData.userName" placeholder="请输入用户名" maxlength="255" />
         </el-form-item>
 
         <el-form-item v-if="!formData.id" label="密码" prop="password">
@@ -197,6 +197,7 @@
             :placeholder="formData.id ? '编辑时不可修改密码' : '请输入用户密码'"
             type="password"
             show-password
+            maxlength="255"
           />
         </el-form-item>
 
@@ -206,6 +207,7 @@
             placeholder="请再次输入密码"
             type="password"
             show-password
+            maxlength="255"
           />
         </el-form-item>
 
