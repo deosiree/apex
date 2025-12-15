@@ -8,7 +8,7 @@
     draggable
     @close="handleClose"
   >
-    <el-descriptions :column="2" border>
+    <el-descriptions :column="2" :border="true" :label-width="120">
       <el-descriptions-item label="设备名称">
         {{ deviceInfo?.deviceName ?? "-" }}
       </el-descriptions-item>
@@ -119,4 +119,9 @@ const handleClose = () => {
 };
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+:deep(.el-descriptions__content) {
+  /* 强制文本在任意字符处换行，防止溢出容器 */
+  word-break: break-all;
+}
+</style>

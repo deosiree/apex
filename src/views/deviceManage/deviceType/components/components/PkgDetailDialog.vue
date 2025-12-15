@@ -8,7 +8,7 @@
     append-to-body
     @update:model-value="emit('update:visible', $event)"
   >
-    <el-descriptions :column="1" :border="true">
+    <el-descriptions :column="1" :border="true" :label-width="120">
       <el-descriptions-item label="升级包名称">
         {{ detailData.packageName }}
       </el-descriptions-item>
@@ -80,4 +80,8 @@ defineProps<Props>();
 const emit = defineEmits<Emits>();
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+:deep(.el-descriptions__content) {
+  word-break: break-all;
+}
+</style>
