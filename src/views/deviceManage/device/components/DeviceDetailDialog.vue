@@ -45,7 +45,16 @@
         <el-button type="primary" link size="small" @click="handleCopySecret">复制</el-button>
       </el-descriptions-item>
       <el-descriptions-item label="设备描述" width="35%">
-        {{ deviceInfo?.deviceDesc ?? "-" }}
+        <el-tooltip
+          effect="light"
+          :content="deviceInfo?.deviceDesc"
+          placement="top"
+          :popper-style="{ 'max-width': '400px' }"
+        >
+          <div class="description-text-limit">
+            {{ deviceInfo?.deviceDesc || "-" }}
+          </div>
+        </el-tooltip>
       </el-descriptions-item>
       <el-descriptions-item label="当前状态" width="35%">
         <el-tag
