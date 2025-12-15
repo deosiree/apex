@@ -29,7 +29,7 @@
       <el-form-item label="设备密钥" prop="deviceSecret">
         <el-input
           v-model="localForm.deviceSecret"
-          maxlength="64"
+          maxlength="2048"
           placeholder="请输入设备密钥"
           :disabled="isEdit"
           clearable
