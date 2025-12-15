@@ -8,17 +8,17 @@
     append-to-body
     @update:model-value="emit('update:visible', $event)"
   >
-    <el-descriptions :column="1" :border="true" :label-width="120">
-      <el-descriptions-item label="升级包名称">
+    <el-descriptions :column="1" :border="true" :label-width="'15%'">
+      <el-descriptions-item label="升级包名称" width="35%">
         {{ detailData.packageName }}
       </el-descriptions-item>
-      <el-descriptions-item label="设备型号标识">
+      <el-descriptions-item label="设备型号标识" width="35%">
         {{ detailData.deviceTypeMark }}
       </el-descriptions-item>
-      <el-descriptions-item label="升级包版本">
+      <el-descriptions-item label="升级包版本" width="35%">
         {{ detailData.packageVersion }}
       </el-descriptions-item>
-      <el-descriptions-item label="状态">
+      <el-descriptions-item label="状态" width="35%">
         <el-tag :type="OTA_PACKAGE_STATUS_CONFIG[detailData.packageStatus].type" size="small">
           {{ OTA_PACKAGE_STATUS_CONFIG[detailData.packageStatus].label }}
         </el-tag>
@@ -28,11 +28,11 @@
       >
         {{ detailData.signature }}
       </el-descriptions-item>
-      <el-descriptions-item label="升级包大小">
+      <el-descriptions-item label="升级包大小" width="35%">
         {{ detailData.packageSize ? Number(detailData.packageSize / 1024 / 1024).toFixed(2) : 0 }}
         MB
       </el-descriptions-item>
-      <el-descriptions-item label="待升级版本">
+      <el-descriptions-item label="待升级版本" width="35%">
         <template v-if="!detailData.supportAllVersions">
           <el-tag
             v-for="version in detailData.availableVersions"
@@ -46,13 +46,21 @@
         </template>
         <span v-else>全部版本</span>
       </el-descriptions-item>
-      <el-descriptions-item label="升级包描述">
-        {{ detailData.packageDesc }}
+      <el-descriptions-item label="升级包描述" width="35%">
+        <el-tooltip
+          :content="detailData?.packageDesc"
+          placement="top"
+          :popper-style="{ 'max-width': '400px' }"
+        >
+          <div class="description-text-limit">
+            {{ detailData?.packageDesc || "-" }}
+          </div>
+        </el-tooltip>
       </el-descriptions-item>
-      <el-descriptions-item label="打包时间">
+      <el-descriptions-item label="打包时间" width="35%">
         {{ detailData.createTime }}
       </el-descriptions-item>
-      <el-descriptions-item label="上传时间">
+      <el-descriptions-item label="上传时间" width="35%">
         {{ detailData.updateTime }}
       </el-descriptions-item>
     </el-descriptions>
@@ -81,7 +89,11 @@ const emit = defineEmits<Emits>();
 </script>
 
 <style lang="scss" scoped>
-:deep(.el-descriptions__content) {
+.description-text-limit {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
   word-break: break-all;
+  -webkit-box-orient: vertical;
 }
 </style>

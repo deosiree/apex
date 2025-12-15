@@ -8,28 +8,44 @@
     draggable
     @close="handleClose"
   >
-    <el-descriptions :column="2" :border="true" :label-width="120">
-      <el-descriptions-item label="设备名称">
+    <el-descriptions :column="2" :border="true" :label-width="'15%'">
+      <el-descriptions-item label="设备名称" width="35%">
         {{ deviceInfo?.deviceName ?? "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="设备标识">
+      <el-descriptions-item label="设备标识" width="35%">
         {{ deviceInfo?.deviceMark ?? "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="设备ID">
+      <el-descriptions-item label="设备ID" width="35%">
         {{ deviceInfo?.deviceKey || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="机器码">
-        {{ deviceInfo?.machineCode || "-" }}
+      <el-descriptions-item label="机器码" width="35%">
+        <el-tooltip
+          :content="deviceInfo?.machineCode"
+          placement="top"
+          :popper-style="{ 'max-width': '400px' }"
+        >
+          <div class="description-text-limit">
+            {{ deviceInfo?.machineCode || "-" }}
+          </div>
+        </el-tooltip>
         <el-button type="primary" link size="small" @click="handleCopyMachineCode">复制</el-button>
       </el-descriptions-item>
-      <el-descriptions-item label="设备密钥">
-        {{ deviceInfo?.deviceSecret || "-" }}
+      <el-descriptions-item label="设备密钥" width="35%">
+        <el-tooltip
+          :content="deviceInfo?.deviceSecret"
+          placement="top"
+          :popper-style="{ 'max-width': '400px' }"
+        >
+          <div class="description-text-limit">
+            {{ deviceInfo?.deviceSecret || "-" }}
+          </div>
+        </el-tooltip>
         <el-button type="primary" link size="small" @click="handleCopySecret">复制</el-button>
       </el-descriptions-item>
-      <el-descriptions-item label="设备描述">
+      <el-descriptions-item label="设备描述" width="35%">
         {{ deviceInfo?.deviceDesc ?? "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="当前状态">
+      <el-descriptions-item label="当前状态" width="35%">
         <el-tag
           v-if="DEVICE_STATUS_CONFIG[deviceInfo?.status]"
           :type="DEVICE_STATUS_CONFIG[deviceInfo?.status].type"
@@ -39,31 +55,31 @@
         </el-tag>
         <el-tag v-else type="info" size="small">未知状态</el-tag>
       </el-descriptions-item>
-      <el-descriptions-item label="租户名称">
+      <el-descriptions-item label="租户名称" width="35%">
         {{ deviceInfo?.tenantName || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="租户ID">
+      <el-descriptions-item label="租户ID" width="35%">
         {{ deviceInfo?.tenantId || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="设备型号描述">
+      <el-descriptions-item label="设备型号描述" width="35%">
         {{ deviceInfo?.deviceTypeDesc || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="设备型号标识">
+      <el-descriptions-item label="设备型号标识" width="35%">
         {{ deviceInfo?.deviceTypeName || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="固件版本">
+      <el-descriptions-item label="固件版本" width="35%">
         {{ deviceInfo?.version || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="创建时间">
+      <el-descriptions-item label="创建时间" width="35%">
         {{ deviceInfo?.createTime || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="激活时间">
+      <el-descriptions-item label="激活时间" width="35%">
         {{ deviceInfo?.activateTime || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="在线时间">
+      <el-descriptions-item label="在线时间" width="35%">
         {{ deviceInfo?.lastOnlineTime || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="地区">
+      <el-descriptions-item label="地区" width="35%">
         {{ deviceInfo?.address || "-" }}
       </el-descriptions-item>
     </el-descriptions>
@@ -120,8 +136,11 @@ const handleClose = () => {
 </script>
 
 <style lang="scss" scoped>
-:deep(.el-descriptions__content) {
-  /* 强制文本在任意字符处换行，防止溢出容器 */
+.description-text-limit {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
   word-break: break-all;
+  -webkit-box-orient: vertical;
 }
 </style>
