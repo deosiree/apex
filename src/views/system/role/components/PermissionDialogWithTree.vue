@@ -79,6 +79,8 @@ function handleClose(): void {
   // 清空所有选中与状态
   if (permissionTreeRef.value) {
     permissionTreeRef.value.clearAllStates();
+    // 清空搜索框
+    permissionTreeRef.value.clearSearchKeyword();
   }
   dialogVisible.value = false;
 }

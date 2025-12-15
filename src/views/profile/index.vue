@@ -395,23 +395,31 @@ const handleSubmit = async () => {
       });
     }
   } else if (dialog.type === DialogType.MOBILE) {
-    UserAPI.bindOrChangeMobile({
-      phone: mobileUpdateForm.mobile,
-      id: Number(useUserStoreHook().userInfo.id),
-    }).then(() => {
+    try {
+      await mobileBindingFormRef.value?.validate();
+      await UserAPI.bindOrChangeMobile({
+        phone: mobileUpdateForm.mobile,
+        id: Number(useUserStoreHook().userInfo.id),
+      });
       showNotification("手机号更新成功", { type: "success" });
       dialog.visible = false;
-      loadUserProfile();
-    });
+      await loadUserProfile();
+    } catch (error) {
+      console.error("表单验证失败:", error);
+    }
   } else if (dialog.type === DialogType.EMAIL) {
-    UserAPI.bindOrChangeEmail({
-      ...emailUpdateForm,
-      id: Number(useUserStoreHook().userInfo.id),
-    }).then(() => {
+    try {
+      await emailBindingFormRef.value?.validate();
+      await UserAPI.bindOrChangeEmail({
+        ...emailUpdateForm,
+        id: Number(useUserStoreHook().userInfo.id),
+      });
       showNotification("邮箱更新成功", { type: "success" });
       dialog.visible = false;
-      loadUserProfile();
-    });
+      await loadUserProfile();
+    } catch (error) {
+      console.error("表单验证失败:", error);
+    }
   }
 };
 
