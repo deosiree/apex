@@ -659,31 +659,53 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
  */
 const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
   try {
-    // 检查是否都是已激活状态
-    // const invalidDevices = devices.filter(
-    //   (device) =>
-    //     device.status !== DEVICE_STATUS.ACTIVATED && device.status !== DEVICE_STATUS.ONLINE
-    // );
-    // if (invalidDevices.length > 0) {
-    //   showNotification("只能选择已激活状态的设备进行解绑");
-    //   return;
-    // }
+    console.log("devices", devices);
 
-    await ElMessageBox.confirm(`${isMulti ? "批量" : ""}解绑租户`, "批量解绑租户", {
+    // 提取设备名称
+    const deviceNames = devices.map((d) => d.deviceName || "未知设备");
+
+    // 根据 isMulti 标志决定显示方式
+    let messageContent = "";
+
+    if (!isMulti && deviceNames.length === 1) {
+      // 非批量操作且单个设备
+      messageContent = `确定要解绑设备 <strong>${deviceNames[0]}</strong> 吗？`;
+    } else {
+      // 批量操作模式：全部展示在滚动容器中
+      const nameList = deviceNames.map((name) => `<div>${name}</div>`).join("");
+
+      messageContent = `
+        <div style="font-weight: 500;">
+          确定要${isMulti ? "批量" : ""}解绑以下 ${deviceNames.length} 台设备吗？
+        </div>
+        <div style="
+          max-height: 200px;
+          overflow-y: auto;
+        ">
+          ${nameList}
+        </div>
+      `;
+    }
+
+    await ElMessageBox.confirm(messageContent, `${isMulti ? "批量解绑租户" : "解绑租户"}`, {
       dangerouslyUseHTMLString: true,
       confirmButtonText: "确定",
       cancelButtonText: "取消",
       type: "warning",
+      customClass: "device-unbind-dialog",
     });
 
     // 调用批量解绑接口
     const deactivateDeviceIds = devices.map((d) => d.id!).filter(Boolean);
+    loading.value = true;
     await DeviceAPI.deviceActivate({
       deactivateDeviceIds,
     });
+
     showNotification(`设备${isMulti ? "批量" : ""}解绑成功`, { type: "success" });
     await fetchData();
   } catch {
+    loading.value = false;
     return;
   }
 };
@@ -1378,6 +1400,14 @@ onUnmounted(() => {
     .sub-value {
       font-size: 16px;
     }
+  }
+}
+</style>
+<style lang="scss">
+.device-unbind-dialog {
+  font-size: 18px;
+  .el-message-box__message {
+    width: 100%;
   }
 }
 </style>

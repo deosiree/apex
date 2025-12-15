@@ -63,7 +63,7 @@
     </el-form>
 
     <template #footer>
-      <div class="dialog-footer">
+      <div v-show="!loading" class="dialog-footer">
         <el-button size="small" @click="handleClose">取 消</el-button>
         <el-button type="primary" :loading="submitting" size="small" @click="handleSubmit">
           确 定
