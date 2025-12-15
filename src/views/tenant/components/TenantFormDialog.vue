@@ -10,7 +10,7 @@
   >
     <el-form ref="formRef" :model="localFormData" :rules="rules as any" label-width="120px">
       <el-form-item label="租户名" prop="tenantName">
-        <el-input v-model="localFormData.tenantName" placeholder="请输入租户名" />
+        <el-input v-model="localFormData.tenantName" placeholder="请输入租户名" maxlength="255" />
       </el-form-item>
       <el-form-item label="租户标识" prop="tenantType">
         <el-input
@@ -22,7 +22,11 @@
         />
       </el-form-item>
       <el-form-item label="联系人" prop="contactName">
-        <el-input v-model="localFormData.contactName" placeholder="请输入联系人姓名" />
+        <el-input
+          v-model="localFormData.contactName"
+          placeholder="请输入联系人姓名"
+          maxlength="255"
+        />
       </el-form-item>
 
       <el-form-item label="手机号码" prop="contactPhone">

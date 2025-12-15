@@ -123,10 +123,10 @@
         :label-width="100"
       >
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="userProfileForm.email" placeholder="请输入邮箱" />
+          <el-input v-model="userProfileForm.email" placeholder="请输入邮箱" maxlength="64" />
         </el-form-item>
         <el-form-item label="手机号" prop="mobile">
-          <el-input v-model="userProfileForm.mobile" placeholder="请输入手机号" />
+          <el-input v-model="userProfileForm.mobile" placeholder="请输入手机号" maxlength="11" />
         </el-form-item>
         <el-form-item label="角色" prop="roleIds">
           <el-select
@@ -154,10 +154,20 @@
         :label-width="100"
       >
         <el-form-item label="原密码" prop="oldPassword">
-          <el-input v-model="passwordChangeForm.oldPassword" type="password" show-password />
+          <el-input
+            v-model="passwordChangeForm.oldPassword"
+            type="password"
+            show-password
+            maxlength="64"
+          />
         </el-form-item>
         <el-form-item label="新密码" prop="newPassword">
-          <el-input v-model="passwordChangeForm.newPassword" type="password" show-password />
+          <el-input
+            v-model="passwordChangeForm.newPassword"
+            type="password"
+            show-password
+            maxlength="64"
+          />
         </el-form-item>
       </el-form>
 
@@ -170,7 +180,7 @@
         :label-width="100"
       >
         <el-form-item label="手机号码" prop="mobile">
-          <el-input v-model="mobileUpdateForm.mobile" />
+          <el-input v-model="mobileUpdateForm.mobile" maxlength="11" />
         </el-form-item>
       </el-form>
 
@@ -183,7 +193,7 @@
         :label-width="100"
       >
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="emailUpdateForm.email" />
+          <el-input v-model="emailUpdateForm.email" maxlength="64" />
         </el-form-item>
       </el-form>
 
