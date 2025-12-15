@@ -10,7 +10,7 @@
     <div class="i-svg:menu menu-icon" />
   </template>
   <!-- 菜单标题 -->
-  <span v-if="title" :class="[isElIcon ? 'ml-5px' : 'ml-[10px]']">
+  <span v-if="title" class="ml-[10px]">
     {{ translateRouteTitle(title) }}
   </span>
 </template>

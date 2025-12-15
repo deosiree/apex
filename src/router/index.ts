@@ -71,9 +71,9 @@ export const constantRoutes: RouteRecordRaw[] = [
   },
   {
     path: "/device",
-    name: "device",
+    name: "DeviceType",
     meta: {
-      title: "设备管理",
+      title: "边端设备运维",
       isInSiderMenu: true,
       icon: "common-device",
     },
@@ -84,6 +84,17 @@ export const constantRoutes: RouteRecordRaw[] = [
         component: () => import("@/views/deviceManage/deviceType/index.vue"),
         meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
       },
+    ],
+  },
+  {
+    path: "/device",
+    name: "DeviceList",
+    meta: {
+      title: "边端设备管理",
+      isInSiderMenu: true,
+      icon: "common-device",
+    },
+    children: [
       {
         path: "deviceList",
         name: "deviceList",

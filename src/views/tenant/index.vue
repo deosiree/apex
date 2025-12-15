@@ -15,6 +15,7 @@
                 clearable
                 class="search-input mr-12px"
                 size="small"
+                maxlength="20"
                 @keyup.enter="handleQuery"
               />
               <el-button type="primary" plain icon="search" size="small" @click="handleQuery">

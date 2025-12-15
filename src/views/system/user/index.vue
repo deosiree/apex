@@ -14,6 +14,7 @@
                   clearable
                   class="search-select"
                   size="small"
+                  maxlength="20"
                   @keyup.enter="handleQuery"
                 />
                 <el-select
