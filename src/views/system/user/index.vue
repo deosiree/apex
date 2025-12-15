@@ -188,7 +188,12 @@
         :validate-on-rule-change="false"
       >
         <el-form-item label="用户名" prop="userName">
-          <el-input v-model="formData.userName" placeholder="请输入用户名" maxlength="255" />
+          <el-input
+            v-model="formData.userName"
+            placeholder="请输入用户名"
+            maxlength="255"
+            @input="handleUserNameInput"
+          />
         </el-form-item>
 
         <el-form-item v-if="!formData.id" label="密码" prop="password">
@@ -330,15 +335,36 @@ const isSpecialRole = computed(() => {
 });
 
 const rules = computed(() => ({
-  userName: formRules.userName,
+  userName: [
+    ...formRules.userName,
+    {
+      pattern: /^[\u4e00-\u9fa5a-zA-Z0-9_]+$/,
+      message: "用户名只能包含中文、字母、数字和下划线",
+      trigger: ["blur", "change"],
+    },
+  ],
   roleIds: formRules.roleIds,
   // 编辑模式下密码不是必填的
-  password: formData.id ? [] : formRules.password,
+  password: formData.id
+    ? []
+    : [
+        ...formRules.password,
+        {
+          min: 6,
+          message: "密码至少需要6位",
+          trigger: ["blur", "change"],
+        },
+      ],
   // 确认密码验证：新增模式下必填，且必须与密码一致
   confirmPassword: formData.id
     ? []
     : [
         { required: true, message: "请再次输入密码", trigger: "blur" },
+        {
+          min: 6,
+          message: "密码至少需要6位",
+          trigger: ["blur", "change"],
+        },
         {
           validator: (rule: any, value: string, callback: any) => {
             if (value !== formData.password) {
@@ -401,6 +427,15 @@ function handleQuery() {
 // 选中项发生变化
 function handleSelectionChange(selection: any[]) {
   selectIds.value = selection.map((item) => item.id);
+}
+
+// 用户名输入处理：过滤特殊字符，只允许中文、字母、数字和下划线
+function handleUserNameInput(value: string) {
+  // 只保留中文、字母、数字和下划线
+  const filteredValue = value.replace(/[^\u4e00-\u9fa5a-zA-Z0-9_]/g, "");
+  if (filteredValue !== value) {
+    formData.userName = filteredValue;
+  }
 }
 
 // 角色变化处理
