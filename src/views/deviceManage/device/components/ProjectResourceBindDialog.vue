@@ -3,27 +3,27 @@
     v-model="dialogVisible"
     :title="`【${deviceName}】项目资源绑定`"
     append-to-body
-    width="680px"
+    width="40%"
     draggable
     @close="handleClose"
     @closed="handleClosed"
   >
-    <el-form ref="formRef" :model="innerForm" label-width="100px">
+    <el-form ref="formRef" :model="innerForm" label-width="80px">
       <el-form-item label="项目资源" prop="resourceIds">
         <div class="cascader-wrapper">
           <el-cascader-panel
             :key="cascaderKey"
             v-model="panelValue"
             style="width: fit-content"
-            :options="cascaderOptions"
+            :options="processedCascaderOptions"
             :props="{ multiple: true, emitPath: true, checkStrictly: false }"
             @change="handleCascaderChange"
           />
         </div>
         <!-- 已绑定的资源列表 -->
-        <div class="bound-resources-list">
+        <div v-if="boundResources.length > 0" class="bound-resources-list">
           <div class="bound-resources-title">已绑定的资源：</div>
-          <div v-if="boundResources.length > 0" class="bound-resources-items">
+          <div class="bound-resources-items">
             <el-tag
               v-for="resource in boundResources"
               :key="resource.id"
@@ -103,6 +103,32 @@ const innerForm = reactive<ProjectResourceFormData>({
 
 // 级联面板数据（从父组件传入的完整结构）
 const cascaderOptions = computed(() => props.cascaderOptions || []);
+
+/**
+ * 处理级联选择器选项，将描述添加到标签中
+ */
+const processedCascaderOptions = computed(() => {
+  return cascaderOptions.value.map((project: any) => {
+    const projectLabel = project.label || "";
+    const projectDescription = project.description || "";
+    const processedProject = {
+      ...project,
+      label: projectDescription ? `${projectLabel}【描述：${projectDescription}】` : projectLabel,
+      children: (project.children || []).map((resource: any) => {
+        const resourceLabel = resource.label || "";
+        const resourceDescription = resource.description || "";
+        return {
+          ...resource,
+          label: resourceDescription
+            ? `${resourceLabel}【描述：${resourceDescription}】`
+            : resourceLabel,
+        };
+      }),
+    };
+    return processedProject;
+  });
+});
+
 // 级联选择器的选中值，每项为 [projectId, resourceId]
 const panelValue = ref<string[][]>([]);
 // 已绑定的资源列表
@@ -144,8 +170,8 @@ function updateBoundResources() {
   panelValue.value.forEach((path) => {
     if (path.length === 2) {
       const [projectId, resourceId] = path;
-      // 从级联选择器数据中查找资源信息
-      const projectOption = cascaderOptions.value.find((p: any) => p.value === projectId);
+      // 从处理后的级联选择器数据中查找资源信息（已包含描述）
+      const projectOption = processedCascaderOptions.value.find((p: any) => p.value === projectId);
       if (projectOption) {
         const resourceOption = projectOption.children?.find((r: any) => r.value === resourceId);
         if (resourceOption) {
@@ -228,7 +254,6 @@ async function handleSubmit() {
       deviceId: String(deviceId),
       binds: resourceIds.map((pvrId) => ({ pvrId })),
     };
-    //要先去查一下是否有绑定信息，没有调用createOrUpdateProjectBindInfo，有的话先删掉再调用createOrUpdateProjectBindInfo
     const bindInfo = await ProjectAPI.getDeviceBindInfo({
       deviceIds: [deviceId],
       page: 1,
@@ -239,7 +264,11 @@ async function handleSubmit() {
       bindData.isUpdate = true;
     }
     await ProjectAPI.createOrUpdateProjectBindInfo(bindData);
-    showNotification("项目资源绑定成功", { type: "success" });
+    if (resourceIds.length === 0) {
+      showNotification("项目资源解绑成功", { type: "success" });
+    } else {
+      showNotification("项目资源绑定成功", { type: "success" });
+    }
 
     emit("success");
     handleClose();
@@ -380,9 +409,13 @@ watch(
 
 // 隐藏第一列的复选框，但保留文本显示
 .cascader-wrapper {
+  width: 100%;
   :deep(.el-cascader-panel) {
     .is-bordered {
       border: none;
+    }
+    .el-cascader-menu {
+      width: 50%;
     }
     .el-cascader-menu:first-child {
       .el-cascader-node {

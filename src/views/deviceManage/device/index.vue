@@ -378,7 +378,7 @@
     v-model:visible="projectResourceDialog.visible"
     v-model:form-data="projectResourceFormData"
     :bind-info-cache="deviceProjectBindInfoCache"
-    :cascader-options="projectCascaderOptions"
+    :cascader-options="currentProjectCascaderOptions"
     @success="handleProjectResourceBindSuccess"
   />
 </template>
@@ -483,7 +483,6 @@ const fetchData = async () => {
     }
     const viewRes = await DeviceAPI.overview();
     Object.assign(deviceOverView, viewRes);
-    await loadAllProjectResourcesCache();
   } catch {
     return;
   } finally {
@@ -697,6 +696,8 @@ const fetchDeviceTypeList = async () => {
       page: 1,
     });
     deviceTypeList.value = res.list;
+    // 获取设备型号列表后，加载所有设备型号的项目资源
+    await loadAllDeviceTypeProjectResources();
   } catch {
     deviceTypeList.value = [];
   }
@@ -731,8 +732,11 @@ const projectResourceFormData = reactive<{
 // 所有设备的项目资源绑定信息缓存
 // 结构：{ deviceId: { resourceIds: string[], binds: any[], selectedPaths: string[][] } }
 const deviceProjectBindInfoCache = ref<Record<string | number, any>>({});
-// 项目级联选择器数据结构缓存（完整的 el-cascader 结构）
-const projectCascaderOptions = ref<any[]>([]);
+// 项目级联选择器数据结构缓存（按设备型号分组）
+// 结构：{ deviceTypeMark: cascaderOptions[] }
+const projectCascaderOptionsCache = ref<Record<string, any[]>>({});
+// 当前弹窗使用的项目级联选择器数据（从缓存中获取）
+const currentProjectCascaderOptions = ref<any[]>([]);
 
 /**
  * 打开项目资源绑定弹窗
@@ -745,11 +749,25 @@ async function handleOpenProjectResourceDialog(row: DeviceForm) {
   }
 
   const deviceId = String(row.deviceKey);
+  const deviceType = deviceTypeList.value.find((type: any) => type.id === row.deviceTypeId);
+  const deviceTypeMark = deviceType?.deviceTypeMark || "";
 
-  // 如果级联选择器数据还没有加载，先加载
-  if (projectCascaderOptions.value.length === 0) {
-    await loadAllProjectResourcesCache();
+  if (!deviceTypeMark) {
+    showNotification("该设备没有设备型号标识,无法进行项目资源绑定", { type: "warning" });
+    return;
   }
+
+  // 从缓存中获取该设备型号的项目资源数据
+  let cascaderOptions = projectCascaderOptionsCache.value[deviceTypeMark];
+
+  // 如果缓存中没有，先加载
+  if (!cascaderOptions || cascaderOptions.length === 0) {
+    await loadAllProjectResourcesCache(deviceTypeMark);
+    cascaderOptions = projectCascaderOptionsCache.value[deviceTypeMark] || [];
+  }
+
+  // 设置当前弹窗使用的项目资源数据
+  currentProjectCascaderOptions.value = cascaderOptions;
 
   // 获取该设备的绑定信息
   const selectedPaths: string[][] = [];
@@ -764,7 +782,7 @@ async function handleOpenProjectResourceDialog(row: DeviceForm) {
       const binds = deviceBinds[0]?.binds || [];
       const resourceIds = binds.map((bind: any) => bind.pvrId || bind.id).filter(Boolean);
       // 根据 resourceId 在级联选择器数据中找到对应的 projectId
-      for (const projectOption of projectCascaderOptions.value) {
+      for (const projectOption of cascaderOptions) {
         const projectId = projectOption.value;
         const children = projectOption.children || [];
         for (const resourceOption of children) {
@@ -809,19 +827,26 @@ async function handleProjectResourceBindSuccess() {
 }
 
 /**
- * 加载所有项目的资源列表，组织成完整的 el-cascader 结构
+ * 加载指定设备型号的项目资源列表，组织成完整的 el-cascader 结构
+ * @param deviceTypeMark 设备型号标识
  */
-async function loadAllProjectResourcesCache() {
+async function loadAllProjectResourcesCache(deviceTypeMark: string) {
+  // 如果缓存中已有，直接返回
+  if (projectCascaderOptionsCache.value[deviceTypeMark]) {
+    return;
+  }
+
   try {
     // 先加载项目列表
     const res = await ProjectAPI.getProjectList({
       page: 1,
       pageSize: 1000,
+      deviceType: deviceTypeMark,
     });
     const projects = res?.projects || [];
 
     if (projects.length === 0) {
-      projectCascaderOptions.value = [];
+      projectCascaderOptionsCache.value[deviceTypeMark] = [];
       return;
     }
 
@@ -836,37 +861,60 @@ async function loadAllProjectResourcesCache() {
             page: 1,
             pageSize: 1000,
           });
-          const resources = resourceRes?.resources || resourceRes?.list || [];
+          const resources = resourceRes?.resources || [];
 
           // 构建级联选择器的子节点
           const children = resources.map((resource: any) => ({
             value: String(resource.id),
             label: resource.name || resource.resourceName,
+            description: resource.description || "",
             leaf: true,
           }));
 
           return {
             value: projectId,
             label: project.name,
+            description: project.description || "",
             children,
           };
         } catch (error) {
           console.error(`加载项目 ${projectId} 的资源失败:`, error);
-          // 即使加载失败，也返回项目节点（没有子节点）
           return {
             value: projectId,
             label: project.name,
+            description: project.description || "",
             children: [],
           };
         }
       })
     );
 
-    projectCascaderOptions.value = cascaderOptions;
+    // 缓存到对应设备型号
+    projectCascaderOptionsCache.value[deviceTypeMark] = cascaderOptions;
   } catch (error) {
-    console.error("加载项目资源列表失败:", error);
-    projectCascaderOptions.value = [];
+    console.error(`加载设备型号 ${deviceTypeMark} 的项目资源列表失败:`, error);
+    projectCascaderOptionsCache.value[deviceTypeMark] = [];
   }
+}
+
+/**
+ * 加载所有设备型号的项目资源列表并缓存
+ */
+async function loadAllDeviceTypeProjectResources() {
+  if (deviceTypeList.value.length === 0) {
+    return;
+  }
+
+  // 并行加载所有设备型号的项目资源
+  const loadPromises = deviceTypeList.value.map((deviceType: any) => {
+    const deviceTypeMark = deviceType.deviceTypeMark || "";
+    if (deviceTypeMark) {
+      return loadAllProjectResourcesCache(deviceTypeMark);
+    }
+    return Promise.resolve();
+  });
+
+  await Promise.all(loadPromises);
 }
 
 // 计算表格最大高度
@@ -1067,8 +1115,6 @@ onMounted(() => {
   window.addEventListener("resize", calculateTableMaxHeight);
   fetchData();
   fetchDeviceTypeList();
-  // 初始化时加载所有类型的数据资源
-  // loadAllResourceData();
 });
 
 onUnmounted(() => {
