@@ -54,11 +54,6 @@ function isDevelopment(): boolean {
   );
 }
 
-/**
- * 从 public/config.js 加载配置
- * 开发环境：使用默认配置（getDefaultApps）
- * 生产环境：从配置文件读取（store > localStorage > public/config.js）
- */
 export function getPersistedAppConfigs(): MicroAppConfig[] {
   const isDev = isDevelopment();
 
@@ -67,37 +62,18 @@ export function getPersistedAppConfigs(): MicroAppConfig[] {
     const defaultConfigs = getDefaultApps();
     return [...defaultConfigs];
   }
-
-  // 生产环境：从配置文件读取
-  // 1. 优先从 store 读取（如果已经通过 API 加载过）
   try {
     const appConfigStore = useAppConfigStore();
     if (appConfigStore.appList && appConfigStore.appList.length > 0) {
       return appConfigStore.appList;
     }
   } catch (error) {
-    // store 可能还未初始化，继续后续逻辑
+    console.error("获取应用配置失败:", error);
   }
-
-  // 2. 从 localStorage 读取（用户通过页面修改的配置或缓存）
   const stored = Storage.get<MicroAppConfig[]>(STORAGE_KEY);
   if (Array.isArray(stored) && stored.length > 0) {
     return stored;
   }
-
-  // 3. 从 public/config.js 读取（动态配置文件）
-  const publicConfig = window.__MICRO_APP_CONFIG__;
-  if (Array.isArray(publicConfig) && publicConfig.length > 0) {
-    // 将 public 配置保存到 localStorage，以便后续使用
-    const configs: MicroAppConfig[] = publicConfig.map((item) => ({
-      ...item,
-      props: item.props || {},
-    }));
-    Storage.set(STORAGE_KEY, configs);
-    return configs;
-  }
-
-  // 4. 生产环境兜底：使用默认配置
   const defaultConfigs = getDefaultApps();
   Storage.set(STORAGE_KEY, defaultConfigs);
   return [...defaultConfigs];
@@ -108,7 +84,6 @@ export const useAppConfigStore = defineStore("app-config", {
     appList: [] as MicroAppConfig[],
   }),
   actions: {
-    // 从 API 加载配置列表
     async loadConfig() {
       try {
         const response = await AppAPI.getAppList();
@@ -121,7 +96,6 @@ export const useAppConfigStore = defineStore("app-config", {
             } as MicroAppConfig;
           }) || [];
         this.appList = Array.isArray(list) ? list : [];
-        // 同时保存到 localStorage 作为缓存
         Storage.set(STORAGE_KEY, this.appList);
       } catch (error) {
         console.error("加载配置失败:", error);
@@ -137,7 +111,7 @@ export const useAppConfigStore = defineStore("app-config", {
         // 确保新增时默认启用，API 使用 enable 字段
         const appData = {
           ...config,
-          enable: config.enabled ?? true,
+          enable: true,
         };
         await AppAPI.addApp(appData);
         this.appList.push(config);
@@ -176,8 +150,7 @@ export const useAppConfigStore = defineStore("app-config", {
       try {
         const target = this.appList.find((item) => item.name === name);
         if (target) {
-          const updatedConfig = { ...target, enable: enabled };
-          console.log(updatedConfig, "updatedConfig");
+          const updatedConfig = { ...target, enable: true };
           await AppAPI.updateApp(updatedConfig);
           target.enabled = enabled;
           this.persist();
