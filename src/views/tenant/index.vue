@@ -14,7 +14,6 @@
                 placeholder="请输入关键字进行查询"
                 clearable
                 class="search-input mr-12px"
-                size="small"
                 maxlength="20"
                 @keyup.enter="handleQuery"
               />

@@ -10,7 +10,6 @@
               placeholder="请输入关键字搜索"
               clearable
               class="search-input mr-12px"
-              size="small"
               maxlength="20"
               @keyup.enter="handleQuery"
             />
@@ -248,6 +247,7 @@ const buttonPermissionMap = ref<Record<string, MenuVO[]>>({});
 // 查询参数
 const queryParams = reactive<MenuQuery>({
   types: [0, 1, 2] as any,
+  keywords: "",
 });
 // 菜单表格数据
 const menuTableData = ref<MenuVO[]>([]);
@@ -300,6 +300,51 @@ function filterButtonNodes(items: MenuVO[]): MenuVO[] {
 }
 
 /**
+ * 根据关键字递归过滤菜单树
+ * @param items 菜单项数组
+ * @param keyword 搜索关键字
+ * @returns 过滤后的菜单项数组
+ */
+function filterMenuByKeyword(items: MenuVO[], keyword: string): MenuVO[] {
+  if (!keyword || !keyword.trim()) {
+    return items;
+  }
+  const lowerKeyword = keyword.toLowerCase().trim();
+
+  return items
+    .map((item) => {
+      // 兼容 menuName 和 name 字段
+      const menuName = ((item as any).menuName || item.name || "").toLowerCase();
+      const routeName = (item.routeName || "").toLowerCase();
+      const routePath = (item.routePath || "").toLowerCase();
+      const component = (item.component || "").toLowerCase();
+
+      // 检查当前节点是否匹配
+      const isMatch =
+        menuName.includes(lowerKeyword) ||
+        routeName.includes(lowerKeyword) ||
+        routePath.includes(lowerKeyword) ||
+        component.includes(lowerKeyword);
+
+      // 递归过滤子节点
+      let filteredChildren: MenuVO[] = [];
+      if (item.children && item.children.length > 0) {
+        filteredChildren = filterMenuByKeyword(item.children, keyword);
+      }
+
+      // 如果当前节点匹配或有匹配的子节点，则保留该节点
+      if (isMatch || filteredChildren.length > 0) {
+        const filteredItem = { ...item };
+        filteredItem.children = filteredChildren;
+        return filteredItem;
+      }
+
+      return null;
+    })
+    .filter((item): item is MenuVO => item !== null);
+}
+
+/**
  * 构建按钮权限数据map
  * @param items 菜单项数组
  * @param map 按钮权限map
@@ -344,15 +389,24 @@ function handleQuery() {
   loading.value = true;
   // 保存当前激活的Tab ID，用于判断是否需要切换
   const currentActiveTabId = activeTabId.value;
-  return MenuAPI.getRoutes(queryParams)
+  // 不传递 keywords 到后端，所有数据都在前端过滤
+  const requestParams: MenuQuery = {
+    types: queryParams.types,
+  };
+  return MenuAPI.getRoutes(requestParams)
     .then((data) => {
       // 保存原始数据
       allMenuData.value = data.result;
       // 构建按钮权限map
       buttonPermissionMap.value = {};
       buildButtonPermissionMap(data.result, buttonPermissionMap.value);
-      // 过滤掉按钮类型的节点
-      menuTableData.value = filterButtonNodes(data.result);
+      // 先过滤掉按钮类型的节点
+      let filteredData = filterButtonNodes(data.result);
+      // 如果有搜索关键字，进行前端过滤
+      if (queryParams.keywords && queryParams.keywords.trim()) {
+        filteredData = filterMenuByKeyword(filteredData, queryParams.keywords);
+      }
+      menuTableData.value = filteredData;
       // 获取根菜单列表
       rootMenus.value = getRootMenus(menuTableData.value);
       // 检查当前激活的Tab是否还存在
