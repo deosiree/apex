@@ -23,14 +23,6 @@
         <el-table-column prop="name" label="应用名称" />
         <el-table-column prop="entry" label="访问地址" />
         <el-table-column prop="activeRule" label="激活路由" />
-        <el-table-column prop="enabled" label="启用状态">
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.enabled"
-              @change="() => updateEnabled(scope.row.name, scope.row.enabled)"
-            />
-          </template>
-        </el-table-column>
         <el-table-column label="操作">
           <template #default="scope">
             <el-button type="primary" text size="small" plain @click="openEditDialog(scope.row)">
@@ -73,9 +65,6 @@
         </el-form-item>
         <el-form-item label="激活路由" prop="activeRule">
           <el-input v-model="form.activeRule" placeholder="如：/vue-app" />
-        </el-form-item>
-        <el-form-item label="启用状态" prop="enabled">
-          <el-switch v-model="form.enabled" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -130,7 +119,8 @@ const form = reactive({
   entry: "",
   container: "#subapp-container", // 默认容器
   activeRule: "",
-  enabled: true,
+  enabled: true, // 写死为开启
+  id: "",
 });
 
 // 打开新增弹窗
@@ -142,7 +132,7 @@ const openAddDialog = () => {
   form.entry = "";
   form.container = "#subapp-container";
   form.activeRule = "";
-  form.enabled = true;
+  form.enabled = true; // 写死为开启
   // 清空表单验证
   nextTick(() => {
     formRef.value?.clearValidate();
@@ -158,7 +148,8 @@ const openEditDialog = (app: MicroAppConfig) => {
   form.entry = app.entry;
   form.container = app.container;
   form.activeRule = app.activeRule;
-  form.enabled = app.enabled;
+  form.enabled = true; // 写死为开启
+  form.id = app.id || "";
   // 清空表单验证
   nextTick(() => {
     formRef.value?.clearValidate();
@@ -177,7 +168,8 @@ const submitForm = async () => {
       container: form.container,
       activeRule: form.activeRule,
       props: {},
-      enabled: form.enabled,
+      enabled: true, // 写死为开启
+      id: form.id,
     };
 
     if (isEdit.value) {
@@ -195,7 +187,6 @@ const submitForm = async () => {
         // 添加新配置
         await appConfigStore.addApp(appData);
       } else {
-        // 名称未改变，直接编辑
         await appConfigStore.editApp(originalName.value, appData);
       }
       showNotification("编辑成功！", { type: "success" });
@@ -214,21 +205,6 @@ const submitForm = async () => {
     dialogVisible.value = false;
   } catch {
     showNotification("表单验证失败，请检查！", { type: "error" });
-  }
-};
-
-// 切换启用状态
-const updateEnabled = async (name: string, enabled: boolean) => {
-  try {
-    await appConfigStore.setAppEnabled(name, enabled);
-    showNotification("状态已更新！", { type: "success" });
-  } catch {
-    showNotification("状态更新失败！", { type: "error" });
-    // 恢复原状态
-    const app = appList.value.find((item) => item.name === name);
-    if (app) {
-      app.enabled = !enabled;
-    }
   }
 };
 
@@ -297,7 +273,7 @@ const handleDialogClose = () => {
     form.entry = "";
     form.container = "#subapp-container";
     form.activeRule = "";
-    form.enabled = true;
+    form.enabled = true; // 写死为开启
     originalName.value = "";
   });
 };
