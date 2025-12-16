@@ -215,11 +215,12 @@
         :border="true"
         :max-height="tableMaxHeight"
         class="data-table__content deviceManage"
+        :tooltip-options="{ effect: 'light' }"
         @selection-change="handleSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
+        <el-table-column type="selection" width="55" :align="'center'" />
         <el-table-column label="设备名称" prop="deviceName" />
-        <el-table-column label="机器码" prop="machineCode" />
+        <el-table-column label="机器码" prop="machineCode" show-overflow-tooltip />
         <el-table-column prop="deviceDesc">
           <template #header>
             <div style="display: flex; align-items: center">
