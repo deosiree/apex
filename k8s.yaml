@@ -39,7 +39,7 @@ spec:
     spec:
       containers:
       - name: apex
-        image: apex:${IMAGE_VERSION}
+        image: frontend/apex:${IMAGE_VERSION}
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 80
