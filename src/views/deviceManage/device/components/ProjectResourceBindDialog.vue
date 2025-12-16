@@ -411,6 +411,7 @@ watch(
 .cascader-wrapper {
   width: 100%;
   :deep(.el-cascader-panel) {
+    width: 100%;
     .is-bordered {
       border: none;
     }

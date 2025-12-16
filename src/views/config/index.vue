@@ -25,7 +25,14 @@
         <el-table-column prop="activeRule" label="激活路由" />
         <el-table-column label="操作">
           <template #default="scope">
-            <el-button type="primary" text size="small" plain @click="openEditDialog(scope.row)">
+            <el-button
+              type="primary"
+              text
+              size="small"
+              plain
+              icon="edit"
+              @click="openEditDialog(scope.row)"
+            >
               编辑
             </el-button>
             <el-button
@@ -33,6 +40,7 @@
               plain
               text
               size="small"
+              icon="delete"
               @click="deleteApp(scope.row.id || scope.row.name)"
             >
               删除

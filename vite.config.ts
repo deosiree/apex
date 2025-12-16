@@ -202,6 +202,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
     },
     // 构建配置
     build: {
+      outDir: "Apex", // 构建输出目录名称
       chunkSizeWarningLimit: 2000, // 消除打包大小超过500kb警告
       cssCodeSplit: true, // 禁用 CSS 代码分割，所有样式合并到一个文件，确保条件渲染的组件样式也被包含
       minify: isProduction ? "terser" : false, // 只在生产环境启用压缩

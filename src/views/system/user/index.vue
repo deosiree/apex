@@ -13,7 +13,6 @@
                   placeholder="请输入用户名称"
                   clearable
                   class="search-select"
-                  size="small"
                   maxlength="20"
                   @keyup.enter="handleQuery"
                 />
@@ -22,7 +21,6 @@
                   placeholder="请选择角色"
                   clearable
                   class="search-select"
-                  size="small"
                 >
                   <el-option
                     v-for="item in roleOptions"
@@ -36,7 +34,6 @@
                   placeholder="全部"
                   clearable
                   class="search-select"
-                  size="small"
                 >
                   <el-option label="正常" :value="1" />
                   <el-option label="禁用" :value="0" />
