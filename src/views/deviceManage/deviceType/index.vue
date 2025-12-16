@@ -23,7 +23,7 @@
             :disabled="!ids.length"
             icon="delete"
             size="small"
-            type="primary"
+            type="danger"
             plain
             @click="handleDelete()"
           >

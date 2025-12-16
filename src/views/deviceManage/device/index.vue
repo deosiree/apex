@@ -134,7 +134,7 @@
               新建
             </el-button>
             <el-button
-              type="primary"
+              type="danger"
               :disabled="!ids.length"
               icon="delete"
               size="small"
