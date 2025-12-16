@@ -4,7 +4,12 @@
     class="custom-table-body-wrapper"
     @scroll="handleScroll"
   >
-    <table class="custom-table" :data-tab-id="tabId">
+    <!-- 空数据提示 -->
+    <div v-if="!tableData || tableData.length === 0" class="empty-state">
+      <el-empty description="暂无数据" :image-size="100" />
+    </div>
+    <!-- 表格数据 -->
+    <table v-else class="custom-table" :data-tab-id="tabId">
       <tbody>
         <tr
           v-for="(row, rowIndex) in tableData"
@@ -149,5 +154,14 @@ const handleScroll = (event: Event) => {
   min-height: 23px;
   padding: 4px 8px;
   line-height: 1.5;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
 }
 </style>

@@ -80,6 +80,7 @@
         <el-table
           v-loading="loading"
           :data="pageData"
+          :max-height="tableMaxHeight"
           border
           stripe
           highlight-current-row
@@ -280,6 +281,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import { useWindowSize } from "@vueuse/core";
 import UserAPI, { UserForm, UserPageQuery, UserPageVO, UserInfo } from "@/api/system/user.api";
 import { formRules, requiredRule } from "@/utils/formRules";
 import RoleAPI from "@/api/system/role.api";
@@ -298,6 +301,16 @@ import TenantApi from "@/api/system/tenant.api";
 
 import { Storage } from "@/utils/storage";
 const userFormRef = ref();
+
+// 窗口尺寸
+const { height: windowHeight } = useWindowSize();
+
+// 计算表格最大高度：窗口高度 - 工具栏高度 - 分页器高度 - 卡片padding - 其他边距
+const tableMaxHeight = computed(() => {
+  // 基础偏移：工具栏约60px，卡片padding约20px，分页器约60px，其他边距约30px
+  const offset = 170;
+  return Math.max(windowHeight.value - offset, 400);
+});
 
 const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
   page: 1,
