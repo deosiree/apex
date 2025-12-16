@@ -130,6 +130,16 @@ export const constantRoutes: RouteRecordRaw[] = [
       icon: "el-icon-Document",
     },
   },
+  {
+    path: "/frontConf",
+    name: "AppConfig",
+    component: () => import("@/views/config/index.vue"),
+    meta: {
+      title: "前端应用配置",
+      isInSiderMenu: true,
+      icon: "el-icon-Tools",
+    },
+  },
 ];
 
 /**
