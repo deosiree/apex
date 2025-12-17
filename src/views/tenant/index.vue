@@ -11,7 +11,7 @@
               <el-input
                 v-model="queryParams.keyWord"
                 suffix-icon="search"
-                placeholder="请输入关键字进行查询"
+                placeholder="请输入租户名、联系人、手机号"
                 clearable
                 class="search-input mr-12px"
                 maxlength="20"
@@ -489,7 +489,7 @@ onUnmounted(() => {
 .search-input {
   flex-shrink: 0;
   width: 150px;
-  min-width: 200px;
+  min-width: 250px;
 }
 
 .action-buttons {
