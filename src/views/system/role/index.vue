@@ -236,7 +236,7 @@ function handleOpenDialog(row?: any) {
     formData.description = row.description || "";
     formData.id = row.id;
   } else {
-    dialog.title = `【${row.roleName}】新增角色`;
+    dialog.title = `新增角色`;
     // 重置表单数据
     formData.roleName = "";
     formData.status = 1;

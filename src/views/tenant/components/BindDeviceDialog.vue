@@ -15,7 +15,7 @@
         :data="transferData"
         filterable
         :filter-method="filterMethod"
-        filter-placeholder="请输入关键字进行模糊搜索"
+        filter-placeholder="请输入设备名称、设备描述、机器码、租户、状态"
         :titles="transferTitles"
         :button-texts="['解绑', '绑定']"
         class="full-height-transfer"
@@ -43,7 +43,7 @@
 
         <template #default="{ option }">
           <div class="transfer-item">
-            <div class="transfer-item__desc" :title="option.device?.deviceDesc">
+            <div class="transfer-item__desc" :title="option.device?.deviceName">
               {{ option.device?.deviceName || "-" }}
             </div>
             <div class="transfer-item__desc" :title="option.device?.deviceDesc">
@@ -460,16 +460,14 @@ async function handleSubmit() {
 
 /* 表头样式 */
 .transfer-header {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-  padding: 4px 20px;
+  display: flex;
+  // grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  padding: 4px 0 4px 22px;
   font-size: 12px;
   font-weight: 600;
   color: #606266;
   background: #f5f7fa;
-
   .header-title {
-    grid-column: 1 / -1;
     padding-bottom: 4px;
     margin-bottom: 4px;
     font-size: 14px;
@@ -477,16 +475,12 @@ async function handleSubmit() {
     color: var(--el-text-color-primary);
     border-bottom: 1px solid var(--el-border-color-light);
   }
-
   .header-item {
+    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     text-align: left;
     white-space: nowrap;
-  }
-
-  :nth-child(5).header-item {
-    padding: 0 7px;
   }
 }
 
@@ -528,8 +522,16 @@ async function handleSubmit() {
     padding: 10px 0;
     margin: 0;
   }
+  :deep(.el-transfer__buttons) {
+    width: 10% !important;
+    // 去掉第二个按钮的默认 margin 和 padding
+    .el-button:nth-child(2) {
+      padding: 0 !important;
+      margin: 10px !important;
+    }
+  }
   :deep(.el-panel) {
-    width: 50% !important;
+    width: 45% !important;
   }
 
   :deep(.el-panel__body) {

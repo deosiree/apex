@@ -8,10 +8,6 @@
             <el-icon><Plus /></el-icon>
             新增子应用
           </el-button>
-          <el-button type="success" plain size="small" style="display: none" @click="exportConfig">
-            <el-icon><Download /></el-icon>
-            导出配置
-          </el-button>
           <el-button type="warning" plain size="small" @click="reloadConfig">
             <el-icon><Refresh /></el-icon>
             重新加载配置
@@ -86,7 +82,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch, nextTick } from "vue";
 import { ElMessageBox, type FormInstance } from "element-plus";
-import { Plus, Download, Refresh } from "@element-plus/icons-vue";
+import { Plus, Refresh } from "@element-plus/icons-vue";
 import {
   useAppConfigStore,
   type MicroAppConfig,
@@ -165,11 +161,49 @@ const openEditDialog = (app: MicroAppConfig) => {
   dialogVisible.value = true;
 };
 
+// 检查字段唯一性
+const checkUniqueFields = (): { valid: boolean; message: string } => {
+  // 编辑时排除当前应用（通过 originalName 判断，因为编辑时 originalName 保存了原始名称）
+  const otherApps = isEdit.value
+    ? appList.value.filter((app) => app.name !== originalName.value)
+    : appList.value;
+
+  // 检查应用名称唯一性
+  const nameExists = otherApps.some((app) => app.name === form.name);
+  if (nameExists) {
+    return { valid: false, message: "应用名称已存在！" };
+  }
+
+  // 检查访问地址唯一性
+  const entryExists = otherApps.some(
+    (app) => app.entry === form.entry || app.entry.startsWith(form.entry)
+  );
+  if (entryExists) {
+    return { valid: false, message: "访问地址已存在！" };
+  }
+
+  // 检查激活路由唯一性
+  const activeRuleExists = otherApps.some((app) => app.activeRule === form.activeRule);
+  if (activeRuleExists) {
+    return { valid: false, message: "激活路由已存在！" };
+  }
+
+  return { valid: true, message: "" };
+};
+
 // 提交表单（新增/编辑）
 const submitForm = async () => {
   if (!formRef.value) return;
   try {
     await formRef.value.validate();
+
+    // 检查唯一性
+    const uniqueCheck = checkUniqueFields();
+    if (!uniqueCheck.valid) {
+      showNotification(uniqueCheck.message, { type: "error" });
+      return;
+    }
+
     const appData: MicroAppConfig = {
       name: form.name,
       entry: form.entry,
@@ -179,32 +213,10 @@ const submitForm = async () => {
       enabled: true, // 写死为开启
       id: form.id,
     };
-
     if (isEdit.value) {
-      // 编辑
-      // 如果名称改变了，需要先删除旧的，再添加新的
-      if (originalName.value !== form.name) {
-        // 检查新名称是否已存在
-        const exists = appList.value.some((app) => app.name === form.name);
-        if (exists) {
-          showNotification("应用名称已存在！", { type: "error" });
-          return;
-        }
-        // 删除旧配置
-        await appConfigStore.deleteApp(originalName.value);
-        // 添加新配置
-        await appConfigStore.addApp(appData);
-      } else {
-        await appConfigStore.editApp(originalName.value, appData);
-      }
+      await appConfigStore.editApp(originalName.value, appData);
       showNotification("编辑成功！", { type: "success" });
     } else {
-      // 新增：检查名称唯一性
-      const exists = appList.value.some((app) => app.name === form.name);
-      if (exists) {
-        showNotification("应用名称已存在！", { type: "error" });
-        return;
-      }
       await appConfigStore.addApp(appData);
       showNotification("新增成功！", { type: "success" });
     }
@@ -219,11 +231,15 @@ const submitForm = async () => {
 // 删除子应用
 const deleteApp = async (id: string) => {
   try {
-    await ElMessageBox.confirm("确定删除该子应用？", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      "确定删除该子应用？删除之后重新打开浏览器页面会失效，请谨慎操作",
+      "提示",
+      {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      }
+    );
     await appConfigStore.deleteApp(id);
     // 重新加载配置列表
     await appConfigStore.loadConfig();
@@ -235,28 +251,6 @@ const deleteApp = async (id: string) => {
       showNotification("删除失败！", { type: "error" });
     }
   }
-};
-
-// 导出配置文件
-const exportConfig = () => {
-  const config = appConfigStore.appList;
-  const configContent = `// 子应用配置
-// 此文件可以通过修改后重新部署来更新配置，无需重新编译代码
-window.__MICRO_APP_CONFIG__ = ${JSON.stringify(config, null, 2)};
-`;
-
-  const blob = new Blob([configContent], { type: "application/javascript" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "config.js";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-  showNotification("配置文件已导出，请将文件放到 public 目录下替换 config.js", {
-    type: "success",
-  });
 };
 
 const reloadConfig = async () => {
@@ -298,5 +292,8 @@ onMounted(async () => {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+}
+.h-full {
+  height: 100%;
 }
 </style>
