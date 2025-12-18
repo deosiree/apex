@@ -31,7 +31,7 @@
                 </el-select>
                 <el-select
                   v-model="queryParams.enable"
-                  placeholder="全部"
+                  placeholder="请选择状态"
                   clearable
                   class="search-select"
                 >

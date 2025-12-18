@@ -96,7 +96,6 @@
               <el-select
                 v-model="queryParams.status"
                 clearable
-                size="small"
                 multiple
                 collapse-tags
                 collapse-tags-tooltip
@@ -116,7 +115,6 @@
               class="search-input mr-12px"
               maxlength="256"
               clearable
-              size="small"
               @keyup.enter="fetchData"
             />
           </div>
