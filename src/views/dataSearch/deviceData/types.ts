@@ -64,6 +64,11 @@ export interface TableField {
   dataType?: number;
   isIndex?: boolean;
   isTag?: boolean;
+  hasMapping?: boolean; //是否做了关联
+  cdbDataId?: string; //关联的缓存库数据ID
+  cdbKeyPattern?: string; //关联的缓存库数据keyPattern
+  tsdbDataId?: string; //关联的时序数据库数据ID
+  tsdbFieldName?: string; //关联的时序数据库数据字段名
 }
 
 export interface SelectionRange {

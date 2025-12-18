@@ -977,8 +977,13 @@
   .header-name {
     font-size: 16px;
     font-weight: 600;
-    line-height: 23px; // 与Element Plus默认表头行高一致
+    line-height: 23px;
     color: #000000;
+    .header-tag {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
   }
 }
 // String类型tab的特殊样式

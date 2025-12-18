@@ -1,18 +1,5 @@
 $border: 1px solid var(--el-border-color-light);
 
-/* el-dialog */
-// .el-dialog {
-//   padding: 14px;
-//   .el-dialog__header {
-//     margin: 0;
-//     font-weight: 550;
-//   }
-
-//   .el-dialog__footer {
-//     padding-top: 0;
-//   }
-// }
-/* el-dialog */
 .el-dialog {
   .el-dialog__header {
     padding-bottom: 10px;
@@ -59,15 +46,12 @@ $border: 1px solid var(--el-border-color-light);
   justify-content: flex-end;
 }
 
-//.el-tag {
-//  background-color: transparent !important;
-//}
 .el-tabs--card > .el-tabs__header .el-tabs__item .is-icon-close {
   width: 14px !important;
 }
-//.el-card {
-//  overflow: scroll !important;
-//}
+.el-card {
+  overflow: hidden !important;
+}
 
 .el-menu-item:hover {
   background-color: #ecf5ff !important;
