@@ -67,6 +67,12 @@ export const constantRoutes: RouteRecordRaw[] = [
         component: () => import("@/views/system/api/index.vue"),
         meta: { title: "接口管理", isInSiderMenu: true, icon: "api" },
       },
+      {
+        path: "/alarmConfig",
+        name: "AlarmConfig",
+        component: () => import("@/views/system/alarm/index.vue"),
+        meta: { title: "告警配置", isInSiderMenu: true, icon: "el-icon-BellFilled" },
+      },
     ],
   },
   {

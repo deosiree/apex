@@ -93,7 +93,7 @@ const emit = defineEmits<Emits>();
 .description-text-limit {
   display: -webkit-box;
   overflow: hidden;
-  -webkit-line-clamp: 3;
+  line-clamp: 3;
   word-break: break-all;
   -webkit-box-orient: vertical;
 }
