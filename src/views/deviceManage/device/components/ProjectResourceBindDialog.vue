@@ -65,7 +65,7 @@ interface ProjectResourceFormData {
 
 interface Props {
   visible: boolean;
-  formData: ProjectResourceFormData;
+  formData?: ProjectResourceFormData;
   bindInfoCache?: Record<string | number, any>;
   cascaderOptions?: any[]; // 完整的级联选择器数据结构
 }
@@ -409,9 +409,9 @@ watch(
 
 // 隐藏第一列的复选框，但保留文本显示
 .cascader-wrapper {
-  width: 100%;
+  width: 100% !important;
   :deep(.el-cascader-panel) {
-    width: 100%;
+    width: 100% !important;
     .is-bordered {
       border: none;
     }

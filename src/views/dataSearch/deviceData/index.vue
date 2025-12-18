@@ -3,69 +3,26 @@
     <el-card shadow="hover" style="width: 100%; height: 100%">
       <div class="table-manage-container app-container">
         <!-- 搜索条件区域 -->
-        <div class="search-wrapper">
-          <div class="filter-item">
-            <span class="filter-label">租户：</span>
-            <el-select
-              v-model="selectedTenant"
-              placeholder="请选择租户"
-              class="filter-select"
-              clearable
-              filterable
-              @change="handleTenantChange"
-            >
-              <el-option
-                v-for="item in tenantOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </div>
-          <div class="filter-item">
-            <span class="filter-label">边端设备：</span>
-            <el-select
-              v-model="selectedDevice"
-              placeholder="请选择边端设备"
-              class="filter-select"
-              clearable
-              filterable
-              :disabled="!selectedTenant"
-              @change="handleDeviceChange"
-            >
-              <el-option
-                v-for="item in deviceOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </div>
-          <div class="filter-item">
-            <span class="filter-label">数据库：</span>
-            <el-select
-              v-model="selectedTemplate"
-              placeholder="请选择数据库"
-              class="filter-select"
-              clearable
-              filterable
-              :disabled="!selectedDevice"
-              @change="handleTemplateChange"
-            >
-              <el-option
-                v-for="item in templateOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </div>
-
-          <el-button type="primary" plain @click="handleSearch">确定</el-button>
-          <el-button type="primary" plain style="display: none" @click="handleNewQuery">
-            新建查询
-          </el-button>
-        </div>
+        <SearchFilter
+          :tenant-options="tenantOptions"
+          :device-options="deviceOptions"
+          :projects-options="projectsOptions"
+          :template-options="templateOptions"
+          :selected-tenant="selectedTenant"
+          :selected-device="selectedDevice"
+          :selected-project="selectedProject"
+          :selected-template="selectedTemplate"
+          @update:selected-tenant="selectedTenant = $event"
+          @update:selected-device="selectedDevice = $event"
+          @update:selected-project="selectedProject = $event"
+          @update:selected-template="selectedTemplate = $event"
+          @tenant-change="handleTenantChange"
+          @device-change="handleDeviceChange"
+          @project-change="handleProjectChange"
+          @template-change="handleTemplateChange"
+          @search="handleSearch"
+          @new-query="handleNewQuery"
+        />
         <div class="main-content">
           <Split style="width: 100%" class="flex" :gutter-size="2">
             <SplitArea :size="20" :min-size="280" min-w="280px">
@@ -85,186 +42,13 @@
               <!-- 右侧内容区域 -->
               <div class="content-area h-full">
                 <!-- Redis类型单文档展示（string、list、set、zset、hash） -->
-                <div v-if="currentRedisData" class="redis-single-view">
-                  <!-- String编辑页面 -->
-
-                  <div v-if="currentRedisData.tabType === 'string'" class="string-editor-wrapper">
-                    <div class="topInput flex">
-                      <el-input
-                        v-model="currentRedisData.stringKey"
-                        placeholder="KeyName"
-                        size="small"
-                      >
-                        <template #prefix>
-                          <div class="string-tab-label">STRING</div>
-                        </template>
-                        <template #suffix>
-                          <el-button
-                            link
-                            type="primary"
-                            :icon="RefreshRight"
-                            title="刷新"
-                            @click="handleRefreshRedisData"
-                          />
-                          <el-button
-                            link
-                            type="primary"
-                            :icon="DocumentCopy"
-                            title="复制key"
-                            @click="handleCopyKey(currentRedisData)"
-                          />
-                        </template>
-                      </el-input>
-                      <el-tooltip
-                        v-if="currentRedisData.ttl < 0"
-                        effect="light"
-                        size="large"
-                        content="过期时间"
-                        class="ml-5px cursor-default"
-                      >
-                        <el-button class="ml-5px color-primary cursor-default">
-                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-                          永久
-                        </el-button>
-                      </el-tooltip>
-
-                      <el-tooltip
-                        v-else
-                        class="ml-5px"
-                        effect="light"
-                        content="过期时间"
-                        placement="top-start"
-                      >
-                        <el-button class="ml-5px color-primary cursor-default">
-                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-                          {{ currentRedisData.ttl }}s
-                        </el-button>
-                      </el-tooltip>
-                    </div>
-
-                    <div class="string-editor-field">
-                      <div class="string-value-wrapper">
-                        <el-input
-                          v-model="currentRedisData.stringValue"
-                          type="textarea"
-                          :rows="10"
-                          placeholder="请输入value"
-                          class="string-editor-textarea"
-                        />
-                        <el-button
-                          class="copy-value-btn"
-                          link
-                          type="primary"
-                          :icon="DocumentCopy"
-                          title="复制value"
-                          @click="handleCopyValue(currentRedisData)"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <!--LIST SET ZET HASH 页面-->
-                  <div
-                    v-else-if="
-                      currentRedisData.tabType === 'hash' ||
-                      currentRedisData.tabType === 'zset' ||
-                      currentRedisData.tabType === 'list' ||
-                      currentRedisData.tabType === 'set'
-                    "
-                    class="listOrOther-editor-wrapper"
-                  >
-                    <div class="flex">
-                      <el-input
-                        v-model="currentRedisData.stringKey"
-                        placeholder="KeyName"
-                        size="small"
-                      >
-                        <template #prefix>
-                          <div class="string-tab-label">
-                            {{ currentRedisData.tabType.toUpperCase() }}
-                          </div>
-                        </template>
-                        <template #suffix>
-                          <el-button
-                            link
-                            type="primary"
-                            :icon="RefreshRight"
-                            title="刷新"
-                            @click="handleRefreshRedisData"
-                          />
-                          <el-button
-                            link
-                            type="primary"
-                            :icon="DocumentCopy"
-                            title="复制key"
-                            @click="handleCopyKey(currentRedisData)"
-                          />
-                        </template>
-                      </el-input>
-                      <el-tooltip
-                        v-if="currentRedisData.ttl < 0"
-                        effect="light"
-                        size="large"
-                        class="ml-5px cursor-default"
-                        content="过期时间"
-                      >
-                        <el-button class="ml-5px color-primary cursor-default">
-                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-                          永久
-                        </el-button>
-                      </el-tooltip>
-                      <el-tooltip v-else effect="light" content="过期时间" placement="top-start">
-                        <el-button class="ml-5px color-primary cursor-default">
-                          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-                          {{ currentRedisData.ttl }}s
-                        </el-button>
-                      </el-tooltip>
-                    </div>
-
-                    <div class="list-editor-field">
-                      <!-- 表格 -->
-                      <el-table
-                        :data="currentRedisData.listItems || []"
-                        class="list-table"
-                        border
-                        stripe
-                        size="small"
-                      >
-                        <el-table-column prop="id" label="#" width="80" align="center">
-                          <template #default="{ $index }">
-                            {{ $index + 1 }}
-                          </template>
-                        </el-table-column>
-                        <el-table-column
-                          v-if="currentRedisData.tabType === 'hash'"
-                          prop="key"
-                          label="键"
-                          width="auto"
-                        >
-                          <template #default="{ row }">
-                            <span>{{ row.key }}</span>
-                          </template>
-                        </el-table-column>
-                        <el-table-column prop="value" label="值" min-width="200">
-                          <template #default="{ row }">
-                            <span>{{ row.value }}</span>
-                          </template>
-                        </el-table-column>
-                        <el-table-column
-                          v-if="currentRedisData.tabType === 'zset'"
-                          prop="score"
-                          label="分数"
-                          width="auto"
-                          align="center"
-                        >
-                          <template #default="{ row }">
-                            <span>{{ row.score }}</span>
-                          </template>
-                        </el-table-column>
-                      </el-table>
-                    </div>
-                  </div>
-                </div>
+                <RedisDataView
+                  v-if="currentRedisData"
+                  :redis-data="currentRedisData"
+                  @refresh="handleRefreshRedisData"
+                  @copy-key="() => currentRedisData && handleCopyKey(currentRedisData)"
+                  @copy-value="() => currentRedisData && handleCopyValue(currentRedisData)"
+                />
 
                 <!-- Tab页面 -->
                 <div v-else-if="activeTabs.length > 0" class="tab-container">
@@ -284,11 +68,10 @@
                     >
                       <!-- 打开表：el-table表格（支持多单元格选择） -->
                       <div v-if="tab.tabType === 'open'" class="open-table-wrapper">
-                        <div v-if="selectedTemplateInfo?.type === 2" class="table-header">
+                        <div class="table-header">
                           <div class="table-name">{{ getTableDisplayName(tab) }}</div>
 
                           <el-date-picker
-                            v-if="selectedTemplateInfo?.type === 2"
                             v-model="dateRange"
                             type="datetimerange"
                             range-separator="至"
@@ -299,7 +82,12 @@
                             style="max-width: 400px"
                             @change="handleDateRangeChange"
                           />
-                          <el-button type="primary" plain @click="handleTableSearch(tab)">
+                          <el-button
+                            type="primary"
+                            plain
+                            size="small"
+                            @click="handleTableSearch(tab)"
+                          >
                             搜索
                           </el-button>
                           <div class="table-actions" style="display: none">
@@ -339,52 +127,16 @@
                           @mouseleave="handleTableMouseLeave(tab.id)"
                         >
                           <!-- 固定表头 -->
-                          <div
-                            :ref="(el) => setHeaderRef(el as HTMLElement | null, tab.id)"
-                            class="custom-table-header-wrapper"
-                            :class="{
-                              'has-data': getTableOpenData(tab.id)?.length > 0,
-                              'no-data':
-                                !getTableOpenData(tab.id) || getTableOpenData(tab.id).length === 0,
-                            }"
-                          >
-                            <table class="custom-table" :data-tab-id="tab.id">
-                              <thead>
-                                <tr>
-                                  <th
-                                    v-for="(column, colIndex) in getExcelColumns(tab.id)"
-                                    :key="column.prop"
-                                    :data-col-index="colIndex"
-                                  >
-                                    <div
-                                      class="table-header-cell"
-                                      style="cursor: pointer"
-                                      @dblclick.stop="
-                                        handleHeaderDoubleClick(column, tab.id, 'open')
-                                      "
-                                    >
-                                      <div class="header-name">
-                                        <div class="header-tag flex">
-                                          <div>{{ column.name }}</div>
-                                          <div
-                                            v-if="column.isTag"
-                                            class="i-svg:tagName w-[15px] h-[15px] ml-[5px]"
-                                            color="#606266"
-                                          ></div>
-                                          <div
-                                            v-if="column.isKey"
-                                            class="i-svg:table-key w-[15px] h-[15px] ml-[5px]"
-                                            color="#606266"
-                                          ></div>
-                                        </div>
-                                        <div class="header-type">{{ column.type }}</div>
-                                      </div>
-                                    </div>
-                                  </th>
-                                </tr>
-                              </thead>
-                            </table>
-                          </div>
+                          <TableHeader
+                            :columns="getExcelColumns(tab.id)"
+                            :tab-id="tab.id"
+                            :has-data="(getTableOpenData(tab.id)?.length || 0) > 0"
+                            table-type="open"
+                            @header-ref="(el) => setHeaderRef(el, tab.id)"
+                            @header-double-click="
+                              (column, colIndex) => handleHeaderDoubleClick(column, tab.id, 'open')
+                            "
+                          />
                           <!-- 可滚动的表体 -->
                           <CustomDataTable
                             :tab-id="tab.id"
@@ -402,6 +154,14 @@
                             @row-double-click="(row) => handleRowDoubleClick(row, tab.id, 'open')"
                             @body-ref="(el) => setBodyRef(el, tab.id)"
                             @scroll="(event) => handleCustomTableScroll(event, tab.id)"
+                            @view-realtime-data="
+                              (row, rowIndex, column) =>
+                                handleViewRealtimeData(row, rowIndex, column)
+                            "
+                            @view-history-data="
+                              (row, rowIndex, column) =>
+                                handleViewHistoryData(row, rowIndex, column, tab.id)
+                            "
                           />
                         </div>
                         <!-- 分页组件 -->
@@ -668,7 +428,7 @@
 
                 <!-- 空状态 -->
                 <div v-else class="empty-state">
-                  <el-empty description="请选择左侧的树节点进行编辑" />
+                  <el-empty description="请选择左侧的树节点进行编辑" :image-size="100" />
                 </div>
               </div>
             </SplitArea>
@@ -684,6 +444,14 @@
     />
     <!-- 表头信息弹窗 -->
     <HeaderInfoDialog v-model="headerInfoDialogVisible" :header-data="currentHeaderData" />
+    <!-- 数据查看弹窗 -->
+    <DataViewDialog
+      :visible="dataViewDialogVisible"
+      :data-type="dataViewDialogType"
+      :tsdb-params="dataViewTsdbParams"
+      :redis-params="dataViewRedisParams"
+      @update:visible="dataViewDialogVisible = $event"
+    />
   </div>
 </template>
 
@@ -691,8 +459,7 @@
 import { ref, onMounted, computed, reactive, nextTick, onUnmounted, watch } from "vue";
 import { showNotification } from "@/utils/notification";
 import { getFieldTypeName } from "@/utils/dataType";
-import { Plus, Delete, DocumentCopy, RefreshRight } from "@element-plus/icons-vue";
-import TemplateAPI from "@/api/resource/template.api";
+import { Plus, Delete } from "@element-plus/icons-vue";
 import TenantAPI from "@/api/system/tenant.api";
 import DeviceAPI from "@/api/device/device.api";
 import Pagination from "@/components/Pagination/index.vue";
@@ -701,6 +468,10 @@ import CustomDataTable from "./components/CustomDataTable.vue";
 import RowInfoDialog from "./components/RowInfoDialog.vue";
 import HeaderInfoDialog from "./components/HeaderInfoDialog.vue";
 import DataTree from "./components/DataTree.vue";
+import DataViewDialog from "./components/DataViewDialog.vue";
+import SearchFilter from "./components/SearchFilter.vue";
+import RedisDataView from "./components/RedisDataView.vue";
+import TableHeader from "./components/TableHeader.vue";
 import type {
   TreeNode,
   QueryColumn,
@@ -723,8 +494,29 @@ const currentRedisData = ref<TabItem | null>(null);
 // 搜索条件相关
 const selectedTenant = ref<string | number | undefined>();
 const selectedDevice = ref<string | number | undefined>();
-const selectedTemplate = ref<string | undefined>(); // 存储模板名字，用于显示
-const selectedTemplateInfo = ref<{ type: number; name: string } | undefined>(); // 存储完整的模板信息
+const selectedProject = ref<string | undefined>(); // 选中的项目名称
+const selectedTemplateInfo = ref<{ type: number; name: string } | undefined>(); // 存储完整的模板信息（包含 name 和 type）
+
+// 计算属性：从 selectedTemplateInfo 中获取模板名称，用于绑定到选择器
+const selectedTemplate = computed({
+  get: () => selectedTemplateInfo.value?.name,
+  set: (value: string | undefined) => {
+    if (value) {
+      // 从 templateOptions 中查找对应的模板信息
+      const template = templateOptions.value.find((item) => item.name === value);
+      if (template) {
+        selectedTemplateInfo.value = {
+          type: template.type,
+          name: template.name,
+        };
+      }
+    } else {
+      selectedTemplateInfo.value = undefined;
+    }
+  },
+});
+// 项目模板映射：key 是项目名称，value 是模板信息对象数组（包含 name 和 type）
+const projectTemplateMap = ref<Record<string, Array<{ name: string; type: number }>>>({});
 const dateRange = ref<any>(null);
 const startTime = ref<string>("");
 const endTime = ref<string>("");
@@ -732,9 +524,34 @@ const endTime = ref<string>("");
 // 选择器选项数据
 const tenantOptions = ref<Array<{ label: string; value: string | number }>>([]);
 const deviceOptions = ref<Array<{ label: string; value: string | number }>>([]);
+//项目信息
+const projectsOptions = ref<Array<{ label: string; value: string | number }>>([]);
 const templateOptions = ref<Array<{ label: string; value: string; type: number; name: string }>>(
   []
 );
+
+// 获取库类型名称
+function getTemplateTypeName(type: number): string {
+  const typeMap: Record<number, string> = {
+    1: "关系数据库",
+    2: "时序数据库",
+    3: "缓存库",
+  };
+  return typeMap[type] || "未知类型";
+}
+
+// 清空项目和模板相关状态
+function clearProjectAndTemplateState(clearAll: boolean = false) {
+  if (clearAll) {
+    // 清空所有状态（包括选项列表和映射）
+    projectsOptions.value = [];
+    projectTemplateMap.value = {};
+  }
+  // 清空选择状态
+  selectedProject.value = undefined;
+  selectedTemplateInfo.value = undefined;
+  templateOptions.value = [];
+}
 
 // 加载租户选项
 async function loadTenantOptions() {
@@ -776,35 +593,11 @@ async function loadDeviceOptions(tenantId?: string | number) {
   }
 }
 
-// 加载模板选项
-async function loadTemplateOptions(deviceId?: string | number) {
-  if (!deviceId) {
-    templateOptions.value = [];
-    return;
-  }
-  try {
-    const res = await TemplateAPI.getDeviceBindInfo({
-      deviceId: String(deviceId),
-    });
-    if (res?.templates && res.templates.length > 0) {
-      templateOptions.value = res.templates.map((item: any) => ({
-        label: item.name,
-        value: item.name, // 使用名字作为 value
-        type: item.type,
-        name: item.name,
-      }));
-    }
-  } catch (error) {
-    console.error("加载模板选项失败:", error);
-  }
-}
-
 // 租户选择变化
 function handleTenantChange(value: string | number | undefined) {
   selectedTenant.value = value;
   // 清空设备和模板选择
   selectedDevice.value = undefined;
-  selectedTemplate.value = undefined;
   selectedTemplateInfo.value = undefined;
   deviceOptions.value = [];
   templateOptions.value = [];
@@ -818,17 +611,80 @@ function handleTenantChange(value: string | number | undefined) {
 function handleDeviceChange(value: string | number | undefined) {
   selectedDevice.value = value;
   // 清空模板选择
-  selectedTemplate.value = undefined;
   selectedTemplateInfo.value = undefined;
   templateOptions.value = [];
   // 加载模板选项
   if (value) {
-    loadTemplateOptions(value);
+    //加载设备的项目和模板信息
+    loadProjectAndTemplateInfo(value);
+  }
+}
+
+// 加载设备的项目和模板信息
+async function loadProjectAndTemplateInfo(deviceId?: string | number) {
+  if (!deviceId) {
+    return;
+  }
+  try {
+    const res = await DeviceAPI.getDeviceBindProjectAndTemplate({
+      deviceId: String(deviceId),
+    });
+    // 所以需要遍历res.projects 里面的每个项目，每个项目都有templates 数组，数组里面的每个元素都是模板信息对象（包含 name 和 type）
+    if (res?.projects && res.projects.length > 0) {
+      // 构建项目选项
+      projectsOptions.value = res.projects.map((item: any) => ({
+        label: item.name,
+        value: item.name,
+      }));
+
+      // 遍历每个项目，存储项目名称到模板信息对象数组的映射
+      const templateMap: Record<string, Array<{ name: string; type: number }>> = {};
+      res.projects.forEach((project: any) => {
+        if (project.name && project.templates && Array.isArray(project.templates)) {
+          // 存储完整的模板信息（包含 name 和 type）
+          templateMap[project.name] = project.templates.map((template: any) => ({
+            name: template.name || "",
+            type: template.type || 0,
+          }));
+        }
+      });
+      projectTemplateMap.value = templateMap;
+
+      // 清空当前选择和模板选项
+      clearProjectAndTemplateState(false);
+    } else {
+      // 如果没有项目数据，清空相关状态
+      clearProjectAndTemplateState(true);
+    }
+  } catch (error) {
+    console.error("加载设备的项目和模板信息失败:", error);
+    // 出错时清空相关状态
+    clearProjectAndTemplateState(true);
+  }
+}
+
+// 项目选择变化
+function handleProjectChange(value: string | undefined) {
+  selectedProject.value = value;
+  // 如果选择了项目，从映射中获取对应的模板列表
+  if (value && projectTemplateMap.value[value]) {
+    const templates = projectTemplateMap.value[value];
+    // 直接从映射中获取模板信息（已经包含 name 和 type）
+    templateOptions.value = templates.map((template) => {
+      const typeName = getTemplateTypeName(template.type);
+      return {
+        label: `${template.name}（${typeName}）`,
+        value: template.name,
+        type: template.type,
+        name: template.name,
+      };
+    });
   }
 }
 
 // 模板选择变化
 function handleTemplateChange(value: string | undefined) {
+  // 使用计算属性的 setter 来更新 selectedTemplateInfo
   selectedTemplate.value = value;
 
   // 清空所有已打开的 tab 页面，因为模板已切换
@@ -863,23 +719,12 @@ function handleTemplateChange(value: string | undefined) {
     });
   });
 
-  // 根据名字找到对应的模板信息
-  if (value) {
-    const template = templateOptions.value.find((item) => item.name === value);
-    if (template) {
-      selectedTemplateInfo.value = {
-        type: template.type,
-        name: template.name,
-      };
-      // 如果不是 type 2，清空时间范围
-      if (template.type !== 2) {
-        dateRange.value = null;
-        startTime.value = "";
-        endTime.value = "";
-      }
-    }
-  } else {
-    selectedTemplateInfo.value = undefined;
+  // 如果不是 type 2，清空时间范围
+  if (selectedTemplateInfo.value && selectedTemplateInfo.value.type !== 2) {
+    dateRange.value = null;
+    startTime.value = "";
+    endTime.value = "";
+  } else if (!selectedTemplateInfo.value) {
     dateRange.value = null;
     startTime.value = "";
     endTime.value = "";
@@ -894,7 +739,6 @@ function handleDateRangeChange(value: any) {
     const end = new Date(value[1]).toISOString();
     startTime.value = start;
     endTime.value = end;
-    console.log("时间范围:", { startTime: start, endTime: end });
   } else {
     startTime.value = "";
     endTime.value = "";
@@ -912,6 +756,10 @@ async function handleSearch() {
   }
   if (!selectedDevice.value) {
     showNotification("请选择设备", { type: "warning" });
+    return;
+  }
+  if (!selectedProject.value) {
+    showNotification("请选择项目", { type: "warning" });
     return;
   }
   if (!selectedTemplateInfo.value) {
@@ -953,6 +801,7 @@ async function handleSearch() {
   const tree = await DeviceAPI.getDeviceTreeByTemplateNameAndDeviceId({
     deviceId: String(selectedDevice.value),
     templateName: selectedTemplateInfo.value?.name || "",
+    projectName: selectedProject.value || "",
   });
   //tree.fieldsMap 存的是当前表的字段map
   //tree.fieldsMap 是一个对象，遍历这个对象，key是id ,value 取fields openTableHeaderMap
@@ -1089,7 +938,6 @@ async function handleSearch() {
   });
 }
 const queryCounter = ref(0); // 查询页面计数器
-// 按 tab 维护选中行
 
 // 树形数据
 const treeData = ref<TreeNode[]>([]);
@@ -1127,6 +975,31 @@ const currentRowPrimaryKeys = ref<Set<string>>(new Set()); // 存储主键字段
 // 表头信息弹窗相关
 const headerInfoDialogVisible = ref(false);
 const currentHeaderData = ref<Record<string, any>>({});
+
+// 数据查看弹窗相关
+const dataViewDialogVisible = ref(false);
+const dataViewDialogType = ref<"tsdb" | "redis">("tsdb");
+const dataViewTsdbParams = ref<
+  | {
+      dataId: string;
+      columnName?: string;
+      rowData?: any;
+      deviceId?: string;
+      defaultDateRange?: [Date, Date] | null;
+      filterStr?: string; // 过滤字符串，格式：字段名=字段值
+    }
+  | undefined
+>(undefined);
+const dataViewRedisParams = ref<
+  | {
+      dataId: string;
+      deviceId?: string;
+      keyName: string;
+      columnName?: string;
+      rowData?: any;
+    }
+  | undefined
+>(undefined);
 
 // 右键菜单
 const contextMenu = reactive({
@@ -1233,7 +1106,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
 
   try {
     let response: any;
-
+    console.log(templateType, "templateType----");
     switch (templateType) {
       case 1: // 关系数据库
         response = await DeviceAPI.getRdbData(baseParams);
@@ -1790,7 +1663,7 @@ const getDisplayName = (node: TreeNode) => {
   return name;
 };
 
-// 获取打开表数据（Excel风格）
+// 获取打开表数据
 const getTableOpenData = (tabId: string) => {
   return openTableDataMap.value[tabId] || [];
 };
@@ -1907,10 +1780,6 @@ const handleResize = () => {
 const getExcelColumns = (tabId: string) => {
   const tab = activeTabs.value.find((t) => t.id === tabId);
   if (!tab) return [];
-
-  // 从表节点中获取字段信息作为列
-  // const node = findNodeById(treeData.value, tab.id);
-  console.log(tabId, openTableHeaderMap.value[tabId], "表的字段信息节点");
   if (!openTableHeaderMap.value[tabId]) return [];
 
   return openTableHeaderMap.value[tabId].map((field: TableField) => {
@@ -1930,6 +1799,11 @@ const getExcelColumns = (tabId: string) => {
       isKey: field.isKey,
       isNullable: field.isNullable,
       isTag: field.isTag,
+      hasMapping: field.hasMapping,
+      cdbDataId: field.cdbDataId,
+      cdbKeyPattern: field.cdbKeyPattern,
+      tsdbDataId: field.tsdbDataId,
+      tsdbFieldName: field.tsdbFieldName,
     };
   });
 };
@@ -2188,6 +2062,53 @@ const handleRowDoubleClick = (row: any, tabId: string, tableType: "open" | "quer
   currentRowData.value = displayData;
   currentRowPrimaryKeys.value = primaryKeys;
   rowInfoDialogVisible.value = true;
+};
+
+// 处理查看实时数据
+const handleViewRealtimeData = (row: any, rowIndex: number, column: any) => {
+  // 获取 dataId（从 tab 的 id 或相关数据中获取）
+  const dataId = column?.cdbDataId;
+  // 缓存库
+  dataViewDialogType.value = "redis";
+  dataViewRedisParams.value = {
+    dataId,
+    deviceId: selectedDevice.value ? String(selectedDevice.value) : undefined,
+    keyName: "",
+    columnName: column.name || column.prop,
+    rowData: row,
+  };
+
+  dataViewDialogVisible.value = true;
+};
+
+// 处理查看历史数据
+const handleViewHistoryData = (row: any, rowIndex: number, column: any, tabId: string) => {
+  console.log(row, rowIndex, column, tabId, "row, rowIndex, column, tabId");
+
+  // 获取 dataId
+  const dataId = column?.tsdbDataId;
+  // 构建过滤字符串：字段名=字段值（与 Redis 的 keyPattern 格式一致）
+  const columnName = column.name || column.prop;
+  const columnValue = row[columnName] || row[column.prop];
+  const filterStr =
+    columnName && columnValue !== undefined && columnValue !== null
+      ? `${columnName}=${columnValue}`
+      : undefined;
+
+  // 时序数据库（历史数据也是时序数据库，只是时间范围不同）
+  dataViewDialogType.value = "tsdb";
+  dataViewTsdbParams.value = {
+    dataId,
+    columnName,
+    rowData: row,
+    deviceId: selectedDevice.value ? String(selectedDevice.value) : undefined,
+    // 如果有 dateRange 值，传递作为默认值
+    defaultDateRange: dateRange.value ? (dateRange.value as [Date, Date]) : undefined,
+    // 传递过滤字符串
+    filterStr,
+  };
+
+  dataViewDialogVisible.value = true;
 };
 
 // 处理表头双击事件

@@ -159,6 +159,14 @@ const DeviceAPI = {
       data,
     });
   },
+  //获取设备绑定的项目及模板信息
+  getDeviceBindProjectAndTemplate(data: any) {
+    return request<any, any>({
+      url: `/gtw/dbres/bind/projects`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export interface DevicePageQuery extends PageQuery {
