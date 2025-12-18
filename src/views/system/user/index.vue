@@ -106,6 +106,11 @@
             </template>
           </el-table-column>
           <el-table-column label="创建时间" align="center" prop="createdAt" min-width="180" />
+          <el-table-column label="认证方式" align="center" prop="authMethod" min-width="200">
+            <template #default="scope">
+              {{ getAuthMethodName(scope.row.authMethod) }}
+            </template>
+          </el-table-column>
           <el-table-column label="操作" fixed="right" width="220">
             <template #default="scope">
               <el-button
@@ -266,6 +271,16 @@
             :inactive-value="0"
           />
         </el-form-item>
+
+        <el-form-item label="认证方式" prop="authMethod">
+          <el-select v-model="formData.authMethod" placeholder="请选择认证方式" style="width: 100%">
+            <el-option label="用户名密码（不开启二次认证）" :value="0" />
+            <el-option label="手机号密码（不开启二次认证）" :value="1" />
+            <el-option label="邮箱密码（不开启二次认证）" :value="2" />
+            <el-option label="邮箱验证（开启二次认证）" :value="3" />
+            <el-option label="短信验证（开启二次认证）" :value="4" />
+          </el-select>
+        </el-form-item>
       </el-form>
 
       <template #footer>
@@ -334,6 +349,7 @@ const formData = reactive<
   roleId: undefined,
   orgId: [],
   confirmPassword: "",
+  authMethod: 0, // 默认不开启
 });
 
 // 判断当前选择的角色是否是特殊角色（超级管理员、运维管理员）
@@ -392,6 +408,7 @@ const rules = computed(() => ({
   roleId: requiredRule("角色必选"),
   // 特殊角色不需要选择租户
   tenantId: isSpecialRole.value ? [] : requiredRule("租户必选"),
+  authMethod: requiredRule("认证方式必选"),
 }));
 
 // 选中的用户ID
@@ -415,6 +432,21 @@ function isCurrentUser(userId: string | undefined): boolean {
   const userInfo = Storage.get<UserInfo>("userInfo");
   if (!userInfo) return false;
   return userId === userInfo.id;
+}
+
+// 获取认证方式名称
+function getAuthMethodName(authMethod: number | undefined): string {
+  if (authMethod === undefined || authMethod === null) {
+    return "用户名密码（不开启二次认证）";
+  }
+  const authMethodMap: Record<number, string> = {
+    0: "用户名密码（不开启二次认证）",
+    1: "手机号密码（不开启二次认证）",
+    2: "邮箱密码（不开启二次认证）",
+    3: "邮箱验证（开启二次认证）",
+    4: "短信验证（开启二次认证）",
+  };
+  return authMethodMap[authMethod] || "用户名密码（不开启二次认证）";
 }
 
 // 获取数据
@@ -508,6 +540,7 @@ async function handleOpenDialog(row?: UserForm) {
       enable: row.enable,
       roleId: row.roleId?.toString(), // 转换为字符串以匹配下拉框的value类型
       tenantId, // 处理 0 值，避免显示 "0"
+      authMethod: row.authMethod !== undefined ? row.authMethod : 0, // 回填认证方式，默认0
       // 编辑时不回填密码
       password: undefined,
       confirmPassword: undefined,
@@ -523,6 +556,7 @@ async function handleOpenDialog(row?: UserForm) {
       enable: 1,
       roleId: undefined,
       tenantId: undefined,
+      authMethod: 0, // 新增时默认不开启
       password: undefined,
       confirmPassword: undefined,
     });
@@ -541,6 +575,7 @@ function handleDialogClosed() {
   formData.id = undefined;
   formData.enable = 1;
   formData.orgId = [];
+  formData.authMethod = 0;
 }
 
 // 提交用户表单（防抖）

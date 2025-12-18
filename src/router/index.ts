@@ -154,7 +154,7 @@ export const constantRoutes: RouteRecordRaw[] = [
 
 const basePath = qiankunWindow.__POWERED_BY_QIANKUN__
   ? "/cloud/Apex"
-  : import.meta.env.VITE_BASE_PATH || "/Apex";
+  : import.meta.env.VITE_BASE_PATH;
 const router = createRouter({
   history: createWebHistory(basePath),
   routes: [...constantRoutes],

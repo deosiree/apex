@@ -546,9 +546,9 @@ async function handleSubmit() {
 
   :deep(.el-transfer-panel__item) {
     padding-left: 0px;
-    .el-checkbox {
-      margin-right: 0 !important;
-    }
+  }
+  :deep(el-transfer-panel__item) .el-checkbox {
+    margin-right: 0 !important;
   }
 }
 </style>
