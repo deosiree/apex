@@ -14,7 +14,6 @@
                 placeholder="请选择审计事件"
                 clearable
                 class="search-select"
-                size="small"
               >
                 <el-option
                   v-for="item in eventOptions"
@@ -32,7 +31,6 @@
                 placeholder="请选择审计级别"
                 clearable
                 class="search-select"
-                size="small"
               >
                 <el-option
                   v-for="item in levelOptions"
@@ -48,16 +46,14 @@
                 range-separator="至"
                 start-placeholder="开始时间"
                 end-placeholder="结束时间"
-                size="small"
               />
               <!-- 关键字输入框 -->
               <el-input
                 v-model="queryParams.keyWord"
-                placeholder="请输入关键字进行查询"
+                placeholder="请输入关键字查询"
                 maxlength="256"
                 clearable
                 class="search-select"
-                size="small"
                 @keyup.enter="handleQuery"
               />
             </div>

@@ -3,14 +3,13 @@
     <el-card shadow="hover" class="data-table">
       <div class="data-table__toolbar">
         <div class="flex-y-center" style="font-size: 14px">边端设备型号列表</div>
-        <div class="data-table__toolbar--actions">
+        <div class="data-table__toolbar--tools flex-items-center">
           <el-input
             v-model="queryParams.keyword"
             placeholder="请输入关键字进行查询"
             maxlength="256"
             clearable
             class="mr-12px"
-            size="small"
             @keyup.enter.prevent="handleQuery"
           />
           <el-button icon="search" size="small" plain type="primary" @click="handleQuery">
