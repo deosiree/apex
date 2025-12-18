@@ -312,6 +312,8 @@ export interface UserPageVO {
   userId?: string;
   roleId?: number;
   tenantId?: string;
+  /** 认证方式(0,1:不开启;3:邮箱验证;4:短信验证) */
+  authMethod?: number;
 }
 
 /** 用户表单类型 */
@@ -339,6 +341,8 @@ export interface UserForm {
   password?: string; //密码
   tenantId?: string;
   roleId?: number | undefined;
+  /** 认证方式(0,1:不开启;3:邮箱验证;4:短信验证) */
+  authMethod?: number;
 }
 
 /** 个人中心用户信息 */
