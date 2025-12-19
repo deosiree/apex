@@ -132,9 +132,14 @@ const handleCellContextMenu = (event: MouseEvent, row: any, rowIndex: number, co
     x: event.clientX,
     y: event.clientY,
   };
+  console.log(currentContextData.value, "currentContextData", rowIndex, column);
 
   // 显示菜单
-  contextMenuVisible.value = true;
+  if (column.hasMapping === true) {
+    contextMenuVisible.value = true;
+  } else {
+    contextMenuVisible.value = false;
+  }
 
   // 确保菜单在视口内
   nextTick(() => {

@@ -2092,7 +2092,7 @@ const handleViewHistoryData = (row: any, rowIndex: number, column: any, tabId: s
   const columnValue = row[columnName] || row[column.prop];
   const filterStr =
     columnName && columnValue !== undefined && columnValue !== null
-      ? `${column.tsdbFieldName || columnName}=${columnValue}`
+      ? `${column.tsdbFieldName || columnName}='${columnValue}'`
       : undefined;
 
   // 时序数据库（历史数据也是时序数据库，只是时间范围不同）
