@@ -67,6 +67,16 @@
             </el-button>
             <el-button
               v-if="scope.row.roleName !== '超级管理员'"
+              type="primary"
+              icon="bell"
+              link
+              size="small"
+              @click="handleOpenSubscribe(scope.row)"
+            >
+              告警订阅
+            </el-button>
+            <el-button
+              v-if="scope.row.roleName !== '超级管理员'"
               v-hasPerm="'sys:role:delete'"
               type="danger"
               size="small"
@@ -133,6 +143,8 @@
       :menu-options="menuPermOptions"
       @submit="handlePermissionSubmit"
     />
+    <!-- 告警订阅 -->
+    <AlarmSubscribeDialog ref="subscribeDialogRef" />
   </div>
 </template>
 
@@ -338,7 +350,12 @@ function handlePermissionSubmit(data: PermissionSubmitData) {
       loading.value = false;
     });
 }
-
+/*************************** 告警订阅 start ***************************/
+const subscribeDialogRef = ref();
+const handleOpenSubscribe = (row: any) => {
+  subscribeDialogRef.value.open("role", row);
+};
+/*************************** 告警订阅 end ***************************/
 onMounted(() => {
   handleQuery();
 });

@@ -66,6 +66,22 @@ const AlarmAPI = {
       data,
     });
   },
+  // 查询订阅情况
+  querySub(data: any) {
+    return request<any, any>({
+      url: `${ALARM_BASE_URL}/forward/query`,
+      method: "post",
+      data,
+    });
+  },
+  // 更新订阅情况
+  updateSub(data: any) {
+    return request<any, any>({
+      url: `${ALARM_BASE_URL}/forward/update`,
+      method: "post",
+      data,
+    });
+  },
 };
 
 export interface DevicePageQuery extends PageQuery {
@@ -103,4 +119,10 @@ export interface DeviceForm {
   batchDevices?: DeviceForm[];
   autoDeviceKey?: boolean;
 }
+
+export enum RECEIVER_TYPE {
+  "USER" = 1,
+  "ROLE" = 2,
+}
+
 export default AlarmAPI;

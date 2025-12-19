@@ -4,6 +4,7 @@
     :title="dialogTitle"
     width="600px"
     :close-on-click-modal="false"
+    draggable
     @closed="handleClosed"
   >
     <el-form ref="formRef" :model="formData" :rules="rules" label-width="120px">

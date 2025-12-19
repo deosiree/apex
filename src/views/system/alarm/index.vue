@@ -112,7 +112,10 @@
               添加告警项
             </el-button>
 
-            <el-button v-else link type="primary" size="small">订阅查看</el-button>
+            <el-button v-else link type="primary" size="small" @click="handleViewSubscribe(row)">
+              <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
+              订阅查看
+            </el-button>
 
             <el-tooltip
               :disabled="!(row.isGroup && row.children?.length > 0)"
@@ -150,6 +153,7 @@
       :alarm-group="alarmGroup"
       @refresh="handleRefreshAll"
     />
+    <SubscribeViewDialog ref="subscribeRef" />
   </div>
 </template>
 <script setup lang="ts">
@@ -293,7 +297,16 @@ const fetchData = async () => {
     loading.value = false;
   }
 };
-
+/*************************** 订阅查看 start ***************************/
+const subscribeRef = ref();
+const handleViewSubscribe = (row: any) => {
+  // 传递行数据，以及等级的显示名称和样式类型
+  subscribeRef.value.open(row, {
+    name: getLevelName(row.level),
+    type: getLevelTagType(row.level),
+  });
+};
+/*************************** 订阅查看 end ***************************/
 onMounted(async () => {
   handleRefreshAll();
 });

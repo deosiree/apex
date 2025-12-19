@@ -71,7 +71,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: "/Apex/system/alarmConfig",
         name: "AlarmConfig",
         component: () => import("@/views/system/alarm/index.vue"),
-        meta: { title: "告警配置", isInSiderMenu: true, icon: "el-icon-BellFilled" },
+        meta: { title: "告警配置", isInSiderMenu: true, icon: "el-icon-Bell" },
       },
     ],
   },

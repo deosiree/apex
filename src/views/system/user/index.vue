@@ -151,6 +151,16 @@
               </el-button>
               <el-button
                 v-if="!isCurrentUser(scope.row.id)"
+                type="primary"
+                icon="bell"
+                link
+                size="small"
+                @click="handleOpenSubscribe(scope.row)"
+              >
+                告警订阅
+              </el-button>
+              <el-button
+                v-if="!isCurrentUser(scope.row.id)"
                 v-hasPerm="'sys:user:delete'"
                 type="danger"
                 icon="delete"
@@ -292,6 +302,8 @@
     </el-dialog>
     <!-- 用户导入 -->
     <UserImport v-model="importDialogVisible" @import-success="handleQuery()" />
+    <!-- 告警订阅 -->
+    <AlarmSubscribeDialog ref="subscribeDialogRef" />
   </div>
 </template>
 
@@ -689,7 +701,12 @@ function handleDelete(id?: number) {
 //     window.URL.revokeObjectURL(downloadUrl);
 //   });
 // }
-
+/*************************** 告警订阅 start ***************************/
+const subscribeDialogRef = ref();
+const handleOpenSubscribe = (row: any) => {
+  subscribeDialogRef.value.open("user", row);
+};
+/*************************** 告警订阅 end ***************************/
 onMounted(async () => {
   // 获取当前用户信息
   try {
