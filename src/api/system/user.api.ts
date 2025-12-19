@@ -304,7 +304,7 @@ export interface UserPageVO {
   /** 用户昵称 */
   nickname?: string;
   /** 角色名称，多个使用英文逗号(,)分割 */
-  roleNames?: string;
+  roleName?: string;
   /** 用户状态(1:启用;0:禁用) */
   status?: number;
   /** 用户名 */

@@ -106,15 +106,17 @@
             </template>
           </el-table-column>
           <el-table-column label="创建时间" align="center" prop="createdAt" min-width="180" />
-          <el-table-column label="认证方式" align="center" prop="authMethod" min-width="200">
+          <el-table-column label="二次认证方式" align="center" prop="authMethod" min-width="200">
             <template #default="scope">
               {{ getAuthMethodName(scope.row.authMethod) }}
             </template>
           </el-table-column>
-          <el-table-column label="操作" fixed="right" width="220">
+          <el-table-column label="操作" fixed="right" min-width="220">
             <template #default="scope">
               <el-button
-                v-if="scope.row.enable === 1 && !isCurrentUser(scope.row.id)"
+                v-if="
+                  scope.row.enable === 1 && !isCurrentUser(scope.row.id) && !isSuperAdmin(scope.row)
+                "
                 v-hasPerm="'sys:user:lock'"
                 type="primary"
                 size="small"
@@ -125,7 +127,9 @@
                 <span>禁用用户</span>
               </el-button>
               <el-button
-                v-if="scope.row.enable === 0 && !isCurrentUser(scope.row.id)"
+                v-if="
+                  scope.row.enable === 0 && !isCurrentUser(scope.row.id) && !isSuperAdmin(scope.row)
+                "
                 v-hasPerm="'sys:user:unlock'"
                 type="primary"
                 size="small"
@@ -139,7 +143,7 @@
                 <span>启用用户</span>
               </el-button>
               <el-button
-                v-if="!isCurrentUser(scope.row.id)"
+                v-if="!isSuperAdmin(scope.row) || isCurrentUser(scope.row.id)"
                 v-hasPerm="'sys:user:edit'"
                 type="primary"
                 icon="edit"
@@ -160,7 +164,7 @@
                 告警订阅
               </el-button>
               <el-button
-                v-if="!isCurrentUser(scope.row.id)"
+                v-if="!isCurrentUser(scope.row.id) && !isSuperAdmin(scope.row)"
                 v-hasPerm="'sys:user:delete'"
                 type="danger"
                 icon="delete"
@@ -198,7 +202,7 @@
         ref="userFormRef"
         :model="formData"
         :rules="rules"
-        label-width="80px"
+        label-width="120px"
         :validate-on-rule-change="false"
       >
         <el-form-item label="用户名" prop="userName">
@@ -282,13 +286,11 @@
           />
         </el-form-item>
 
-        <el-form-item label="认证方式" prop="authMethod">
-          <el-select v-model="formData.authMethod" placeholder="请选择认证方式" style="width: 100%">
-            <el-option label="用户名密码（不开启二次认证）" :value="0" />
-            <el-option label="手机号密码（不开启二次认证）" :value="1" />
-            <el-option label="邮箱密码（不开启二次认证）" :value="2" />
-            <el-option label="邮箱验证（开启二次认证）" :value="3" />
-            <el-option label="短信验证（开启二次认证）" :value="4" />
+        <el-form-item label="二次认证方式" prop="authMethod">
+          <el-select v-model="formData.authMethod" placeholder="请选择二次认证方式">
+            <el-option label="无" :value="0" />
+            <el-option label="邮箱验证" :value="3" />
+            <el-option label="短信验证" :value="4" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -446,19 +448,22 @@ function isCurrentUser(userId: string | undefined): boolean {
   return userId === userInfo.id;
 }
 
+// 判断是否是超级管理员（根据用户名判断）
+function isSuperAdmin(row: UserPageVO): boolean {
+  return row.userName === "超级管理员";
+}
+
 // 获取认证方式名称
 function getAuthMethodName(authMethod: number | undefined): string {
   if (authMethod === undefined || authMethod === null) {
-    return "用户名密码（不开启二次认证）";
+    return "无";
   }
   const authMethodMap: Record<number, string> = {
-    0: "用户名密码（不开启二次认证）",
-    1: "手机号密码（不开启二次认证）",
-    2: "邮箱密码（不开启二次认证）",
-    3: "邮箱验证（开启二次认证）",
-    4: "短信验证（开启二次认证）",
+    0: "无",
+    3: "邮箱验证",
+    4: "短信验证",
   };
-  return authMethodMap[authMethod] || "用户名密码（不开启二次认证）";
+  return authMethodMap[authMethod] || "无";
 }
 
 // 获取数据
@@ -506,7 +511,11 @@ function handleRoleChange() {
 //锁定用户
 function handleRockUser(row: UserPageVO) {
   if (isCurrentUser(row.id)) {
-    showNotification("不能操作自己的账户", { type: "warning" });
+    showNotification("不能禁用自己的账户", { type: "warning" });
+    return;
+  }
+  if (isSuperAdmin(row)) {
+    showNotification("不能禁用超级管理员", { type: "warning" });
     return;
   }
   userApi.lockUser({ id: row.id }).then(() => {
@@ -516,7 +525,11 @@ function handleRockUser(row: UserPageVO) {
 }
 function handleUnRockUser(row: UserPageVO) {
   if (isCurrentUser(row.id)) {
-    showNotification("不能操作自己的账户", { type: "warning" });
+    showNotification("不能启用自己的账户", { type: "warning" });
+    return;
+  }
+  if (isSuperAdmin(row)) {
+    showNotification("不能启用超级管理员", { type: "warning" });
     return;
   }
   userApi.unlockUser({ id: row.id }).then(() => {
@@ -531,10 +544,15 @@ function handleUnRockUser(row: UserPageVO) {
  * @param id 用户ID
  */
 async function handleOpenDialog(row?: UserForm) {
-  // 如果是编辑模式且是当前用户，则不允许编辑
-  if (row && row.id && isCurrentUser(row.id)) {
-    showNotification("不能编辑自己的账户", { type: "warning" });
-    return;
+  // 如果是编辑模式且是超级管理员但不是当前用户，则不允许编辑
+  if (row && row.id) {
+    // 需要从 pageData 中找到对应的行数据来检查角色
+    const rowData = pageData.value?.find((item) => item.id === row.id);
+    if (rowData && isSuperAdmin(rowData) && !isCurrentUser(rowData.id)) {
+      showNotification("不能编辑超级管理员", { type: "warning" });
+      return;
+    }
+    // 当前用户可以编辑自己（包括超级管理员自己）
   }
 
   dialog.visible = true;
@@ -651,6 +669,16 @@ function handleDelete(id?: number) {
   const hasCurrentUser = userIds.some((userId) => isCurrentUser(userId?.toString()));
   if (hasCurrentUser) {
     showNotification("不能删除自己的账户", { type: "warning" });
+    return;
+  }
+
+  // 检查是否包含超级管理员
+  const hasSuperAdmin = userIds.some((userId) => {
+    const row = pageData.value?.find((item) => item.id === userId?.toString());
+    return row && isSuperAdmin(row);
+  });
+  if (hasSuperAdmin) {
+    showNotification("不能删除超级管理员", { type: "warning" });
     return;
   }
 
