@@ -86,7 +86,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "/device/deviceTypeList",
+        path: "/Apex/device/deviceTypeList",
         name: "deviceTypeList",
         component: () => import("@/views/deviceManage/deviceType/index.vue"),
         meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
@@ -103,7 +103,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "/device/deviceList",
+        path: "/Apex/device/deviceList",
         name: "deviceList",
         component: () => import("@/views/deviceManage/device/index.vue"),
         meta: { title: "边端设备列表", isInSiderMenu: true, icon: "system" },
@@ -111,7 +111,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: "/Apex",
+    path: "/Apex/dataSearch/deviceData",
     name: "dataSearch",
     meta: {
       title: "数据查询",
@@ -120,7 +120,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "/dataSearch/deviceData",
+        path: "/Apex/dataSearch/deviceData",
         name: "deviceData",
         component: () => import("@/views/dataSearch/deviceData/index.vue"),
         meta: { title: "设备数据", isInSiderMenu: true, icon: "database" },
