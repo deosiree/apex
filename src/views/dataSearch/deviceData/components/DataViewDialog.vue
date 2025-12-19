@@ -30,7 +30,7 @@
               :loading="loading"
               plain
               size="small"
-              @click="handleQueryTsdb"
+              @click="() => handleQueryTsdb(1, tsdbPagination.pageSize)"
             >
               查询
             </el-button>
@@ -54,6 +54,17 @@
             min-width="150"
           />
         </el-table>
+        <!-- 分页组件 -->
+        <div class="table-pagination">
+          <Pagination
+            v-if="tsdbPagination.total > 0"
+            v-model:total="tsdbPagination.total"
+            v-model:page="tsdbPagination.page"
+            v-model:limit="tsdbPagination.pageSize"
+            :page-sizes="[10, 20, 50, 100]"
+            @pagination="handleTsdbPaginationChange"
+          />
+        </div>
       </div>
     </div>
 
@@ -96,6 +107,7 @@
 import { ref, reactive, computed, watch, nextTick } from "vue";
 import DeviceAPI from "@/api/device/device.api";
 import { showNotification } from "@/utils/notification";
+import Pagination from "@/components/Pagination/index.vue";
 import DataTree from "./DataTree.vue";
 import RedisDataView from "./RedisDataView.vue";
 import type { TreeNode, TabItem } from "../types";
@@ -165,6 +177,12 @@ const queryForm = reactive({
 
 const tsdbTableData = ref<any[]>([]);
 const tsdbColumns = ref<Array<{ prop: string; label: string }>>([]);
+// 时序数据库分页信息
+const tsdbPagination = reactive({
+  page: 1,
+  pageSize: 10,
+  total: 0,
+});
 
 // 缓存库相关
 const redisData = ref<RedisData>({
@@ -262,7 +280,7 @@ watch(
           handleDateRangeChange([oneHourAgo, now]);
         }
         // 自动查询
-        nextTick(() => {
+        await nextTick(() => {
           handleQueryTsdb();
         });
       } else if (props.dataType === "redis" && props.redisParams) {
@@ -276,6 +294,9 @@ watch(
       queryForm.endTime = "";
       tsdbTableData.value = [];
       tsdbColumns.value = [];
+      tsdbPagination.page = 1;
+      tsdbPagination.pageSize = 10;
+      tsdbPagination.total = 0;
       redisTreeData.value = [];
       selectedTreeNode.value = null;
       redisData.value = {
@@ -305,13 +326,24 @@ function handleDateRangeChange(value: any) {
 }
 
 // 查询时序数据库数据
-const handleQueryTsdb = async () => {
+const handleQueryTsdb = async (page?: number, pageSize?: number) => {
   if (!props.tsdbParams) return;
 
   if (!queryForm.startTime || !queryForm.endTime) {
     showNotification("请选择起始时间和结束时间", { type: "warning" });
     return;
   }
+
+  // 如果传入了分页参数，使用传入的参数；否则使用当前分页状态
+  const currentPage = page !== undefined ? page : tsdbPagination.page;
+  const currentPageSize = pageSize !== undefined ? pageSize : tsdbPagination.pageSize;
+
+  // 更新分页状态
+  tsdbPagination.page = currentPage;
+  tsdbPagination.pageSize = currentPageSize;
+
+  // 第一页时 returnTotal 为 true，后续为 false
+  const returnTotal = currentPage === 1;
 
   loading.value = true;
   try {
@@ -320,23 +352,43 @@ const handleQueryTsdb = async () => {
       deviceId: props.tsdbParams?.deviceId || "",
       startTime: queryForm.startTime,
       endTime: queryForm.endTime,
-      page: 1,
-      pageSize: 10,
-      returnTotal: true,
+      page: currentPage,
+      pageSize: currentPageSize,
+      returnTotal,
       filterStr: props.tsdbParams?.filterStr || "",
     });
 
     if (response?.datas && Array.isArray(response.datas) && response.datas.length > 0) {
-      tsdbTableData.value = response.datas;
-      // 根据第一行数据生成列
-      const firstRow = response.datas[0];
-      tsdbColumns.value = Object.keys(firstRow).map((key) => ({
-        prop: key,
-        label: key,
-      }));
+      // 展平数据：合并 fieldsMap、tagsMap 和 timestamp
+      tsdbTableData.value = response.datas.map((item: any) => {
+        return {
+          ...item?.fieldsMap,
+          ...item?.tagsMap,
+          timestamp: item.timestamp,
+        };
+      });
+
+      // 从展平后的第一行数据中提取列
+      const firstRow = tsdbTableData.value[0];
+      if (firstRow) {
+        tsdbColumns.value = Object.keys(firstRow).map((key) => ({
+          prop: key,
+          label: key,
+        }));
+      } else {
+        tsdbColumns.value = [];
+      }
+
+      // 只有在返回总数时才更新，否则保持之前的总数
+      if (returnTotal && response.total !== undefined) {
+        tsdbPagination.total = response.total;
+      }
     } else {
       tsdbTableData.value = [];
       tsdbColumns.value = [];
+      if (returnTotal) {
+        tsdbPagination.total = 0;
+      }
       showNotification("暂无数据", { type: "info" });
     }
   } catch (error: any) {
@@ -345,6 +397,11 @@ const handleQueryTsdb = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+// 处理时序数据库分页变化
+const handleTsdbPaginationChange = (pagination: { page: number; limit: number }) => {
+  handleQueryTsdb(pagination.page, pagination.limit);
 };
 
 // 加载缓存库树数据
