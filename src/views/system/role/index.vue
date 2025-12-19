@@ -39,7 +39,7 @@
         <!--        <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>-->
         <el-table-column label="用户数量" prop="userCount" align="center"></el-table-column>
 
-        <el-table-column fixed="right" label="操作" width="220">
+        <el-table-column fixed="right" label="操作" min-width="150">
           <template #default="scope">
             <!--            v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"-->
 

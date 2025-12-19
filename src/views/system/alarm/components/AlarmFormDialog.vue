@@ -84,8 +84,10 @@
     </el-form>
 
     <template #footer>
-      <el-button @click="visible = false">取消</el-button>
-      <el-button type="primary" :loading="submitting" @click="handleSubmit">确认</el-button>
+      <el-button size="small" @click="visible = false">取消</el-button>
+      <el-button type="primary" :loading="submitting" size="small" @click="handleSubmit">
+        确认
+      </el-button>
     </template>
   </el-dialog>
 </template>

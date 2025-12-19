@@ -13,7 +13,6 @@
                 maxlength="64"
                 clearable
                 class="search-select"
-                size="small"
                 @keyup.enter="handleQuery"
               />
               <el-input
@@ -22,7 +21,6 @@
                 maxlength="64"
                 clearable
                 class="search-select"
-                size="small"
                 @keyup.enter="handleQuery"
               />
               <!-- 告警等级下拉框 -->
@@ -34,7 +32,6 @@
                 placeholder="请选择告警等级"
                 clearable
                 class="search-select"
-                size="small"
               >
                 <el-option
                   v-for="item in alarmLevels"
@@ -122,7 +119,7 @@
               content="请先删除该组下的所有告警项"
               placement="top"
             >
-              <span>
+              <span class="ml-12px">
                 <el-button
                   link
                   type="danger"
