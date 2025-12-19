@@ -83,6 +83,7 @@
                             @change="handleDateRangeChange"
                           />
                           <el-button
+                            v-if="selectedTemplateInfo?.type === 2"
                             type="primary"
                             plain
                             size="small"
@@ -517,9 +518,32 @@ const selectedTemplate = computed({
 });
 // 项目模板映射：key 是项目名称，value 是模板信息对象数组（包含 name 和 type）
 const projectTemplateMap = ref<Record<string, Array<{ name: string; type: number }>>>({});
-const dateRange = ref<any>(null);
-const startTime = ref<string>("");
-const endTime = ref<string>("");
+
+// 初始化当天时间范围（当天 00:00:00 到当前时间）
+const getTodayDateRange = (): [Date, Date] => {
+  const today = new Date();
+  const start = new Date(today);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(today);
+  return [start, end];
+};
+
+// 初始化时间范围并设置对应的 startTime 和 endTime
+const initDateRange = () => {
+  const todayRange = getTodayDateRange();
+  const start = new Date(todayRange[0]).toISOString();
+  const end = new Date(todayRange[1]).toISOString();
+  return {
+    dateRange: todayRange,
+    startTime: start,
+    endTime: end,
+  };
+};
+
+const initialDateRange = initDateRange();
+const dateRange = ref<any>(initialDateRange.dateRange);
+const startTime = ref<string>(initialDateRange.startTime);
+const endTime = ref<string>(initialDateRange.endTime);
 
 // 选择器选项数据
 const tenantOptions = ref<Array<{ label: string; value: string | number }>>([]);
@@ -725,9 +749,17 @@ function handleTemplateChange(value: string | undefined) {
     startTime.value = "";
     endTime.value = "";
   } else if (!selectedTemplateInfo.value) {
-    dateRange.value = null;
-    startTime.value = "";
-    endTime.value = "";
+    // 没有选择模板时，保持默认的当天时间范围
+    const todayRange = getTodayDateRange();
+    dateRange.value = todayRange;
+    handleDateRangeChange(todayRange);
+  } else if (selectedTemplateInfo.value.type === 2) {
+    // 如果是时序数据库且没有时间范围，设置默认的当天时间范围
+    if (!dateRange.value) {
+      const todayRange = getTodayDateRange();
+      dateRange.value = todayRange;
+      handleDateRangeChange(todayRange);
+    }
   }
 }
 
@@ -1211,11 +1243,11 @@ const handleNodeClick = async (data: TreeNode) => {
     await handleOpenString(data);
     return;
   }
-  //重新点击树节点要是有开始时间和结束时间要重新清空
-  if (selectedTemplateInfo.value && selectedTemplateInfo.value.type === 2) {
-    dateRange.value = null;
-    startTime.value = "";
-    endTime.value = "";
+  //重新点击树节点要是有开始时间和结束时间要重新设置为默认值
+  if (selectedTemplateInfo.value) {
+    const todayRange = getTodayDateRange();
+    dateRange.value = todayRange;
+    handleDateRangeChange(todayRange);
   }
   // 处理其他Redis类型（list、set、zset、hash）
   if (
@@ -2363,6 +2395,13 @@ watch(
 onMounted(async () => {
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
+
+  // 初始化当天时间范围（确保在组件挂载时设置）
+  await nextTick(() => {
+    const todayRange = getTodayDateRange();
+    dateRange.value = todayRange;
+    handleDateRangeChange(todayRange);
+  });
 
   await loadTenantOptions();
   // 初始计算表格高度（使用 nextTick 确保 DOM 已渲染）

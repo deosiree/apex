@@ -162,12 +162,7 @@ async function refreshTokenAndRetry(config: InternalAxiosRequestConfig): Promise
  */
 async function redirectToLogin(message: string = "请重新登录"): Promise<void> {
   try {
-    ElNotification({
-      title: "提示",
-      message,
-      type: "warning",
-      duration: 3000,
-    });
+    showNotification(message, { type: "warning" });
 
     await useUserStoreHook().resetAllState();
 

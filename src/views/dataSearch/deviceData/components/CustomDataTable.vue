@@ -46,13 +46,15 @@
       :style="{ left: contextMenuPosition.x + 'px', top: contextMenuPosition.y + 'px' }"
       @click.stop
     >
-      <div class="context-menu-item border-context-menu" @click="handleViewRealtimeData">
-        <el-icon><Clock /></el-icon>
-        <span>查看实时数据</span>
-      </div>
-      <div class="context-menu-item" @click="handleViewHistoryData">
-        <el-icon><Document /></el-icon>
+      <div v-if="showHis" class="context-menu-item" @click="handleViewHistoryData">
         <span>查看历史数据</span>
+      </div>
+      <div
+        v-if="showReal"
+        class="context-menu-item border-context-menu"
+        @click="handleViewRealtimeData"
+      >
+        <span>查看实时数据</span>
       </div>
     </div>
   </div>
@@ -60,7 +62,6 @@
 
 <script setup lang="ts">
 import { ref, nextTick, onMounted, onUnmounted } from "vue";
-import { Clock, Document } from "@element-plus/icons-vue";
 
 interface Column {
   prop: string;
@@ -90,6 +91,8 @@ const emit = defineEmits<{
 
 // 右键菜单相关
 const contextMenuVisible = ref(false);
+const showHis = ref(false);
+const showReal = ref(false);
 const contextMenuPosition = ref({ x: 0, y: 0 });
 const contextMenuRef = ref<HTMLElement | null>(null);
 const currentContextData = ref<{
@@ -139,6 +142,12 @@ const handleCellContextMenu = (event: MouseEvent, row: any, rowIndex: number, co
     contextMenuVisible.value = true;
   } else {
     contextMenuVisible.value = false;
+  }
+  if (column.tsdbDataId) {
+    showHis.value = true;
+  }
+  if (column.cdbDataId) {
+    showReal.value = true;
   }
 
   // 确保菜单在视口内
