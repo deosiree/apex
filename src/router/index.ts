@@ -26,54 +26,55 @@ export const constantRoutes: RouteRecordRaw[] = [
     meta: { title: "安全管理", isInSiderMenu: true, icon: "system" },
     children: [
       {
-        path: "/Apex/system/user",
+        path: "user",
         name: "User",
         component: () => import("@/views/system/user/index.vue"),
         meta: { title: "用户管理", isInSiderMenu: true, icon: "user-manage" },
       },
       {
-        path: "/Apex/system/role",
+        path: "role",
         name: "Role",
         component: () => import("@/views/system/role/index.vue"),
         meta: { title: "角色管理", isInSiderMenu: true, icon: "role" },
       },
       {
-        path: "/Apex/system/menu",
+        path: "menu",
         name: "Menu",
         component: () => import("@/views/system/menu/index.vue"),
         meta: { title: "菜单管理", isInSiderMenu: true, icon: "menu" },
       },
       {
-        path: "/Apex/system/config",
+        path: "config",
         name: "Config",
         component: () => import("@/views/system/config/index.vue"),
         meta: { title: "安全设置", isInSiderMenu: true, icon: "common-safe", alwaysShow: false },
       },
+
       {
-        path: "/Apex/system/profile",
-        name: "Profile",
-        component: () => import("@/views/profile/index.vue"),
-        meta: { title: "个人中心", isInSiderMenu: true, icon: "common-stack", alwaysShow: false },
-      },
-      {
-        path: "/Apex/system/auditLog",
+        path: "auditLog",
         name: "AuditLog",
         component: () => import("@/views/system/auditLog/index.vue"),
         meta: { title: "审计日志", isInSiderMenu: true, icon: "common-log" },
       },
       {
-        path: "/Apex/system/apiManage",
+        path: "apiManage",
         name: "APIManage",
         component: () => import("@/views/system/api/index.vue"),
         meta: { title: "接口管理", isInSiderMenu: true, icon: "api" },
       },
       {
-        path: "/Apex/system/alarmConfig",
+        path: "alarmConfig",
         name: "AlarmConfig",
         component: () => import("@/views/system/alarm/index.vue"),
         meta: { title: "告警配置", isInSiderMenu: true, icon: "el-icon-Bell" },
       },
     ],
+  },
+  {
+    path: "/Apex/profile",
+    name: "Profile",
+    component: () => import("@/views/profile/index.vue"),
+    meta: { title: "个人中心", isInSiderMenu: true, icon: "common-stack", alwaysShow: false },
   },
   {
     path: "/Apex/device",
@@ -85,7 +86,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "/Apex/deviceTypeList",
+        path: "/deviceTypeList",
         name: "deviceTypeList",
         component: () => import("@/views/deviceManage/deviceType/index.vue"),
         meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
@@ -102,7 +103,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "/Apex/device/deviceList",
+        path: "/deviceList",
         name: "deviceList",
         component: () => import("@/views/deviceManage/device/index.vue"),
         meta: { title: "边端设备列表", isInSiderMenu: true, icon: "system" },
@@ -119,7 +120,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "/Apex/dataSearch/deviceData",
+        path: "/deviceData",
         name: "deviceData",
         component: () => import("@/views/dataSearch/deviceData/index.vue"),
         meta: { title: "设备数据", isInSiderMenu: true, icon: "database" },
