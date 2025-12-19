@@ -1,74 +1,74 @@
 import type { App } from "vue";
 import type { RouteRecordRaw } from "vue-router";
 import { createRouter, createWebHistory } from "vue-router";
-import { qiankunWindow } from "vite-plugin-qiankun/dist/helper";
+// import { qiankunWindow } from "vite-plugin-qiankun/dist/helper";
 
 export const Layout = () => import("@/layouts/index.vue");
 export const constantRoutes: RouteRecordRaw[] = [
   {
     path: "/",
-    redirect: "/dashboard",
+    redirect: "/Apex/dashboard",
   },
   {
-    path: "/dashboard",
+    path: "/Apex/dashboard",
     name: "Dashboard",
     component: () => import("@/views/dashboard/index.vue"),
     meta: { title: "首页", isInSiderMenu: true, icon: "common-house" },
   },
   {
-    path: "/tenant",
+    path: "/Apex/tenant",
     name: "Tenant",
     component: () => import("@/views/tenant/index.vue"),
     meta: { title: "租户管理", isInSiderMenu: true, icon: "org_top" },
   },
   {
-    path: "/system",
+    path: "/Apex/system",
     meta: { title: "安全管理", isInSiderMenu: true, icon: "system" },
     children: [
       {
-        path: "user",
+        path: "/Apex/system/user",
         name: "User",
         component: () => import("@/views/system/user/index.vue"),
         meta: { title: "用户管理", isInSiderMenu: true, icon: "user-manage" },
       },
       {
-        path: "role",
+        path: "/Apex/system/role",
         name: "Role",
         component: () => import("@/views/system/role/index.vue"),
         meta: { title: "角色管理", isInSiderMenu: true, icon: "role" },
       },
       {
-        path: "menu",
+        path: "/Apex/system/menu",
         name: "Menu",
         component: () => import("@/views/system/menu/index.vue"),
         meta: { title: "菜单管理", isInSiderMenu: true, icon: "menu" },
       },
       {
-        path: "/config",
+        path: "/Apex/system/config",
         name: "Config",
         component: () => import("@/views/system/config/index.vue"),
         meta: { title: "安全设置", isInSiderMenu: true, icon: "common-safe", alwaysShow: false },
       },
       {
-        path: "/profile",
+        path: "/Apex/system/profile",
         name: "Profile",
         component: () => import("@/views/profile/index.vue"),
         meta: { title: "个人中心", isInSiderMenu: true, icon: "common-stack", alwaysShow: false },
       },
       {
-        path: "/auditLog",
+        path: "/Apex/system/auditLog",
         name: "AuditLog",
         component: () => import("@/views/system/auditLog/index.vue"),
         meta: { title: "审计日志", isInSiderMenu: true, icon: "common-log" },
       },
       {
-        path: "/apiManage",
+        path: "/Apex/system/apiManage",
         name: "APIManage",
         component: () => import("@/views/system/api/index.vue"),
         meta: { title: "接口管理", isInSiderMenu: true, icon: "api" },
       },
       {
-        path: "/alarmConfig",
+        path: "/Apex/system/alarmConfig",
         name: "AlarmConfig",
         component: () => import("@/views/system/alarm/index.vue"),
         meta: { title: "告警配置", isInSiderMenu: true, icon: "el-icon-BellFilled" },
@@ -76,7 +76,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: "/device",
+    path: "/Apex/device",
     name: "DeviceType",
     meta: {
       title: "边端设备运维",
@@ -85,7 +85,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "deviceTypeList",
+        path: "/Apex/deviceTypeList",
         name: "deviceTypeList",
         component: () => import("@/views/deviceManage/deviceType/index.vue"),
         meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
@@ -93,7 +93,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: "/device",
+    path: "/Apex/device",
     name: "DeviceList",
     meta: {
       title: "边端设备管理",
@@ -102,7 +102,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "deviceList",
+        path: "/Apex/device/deviceList",
         name: "deviceList",
         component: () => import("@/views/deviceManage/device/index.vue"),
         meta: { title: "边端设备列表", isInSiderMenu: true, icon: "system" },
@@ -110,7 +110,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: "/dataSearch",
+    path: "/Apex/dataSearch",
     name: "dataSearch",
     meta: {
       title: "数据查询",
@@ -119,7 +119,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
     children: [
       {
-        path: "deviceData",
+        path: "/Apex/dataSearch/deviceData",
         name: "deviceData",
         component: () => import("@/views/dataSearch/deviceData/index.vue"),
         meta: { title: "设备数据", isInSiderMenu: true, icon: "database" },
@@ -127,7 +127,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: "/apiDoc",
+    path: "/Apex/apiDoc",
     name: "ApiDoc",
     component: () => import("@/views/apiDocument/index.vue"),
     meta: {
@@ -137,7 +137,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     },
   },
   {
-    path: "/frontConf",
+    path: "/Apex/frontConf",
     name: "AppConfig",
     component: () => import("@/views/config/index.vue"),
     meta: {
@@ -152,11 +152,9 @@ export const constantRoutes: RouteRecordRaw[] = [
  * 创建路由
  */
 
-const basePath = qiankunWindow.__POWERED_BY_QIANKUN__
-  ? "/cloud/Apex"
-  : import.meta.env.VITE_BASE_PATH;
+// const basePath = qiankunWindow.__POWERED_BY_QIANKUN__ ? "/cloud" : "/cloud";
 const router = createRouter({
-  history: createWebHistory(basePath),
+  history: createWebHistory("/cloud"),
   routes: [...constantRoutes],
   // 刷新时，滚动条位置还原
   scrollBehavior: () => ({ left: 0, top: 0 }),

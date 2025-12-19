@@ -29,6 +29,7 @@
                     class="i-svg:table-key w-[15px] h-[15px] ml-[5px]"
                     color="#606266"
                   ></div>
+                  <el-icon v-if="column.hasMapping" class="ml-[5px]"><Connection /></el-icon>
                 </div>
                 <div class="header-type">{{ column.type }}</div>
               </div>
@@ -51,6 +52,7 @@ interface Column {
   isKey?: boolean;
   isNullable?: boolean;
   isTag?: boolean;
+  hasMapping?: boolean;
 }
 
 interface Props {

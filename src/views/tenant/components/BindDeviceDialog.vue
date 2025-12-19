@@ -548,7 +548,4 @@ async function handleSubmit() {
     padding-left: 0px;
   }
 }
-.el-transfer-panel__item .el-checkbox {
-  margin-right: 0 !important;
-}
 </style>
