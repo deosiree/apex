@@ -77,3 +77,11 @@ const OptionContent = ({ option }: { option: TransferDataItem }) => {
   return h("span", option[labelProp] || option[keyProp] || "");
 };
 </script>
+
+<style scoped lang="scss">
+.el-transfer-panel__item {
+  .el-checkbox {
+    margin-right: 0 !important;
+  }
+}
+</style>
