@@ -33,7 +33,9 @@
           >
             <div class="node-content">
               <div :class="`i-svg:${getNodeIcon(data)} mr-5px`" style="width: 16px; height: 16px" />
-              <span class="node-label">{{ getDisplayName(data) }}</span>
+              <span class="node-label">
+                {{ data.description ? `${data.name} (${data.description})` : data.name || "" }}
+              </span>
             </div>
           </div>
         </template>
@@ -93,16 +95,7 @@ withDefaults(defineProps<Props>(), {
     };
     return iconMap[data.type] || "directory";
   },
-  getDisplayName: (node: TreeNode) => {
-    if (node?.type === "keyInfo" && node?.keyName) {
-      return node.keyName;
-    }
-    const name = (node?.name || "").trim();
-    if (node.description) {
-      return `${name} (${node.description})`;
-    }
-    return name;
-  },
+  getDisplayName: undefined,
   filterNode: (value: string, data: any) => {
     if (!value) return true;
     const keyword = value.toLowerCase().trim();
