@@ -187,7 +187,6 @@ function handleCopyKey() {
   navigator.clipboard
     .writeText(props.redisData.stringKey)
     .then(() => {
-      showNotification("已复制到剪贴板", { type: "success" });
       emit("copy-key", props.redisData.stringKey!);
     })
     .catch(() => {
@@ -204,7 +203,6 @@ function handleCopyValue() {
   navigator.clipboard
     .writeText(props.redisData.stringValue)
     .then(() => {
-      showNotification("已复制到剪贴板", { type: "success" });
       emit("copy-value", props.redisData.stringValue!);
     })
     .catch(() => {

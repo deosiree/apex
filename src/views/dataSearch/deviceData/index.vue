@@ -1029,6 +1029,7 @@ const dataViewRedisParams = ref<
       keyName: string;
       columnName?: string;
       rowData?: any;
+      cdbKeyPattern?: string; // 缓存库 key 模式
     }
   | undefined
 >(undefined);
@@ -2108,6 +2109,7 @@ const handleViewRealtimeData = (row: any, rowIndex: number, column: any) => {
     keyName: "",
     columnName: column.name || column.prop,
     rowData: row,
+    cdbKeyPattern: column.cdbKeyPattern,
   };
 
   dataViewDialogVisible.value = true;
