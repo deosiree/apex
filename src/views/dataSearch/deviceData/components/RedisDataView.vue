@@ -3,7 +3,7 @@
     <!-- String编辑页面 -->
     <div v-if="redisData.tabType === 'string'" class="string-editor-wrapper">
       <div class="topInput flex">
-        <el-input v-model="redisData.stringKey" placeholder="KeyName" size="small" disabled>
+        <el-input v-model="redisData.stringKey" placeholder="KeyName" size="small">
           <template #prefix>
             <div class="string-tab-label">STRING</div>
           </template>

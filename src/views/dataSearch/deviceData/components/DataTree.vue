@@ -205,7 +205,7 @@ defineExpose({
         display: flex;
         flex: 1;
         align-items: center;
-
+        justify-content: flex-start;
         .node-label {
           font-size: 14px;
         }
