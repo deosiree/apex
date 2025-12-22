@@ -74,6 +74,7 @@
         <SplitArea :size="20" :min-size="280" min-w="280px">
           <!-- 左侧树形结构 -->
           <DataTree
+            ref="dataTreeRef"
             :tree-data="redisTreeData"
             :selected-node="selectedTreeNode"
             :tree-props="treeProps"
@@ -131,6 +132,7 @@ interface Props {
     keyName: string; // Redis key
     columnName?: string; // 列名（从表格单元格获取）
     rowData?: any; // 行数据
+    cdbKeyPattern?: string; // 缓存库 key 模式
   };
 }
 
@@ -210,6 +212,7 @@ const redisDataAsTabItem = computed<TabItem>(() => {
 // 缓存库树相关
 const redisTreeData = ref<TreeNode[]>([]);
 const selectedTreeNode = ref<TreeNode | null>(null);
+const dataTreeRef = ref<InstanceType<typeof DataTree>>();
 
 // 树形组件属性
 const treeProps = {
@@ -306,6 +309,10 @@ watch(
         listItems: [],
         ttl: -1,
       };
+      // 清空树组件的搜索输入框
+      if (dataTreeRef.value) {
+        dataTreeRef.value.clearSearch();
+      }
     }
   }
 );
@@ -413,13 +420,12 @@ const handleLoadRedisTree = async () => {
 
   loading.value = true;
   try {
-    console.log(props.redisParams, "props.redisParams");
-    const sqlPattern = `${props?.redisParams?.columnName}=${props?.redisParams?.keyName}`;
     // 获取缓存库树数据
     const treeHuancun = await DeviceAPI.getCdbData({
       deviceId: String(props.redisParams.deviceId),
       data_id: String(props.redisParams.dataId),
-      keyPattern: String(sqlPattern),
+      keyPattern: props?.redisParams?.cdbKeyPattern,
+      rdbFieldValue: props?.redisParams?.rowData[props?.redisParams?.columnName || ""],
     });
 
     // 递归处理节点，将节点的 keyInfos 转换为树节点

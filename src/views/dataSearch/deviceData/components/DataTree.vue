@@ -148,12 +148,69 @@ const handleContextMenu = (event: MouseEvent, data: TreeNode) => {
   emit("node-contextmenu", event, data);
 };
 
-// 暴露 treeRef 供父组件使用
+// 清空搜索关键词
+const clearSearch = () => {
+  searchKeyword.value = "";
+};
+
+// 暴露 treeRef 和 clearSearch 供父组件使用
 defineExpose({
   treeRef,
+  clearSearch,
 });
 </script>
 
 <style lang="scss" scoped>
 @use "../index" as *;
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--menu-background);
+
+  .tree-search-wrapper {
+    flex-shrink: 0;
+    padding: 10px 10px 0 0;
+    background-color: var(--menu-background);
+
+    .tree-search-input {
+      width: 100%;
+    }
+  }
+
+  .tree-container {
+    flex: 1;
+    min-height: 0;
+    padding: 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    .tree-node {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+
+      &.active {
+        background-color: var(--el-tree-active-color);
+        border-color: var(--el-color-primary);
+      }
+
+      .node-content {
+        display: flex;
+        flex: 1;
+        align-items: center;
+
+        .node-label {
+          font-size: 14px;
+        }
+      }
+    }
+  }
+}
 </style>
