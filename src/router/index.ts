@@ -149,18 +149,8 @@ export const constantRoutes: RouteRecordRaw[] = [
   },
 ];
 
-/**
- * 创建路由
- */
-const isDev =
-  typeof window !== "undefined" &&
-  (window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1" ||
-    window.location.hostname.startsWith("192.168."));
-
-// const basePath = qiankunWindow.__POWERED_BY_QIANKUN__ ? "/cloud" : "/cloud";
 const router = createRouter({
-  history: createWebHistory(isDev ? "/" : "/cloud"),
+  history: createWebHistory(import.meta.env.DEV ? "/" : "/cloud"),
   routes: [...constantRoutes],
   // 刷新时，滚动条位置还原
   scrollBehavior: () => ({ left: 0, top: 0 }),
