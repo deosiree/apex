@@ -55,11 +55,11 @@ export function useTableMaxHeight(config?: {
     // 4. 计算可用高度
     // 总视口高度 - 所有非表格区域的高度总和
     const availableHeight = viewportHeight - navbarH - toolbarH - paginationH - fixedExtraSpace;
-    console.log(availableHeight);
-    console.log(viewportHeight, navbarH, toolbarH, paginationH, fixedExtraSpace);
+    console.error(availableHeight);
+    console.error(viewportHeight, navbarH, toolbarH, paginationH, fixedExtraSpace);
     // 5. 设置最终值：取最大值（可用高度）和最小值（minH）中的较大者
     tableMaxHeight.value = Math.max(minH, availableHeight);
-    console.log(tableMaxHeight.value);
+    console.error(tableMaxHeight.value);
   }
 
   // 挂载时执行一次计算，并监听窗口变化
