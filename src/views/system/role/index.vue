@@ -1,6 +1,6 @@
 <template>
-  <div class="app-container flex flex-col h-full">
-    <el-card shadow="hover" class="data-table h-full">
+  <div class="app-container role-manage">
+    <el-card shadow="hover" class="bg-white bottom-container data-table h-full">
       <div class="data-table__toolbar flex flex-justify-between mb-[10px]">
         <div class="data-table__toolbar--actions">
           <div class="roleList">角色列表</div>
@@ -22,83 +22,85 @@
           </el-button>
         </div>
       </div>
+      <div class="table-wrapper">
+        <el-table
+          ref="dataTableRef"
+          v-loading="loading"
+          :data="roleList"
+          highlight-current-row
+          border
+          stripe
+          class="data-table__content"
+          style="max-height: 100%"
+          @selection-change="handleSelectionChange"
+        >
+          <el-table-column type="selection" width="55" align="center" />
+          <el-table-column label="角色名称" prop="roleName" width="auto"></el-table-column>
+          <el-table-column
+            label="角色描述"
+            prop="description"
+            width="auto"
+            min-width="150"
+          ></el-table-column>
+          <!--        <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>-->
+          <el-table-column
+            label="用户数量"
+            prop="userCount"
+            align="center"
+            width="auto"
+          ></el-table-column>
 
-      <el-table
-        ref="dataTableRef"
-        v-loading="loading"
-        :data="roleList"
-        highlight-current-row
-        border
-        stripe
-        class="data-table__content"
-        @selection-change="handleSelectionChange"
-      >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="角色名称" prop="roleName" width="auto"></el-table-column>
-        <el-table-column
-          label="角色描述"
-          prop="description"
-          width="auto"
-          min-width="150"
-        ></el-table-column>
-        <!--        <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>-->
-        <el-table-column
-          label="用户数量"
-          prop="userCount"
-          align="center"
-          width="auto"
-        ></el-table-column>
+          <el-table-column fixed="right" label="操作" min-width="150" width="auto" align="center">
+            <template #default="scope">
+              <!--            v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"-->
 
-        <el-table-column fixed="right" label="操作" min-width="150" width="auto" align="center">
-          <template #default="scope">
-            <!--            v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"-->
-
-            <el-button
-              v-if="scope.row.roleName !== '超级管理员'"
-              v-hasPerm="'sys:role:configPerm'"
-              type="primary"
-              size="small"
-              link
-              icon="position"
-              @click="handleOpenAssignPermDialog(scope.row)"
-            >
-              权限配置
-            </el-button>
-            <el-button
-              v-if="scope.row.roleName !== '超级管理员'"
-              v-hasPerm="'sys:role:edit'"
-              type="primary"
-              size="small"
-              link
-              icon="edit"
-              @click="handleOpenDialog(scope.row)"
-            >
-              编辑
-            </el-button>
-            <el-button
-              v-if="scope.row.roleName !== '超级管理员'"
-              type="primary"
-              icon="bell"
-              link
-              size="small"
-              @click="handleOpenSubscribe(scope.row)"
-            >
-              告警订阅
-            </el-button>
-            <el-button
-              v-if="scope.row.roleName !== '超级管理员'"
-              v-hasPerm="'sys:role:delete'"
-              type="danger"
-              size="small"
-              link
-              icon="delete"
-              @click="handleDelete(scope.row.id)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+              <el-button
+                v-if="scope.row.roleName !== '超级管理员'"
+                v-hasPerm="'sys:role:configPerm'"
+                type="primary"
+                size="small"
+                link
+                icon="position"
+                @click="handleOpenAssignPermDialog(scope.row)"
+              >
+                权限配置
+              </el-button>
+              <el-button
+                v-if="scope.row.roleName !== '超级管理员'"
+                v-hasPerm="'sys:role:edit'"
+                type="primary"
+                size="small"
+                link
+                icon="edit"
+                @click="handleOpenDialog(scope.row)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-if="scope.row.roleName !== '超级管理员'"
+                type="primary"
+                icon="bell"
+                link
+                size="small"
+                @click="handleOpenSubscribe(scope.row)"
+              >
+                告警订阅
+              </el-button>
+              <el-button
+                v-if="scope.row.roleName !== '超级管理员'"
+                v-hasPerm="'sys:role:delete'"
+                type="danger"
+                size="small"
+                link
+                icon="delete"
+                @click="handleDelete(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
       <Pagination
         v-if="total > 0"
@@ -374,5 +376,34 @@ onMounted(() => {
 .h-full {
   width: 100%;
   height: 100%;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.role-manage {
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    height: 100% !important;
+    overflow: hidden;
+  }
+}
+
+.bottom-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+}
+
+.table-wrapper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: calc(100% - 115px);
 }
 </style>
