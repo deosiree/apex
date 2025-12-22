@@ -501,13 +501,43 @@ const handleLoadRedisTree = async () => {
       // 构建根节点
       const rootNode: TreeNode = {
         id: props.redisParams.dataId,
-        name: keyTreeData.name || "缓存数据库",
+        name: keyTreeData.name || "缓存库",
         type: "缓存数据库",
         description: "",
         children: [...processedChildren, ...keyInfoNodes],
       };
 
       redisTreeData.value = [rootNode];
+
+      // 默认选中第一个叶子节点（keyInfo 类型）
+      await nextTick(() => {
+        // 递归查找第一个 keyInfo 节点（叶子节点）
+        const findFirstKeyInfoNode = (nodes: TreeNode[]): TreeNode | null => {
+          for (const node of nodes) {
+            // 如果当前节点是 keyInfo 类型（叶子节点），直接返回
+            if (node.type === "keyInfo" && node.keyName) {
+              return node;
+            }
+            // 如果有子节点，递归查找
+            if (node.children && node.children.length > 0) {
+              const found = findFirstKeyInfoNode(node.children);
+              if (found) {
+                return found;
+              }
+            }
+          }
+          return null;
+        };
+
+        // 从 redisTreeData 中查找第一个 keyInfo 节点
+        if (redisTreeData.value && redisTreeData.value.length > 0) {
+          const firstKeyInfoNode = findFirstKeyInfoNode(redisTreeData.value);
+          if (firstKeyInfoNode) {
+            // 自动点击第一个 keyInfo 节点
+            handleTreeNodeClick(firstKeyInfoNode);
+          }
+        }
+      });
     }
   } catch (error: any) {
     console.error("获取缓存库树数据失败:", error);

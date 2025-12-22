@@ -1,50 +1,49 @@
 <!-- 用户管理 -->
 <template>
-  <div class="app-container">
-    <div class="tenant-page">
-      <el-card shadow="hover" class="data-table">
-        <div class="data-table__toolbar">
-          <div class="data-table__toolbar--actions">租户列表</div>
-          <div class="data-table__toolbar--tools">
-            <!-- 操作按钮区域 -->
-            <div class="action-buttons">
-              <el-input
-                v-model="queryParams.keyWord"
-                suffix-icon="search"
-                placeholder="请输入租户名、联系人、手机号"
-                clearable
-                class="search-input mr-12px"
-                maxlength="20"
-                @keyup.enter="handleQuery"
-              />
-              <el-button type="primary" plain icon="search" size="small" @click="handleQuery">
-                搜索
-              </el-button>
-              <el-button
-                v-hasPerm="'security:tenant:add'"
-                size="small"
-                icon="plus"
-                type="primary"
-                plain
-                @click="() => handleOpenDialog()"
-              >
-                新建
-              </el-button>
-              <el-button
-                v-hasPerm="'security:tenant:delete'"
-                size="small"
-                :disabled="selectIds.length === 0"
-                icon="delete"
-                type="danger"
-                plain
-                @click="handleDelete()"
-              >
-                删除
-              </el-button>
-            </div>
+  <div class="app-container tenant-manage">
+    <el-card shadow="hover" class="bg-white bottom-container data-table h-full">
+      <div class="data-table__toolbar">
+        <div class="data-table__toolbar--actions">租户列表</div>
+        <div class="data-table__toolbar--tools">
+          <!-- 操作按钮区域 -->
+          <div class="action-buttons">
+            <el-input
+              v-model="queryParams.keyWord"
+              suffix-icon="search"
+              placeholder="请输入租户名、联系人、手机号"
+              clearable
+              class="search-input mr-12px"
+              maxlength="20"
+              @keyup.enter="handleQuery"
+            />
+            <el-button type="primary" plain icon="search" size="small" @click="handleQuery">
+              搜索
+            </el-button>
+            <el-button
+              v-hasPerm="'security:tenant:add'"
+              size="small"
+              icon="plus"
+              type="primary"
+              plain
+              @click="() => handleOpenDialog()"
+            >
+              新建
+            </el-button>
+            <el-button
+              v-hasPerm="'security:tenant:delete'"
+              size="small"
+              :disabled="selectIds.length === 0"
+              icon="delete"
+              type="danger"
+              plain
+              @click="handleDelete()"
+            >
+              删除
+            </el-button>
           </div>
         </div>
-
+      </div>
+      <div class="table-wrapper">
         <el-table
           v-loading="loading"
           :data="pageData"
@@ -52,7 +51,7 @@
           stripe
           highlight-current-row
           class="data-table__content"
-          :max-height="tableMaxHeight"
+          style="max-height: 100%"
           @selection-change="handleSelectionChange"
         >
           <el-table-column type="selection" width="50" align="center" />
@@ -108,31 +107,31 @@
             </template>
           </el-table-column>
         </el-table>
+      </div>
 
-        <Pagination
-          v-model:total="total"
-          v-model:page="queryParams.page"
-          v-model:limit="queryParams.pageSize"
-          @pagination="fetchData"
-        />
-      </el-card>
-
-      <!-- 租户表单对话框 -->
-      <TenantFormDialog
-        v-model:visible="dialog.visible"
-        v-model:form-data="formData"
-        :title="dialog.title"
-        @submit="handleSubmitTenant"
+      <Pagination
+        v-model:total="total"
+        v-model:page="queryParams.page"
+        v-model:limit="queryParams.pageSize"
+        @pagination="fetchData"
       />
+    </el-card>
 
-      <!-- 绑定设备对话框 -->
-      <BindDeviceDialog
-        v-model:visible="bindDeviceDialog.visible"
-        :tenant-id="bindDeviceDialog.currentTenant?.id"
-        :tenant-name="bindDeviceDialog.currentTenant?.tenantName"
-        @success="handleBindDeviceSuccess"
-      />
-    </div>
+    <!-- 租户表单对话框 -->
+    <TenantFormDialog
+      v-model:visible="dialog.visible"
+      v-model:form-data="formData"
+      :title="dialog.title"
+      @submit="handleSubmitTenant"
+    />
+
+    <!-- 绑定设备对话框 -->
+    <BindDeviceDialog
+      v-model:visible="bindDeviceDialog.visible"
+      :tenant-id="bindDeviceDialog.currentTenant?.id"
+      :tenant-name="bindDeviceDialog.currentTenant?.tenantName"
+      @success="handleBindDeviceSuccess"
+    />
   </div>
 </template>
 
@@ -163,8 +162,6 @@ const queryParams = reactive<TenantPageQuery>({
 const pageData = ref<TenantPageVO[]>();
 const total = ref(0);
 const loading = ref(false);
-// 表格最大高度（根据屏幕大小动态计算）
-const tableMaxHeight = ref<number>(600);
 
 const dialog = reactive({
   visible: false,
@@ -373,34 +370,8 @@ async function handleBindDeviceSuccess() {
   await fetchData();
 }
 
-// 计算表格最大高度
-function calculateTableMaxHeight() {
-  // 视口高度
-  const viewportHeight = window.innerHeight;
-  // 顶部导航栏高度（50px）
-  const navbarHeight = 50;
-  // 预留一些边距（20px）
-  const margin = 20;
-
-  // 计算可用高度
-  const availableHeight = viewportHeight - navbarHeight - margin;
-  // 设置最小高度为 400px，最大高度不超过计算值
-  tableMaxHeight.value = Math.max(400, availableHeight);
-}
-
 onMounted(() => {
-  // 初始化计算表格高度
-  calculateTableMaxHeight();
-
-  // 监听窗口大小变化
-  window.addEventListener("resize", calculateTableMaxHeight);
-
   handleQuery();
-});
-
-onUnmounted(() => {
-  // 移除窗口大小变化监听
-  window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
 <style lang="scss" scoped>
@@ -532,5 +503,34 @@ onUnmounted(() => {
   .action-buttons {
     justify-content: center;
   }
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.tenant-manage {
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    height: 100% !important;
+    overflow: hidden;
+  }
+}
+
+.bottom-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+}
+
+.table-wrapper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: calc(100% - 106px);
 }
 </style>
