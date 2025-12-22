@@ -112,6 +112,7 @@
         <el-form-item label="设备型号标识" prop="deviceTypeMark">
           <el-input
             v-model="formData.deviceTypeMark"
+            :disabled="dialog.isEdit"
             placeholder="请输入设备型号标识"
             maxlength="32"
             clearable

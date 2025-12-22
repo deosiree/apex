@@ -156,10 +156,9 @@ const rules = {
 // 提交逻辑
 const handleSubmit = async () => {
   if (!formRef.value) return;
-  await formRef.value.validate();
-  submitting.value = true;
-
   try {
+    await formRef.value.validate();
+    submitting.value = true;
     if (formData.type === "group") {
       const payload = {
         group: {

@@ -68,28 +68,28 @@
       <el-table
         v-loading="loading"
         :data="pageData"
-        border
+        :border="true"
         stripe
         highlight-current-row
         :max-height="tableMaxHeight"
         class="data-table__content w-full"
       >
-        <el-table-column label="序号" width="60" align="center">
+        <el-table-column label="序号" width="60" :align="'center'">
           <template #default="{ $index }">
             {{ $index + 1 + (queryParams.page - 1) * queryParams.pageSize }}
           </template>
         </el-table-column>
-        <el-table-column label="事件名称" prop="eventName" align="center" />
-        <el-table-column label="事件等级" prop="level" align="center" width="100">
+        <el-table-column label="事件名称" prop="eventName" :align="'center'" />
+        <el-table-column label="事件等级" prop="level" :align="'center'" width="100">
           <template #default="{ row }">
             <el-tag :type="getLevelTagType(row.level)" size="small">
               {{ getLevelName(row.level) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="主体名称" prop="subjectName" align="center" />
+        <el-table-column label="主体名称" prop="subjectName" :align="'center'" />
         <el-table-column label="资源名称" prop="resourceName" />
-        <el-table-column label="操作结果" prop="result" align="center">
+        <el-table-column label="操作结果" prop="result" :align="'center'">
           <template #default="{ row }">
             <el-tag :type="row.result ? 'success' : 'danger'">
               {{ row.result ? "成功" : "失败" }}
@@ -117,9 +117,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
 import AuditAPI, { AudEvent, AudLog, AudLevel, QueryParams } from "@/api/system/audit.api";
-
-// --- 状态定义 ---
-
+import { useTableMaxHeight } from "@/composables/useTableMaxHeight";
+const { tableMaxHeight } = useTableMaxHeight({ extraSpace: 114 });
 const loading = ref(false);
 const pageData = ref<AudLog[]>([]);
 const total = ref(0);
@@ -133,9 +132,6 @@ const queryParams = reactive<QueryParams>({
   startTime: "",
   endTime: "",
 });
-// 表格最大高度（根据屏幕大小动态计算）
-const tableMaxHeight = ref<number>(400);
-
 // 下拉框选项
 const eventOptions = ref<AudEvent[]>([]);
 const levelOptions = ref<AudLevel[]>([]);
@@ -219,35 +215,6 @@ const handleQuery = () => {
   queryParams.page = 1; // 重置到第一页
   fetchData();
 };
-// 计算表格最大高度
-function calculateTableMaxHeight() {
-  // 视口高度
-  const viewportHeight = window.innerHeight;
-  // 顶部导航栏高度（50px）
-  const navbarHeight = 50;
-  // app-container 的 padding（13px * 2 = 26px）
-  const containerPadding = 26;
-  // 卡片内边距（约 20px * 2 = 40px）
-  const cardPadding = 40;
-  // 工具栏高度（约 60px）
-  const toolbarHeight = 60;
-  // 分页器高度（约 60px）
-  const paginationHeight = 65;
-  // 预留一些边距（30px）
-  const margin = 40;
-  // 计算可用高度
-  const availableHeight =
-    viewportHeight -
-    navbarHeight -
-    containerPadding -
-    cardPadding -
-    toolbarHeight -
-    paginationHeight -
-    margin;
-
-  // 设置最小高度为 300px，最大高度不超过计算值
-  tableMaxHeight.value = Math.max(400, availableHeight);
-}
 // 时间格式化函数 - 原生方式
 function formatTime(time: string) {
   if (!time) return "-";
@@ -283,14 +250,6 @@ onMounted(() => {
   queryParams.dateRange = [startDate, endDate];
   fetchConditions();
   fetchData();
-  // 初始化计算表格高度
-  calculateTableMaxHeight();
-  // 监听窗口大小变化
-  window.addEventListener("resize", calculateTableMaxHeight);
-});
-onUnmounted(() => {
-  // 移除窗口大小变化监听
-  window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
 <style scoped>
