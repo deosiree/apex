@@ -429,7 +429,7 @@
 
                 <!-- 空状态 -->
                 <div v-else class="empty-state">
-                  <el-empty description="暂无数据" :image-size="100" />
+                  <el-empty description="请点击左边树节点进行查看" :image-size="100" />
                 </div>
               </div>
             </SplitArea>
@@ -557,8 +557,8 @@ const templateOptions = ref<Array<{ label: string; value: string; type: number; 
 // 获取库类型名称
 function getTemplateTypeName(type: number): string {
   const typeMap: Record<number, string> = {
-    1: "关系数据库",
-    2: "时序数据库",
+    1: "关系库",
+    2: "时序库",
     3: "缓存库",
   };
   return typeMap[type] || "未知类型";

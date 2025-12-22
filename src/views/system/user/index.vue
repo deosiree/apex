@@ -1,90 +1,90 @@
 <!-- 用户管理 -->
 <template>
-  <div class="app-container h-full">
-    <div class="flex flex-col h-full">
-      <el-card shadow="hover" class="data-table h-full">
-        <div class="data-table__toolbar">
-          <div class="data-table__toolbar--actions">用户列表</div>
-          <div class="data-table__toolbar--tools">
-            <div class="action-buttons">
-              <div class="search-fields">
-                <el-input
-                  v-model="queryParams.userName"
-                  placeholder="请输入用户名称"
-                  clearable
-                  class="search-select"
-                  maxlength="20"
-                  @keyup.enter="handleQuery"
+  <div class="app-container user-manage">
+    <el-card shadow="hover" class="bg-white bottom-container data-table h-full">
+      <div class="data-table__toolbar">
+        <div class="data-table__toolbar--actions">用户列表</div>
+        <div class="data-table__toolbar--tools">
+          <div class="action-buttons">
+            <div class="search-fields">
+              <el-input
+                v-model="queryParams.userName"
+                placeholder="请输入用户名称"
+                clearable
+                class="search-select"
+                maxlength="20"
+                @keyup.enter="handleQuery"
+              />
+              <el-select
+                v-model="queryParams.roleId"
+                placeholder="请选择角色"
+                clearable
+                class="search-select"
+              >
+                <el-option
+                  v-for="item in roleOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
                 />
-                <el-select
-                  v-model="queryParams.roleId"
-                  placeholder="请选择角色"
-                  clearable
-                  class="search-select"
-                >
-                  <el-option
-                    v-for="item in roleOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-                <el-select
-                  v-model="queryParams.enable"
-                  placeholder="请选择状态"
-                  clearable
-                  class="search-select"
-                >
-                  <el-option label="正常" :value="1" />
-                  <el-option label="禁用" :value="0" />
-                </el-select>
-              </div>
-              <el-button type="primary" icon="search" size="small" plain @click="handleQuery">
-                搜索
-              </el-button>
-              <el-button
-                v-hasPerm="['sys:user:add']"
-                type="primary"
-                icon="plus"
-                size="small"
-                plain
-                @click="handleOpenDialog()"
+              </el-select>
+              <el-select
+                v-model="queryParams.enable"
+                placeholder="请选择状态"
+                clearable
+                class="search-select"
               >
-                新增
-              </el-button>
-              <el-button
-                v-hasPerm="'sys:user:delete'"
-                type="danger"
-                size="small"
-                icon="delete"
-                :disabled="selectIds.length === 0"
-                plain
-                @click="handleDelete()"
-              >
-                删除
-              </el-button>
-              <!--              <el-button v-hasPerm="'sys:user:batchImport'" @click="handleOpenImportDialog">-->
-              <!--                <div class="i-svg:common-import" style="margin-right: 4px"></div>-->
-              <!--                导入-->
-              <!--              </el-button>-->
-
-              <!--              <el-button v-hasPerm="'sys:user:batchExport'" @click="handleExport">-->
-              <!--                <div class="i-svg:common-export" style="margin-right: 4px"></div>-->
-              <!--                导出-->
-              <!--              </el-button>-->
+                <el-option label="正常" :value="1" />
+                <el-option label="禁用" :value="0" />
+              </el-select>
             </div>
+            <el-button type="primary" icon="search" size="small" plain @click="handleQuery">
+              搜索
+            </el-button>
+            <el-button
+              v-hasPerm="['sys:user:add']"
+              type="primary"
+              icon="plus"
+              size="small"
+              plain
+              @click="handleOpenDialog()"
+            >
+              新增
+            </el-button>
+            <el-button
+              v-hasPerm="'sys:user:delete'"
+              type="danger"
+              size="small"
+              icon="delete"
+              :disabled="selectIds.length === 0"
+              plain
+              @click="handleDelete()"
+            >
+              删除
+            </el-button>
+            <!--              <el-button v-hasPerm="'sys:user:batchImport'" @click="handleOpenImportDialog">-->
+            <!--                <div class="i-svg:common-import" style="margin-right: 4px"></div>-->
+            <!--                导入-->
+            <!--              </el-button>-->
 
-            <div class="import-export-buttons"></div>
+            <!--              <el-button v-hasPerm="'sys:user:batchExport'" @click="handleExport">-->
+            <!--                <div class="i-svg:common-export" style="margin-right: 4px"></div>-->
+            <!--                导出-->
+            <!--              </el-button>-->
           </div>
+
+          <div class="import-export-buttons"></div>
         </div>
+      </div>
+      <div class="table-wrapper">
         <el-table
           v-loading="loading"
           :data="pageData"
-          :max-height="tableMaxHeight"
           border
           stripe
           highlight-current-row
           class="data-table__content"
+          style="max-height: 100%"
           @selection-change="handleSelectionChange"
         >
           <el-table-column
@@ -177,16 +177,16 @@
             </template>
           </el-table-column>
         </el-table>
+      </div>
 
-        <Pagination
-          v-if="total > 0"
-          v-model:total="total"
-          v-model:page="queryParams.page"
-          v-model:limit="queryParams.pageSize"
-          @pagination="fetchData"
-        />
-      </el-card>
-    </div>
+      <Pagination
+        v-if="total > 0"
+        v-model:total="total"
+        v-model:page="queryParams.page"
+        v-model:limit="queryParams.pageSize"
+        @pagination="fetchData"
+      />
+    </el-card>
 
     <!-- 用户表单 -->
     <el-dialog
@@ -310,8 +310,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import { useWindowSize } from "@vueuse/core";
 import UserAPI, { UserForm, UserPageQuery, UserPageVO, UserInfo } from "@/api/system/user.api";
 import { formRules, requiredRule } from "@/utils/formRules";
 import RoleAPI from "@/api/system/role.api";
@@ -330,16 +328,6 @@ import TenantApi from "@/api/system/tenant.api";
 
 import { Storage } from "@/utils/storage";
 const userFormRef = ref();
-
-// 窗口尺寸
-const { height: windowHeight } = useWindowSize();
-
-// 计算表格最大高度：窗口高度 - 工具栏高度 - 分页器高度 - 卡片padding - 其他边距
-const tableMaxHeight = computed(() => {
-  // 基础偏移：工具栏约60px，卡片padding约20px，分页器约60px，其他边距约30px
-  const offset = 170;
-  return Math.max(windowHeight.value - offset, 400);
-});
 
 const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
   page: 1,
@@ -916,5 +904,34 @@ onMounted(async () => {
   .import-export-buttons .el-button {
     width: 100%;
   }
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.user-manage {
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    height: 100% !important;
+    overflow: hidden;
+  }
+}
+
+.bottom-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+}
+
+.table-wrapper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: calc(100% - 115px);
 }
 </style>
