@@ -298,7 +298,7 @@
 
             <!-- 空状态 -->
             <div v-if="!currentTable" class="empty-state">
-              <el-empty description="请选择左侧的树节点进行编辑" />
+              <el-empty description="暂无数据" />
             </div>
           </div>
         </SplitArea>
