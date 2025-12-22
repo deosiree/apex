@@ -31,7 +31,7 @@ export default defineConfig(({ mode }: ConfigEnv) => {
   const isProduction = mode === "production";
 
   return {
-    base: isProduction ? getBaseBuildUrl() : "/Apex/",
+    base: isProduction ? getBaseBuildUrl() : "/",
     resolve: {
       alias: {
         "@": pathSrc,

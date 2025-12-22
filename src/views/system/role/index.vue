@@ -34,12 +34,22 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="角色名称" prop="roleName"></el-table-column>
-        <el-table-column label="角色描述" prop="description"></el-table-column>
+        <el-table-column label="角色名称" prop="roleName" width="auto"></el-table-column>
+        <el-table-column
+          label="角色描述"
+          prop="description"
+          width="auto"
+          min-width="150"
+        ></el-table-column>
         <!--        <el-table-column label="权限数量" prop="permCount" align="center"></el-table-column>-->
-        <el-table-column label="用户数量" prop="userCount" align="center"></el-table-column>
+        <el-table-column
+          label="用户数量"
+          prop="userCount"
+          align="center"
+          width="auto"
+        ></el-table-column>
 
-        <el-table-column fixed="right" label="操作" min-width="220">
+        <el-table-column fixed="right" label="操作" min-width="150" width="auto" align="center">
           <template #default="scope">
             <!--            v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"-->
 
