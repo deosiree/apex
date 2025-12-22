@@ -1139,7 +1139,6 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
 
   try {
     let response: any;
-    console.log(templateType, "templateType----");
     switch (templateType) {
       case 1: // 关系数据库
         response = await DeviceAPI.getRdbData(baseParams);
@@ -1372,7 +1371,6 @@ const handleOpenListType = async (data: TreeNode) => {
           }
           break;
         case "list":
-          console.log(valueData, "valueData");
           if (valueData.listValue.values && Array.isArray(valueData.listValue.values)) {
             listItems = valueData.listValue.values.map((value: any, index: number) => ({
               id: `list_${index}`,
@@ -2117,8 +2115,7 @@ const handleViewRealtimeData = (row: any, rowIndex: number, column: any) => {
 
 // 处理查看历史数据
 const handleViewHistoryData = (row: any, rowIndex: number, column: any, tabId: string) => {
-  console.log(row, rowIndex, column, tabId, "row, rowIndex, column, tabId");
-
+  console.log("查看历史数据，行数据：", row, "列信息：", column, "tabId：", tabId);
   // 获取 dataId
   const dataId = column?.tsdbDataId;
   // 构建过滤字符串：字段名=字段值（与 Redis 的 keyPattern 格式一致）
@@ -2300,8 +2297,7 @@ const canDeleteRow = computed(() => {
 
 // 打开表的操作函数
 const handleSaveOpenTable = async (tab: TabItem) => {
-  const data = openTableDataMap.value[tab.id] || [];
-  console.log(data, tab); //调用保存接口
+  console.log(tab);
   showNotification("数据保存成功", { type: "success" });
 };
 
