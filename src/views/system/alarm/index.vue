@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <el-card shadow="hover" class="data-table h-full">
+    <el-card shadow="hover" class="data-table h-full bottom-container">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">告警配置</div>
         <div class="data-table__toolbar--tools">
@@ -66,76 +66,77 @@
           </div>
         </div>
       </div>
+      <div class="table-wrapper">
+        <el-table
+          v-loading="loading"
+          :data="tableData"
+          row-key="id"
+          :border="true"
+          style="max-height: 100%"
+          class="data-table__content w-full"
+          @selection-change="(s) => (selectedRows = s)"
+        >
+          <el-table-column type="selection" width="50" />
+          <el-table-column prop="name" label="名称" />
+          <el-table-column prop="code" label="编码" />
+          <el-table-column prop="description" label="描述" />
+          <el-table-column prop="level" label="告警等级">
+            <template #default="{ row }">
+              <el-tag v-if="!row.isGroup" :type="getLevelTagType(row.level)">
+                {{ getLevelName(row.level) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="230">
+            <template #default="{ row }">
+              <el-button
+                link
+                type="primary"
+                size="small"
+                icon="edit"
+                @click="dialogRef.open('edit', row, 'table')"
+              >
+                编辑
+              </el-button>
 
-      <el-table
-        v-loading="loading"
-        :data="tableData"
-        row-key="id"
-        :border="true"
-        :max-height="tableMaxHeight"
-        @selection-change="(s) => (selectedRows = s)"
-      >
-        <el-table-column type="selection" width="50" />
-        <el-table-column prop="name" label="名称" />
-        <el-table-column prop="code" label="编码" />
-        <el-table-column prop="description" label="描述" />
-        <el-table-column prop="level" label="告警等级">
-          <template #default="{ row }">
-            <el-tag v-if="!row.isGroup" :type="getLevelTagType(row.level)">
-              {{ getLevelName(row.level) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="230">
-          <template #default="{ row }">
-            <el-button
-              link
-              type="primary"
-              size="small"
-              icon="edit"
-              @click="dialogRef.open('edit', row, 'table')"
-            >
-              编辑
-            </el-button>
+              <el-button
+                v-if="row.isGroup"
+                link
+                type="primary"
+                size="small"
+                icon="plus"
+                @click="dialogRef.open('add', row, 'table')"
+              >
+                添加告警项
+              </el-button>
 
-            <el-button
-              v-if="row.isGroup"
-              link
-              type="primary"
-              size="small"
-              icon="plus"
-              @click="dialogRef.open('add', row, 'table')"
-            >
-              添加告警项
-            </el-button>
+              <el-button v-else link type="primary" size="small" @click="handleViewSubscribe(row)">
+                <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
+                订阅查看
+              </el-button>
 
-            <el-button v-else link type="primary" size="small" @click="handleViewSubscribe(row)">
-              <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
-              订阅查看
-            </el-button>
-
-            <el-tooltip
-              :disabled="!(row.isGroup && row.children?.length > 0)"
-              content="请先删除该组下的所有告警项"
-              placement="top"
-            >
-              <span class="ml-12px">
-                <el-button
-                  link
-                  type="danger"
-                  size="small"
-                  icon="delete"
-                  :disabled="row.isGroup && row.children?.length > 0"
-                  @click="handleDelete(row)"
-                >
-                  删除
-                </el-button>
-              </span>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
-
+              <el-tooltip
+                :disabled="!(row.isGroup && row.children?.length > 0)"
+                content="请先删除该组下的所有告警项"
+                placement="top"
+              >
+                <span class="ml-12px">
+                  <el-button
+                    link
+                    type="danger"
+                    size="small"
+                    icon="delete"
+                    :disabled="row.isGroup && row.children?.length > 0"
+                    @click="handleDelete(row)"
+                  >
+                    删除
+                  </el-button>
+                </span>
+              </el-tooltip>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <!-- 分页组件 -->
       <Pagination
         v-model:total="total"
@@ -155,11 +156,9 @@
 </template>
 <script setup lang="ts">
 import AlarmAPI from "@/api/system/alarm.api";
-import { useTableMaxHeight } from "@/composables/useTableMaxHeight";
 import { useAlarmDict } from "@/composables/useAlarmDict";
 import { showNotification } from "@/utils/notification";
 const { alarmLevels, alarmGroup, loadDictData, getLevelName, getLevelTagType } = useAlarmDict();
-const { tableMaxHeight } = useTableMaxHeight({ extraSpace: 90 });
 interface QueryParams {
   tenantId?: number;
   groupId?: number;
@@ -308,7 +307,7 @@ onMounted(async () => {
   handleRefreshAll();
 });
 </script>
-<style scoped>
+<style scoped lang="scss">
 .search-container {
   padding-bottom: 16px;
   margin-bottom: 16px;
@@ -330,5 +329,28 @@ onMounted(async () => {
 .search-input {
   width: 200px;
   min-width: 150px;
+}
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  .bottom-container {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    :deep(.el-card__body) {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+  }
+  .table-wrapper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: calc(100% - 86px);
+  }
 }
 </style>

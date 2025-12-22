@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <el-card shadow="hover" class="data-table">
+    <el-card shadow="hover" class="data-table h-full bottom-container">
       <div class="data-table__toolbar">
         <div class="flex-y-center" style="font-size: 14px">边端设备型号列表</div>
         <div class="data-table__toolbar--tools flex-items-center">
@@ -30,57 +30,57 @@
           </el-button>
         </div>
       </div>
-
-      <el-table
-        v-loading="loading"
-        :data="deviceTypeList"
-        highlight-current-row
-        stripe
-        :border="true"
-        class="data-table__content"
-        :max-height="tableMaxHeight"
-        @selection-change="handleSelectionChange"
-      >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="设备型号" prop="deviceTypeName" />
-        <el-table-column label="设备型号标识" prop="deviceTypeMark" />
-        <el-table-column label="设备型号别名" prop="deviceTypeAlias" />
-        <el-table-column label="设备型号描述" prop="deviceTypeDesc" />
-        <el-table-column fixed="right" label="操作" align="center" width="240px">
-          <template #default="{ row }">
-            <el-button
-              type="primary"
-              size="small"
-              link
-              icon="files"
-              @click="handleUpgradeManage(row)"
-            >
-              升级包管理
-            </el-button>
-            <el-button
-              v-hasPerm="'deviceManage:deviceType:edit'"
-              type="primary"
-              size="small"
-              link
-              icon="edit"
-              @click="handleOpenDialog(row)"
-            >
-              编辑
-            </el-button>
-            <el-button
-              v-hasPerm="'deviceManage:deviceType:delete'"
-              type="danger"
-              size="small"
-              link
-              icon="delete"
-              @click="handleDelete(row.id)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
+      <div class="table-wrapper">
+        <el-table
+          v-loading="loading"
+          :data="deviceTypeList"
+          highlight-current-row
+          stripe
+          :border="true"
+          class="data-table__content w-full"
+          style="max-height: 100%"
+          @selection-change="handleSelectionChange"
+        >
+          <el-table-column type="selection" width="55" align="center" />
+          <el-table-column label="设备型号" prop="deviceTypeName" />
+          <el-table-column label="设备型号标识" prop="deviceTypeMark" />
+          <el-table-column label="设备型号别名" prop="deviceTypeAlias" />
+          <el-table-column label="设备型号描述" prop="deviceTypeDesc" />
+          <el-table-column fixed="right" label="操作" align="center" width="240px">
+            <template #default="{ row }">
+              <el-button
+                type="primary"
+                size="small"
+                link
+                icon="files"
+                @click="handleUpgradeManage(row)"
+              >
+                升级包管理
+              </el-button>
+              <el-button
+                v-hasPerm="'deviceManage:deviceType:edit'"
+                type="primary"
+                size="small"
+                link
+                icon="edit"
+                @click="handleOpenDialog(row)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPerm="'deviceManage:deviceType:delete'"
+                type="danger"
+                size="small"
+                link
+                icon="delete"
+                @click="handleDelete(row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <pagination
         v-if="total > 0"
         v-model:total="total"
@@ -298,48 +298,8 @@ const handleUpgradeManage = (row: DeviceTypeForm) => {
   upgradeDialog.deviceType = row;
   upgradeDialog.visible = true;
 };
-// 表格最大高度（根据屏幕大小动态计算）
-const tableMaxHeight = ref<number>(600);
-// 计算表格最大高度
-function calculateTableMaxHeight() {
-  // 视口高度
-  const viewportHeight = window.innerHeight;
-  // 顶部导航栏高度（50px）
-  const navbarHeight = 50;
-  // app-container 的 padding（13px * 2 = 26px）
-  const containerPadding = 26;
-  // 卡片内边距（约 20px * 2 = 40px）
-  const cardPadding = 40;
-  // 工具栏高度（约 60px）
-  const toolbarHeight = 60;
-  // 分页器高度（约 60px）
-  const paginationHeight = 65;
-  // 预留一些边距（30px）
-  const margin = 40;
-
-  // 计算可用高度
-  const availableHeight =
-    viewportHeight -
-    navbarHeight -
-    containerPadding -
-    cardPadding -
-    toolbarHeight -
-    paginationHeight -
-    margin;
-
-  // 设置最小高度为 300px，最大高度不超过计算值
-  tableMaxHeight.value = Math.max(400, availableHeight);
-}
 onMounted(() => {
-  // 初始化计算表格高度
-  calculateTableMaxHeight();
-  // 监听窗口大小变化
-  window.addEventListener("resize", calculateTableMaxHeight);
   handleQuery();
-});
-onUnmounted(() => {
-  // 移除窗口大小变化监听
-  window.removeEventListener("resize", calculateTableMaxHeight);
 });
 </script>
 
@@ -347,5 +307,24 @@ onUnmounted(() => {
 .app-container {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  .bottom-container {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    :deep(.el-card__body) {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+  }
+  .table-wrapper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: calc(100% - 86px);
+  }
 }
 </style>

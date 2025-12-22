@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <el-card shadow="hover" class="data-table h-full">
+    <el-card shadow="hover" class="data-table h-full bottom-container">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">审计日志</div>
         <div class="data-table__toolbar--tools">
@@ -64,46 +64,46 @@
           </div>
         </div>
       </div>
-
-      <el-table
-        v-loading="loading"
-        :data="pageData"
-        :border="true"
-        stripe
-        highlight-current-row
-        :max-height="tableMaxHeight"
-        class="data-table__content w-full"
-      >
-        <el-table-column label="序号" width="60" :align="'center'">
-          <template #default="{ $index }">
-            {{ $index + 1 + (queryParams.page - 1) * queryParams.pageSize }}
-          </template>
-        </el-table-column>
-        <el-table-column label="事件名称" prop="eventName" :align="'center'" />
-        <el-table-column label="事件等级" prop="level" :align="'center'" width="100">
-          <template #default="{ row }">
-            <el-tag :type="getLevelTagType(row.level)" size="small">
-              {{ getLevelName(row.level) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="主体名称" prop="subjectName" :align="'center'" />
-        <el-table-column label="资源名称" prop="resourceName" />
-        <el-table-column label="操作结果" prop="result" :align="'center'">
-          <template #default="{ row }">
-            <el-tag :type="row.result ? 'success' : 'danger'">
-              {{ row.result ? "成功" : "失败" }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="事件信息" prop="detail" min-width="250" show-overflow-tooltip />
-        <el-table-column label="事件时间" prop="logTime" width="180">
-          <template #default="{ row }">
-            {{ formatTime(row.logTime) }}
-          </template>
-        </el-table-column>
-      </el-table>
-
+      <div class="table-wrapper">
+        <el-table
+          v-loading="loading"
+          :data="pageData"
+          :border="true"
+          stripe
+          highlight-current-row
+          style="max-height: 100%"
+          class="data-table__content w-full"
+        >
+          <el-table-column label="序号" width="60" :align="'center'">
+            <template #default="{ $index }">
+              {{ $index + 1 + (queryParams.page - 1) * queryParams.pageSize }}
+            </template>
+          </el-table-column>
+          <el-table-column label="事件名称" prop="eventName" :align="'center'" />
+          <el-table-column label="事件等级" prop="level" :align="'center'" width="100">
+            <template #default="{ row }">
+              <el-tag :type="getLevelTagType(row.level)" size="small">
+                {{ getLevelName(row.level) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="主体名称" prop="subjectName" :align="'center'" />
+          <el-table-column label="资源名称" prop="resourceName" />
+          <el-table-column label="操作结果" prop="result" :align="'center'">
+            <template #default="{ row }">
+              <el-tag :type="row.result ? 'success' : 'danger'">
+                {{ row.result ? "成功" : "失败" }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="事件信息" prop="detail" min-width="250" show-overflow-tooltip />
+          <el-table-column label="事件时间" prop="logTime" width="180">
+            <template #default="{ row }">
+              {{ formatTime(row.logTime) }}
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <!-- 分页组件 -->
       <Pagination
         v-model:total="total"
@@ -117,8 +117,6 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
 import AuditAPI, { AudEvent, AudLog, AudLevel, QueryParams } from "@/api/system/audit.api";
-import { useTableMaxHeight } from "@/composables/useTableMaxHeight";
-const { tableMaxHeight } = useTableMaxHeight({ extraSpace: 114 });
 const loading = ref(false);
 const pageData = ref<AudLog[]>([]);
 const total = ref(0);
@@ -178,7 +176,6 @@ async function fetchConditions() {
 // 获取日志列表数据
 async function fetchData() {
   loading.value = true;
-  pageData.value = [];
   try {
     // 动态构造请求体，根据 queryParams 中的字段是否有值来选择是否传递
     const payload: any = {
@@ -252,7 +249,7 @@ onMounted(() => {
   fetchData();
 });
 </script>
-<style scoped>
+<style scoped lang="scss">
 .search-container {
   padding-bottom: 16px;
   margin-bottom: 16px;
@@ -274,5 +271,28 @@ onMounted(() => {
 .search-input {
   width: 200px;
   min-width: 150px;
+}
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  .bottom-container {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    :deep(.el-card__body) {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+  }
+  .table-wrapper {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: calc(100% - 86px);
+  }
 }
 </style>
