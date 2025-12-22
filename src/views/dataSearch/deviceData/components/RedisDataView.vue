@@ -13,6 +13,7 @@
               type="primary"
               :icon="RefreshRight"
               title="刷新"
+              plain
               @click="handleRefresh"
             />
             <el-button
@@ -20,6 +21,7 @@
               type="primary"
               :icon="DocumentCopy"
               title="复制key"
+              plain
               @click="handleCopyKey"
             />
           </template>
@@ -38,7 +40,7 @@
         </el-tooltip>
 
         <el-tooltip v-else class="ml-5px" effect="light" content="过期时间" placement="top-start">
-          <el-button class="ml-5px color-primary cursor-default">
+          <el-button class="ml-5px color-primary cursor-default" type="primary" plain>
             <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
             {{ redisData.ttl }}s
           </el-button>
@@ -61,6 +63,7 @@
             type="primary"
             :icon="DocumentCopy"
             title="复制value"
+            plain
             @click="handleCopyValue"
           />
         </div>
@@ -90,6 +93,7 @@
               type="primary"
               :icon="RefreshRight"
               title="刷新"
+              plain
               @click="handleRefresh"
             />
             <el-button
@@ -97,6 +101,7 @@
               type="primary"
               :icon="DocumentCopy"
               title="复制key"
+              plain
               @click="handleCopyKey"
             />
           </template>
@@ -108,13 +113,13 @@
           class="ml-5px cursor-default"
           content="过期时间"
         >
-          <el-button class="ml-5px color-primary cursor-default">
+          <el-button class="ml-5px color-primary cursor-default" type="primary" plain>
             <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
             永久
           </el-button>
         </el-tooltip>
         <el-tooltip v-else effect="light" content="过期时间" placement="top-start">
-          <el-button class="ml-5px color-primary cursor-default">
+          <el-button class="ml-5px color-primary cursor-default" type="primary" plain>
             <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
             {{ redisData.ttl }}s
           </el-button>

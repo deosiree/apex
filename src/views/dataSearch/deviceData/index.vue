@@ -429,7 +429,7 @@
 
                 <!-- 空状态 -->
                 <div v-else class="empty-state">
-                  <el-empty description="请选择左侧的树节点进行编辑" :image-size="100" />
+                  <el-empty description="暂无数据" :image-size="100" />
                 </div>
               </div>
             </SplitArea>

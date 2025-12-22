@@ -546,6 +546,7 @@ async function handleSubmit() {
 
   :deep(.el-transfer-panel__item) {
     padding-left: 0px;
+    margin-right: 0 !important;
   }
 }
 </style>
