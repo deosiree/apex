@@ -851,6 +851,9 @@ onMounted(() => {
 
 .table-wrapper {
   width: 100%;
+  :deep(.el-table__expand-icon) {
+    width: 12px !important;
+  }
 }
 
 .search-input {

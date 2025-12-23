@@ -31,7 +31,9 @@
                   ></div>
                   <el-icon v-if="column.hasMapping" class="ml-[5px]"><Connection /></el-icon>
                 </div>
-                <div class="header-type">{{ column.type }}</div>
+                <div class="header-type">
+                  {{ column.length ? `${column.type}(${column.length})` : column.type }}
+                </div>
               </div>
             </div>
           </th>
@@ -53,6 +55,7 @@ interface Column {
   isNullable?: boolean;
   isTag?: boolean;
   hasMapping?: boolean;
+  length?: number;
 }
 
 interface Props {

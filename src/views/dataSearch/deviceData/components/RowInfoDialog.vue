@@ -2,9 +2,10 @@
   <el-dialog
     v-model="visible"
     title="行信息详情"
-    width="60%"
+    width="55%"
     :close-on-click-modal="false"
     draggable
+    class="min-width-dialog"
     @update:model-value="handleVisibleChange"
   >
     <div class="row-info-grid">

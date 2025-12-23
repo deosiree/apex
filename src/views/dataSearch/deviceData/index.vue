@@ -1814,18 +1814,10 @@ const getExcelColumns = (tabId: string) => {
   if (!openTableHeaderMap.value[tabId]) return [];
 
   return openTableHeaderMap.value[tabId].map((field: TableField) => {
-    // 类型显示：如果有长度则显示长度
-    // 如果 dataType 不存在，就不展示类型
-    const typeDisplay =
-      field.dataType !== undefined
-        ? field.length
-          ? `${getFieldTypeName(field.dataType)}(${field.length})`
-          : getFieldTypeName(field.dataType)
-        : "";
     return {
       prop: field.name,
       name: field.name, // 字段名（第一行显示）
-      type: typeDisplay, // 类型（第二行显示）
+      type: getFieldTypeName(<number>field.dataType), // 类型（第二行显示）
       description: field.description, // 字段描述（用于 tooltip）
       isKey: field.isKey,
       isNullable: field.isNullable,
@@ -1835,6 +1827,7 @@ const getExcelColumns = (tabId: string) => {
       cdbKeyPattern: field.cdbKeyPattern,
       tsdbDataId: field.tsdbDataId,
       tsdbFieldName: field.tsdbFieldName,
+      length: field.length,
     };
   });
 };

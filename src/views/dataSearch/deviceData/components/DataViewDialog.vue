@@ -6,6 +6,7 @@
     draggable
     append-to-body
     :close-on-click-modal="false"
+    class="min-width-dialog"
     @close="handleClose"
   >
     <!-- 时序数据库：显示时间选择器和表格 -->
