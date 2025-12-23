@@ -1,8 +1,11 @@
+import { MenuTypeEnum } from "@/enums/system/menu.enum";
+
 // 权限节点类型定义
 export interface PermNode {
   id?: number | string;
   ID?: number | string;
   menuName?: string;
+  type?: MenuTypeEnum;
   children?: PermNode[];
 }
 

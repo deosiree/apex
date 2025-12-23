@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    :title="`【${parentMenuName}】权限配置（包含列表按钮等）`"
+    :title="`【${parentMenuName}】权限配置`"
     width="50%"
     draggable
     @close="handleClose"

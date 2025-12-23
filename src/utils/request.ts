@@ -90,7 +90,6 @@ httpRequest.interceptors.response.use(
         return Promise.reject(new Error(message || "Refresh Token Invalid"));
 
       default:
-        showNotification(data?.message || "请求失败", { type: "error" });
         return Promise.reject(new Error(message || "Request Error"));
     }
   }

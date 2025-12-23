@@ -32,7 +32,26 @@
       >
         <template #default="{ data }">
           <span class="tree-node">
-            <span class="node-label">{{ data.menuName || data.label }}</span>
+            <span class="node-label-wrapper">
+              <span
+                v-if="data.type !== undefined"
+                class="node-type-badge"
+                :class="{
+                  'badge-catalog': data.type === MenuTypeEnum.CATALOG,
+                  'badge-menu': data.type === MenuTypeEnum.MENU,
+                  'badge-button': data.type === MenuTypeEnum.BUTTON,
+                }"
+              >
+                {{
+                  data.type === MenuTypeEnum.CATALOG
+                    ? "目录"
+                    : data.type === MenuTypeEnum.MENU
+                      ? "菜单"
+                      : "按钮"
+                }}
+              </span>
+              <span class="node-label">{{ data.menuName || "" }}</span>
+            </span>
           </span>
         </template>
       </el-tree>
@@ -44,6 +63,7 @@
 import { ref, computed, watch, nextTick } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import type { PermNode } from "./types";
+import { MenuTypeEnum } from "@/enums/system/menu.enum";
 
 /**
  * 权限树组件属性
@@ -329,9 +349,45 @@ defineExpose({
   display: flex;
   align-items: center;
 
+  .node-label-wrapper {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+
   .node-label {
     font-size: 14px;
     color: var(--el-text-color-primary);
+  }
+
+  .node-type-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    margin-right: 2px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+    // 目录样式（绿色）
+    &.badge-catalog {
+      color: #fff;
+      background-color: #67c23a;
+    }
+
+    // 菜单样式（蓝色）
+    &.badge-menu {
+      color: #fff;
+      background-color: #409eff;
+    }
+
+    // 按钮样式（黄色）
+    &.badge-button {
+      color: #fff;
+      background-color: #e6a23c;
+    }
   }
 }
 
