@@ -15,6 +15,9 @@
           <span class="value mr-20">{{ sourceData.userName }}</span>
           <span class="label ml-20">角色：</span>
           <span class="value">{{ sourceData.roleName || "暂无" }}</span>
+          <el-button type="primary" link icon="Download" class="ml-20" @click="handleInherit">
+            从角色继承订阅规则
+          </el-button>
         </template>
         <template v-else>
           <span class="label">角色名称：</span>
@@ -48,7 +51,11 @@
                 <div class="actions">
                   <el-icon @click.stop="editingIndex = index"><Edit /></el-icon>
                   <el-icon @click.stop="handleCopyRule(rule)"><CopyDocument /></el-icon>
-                  <el-popconfirm title="确定删除此规则吗？" @confirm="handleDeleteRule(index)">
+                  <el-popconfirm
+                    title="确定删除此规则吗？"
+                    width="180"
+                    @confirm="handleDeleteRule(index)"
+                  >
                     <template #reference>
                       <el-icon @click.stop><Delete /></el-icon>
                     </template>
@@ -60,16 +67,16 @@
         </div>
         <div v-loading="panelLoading" class="right-panel">
           <div v-if="activeRule" class="config-content">
-            <div v-if="false" class="section-title">
+            <div class="section-title">
               告警项选择：
-              <el-checkbox label="显示已选" />
+              <el-checkbox v-if="false" label="显示已选" />
             </div>
             <el-table
               ref="tableRef"
               :data="alarmTreeData"
               row-key="id"
               :border="true"
-              height="350px"
+              height="356px"
               default-expand-all
               :row-class-name="tableRowClassName"
               @selection-change="handleSelectionChange"
@@ -97,8 +104,12 @@
             <div class="method-setting mt-20px">
               <span class="label">告警接收方式：</span>
               <el-select v-model="activeChannels" multiple style="width: 350px">
-                <el-option label="邮件" value="email" />
-                <el-option label="短信" value="sms" />
+                <el-option
+                  v-for="option in channelOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
               </el-select>
             </div>
           </div>
@@ -108,14 +119,20 @@
     </div>
     <template #footer>
       <el-button size="small" @click="visible = false">取消</el-button>
-      <el-button type="primary" :loading="saveLoading" size="small" @click="handleConfirm">
+      <el-button
+        type="primary"
+        :disabled="localRules.length == 0"
+        :loading="saveLoading"
+        size="small"
+        @click="handleConfirm"
+      >
         确认
       </el-button>
     </template>
   </el-dialog>
 </template>
 <script setup lang="ts">
-import AlarmAPI from "@/api/system/alarm.api";
+import AlarmAPI, { ALARM_RECEIVER_TYPE, ALARM_CHANNEL_LABELS } from "@/api/system/alarm.api";
 import { useAlarmDict } from "@/composables/useAlarmDict";
 import { showNotification } from "@/utils/notification";
 const { loadDictData, getLevelName, getLevelTagType } = useAlarmDict();
@@ -134,6 +151,10 @@ const allRuleItems = ref<any[]>([]);
 const alarmTreeData = ref<any[]>([]);
 const activeRule = computed(() => localRules.value[activeRuleIndex.value]);
 let isManualSelection = true;
+const channelOptions = Object.values(ALARM_RECEIVER_TYPE).map((value) => ({
+  value,
+  label: ALARM_CHANNEL_LABELS[value],
+}));
 const checkSelectable = (row: any) => {
   // 如果是分组行，必须有子项才可选
   if (row.isGroup) {
@@ -175,9 +196,17 @@ const activeChannels = computed({
   },
   set: (val) => {
     if (activeRule.value) {
-      Object.keys(activeRule.value.channels).forEach((k) => {
-        activeRule.value.channels[k] = val.includes(k);
-      });
+      if (activeRule.value) {
+        // 初始化所有渠道为false
+        const allChannels = Object.values(ALARM_RECEIVER_TYPE);
+        const channelsConfig: Record<string, boolean> = {};
+
+        allChannels.forEach((channel) => {
+          channelsConfig[channel] = val.includes(channel);
+        });
+
+        activeRule.value.channels = channelsConfig;
+      }
     }
   },
 });
@@ -269,18 +298,31 @@ const open = async (type: "user" | "role", data: any) => {
     });
     localRules.value = res.rules || [];
     allRuleItems.value = res.ruleItems || [];
-    nextTick(syncTableSelection);
+    // 如果有规则，默认选中第一条
+    if (localRules.value.length > 0) {
+      activeRuleIndex.value = 0;
+      nextTick(() => {
+        syncTableSelection();
+      });
+    } else {
+      activeRuleIndex.value = -1; // 如果没有规则，重置索引
+    }
   } finally {
+    console.log(localRules.value);
     initLoading.value = false;
   }
 };
 
 // --- 规则操作 ---
 const handleAddRule = () => {
+  const channelsConfig: Record<string, boolean> = {};
+  Object.values(ALARM_RECEIVER_TYPE).forEach((channel) => {
+    channelsConfig[channel] = false; // 默认邮件开启
+  });
   const newRule = {
     id: Date.now(),
     ruleName: "新规则" + (localRules.value.length + 1),
-    channels: { email: true, sms: false },
+    channels: channelsConfig,
     startTime: "00:00:00",
     endTime: "23:59:59",
   };
@@ -329,6 +371,62 @@ const handleConfirm = async () => {
     saveLoading.value = false;
   }
 };
+const handleInherit = async () => {
+  if (!sourceData.value.roleId) {
+    return showNotification("该用户未绑定角色", { type: "warning" });
+  }
+
+  // 检查当前是否有配置，如果有则提示
+  if (localRules.value.length > 0 || allRuleItems.value.length > 0) {
+    try {
+      await ElMessageBox.confirm("继承角色订阅规则将清空当前所有配置，是否继续？", "确认继承", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      });
+    } catch {
+      // 用户取消操作
+      return;
+    }
+  }
+
+  // 清空当前所有配置
+  localRules.value = [];
+  allRuleItems.value = [];
+
+  // 获取角色订阅规则
+  try {
+    const res = await AlarmAPI.querySub({
+      receiverType: 2,
+      receiverId: sourceData.value.roleId,
+    });
+
+    // 深度复制角色规则，避免引用问题
+    const roleRules = JSON.parse(JSON.stringify(res.rules || []));
+    const roleRuleItems = JSON.parse(JSON.stringify(res.ruleItems || []));
+
+    // 更新本地数据
+    localRules.value = roleRules;
+    allRuleItems.value = roleRuleItems;
+    if (!allRuleItems.value.length) {
+      showNotification("角色订阅规则为空，请手动配置", { type: "info" });
+      return;
+    }
+
+    // 如果有规则，默认选中第一个
+    if (localRules.value.length > 0) {
+      activeRuleIndex.value = 0;
+      // 同步表格选中状态
+      nextTick(() => {
+        syncTableSelection();
+      });
+    }
+    showNotification("角色订阅规则加载成功", { type: "success" });
+  } catch {
+    return;
+  }
+};
+
 defineExpose({ open });
 </script>
 <style scoped lang="scss">
@@ -366,6 +464,16 @@ defineExpose({ open });
   display: none;
   gap: 8px;
 }
+.edit-box {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.check-icon {
+  color: #67c23a;
+  cursor: pointer;
+}
+
 .display-box {
   display: flex;
   align-items: center;
@@ -384,6 +492,7 @@ defineExpose({ open });
 }
 .section-title {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 15px;
   font-weight: bold;
