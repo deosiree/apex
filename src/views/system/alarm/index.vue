@@ -76,11 +76,11 @@
           class="data-table__content w-full"
           @selection-change="(s) => (selectedRows = s)"
         >
-          <el-table-column type="selection" width="50" />
+          <el-table-column type="selection" width="50" :selectable="selectable" />
           <el-table-column prop="name" label="名称" />
           <el-table-column prop="code" label="编码" />
-          <el-table-column prop="description" label="描述" />
-          <el-table-column prop="level" label="告警等级">
+          <el-table-column prop="description" label="描述" show-overflow-tooltip />
+          <el-table-column prop="level" label="告警等级" width="100" :align="'center'">
             <template #default="{ row }">
               <el-tag v-if="!row.isGroup" :type="getLevelTagType(row.level)">
                 {{ getLevelName(row.level) }}
@@ -181,6 +181,7 @@ const queryParams = reactive<QueryParams>({
   page: 1,
   pageSize: 10,
 });
+const selectable = (row: any) => !row.isGroup;
 const loading = ref(false);
 const total = ref(0);
 const tableData = ref([]);

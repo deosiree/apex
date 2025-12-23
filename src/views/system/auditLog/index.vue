@@ -234,15 +234,16 @@ function formatTime(time: string) {
     const seconds = String(date.getSeconds()).padStart(2, "0");
 
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-  } catch (e) {
-    console.error("时间格式化错误:", e);
+  } catch {
     return time;
   }
 }
 onMounted(() => {
   // 获取当前时间和一小时前的时间
   const endDate = new Date(); // 当前时间
-  const startDate = new Date(endDate.getTime() - 60 * 60 * 1000); // 当前时间减去一小时
+  endDate.setDate(endDate.getDate() + 1);
+  endDate.setHours(0, 0, 0, 0);
+  const startDate = new Date(new Date().getTime() - 60 * 60 * 1000); // 当前时间减去一小时
   // 设置日期范围
   queryParams.dateRange = [startDate, endDate];
   fetchConditions();
