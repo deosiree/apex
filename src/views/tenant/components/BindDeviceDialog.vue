@@ -5,6 +5,7 @@
     width="65%"
     :close-on-click-modal="false"
     draggable
+    class="min-width-dialog"
     @close="handleClose"
     @closed="handleClosed"
   >
@@ -524,6 +525,7 @@ async function handleSubmit() {
   }
   :deep(.el-transfer__buttons) {
     width: 10% !important;
+    min-width: 100px;
     // 去掉第二个按钮的默认 margin 和 padding
     .el-button:nth-child(2) {
       padding: 0 !important;
@@ -532,6 +534,7 @@ async function handleSubmit() {
   }
   :deep(.el-panel) {
     width: 45% !important;
+    min-width: 350px;
   }
 
   :deep(.el-panel__body) {

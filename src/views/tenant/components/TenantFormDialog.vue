@@ -5,6 +5,7 @@
     append-to-body
     width="30%"
     draggable
+    class="min-width-dialog-1"
     @close="handleClose"
     @closed="handleClosed"
   >
@@ -14,6 +15,7 @@
           v-model="localFormData.tenantName"
           placeholder="请输入租户名"
           maxlength="255"
+          clearable
           @input="handleTenantNameInput"
         />
       </el-form-item>
@@ -31,6 +33,7 @@
           v-model="localFormData.contactName"
           placeholder="请输入联系人姓名"
           maxlength="255"
+          clearable
         />
       </el-form-item>
 
@@ -39,11 +42,17 @@
           v-model="localFormData.contactPhone"
           placeholder="请输入手机号码"
           maxlength="11"
+          clearable
         />
       </el-form-item>
 
       <el-form-item label="邮箱" prop="contactEmail">
-        <el-input v-model="localFormData.contactEmail" placeholder="请输入邮箱" maxlength="50" />
+        <el-input
+          v-model="localFormData.contactEmail"
+          placeholder="请输入邮箱"
+          maxlength="50"
+          clearable
+        />
       </el-form-item>
     </el-form>
 

@@ -4,6 +4,7 @@
     :title="'【' + roleName + '】权限配置'"
     width="40%"
     body-class="per-body"
+    class="min-width-dialog"
     @close="handleClose"
   >
     <!-- 使用新的权限树组件 -->
