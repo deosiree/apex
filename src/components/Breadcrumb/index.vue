@@ -21,6 +21,7 @@ import { RouteLocationMatched } from "vue-router";
 import { compile } from "path-to-regexp";
 import router from "@/router";
 import { translateRouteTitle } from "@/utils/i18n";
+import { isQiankunEnv } from "@/plugins/qiankun";
 
 const currentRoute = useRoute();
 const pathCompile = (path: string) => {
@@ -37,6 +38,12 @@ function getBreadcrumb() {
   if (!isDashboard(first)) {
     matched = [{ path: "/", meta: { title: "" } } as any].concat(matched);
   }
+
+  // 在 qiankun 环境下，在顶层添加"管理中心"
+  if (isQiankunEnv()) {
+    matched = [{ path: "/", meta: { title: "管理中心" } } as any, ...matched];
+  }
+
   breadcrumbs.value = matched.filter((item) => {
     return item.meta && item.meta.title && item.meta.breadcrumb !== false;
   });

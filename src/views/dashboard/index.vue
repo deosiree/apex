@@ -101,7 +101,13 @@
           <template #header>
             <div class="card-header-with-filter">
               <span>资源使用状况</span>
-              <el-select v-model="selectedProject" style="width: 180px" clearable>
+              <el-select
+                v-model="selectedProject"
+                placeholder="请选择项目"
+                style="width: 180px"
+                clearable
+                size="small"
+              >
                 <el-option
                   v-for="option in projectOptions"
                   :key="option.value"
@@ -135,6 +141,8 @@
                 v-model="selectedDeviceFilter"
                 style="width: 180px"
                 clearable
+                size="small"
+                placeholder="请选择设备型号"
                 @change="handleDeviceFilterChange"
               >
                 <el-option
@@ -759,8 +767,21 @@ const handleResize = () => {
   windowWidth.value = window.innerWidth;
 };
 
-onMounted(() => {
+// 监听全屏状态变化
+const { isFullscreen } = useFullscreen();
+watch(isFullscreen, () => {
+  // 全屏状态变化时，延迟更新窗口大小和触发 resize
+  // 使用 setTimeout 确保全屏切换动画完成后再更新
+  setTimeout(() => {
+    windowWidth.value = window.innerWidth;
+    // 触发全局 resize 事件，让 ECharts 重新计算尺寸
+    window.dispatchEvent(new Event("resize"));
+  }, 100);
+});
+onBeforeMount(() => {
   loadDashboardData();
+});
+onMounted(() => {
   window.addEventListener("resize", handleResize);
 });
 
@@ -782,10 +803,17 @@ onUnmounted(() => {
 
 .kpi-card {
   height: 100%;
+  min-height: 94px;
   transition: all 0.3s;
   &:hover {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     transform: translateY(-5px);
+  }
+
+  :deep(.el-card__body) {
+    display: flex;
+    align-items: center;
+    height: 100%;
   }
 
   .kpi-content {
@@ -930,16 +958,15 @@ onUnmounted(() => {
 
 .device-status-container {
   display: flex;
-  gap: 20px;
+  gap: 13px;
   height: 100%;
   min-height: 0;
-
   .device-chart-item {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
-
+    padding: 0px;
     .chart-title {
       margin-bottom: 12px;
       font-size: 14px;
@@ -965,6 +992,7 @@ onUnmounted(() => {
   .chart-col {
     display: flex;
     flex-direction: column;
+    height: 100%;
     min-height: 0;
   }
 }

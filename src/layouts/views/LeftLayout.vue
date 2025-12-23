@@ -18,7 +18,7 @@
       }"
       class="layout__main"
     >
-      <NavBar />
+      <!--      <NavBar />-->
       <AppMain />
     </div>
   </BaseLayout>
@@ -27,7 +27,7 @@
 <script setup lang="ts">
 import { useLayout } from "../composables/useLayout";
 import BaseLayout from "./BaseLayout.vue";
-import NavBar from "../components/NavBar/index.vue";
+// import NavBar from "../components/NavBar/index.vue";
 import AppMain from "../components/AppMain/index.vue";
 import BasicMenu from "../components/Menu/BasicMenu.vue";
 
