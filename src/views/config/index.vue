@@ -1,6 +1,6 @@
 <template>
   <div class="app-container config-page">
-    <el-card shadow="hover" class="h-full">
+    <el-card shadow="hover" class="bg-white bottom-container data-table h-full">
       <div class="data-table__toolbar">
         <div class="data-table__toolbar--actions">子应用列表</div>
         <div class="data-table__toolbar--tools">
@@ -293,9 +293,14 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
 }
 .h-full {
+  height: 100%;
+}
+.bottom-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   height: 100%;
 }
 </style>

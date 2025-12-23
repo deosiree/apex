@@ -96,11 +96,24 @@
 
               <el-table-column label="类型" align="center" width="80">
                 <template #default="scope">
-                  <el-tag v-if="scope.row.type === MenuTypeEnum.CATALOG" type="warning">
+                  <span
+                    v-if="scope.row.type === MenuTypeEnum.CATALOG"
+                    class="menu-type-badge badge-catalog"
+                  >
                     目录
-                  </el-tag>
-                  <el-tag v-if="scope.row.type === MenuTypeEnum.MENU" type="success">菜单</el-tag>
-                  <el-tag v-if="scope.row.type === MenuTypeEnum.BUTTON" type="primary">按钮</el-tag>
+                  </span>
+                  <span
+                    v-if="scope.row.type === MenuTypeEnum.MENU"
+                    class="menu-type-badge badge-menu"
+                  >
+                    菜单
+                  </span>
+                  <span
+                    v-if="scope.row.type === MenuTypeEnum.BUTTON"
+                    class="menu-type-badge badge-button"
+                  >
+                    按钮
+                  </span>
                 </template>
               </el-table-column>
               <el-table-column label="路由名称" align="left" width="auto" prop="routeName" />
@@ -143,7 +156,7 @@
                     icon="plus"
                     @click.stop="handleOpenDialog(scope.row.id)"
                   >
-                    添加子菜单
+                    添加菜单
                   </el-button>
 
                   <el-button
@@ -945,6 +958,36 @@ onMounted(() => {
   .el-input,
   .el-input-number {
     width: 100%;
+  }
+}
+
+// 菜单类型标签样式（与权限树组件保持一致）
+.menu-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+  // 目录样式（绿色）
+  &.badge-catalog {
+    color: #fff;
+    background-color: #67c23a;
+  }
+
+  // 菜单样式（蓝色）
+  &.badge-menu {
+    color: #fff;
+    background-color: #409eff;
+  }
+
+  // 按钮样式（黄色）
+  &.badge-button {
+    color: #fff;
+    background-color: #e6a23c;
   }
 }
 </style>
