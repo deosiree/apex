@@ -5,6 +5,7 @@
     width="50%"
     :close-on-click-modal="false"
     draggable
+    class="min-width-dialog-1"
     @update:model-value="handleVisibleChange"
   >
     <el-descriptions :column="2" border>

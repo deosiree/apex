@@ -50,25 +50,27 @@
     <el-dialog
       v-model="dialogVisible"
       :title="isEdit ? '编辑子应用' : '新增子应用'"
-      width="600px"
+      width="50%"
       draggable
+      class="min-width-dialog"
       @close="handleDialogClose"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="应用名称" prop="name">
-          <el-input v-model="form.name" placeholder="如：vue-app（唯一）" />
+          <el-input v-model="form.name" placeholder="如：vue-app（唯一）" clearable />
         </el-form-item>
         <el-form-item label="访问地址" prop="entry">
           <el-input
             v-model="form.entry"
             placeholder="如：/cloud/Apex?isSubApp=true【isSubApp=true用来区分部署的】"
+            clearable
           />
         </el-form-item>
         <el-form-item label="挂载容器" prop="container">
           <el-input v-model="form.container" placeholder="如：#subapp-container" :disabled="true" />
         </el-form-item>
         <el-form-item label="激活路由" prop="activeRule">
-          <el-input v-model="form.activeRule" placeholder="如：/vue-app" />
+          <el-input v-model="form.activeRule" placeholder="如：/vue-app" clearable />
         </el-form-item>
       </el-form>
       <template #footer>
