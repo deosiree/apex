@@ -5,6 +5,7 @@
     append-to-body
     width="40%"
     draggable
+    class="min-width-dialog"
     @close="handleClose"
     @closed="handleClosed"
   >

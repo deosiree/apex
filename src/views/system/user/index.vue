@@ -195,6 +195,7 @@
       append-to-body
       width="40%"
       draggable
+      class="min-width-dialog-1"
       @close="handleCloseDialog"
       @closed="handleDialogClosed"
     >
@@ -210,6 +211,7 @@
             v-model="formData.userName"
             placeholder="请输入用户名"
             maxlength="255"
+            clearable
             @input="handleUserNameInput"
           />
         </el-form-item>
@@ -221,6 +223,7 @@
             type="password"
             show-password
             maxlength="255"
+            clearable
           />
         </el-form-item>
 
@@ -231,6 +234,7 @@
             type="password"
             show-password
             maxlength="255"
+            clearable
           />
         </el-form-item>
 
@@ -247,7 +251,12 @@
         <!--        </el-form-item>-->
 
         <el-form-item label="角色" prop="roleId">
-          <el-select v-model="formData.roleId" placeholder="请选择" @change="handleRoleChange">
+          <el-select
+            v-model="formData.roleId"
+            placeholder="请选择"
+            clearable
+            @change="handleRoleChange"
+          >
             <el-option
               v-for="item in roleOptions"
               :key="item.value"
@@ -257,7 +266,7 @@
           </el-select>
         </el-form-item>
         <el-form-item v-if="!isSpecialRole" label="所属租户" prop="tenantId">
-          <el-select v-model="formData.tenantId" placeholder="请选择所属租户">
+          <el-select v-model="formData.tenantId" placeholder="请选择所属租户" clearable>
             <el-option
               v-for="item in tenantOptions"
               :key="item.value"
@@ -268,11 +277,16 @@
         </el-form-item>
 
         <el-form-item label="手机号码" prop="phone">
-          <el-input v-model="formData.phone" placeholder="请输入手机号码" maxlength="11" />
+          <el-input
+            v-model="formData.phone"
+            placeholder="请输入手机号码"
+            maxlength="11"
+            clearable
+          />
         </el-form-item>
 
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="formData.email" placeholder="请输入邮箱" maxlength="50" />
+          <el-input v-model="formData.email" placeholder="请输入邮箱" maxlength="50" clearable />
         </el-form-item>
 
         <el-form-item label="状态" prop="enable">
@@ -287,7 +301,7 @@
         </el-form-item>
 
         <el-form-item label="二次认证方式" prop="authMethod">
-          <el-select v-model="formData.authMethod" placeholder="请选择二次认证方式">
+          <el-select v-model="formData.authMethod" placeholder="请选择二次认证方式" clearable>
             <el-option label="无" :value="0" />
             <el-option label="邮箱验证" :value="3" />
             <el-option label="短信验证" :value="4" />

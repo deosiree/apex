@@ -1,5 +1,12 @@
 <template>
-  <el-dialog v-model="visible" :title="title" width="40%" draggable @closed="handleClose">
+  <el-dialog
+    v-model="visible"
+    :title="title"
+    width="40%"
+    draggable
+    class="min-width-dialog-1"
+    @closed="handleClose"
+  >
     <ElForm
       ref="menuFormRef"
       :model="formData"
