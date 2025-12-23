@@ -80,7 +80,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     path: "/Apex",
     name: "DeviceType",
     meta: {
-      title: "边端设备运维",
+      title: "边端设备",
       isInSiderMenu: true,
       icon: "common-device",
     },
@@ -89,27 +89,18 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: "/Apex/device/deviceTypeList",
         name: "deviceTypeList",
         component: () => import("@/views/deviceManage/deviceType/index.vue"),
-        meta: { title: "边端设备型号列表", isInSiderMenu: true, icon: "frontIcon" },
+        meta: { title: "型号列表", isInSiderMenu: true, icon: "frontIcon" },
       },
     ],
   },
+
   {
-    path: "/Apex",
-    name: "DeviceList",
-    meta: {
-      title: "边端设备管理",
-      isInSiderMenu: true,
-      icon: "common-device",
-    },
-    children: [
-      {
-        path: "/Apex/device/deviceList",
-        name: "deviceList",
-        component: () => import("@/views/deviceManage/device/index.vue"),
-        meta: { title: "边端设备列表", isInSiderMenu: true, icon: "system" },
-      },
-    ],
+    path: "/Apex/device/deviceList",
+    name: "deviceList",
+    component: () => import("@/views/deviceManage/device/index.vue"),
+    meta: { title: "设备管理", isInSiderMenu: true, icon: "system" },
   },
+
   {
     path: "/Apex/dataSearch/deviceData",
     name: "dataSearch",
@@ -150,7 +141,7 @@ export const constantRoutes: RouteRecordRaw[] = [
 ];
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.DEV ? "/" : "/cloud"),
+  history: createWebHistory("/cloud"),
   routes: [...constantRoutes],
   // 刷新时，滚动条位置还原
   scrollBehavior: () => ({ left: 0, top: 0 }),

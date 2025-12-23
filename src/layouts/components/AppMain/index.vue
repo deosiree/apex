@@ -1,5 +1,5 @@
 <template>
-  <section class="app-main">
+  <section class="app-main-apex">
     <div class="app-main__inner">
       <router-view />
     </div>
@@ -9,9 +9,9 @@
 <script setup lang="ts"></script>
 
 <style lang="scss" scoped>
-.app-main {
+.app-main-apex {
   position: relative;
-  height: calc(100% - 50px);
+  height: 100%;
   padding: 13px;
   overflow-y: auto;
   background-color: var(--el-bg-color-page);

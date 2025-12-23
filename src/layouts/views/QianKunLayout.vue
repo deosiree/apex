@@ -1,13 +1,13 @@
 <template>
   <div class="qiankun-layout">
-    <NavBar />
+    <!--    <NavBar />-->
     <AppMain />
   </div>
 </template>
 
 <script setup lang="ts">
 import AppMain from "@/layouts/components/AppMain/index.vue";
-import NavBar from "@/layouts/components/NavBar/index.vue";
+// import NavBar from "@/layouts/components/NavBar/index.vue";
 </script>
 
 <style scoped lang="scss">
