@@ -120,6 +120,60 @@ export interface DeviceForm {
   autoDeviceKey?: boolean;
 }
 
+// 告警规则
+export interface AlarmRule {
+  id: number;
+  ruleName: string;
+  channels: Record<string, boolean>;
+  startTime: string;
+  endTime: string;
+  // 编辑时用的临时字段
+  originalName?: string;
+  // 其他可能需要的字段
+  enabled?: boolean;
+  createTime?: string;
+  updateTime?: string;
+}
+
+// 告警规则项（规则和告警项的关联）
+export interface AlarmRuleItem {
+  id?: number;
+  ruleId: number;
+  alarmItemId: number;
+  alarmItemCode: string;
+  alarmGroupId: number;
+  // 其他可能需要的字段
+  createTime?: string;
+  updateTime?: string;
+}
+
+// 告警分组（包含告警项列表）
+export interface AlarmGroup {
+  group: {
+    id: number;
+    groupName: string;
+    groupCode: string;
+    description?: string;
+    enabled?: boolean;
+    createTime?: string;
+    updateTime?: string;
+  };
+  items: AlarmItem[];
+}
+// 告警项
+export interface AlarmItem {
+  id: number;
+  alarmName: string;
+  alarmCode: string;
+  defaultLevel: string; // 告警等级
+  groupId: number;
+  description?: string;
+  enabled?: boolean;
+  threshold?: number;
+  unit?: string;
+  createTime?: string;
+  updateTime?: string;
+}
 export enum RECEIVER_TYPE {
   "USER" = 1,
   "ROLE" = 2,
