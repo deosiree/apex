@@ -135,7 +135,6 @@ const handleCellContextMenu = (event: MouseEvent, row: any, rowIndex: number, co
     x: event.clientX,
     y: event.clientY,
   };
-  console.log(currentContextData.value, "currentContextData", rowIndex, column);
 
   // 显示菜单
   if (column.hasMapping === true) {
@@ -247,6 +246,8 @@ onUnmounted(() => {
 
   tbody {
     tr {
+      cursor: pointer;
+
       &:hover {
         background-color: var(--el-fill-color-lighter);
 
@@ -258,6 +259,7 @@ onUnmounted(() => {
       td {
         padding: 0;
         vertical-align: middle;
+        cursor: pointer;
         border: 1px solid var(--el-border-color);
 
         &.row-selected {

@@ -1,5 +1,6 @@
 <template>
   <div
+    id="custom-table-header-wrapper"
     ref="headerWrapperRef"
     class="custom-table-header-wrapper"
     :class="{
@@ -7,7 +8,7 @@
       'no-data': !hasData,
     }"
   >
-    <table class="custom-table" :data-tab-id="tabId">
+    <table class="custom-table" :data-tab-id="tabId" style="width: 100%">
       <thead>
         <tr>
           <th v-for="(column, colIndex) in columns" :key="column.prop" :data-col-index="colIndex">

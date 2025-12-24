@@ -242,7 +242,7 @@
 
         :deep(.el-tabs__content) {
           flex: 1;
-          padding: 0 0px 13px 13px;
+          padding: 0 0px 0px 13px;
           overflow: hidden;
         }
 
@@ -275,12 +275,12 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: #f8f8f9;
+    background: #dcdfe6;
     border-radius: 4px;
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    background: #e4e7ed;
+    background: #dcdfe6;
   }
 }
 
@@ -696,11 +696,16 @@
 
 // 固定表头容器
 .custom-table-header-wrapper {
+  box-sizing: border-box;
   flex-shrink: 0;
-  margin-right: 4px;
+  width: 100%;
   overflow-y: hidden;
   background-color: var(--el-fill-color-lighter);
   border-bottom: 1px solid var(--el-border-color);
+
+  .custom-table {
+    width: 100% !important;
+  }
 
   // 有数据时隐藏横向滚动条
   &.has-data {
@@ -720,12 +725,12 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: #f8f8f9;
+    background: #dcdfe6;
     border-radius: 4px;
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    background: #e4e7ed;
+    background: #dcdfe6;
   }
 }
 
@@ -736,7 +741,7 @@
   overflow: auto;
 
   &::-webkit-scrollbar {
-    width: 4px;
+    width: 8px;
     height: 8px;
   }
 
@@ -745,12 +750,12 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: #f8f8f9;
+    background: #dcdfe6;
     border-radius: 4px;
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    background: #e4e7ed;
+    background: #dcdfe6;
   }
 }
 
