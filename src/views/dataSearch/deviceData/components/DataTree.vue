@@ -33,7 +33,10 @@
           >
             <div class="node-content">
               <div :class="`i-svg:${getNodeIcon(data)} mr-5px`" style="width: 16px; height: 16px" />
-              <span class="node-label">
+              <span
+                class="node-label"
+                :title="data.description ? `${data.name} (${data.description})` : data.name || ''"
+              >
                 {{ data.description ? `${data.name} (${data.description})` : data.name || "" }}
               </span>
             </div>
@@ -159,8 +162,8 @@ defineExpose({
 .sidebar {
   display: flex;
   flex-direction: column;
+  margin-right: 2px;
   background-color: var(--menu-background);
-
   .tree-search-wrapper {
     flex-shrink: 0;
     padding: 10px 10px 0 0;
@@ -173,11 +176,11 @@ defineExpose({
 
   .tree-container {
     flex: 1;
+    min-width: 250px;
     min-height: 0;
-    padding: 8px;
+    padding: 12px;
     overflow-x: hidden;
     overflow-y: auto;
-
     .tree-node {
       position: relative;
       display: flex;

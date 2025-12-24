@@ -24,416 +24,394 @@
           @new-query="handleNewQuery"
         />
         <div class="main-content">
-          <Split style="width: 100%" class="flex" :gutter-size="2">
-            <SplitArea :size="20" :min-size="280" min-w="280px">
-              <!-- 左侧树形结构 -->
-              <DataTree
-                :tree-data="treeData"
-                :selected-node="selectedNode"
-                :tree-props="treeProps"
-                :get-node-icon="getNodeIcon"
-                :get-display-name="getDisplayName"
-                :filter-node="filterNode"
-                @node-click="handleNodeClick"
-                @node-contextmenu="handleTreeNodeContextMenu"
-              />
-            </SplitArea>
-            <SplitArea :size="80">
-              <!-- 右侧内容区域 -->
-              <div class="content-area h-full">
-                <!-- Redis类型单文档展示（string、list、set、zset、hash） -->
-                <RedisDataView
-                  v-if="currentRedisData"
-                  :redis-data="currentRedisData"
-                  @refresh="handleRefreshRedisData"
-                  @copy-key="() => currentRedisData && handleCopyKey(currentRedisData)"
-                  @copy-value="() => currentRedisData && handleCopyValue(currentRedisData)"
-                />
+          <!-- <Split style="width: 100%" class="flex" :gutter-size="2">
+            <SplitArea :size="15" :min-size="200" min-w="200px"> -->
+          <!-- 左侧树形结构 -->
+          <DataTree
+            :tree-data="treeData"
+            :selected-node="selectedNode"
+            :tree-props="treeProps"
+            :get-node-icon="getNodeIcon"
+            :get-display-name="getDisplayName"
+            :filter-node="filterNode"
+            @node-click="handleNodeClick"
+            @node-contextmenu="handleTreeNodeContextMenu"
+          />
+          <!-- </SplitArea>
+            <SplitArea :size="85"> -->
+          <!-- 右侧内容区域 -->
+          <div class="content-area h-full">
+            <!-- Redis类型单文档展示（string、list、set、zset、hash） -->
+            <RedisDataView
+              v-if="currentRedisData"
+              :redis-data="currentRedisData"
+              @refresh="handleRefreshRedisData"
+              @copy-key="() => currentRedisData && handleCopyKey(currentRedisData)"
+              @copy-value="() => currentRedisData && handleCopyValue(currentRedisData)"
+            />
 
-                <!-- Tab页面 -->
-                <div v-else-if="activeTabs.length > 0" class="tab-container">
-                  <el-tabs
-                    v-model="activeTabId"
-                    type="card"
-                    closable
-                    class="custom-tabs"
-                    @tab-remove="(name: string | number) => handleTabRemove(String(name))"
-                    @tab-click="handleTabClick"
-                  >
-                    <el-tab-pane
-                      v-for="tab in activeTabs"
-                      :key="tab.id"
-                      :label="tab.name"
-                      :name="tab.id"
+            <!-- Tab页面 -->
+            <div v-else-if="activeTabs.length > 0" class="tab-container">
+              <el-tabs
+                v-model="activeTabId"
+                type="card"
+                closable
+                class="custom-tabs"
+                @tab-remove="(name: string | number) => handleTabRemove(String(name))"
+                @tab-click="handleTabClick"
+              >
+                <el-tab-pane
+                  v-for="tab in activeTabs"
+                  :key="tab.id"
+                  :label="tab.name"
+                  :name="tab.id"
+                >
+                  <!-- 打开表：el-table表格（支持多单元格选择） -->
+                  <div v-if="tab.tabType === 'open'" class="open-table-wrapper">
+                    <div class="table-header">
+                      <div class="table-name">{{ getTableDisplayName(tab) }}</div>
+
+                      <el-date-picker
+                        v-model="dateRange"
+                        type="datetimerange"
+                        range-separator="至"
+                        start-placeholder="开始时间"
+                        end-placeholder="结束时间"
+                        class="filter-select"
+                        format="YYYY-MM-DD HH:mm:ss"
+                        style="max-width: 400px"
+                        @change="handleDateRangeChange"
+                      />
+                      <el-button
+                        v-if="selectedTemplateInfo?.type === 2"
+                        type="primary"
+                        plain
+                        size="small"
+                        @click="handleTableSearch(tab)"
+                      >
+                        搜索
+                      </el-button>
+                      <div class="table-actions" style="display: none">
+                        <el-button type="primary" plain @click="handleSaveOpenTable(tab)">
+                          <div class="i-svg:save mr-5px w-[14px] h-[14px]"></div>
+                          保存
+                        </el-button>
+                        <el-button type="primary" plain @click="handleAddRow(tab)">
+                          <el-icon class="mr-5px"><Plus /></el-icon>
+                          添加行
+                        </el-button>
+                        <el-button
+                          type="primary"
+                          :disabled="!canInsertRow"
+                          plain
+                          @click="handleInsertRow(tab)"
+                        >
+                          <div class="i-svg:common-insert mr-5px w-[14px] h-[14px]"></div>
+                          插入行
+                        </el-button>
+                        <el-button
+                          type="primary"
+                          :disabled="!canDeleteRow"
+                          plain
+                          @click="handleDeleteRow(tab)"
+                        >
+                          <el-icon class="mr-5px"><Delete /></el-icon>
+                          删除行
+                        </el-button>
+                      </div>
+                    </div>
+                    <div
+                      class="custom-table-container"
+                      @mousedown="handleTableMouseDown($event, tab.id)"
+                      @mousemove="handleTableMouseMove($event, tab.id)"
+                      @mouseup="handleTableMouseUp($event, tab.id)"
+                      @mouseleave="handleTableMouseLeave(tab.id)"
                     >
-                      <!-- 打开表：el-table表格（支持多单元格选择） -->
-                      <div v-if="tab.tabType === 'open'" class="open-table-wrapper">
-                        <div class="table-header">
-                          <div class="table-name">{{ getTableDisplayName(tab) }}</div>
-
-                          <el-date-picker
-                            v-model="dateRange"
-                            type="datetimerange"
-                            range-separator="至"
-                            start-placeholder="开始时间"
-                            end-placeholder="结束时间"
-                            class="filter-select"
-                            format="YYYY-MM-DD HH:mm:ss"
-                            style="max-width: 400px"
-                            @change="handleDateRangeChange"
+                      <!-- 固定表头 -->
+                      <TableHeader
+                        :columns="getExcelColumns(tab.id)"
+                        :tab-id="tab.id"
+                        :has-data="(getTableOpenData(tab.id)?.length || 0) > 0"
+                        table-type="open"
+                        @header-ref="(el) => setHeaderRef(el, tab.id)"
+                        @header-double-click="
+                          (column, colIndex) => handleHeaderDoubleClick(column, tab.id, 'open')
+                        "
+                      />
+                      <!-- 可滚动的表体 -->
+                      <CustomDataTable
+                        :tab-id="tab.id"
+                        :table-data="getTableOpenData(tab.id)"
+                        :columns="getExcelColumns(tab.id)"
+                        :is-cell-selected="
+                          (rowIndex: number, colIndex: number) =>
+                            isCellSelected(tab.id, rowIndex, colIndex)
+                        "
+                        :is-row-selected="(rowIndex: number) => isRowSelected(tab.id, rowIndex)"
+                        @cell-click="
+                          (row, rowIndex, colKey) =>
+                            handleCellClick({ row, $index: rowIndex }, tab.id, colKey)
+                        "
+                        @row-double-click="(row) => handleRowDoubleClick(row, tab.id, 'open')"
+                        @body-ref="(el) => setBodyRef(el, tab.id)"
+                        @scroll="(event) => handleCustomTableScroll(event, tab.id)"
+                        @view-realtime-data="
+                          (row, rowIndex, column) => handleViewRealtimeData(row, rowIndex, column)
+                        "
+                        @view-history-data="
+                          (row, rowIndex, column) =>
+                            handleViewHistoryData(row, rowIndex, column, tab.id)
+                        "
+                      />
+                    </div>
+                    <!-- 分页组件 -->
+                    <div class="table-pagination">
+                      <Pagination
+                        v-if="openTablePagination[tab.id]"
+                        v-model:total="openTablePagination[tab.id].total"
+                        v-model:page="openTablePagination[tab.id].page"
+                        v-model:limit="openTablePagination[tab.id].limit"
+                        :page-sizes="[10, 20, 30, 50, 100]"
+                        @pagination="(pagination) => handlePaginationChange(tab.id, pagination)"
+                      />
+                    </div>
+                  </div>
+                  <!-- 查询页面：SQL编辑器 -->
+                  <div v-else-if="tab.tabType === 'query'" class="query-editor-wrapper">
+                    <div class="query-toolbar">
+                      <el-button type="primary" @click="handleRunQuery(tab)">
+                        <div class="i-svg:running"></div>
+                        运行
+                      </el-button>
+                    </div>
+                    <Split
+                      style="width: 100%; height: calc(100% - 48px)"
+                      direction="vertical"
+                      :gutter-size="16"
+                    >
+                      <SplitArea :size="50" :min-size="200">
+                        <div class="query-editor-container">
+                          <CodeMirror
+                            :model-value="tab.queryContent || ''"
+                            :options="{
+                              mode: 'text/x-sql',
+                              theme: 'default',
+                              lineNumbers: true,
+                              lineWrapping: true,
+                              indentUnit: 2,
+                              tabSize: 2,
+                              autofocus: false,
+                              placeholder: '请输入SQL查询语句...',
+                            }"
+                            class="query-codemirror"
+                            @change="(value: string) => handleQueryContentChange(tab, value)"
+                            @update:model-value="
+                              (value: string) => handleQueryContentChange(tab, value)
+                            "
                           />
-                          <el-button
-                            v-if="selectedTemplateInfo?.type === 2"
-                            type="primary"
-                            plain
-                            size="small"
-                            @click="handleTableSearch(tab)"
+                        </div>
+                      </SplitArea>
+                      <SplitArea :size="50" :min-size="200">
+                        <div class="query-results-tabs">
+                          <el-tabs
+                            v-model="tab.queryActiveTab"
+                            type="card"
+                            class="query-results-tabs-inner"
                           >
-                            搜索
-                          </el-button>
-                          <div class="table-actions" style="display: none">
-                            <el-button type="primary" plain @click="handleSaveOpenTable(tab)">
-                              <div class="i-svg:save mr-5px w-[14px] h-[14px]"></div>
-                              保存
-                            </el-button>
-                            <el-button type="primary" plain @click="handleAddRow(tab)">
-                              <el-icon class="mr-5px"><Plus /></el-icon>
-                              添加行
-                            </el-button>
-                            <el-button
-                              type="primary"
-                              :disabled="!canInsertRow"
-                              plain
-                              @click="handleInsertRow(tab)"
-                            >
-                              <div class="i-svg:common-insert mr-5px w-[14px] h-[14px]"></div>
-                              插入行
-                            </el-button>
-                            <el-button
-                              type="primary"
-                              :disabled="!canDeleteRow"
-                              plain
-                              @click="handleDeleteRow(tab)"
-                            >
-                              <el-icon class="mr-5px"><Delete /></el-icon>
-                              删除行
-                            </el-button>
-                          </div>
-                        </div>
-                        <div
-                          class="custom-table-container"
-                          @mousedown="handleTableMouseDown($event, tab.id)"
-                          @mousemove="handleTableMouseMove($event, tab.id)"
-                          @mouseup="handleTableMouseUp($event, tab.id)"
-                          @mouseleave="handleTableMouseLeave(tab.id)"
-                        >
-                          <!-- 固定表头 -->
-                          <TableHeader
-                            :columns="getExcelColumns(tab.id)"
-                            :tab-id="tab.id"
-                            :has-data="(getTableOpenData(tab.id)?.length || 0) > 0"
-                            table-type="open"
-                            @header-ref="(el) => setHeaderRef(el, tab.id)"
-                            @header-double-click="
-                              (column, colIndex) => handleHeaderDoubleClick(column, tab.id, 'open')
-                            "
-                          />
-                          <!-- 可滚动的表体 -->
-                          <CustomDataTable
-                            :tab-id="tab.id"
-                            :table-data="getTableOpenData(tab.id)"
-                            :columns="getExcelColumns(tab.id)"
-                            :is-cell-selected="
-                              (rowIndex: number, colIndex: number) =>
-                                isCellSelected(tab.id, rowIndex, colIndex)
-                            "
-                            :is-row-selected="(rowIndex: number) => isRowSelected(tab.id, rowIndex)"
-                            @cell-click="
-                              (row, rowIndex, colKey) =>
-                                handleCellClick({ row, $index: rowIndex }, tab.id, colKey)
-                            "
-                            @row-double-click="(row) => handleRowDoubleClick(row, tab.id, 'open')"
-                            @body-ref="(el) => setBodyRef(el, tab.id)"
-                            @scroll="(event) => handleCustomTableScroll(event, tab.id)"
-                            @view-realtime-data="
-                              (row, rowIndex, column) =>
-                                handleViewRealtimeData(row, rowIndex, column)
-                            "
-                            @view-history-data="
-                              (row, rowIndex, column) =>
-                                handleViewHistoryData(row, rowIndex, column, tab.id)
-                            "
-                          />
-                        </div>
-                        <!-- 分页组件 -->
-                        <div class="table-pagination">
-                          <Pagination
-                            v-if="openTablePagination[tab.id]"
-                            v-model:total="openTablePagination[tab.id].total"
-                            v-model:page="openTablePagination[tab.id].page"
-                            v-model:limit="openTablePagination[tab.id].limit"
-                            :page-sizes="[10, 20, 50, 100]"
-                            @pagination="(pagination) => handlePaginationChange(tab.id, pagination)"
-                          />
-                        </div>
-                      </div>
-                      <!-- 查询页面：SQL编辑器 -->
-                      <div v-else-if="tab.tabType === 'query'" class="query-editor-wrapper">
-                        <div class="query-toolbar">
-                          <el-button type="primary" @click="handleRunQuery(tab)">
-                            <div class="i-svg:running"></div>
-                            运行
-                          </el-button>
-                        </div>
-                        <Split
-                          style="width: 100%; height: calc(100% - 48px)"
-                          direction="vertical"
-                          :gutter-size="16"
-                        >
-                          <SplitArea :size="50" :min-size="200">
-                            <div class="query-editor-container">
-                              <CodeMirror
-                                :model-value="tab.queryContent || ''"
-                                :options="{
-                                  mode: 'text/x-sql',
-                                  theme: 'default',
-                                  lineNumbers: true,
-                                  lineWrapping: true,
-                                  indentUnit: 2,
-                                  tabSize: 2,
-                                  autofocus: false,
-                                  placeholder: '请输入SQL查询语句...',
-                                }"
-                                class="query-codemirror"
-                                @change="(value: string) => handleQueryContentChange(tab, value)"
-                                @update:model-value="
-                                  (value: string) => handleQueryContentChange(tab, value)
-                                "
-                              />
-                            </div>
-                          </SplitArea>
-                          <SplitArea :size="50" :min-size="200">
-                            <div class="query-results-tabs">
-                              <el-tabs
-                                v-model="tab.queryActiveTab"
-                                type="card"
-                                class="query-results-tabs-inner"
+                            <el-tab-pane label="数据" name="data">
+                              <div
+                                v-if="tab.queryError || tab.queryResults"
+                                class="query-results-container"
                               >
-                                <el-tab-pane label="数据" name="data">
-                                  <div
-                                    v-if="tab.queryError || tab.queryResults"
-                                    class="query-results-container"
-                                  >
-                                    <!-- 错误表格 -->
-                                    <div v-if="tab.queryError" class="query-error-table">
-                                      <el-table :data="[{ error: tab.queryError }]" border stripe>
-                                        <el-table-column
-                                          prop="error"
-                                          label="错误信息"
-                                          min-width="300"
-                                        >
-                                          <template #default="scope">
-                                            <span style="color: var(--el-color-error)">
-                                              {{ scope.row.error }}
-                                            </span>
-                                          </template>
-                                        </el-table-column>
-                                      </el-table>
-                                    </div>
-                                    <div
-                                      v-else-if="tab.queryResults && tab.queryColumns"
-                                      class="query-results-table"
-                                    >
-                                      <div class="query-results-header">
-                                        <div class="query-results-title">查询结果</div>
-                                        <div class="query-results-actions">
-                                          <el-button
-                                            type="primary"
-                                            plain
-                                            @click="handleSaveQueryResults(tab)"
-                                          >
-                                            <div
-                                              class="i-svg:save mr-5px w-[14px]"
-                                              color="#606266"
-                                            ></div>
-                                            保存
-                                          </el-button>
-                                          <el-button
-                                            type="primary"
-                                            plain
-                                            @click="handleAddQueryRow(tab)"
-                                          >
-                                            <el-icon class="mr-5px"><Plus /></el-icon>
-                                            添加行
-                                          </el-button>
-                                          <el-button
-                                            type="primary"
-                                            plain
-                                            :disabled="!canDeleteQueryRow(tab)"
-                                            @click="handleDeleteQueryRow(tab)"
-                                          >
-                                            <el-icon class="mr-5px"><Delete /></el-icon>
-                                            删除行
-                                          </el-button>
-                                        </div>
-                                      </div>
-                                      <el-table
-                                        :data="tab.queryResults"
-                                        border
-                                        class="query-results-el-table"
-                                        @selection-change="
-                                          (selection) =>
-                                            handleQuerySelectionChange(tab.id, selection)
-                                        "
-                                        @row-dblclick="
-                                          (row) => handleRowDoubleClick(row, tab.id, 'query')
-                                        "
-                                      >
-                                        <el-table-column type="selection" width="55" />
-                                        <el-table-column
-                                          v-for="(column, colIndex) in tab.queryColumns"
-                                          :key="column.prop"
-                                          :prop="column.prop"
-                                          :label="column.name"
-                                          min-width="120"
-                                        >
-                                          <template #header>
-                                            <div
-                                              class="query-table-header-cell"
-                                              style="cursor: pointer"
-                                              @dblclick.stop="
-                                                handleHeaderDoubleClick(column, tab.id, 'query')
-                                              "
-                                            >
-                                              {{ column.name }}
-                                            </div>
-                                          </template>
-                                          <template #default="scope">
-                                            <div
-                                              :class="{
-                                                'cell-content': true,
-                                              }"
-                                              :data-row-index="scope.$index"
-                                              :data-col-index="colIndex"
-                                            >
-                                              <!-- 编辑模式 -->
-                                              <el-input
-                                                v-if="
-                                                  isEditingQueryCell(
-                                                    tab.id,
-                                                    scope.$index,
-                                                    column.prop
-                                                  )
-                                                "
-                                                v-model="scope.row[column.prop]"
-                                                class="cell-input"
-                                                size="small"
-                                                @focus="handleCellInputFocus($event)"
-                                                @blur="
-                                                  handleQueryCellEditBlur(
-                                                    scope,
-                                                    tab.id,
-                                                    column.prop
-                                                  )
-                                                "
-                                                @keyup.enter="
-                                                  handleQueryCellEditBlur(
-                                                    scope,
-                                                    tab.id,
-                                                    column.prop
-                                                  )
-                                                "
-                                                @keyup.esc="handleQueryCellEditCancel(tab.id)"
-                                              />
-                                              <!-- 显示模式 -->
-                                              <div
-                                                v-else
-                                                class="cell-text"
-                                                @click.stop="
-                                                  handleQueryCellDoubleClick(
-                                                    scope,
-                                                    tab.id,
-                                                    column.prop
-                                                  )
-                                                "
-                                              >
-                                                {{ scope.row[column.prop] || "" }}
-                                              </div>
-                                            </div>
-                                          </template>
-                                        </el-table-column>
-                                      </el-table>
-                                    </div>
-                                  </div>
-                                  <div v-else class="query-results-empty">
-                                    <el-empty description="执行查询后结果将显示在这里" />
-                                  </div>
-                                </el-tab-pane>
-                                <el-tab-pane label="信息" name="info">
-                                  <div
-                                    v-if="tab.queryInfo || tab.queryError"
-                                    class="query-info-container"
-                                  >
-                                    <el-descriptions :column="1" border>
-                                      <el-descriptions-item label="执行时间">
-                                        {{ tab.queryInfo?.executedAt || "-" }}
-                                      </el-descriptions-item>
-                                      <el-descriptions-item label="耗时">
-                                        {{
-                                          tab.queryInfo?.executionTime
-                                            ? `${tab.queryInfo.executionTime}ms`
-                                            : "-"
-                                        }}
-                                      </el-descriptions-item>
-                                      <el-descriptions-item label="行数">
-                                        {{
-                                          tab.queryInfo?.rowCount ??
-                                          (tab.queryError ? "-" : tab.queryResults?.length || 0)
-                                        }}
-                                      </el-descriptions-item>
-                                      <el-descriptions-item label="列数">
-                                        {{
-                                          tab.queryInfo?.columnCount ??
-                                          (tab.queryError ? "-" : tab.queryColumns?.length || 0)
-                                        }}
-                                      </el-descriptions-item>
-                                      <el-descriptions-item label="状态">
-                                        <el-tag :type="tab.queryError ? 'danger' : 'success'">
-                                          {{ tab.queryError ? "错误" : "成功" }}
-                                        </el-tag>
-                                      </el-descriptions-item>
-                                      <el-descriptions-item v-if="tab.queryError" label="错误信息">
+                                <!-- 错误表格 -->
+                                <div v-if="tab.queryError" class="query-error-table">
+                                  <el-table :data="[{ error: tab.queryError }]" border stripe>
+                                    <el-table-column prop="error" label="错误信息" min-width="300">
+                                      <template #default="scope">
                                         <span style="color: var(--el-color-error)">
-                                          {{ tab.queryError }}
+                                          {{ scope.row.error }}
                                         </span>
-                                      </el-descriptions-item>
-                                      <el-descriptions-item label="SQL语句">
-                                        <pre class="query-sql-preview">{{
-                                          tab.queryContent || "-"
-                                        }}</pre>
-                                      </el-descriptions-item>
-                                    </el-descriptions>
+                                      </template>
+                                    </el-table-column>
+                                  </el-table>
+                                </div>
+                                <div
+                                  v-else-if="tab.queryResults && tab.queryColumns"
+                                  class="query-results-table"
+                                >
+                                  <div class="query-results-header">
+                                    <div class="query-results-title">查询结果</div>
+                                    <div class="query-results-actions">
+                                      <el-button
+                                        type="primary"
+                                        plain
+                                        @click="handleSaveQueryResults(tab)"
+                                      >
+                                        <div
+                                          class="i-svg:save mr-5px w-[14px]"
+                                          color="#606266"
+                                        ></div>
+                                        保存
+                                      </el-button>
+                                      <el-button
+                                        type="primary"
+                                        plain
+                                        @click="handleAddQueryRow(tab)"
+                                      >
+                                        <el-icon class="mr-5px"><Plus /></el-icon>
+                                        添加行
+                                      </el-button>
+                                      <el-button
+                                        type="primary"
+                                        plain
+                                        :disabled="!canDeleteQueryRow(tab)"
+                                        @click="handleDeleteQueryRow(tab)"
+                                      >
+                                        <el-icon class="mr-5px"><Delete /></el-icon>
+                                        删除行
+                                      </el-button>
+                                    </div>
                                   </div>
-                                  <div v-else class="query-results-empty">
-                                    <el-empty description="执行查询后信息将显示在这里" />
-                                  </div>
-                                </el-tab-pane>
-                              </el-tabs>
-                            </div>
-                          </SplitArea>
-                        </Split>
-                      </div>
-                    </el-tab-pane>
-                  </el-tabs>
-                </div>
+                                  <el-table
+                                    :data="tab.queryResults"
+                                    border
+                                    class="query-results-el-table"
+                                    @selection-change="
+                                      (selection) => handleQuerySelectionChange(tab.id, selection)
+                                    "
+                                    @row-dblclick="
+                                      (row) => handleRowDoubleClick(row, tab.id, 'query')
+                                    "
+                                  >
+                                    <el-table-column type="selection" width="55" />
+                                    <el-table-column
+                                      v-for="(column, colIndex) in tab.queryColumns"
+                                      :key="column.prop"
+                                      :prop="column.prop"
+                                      :label="column.name"
+                                      min-width="120"
+                                    >
+                                      <template #header>
+                                        <div
+                                          class="query-table-header-cell"
+                                          style="cursor: pointer"
+                                          @dblclick.stop="
+                                            handleHeaderDoubleClick(column, tab.id, 'query')
+                                          "
+                                        >
+                                          {{ column.name }}
+                                        </div>
+                                      </template>
+                                      <template #default="scope">
+                                        <div
+                                          :class="{
+                                            'cell-content': true,
+                                          }"
+                                          :data-row-index="scope.$index"
+                                          :data-col-index="colIndex"
+                                        >
+                                          <!-- 编辑模式 -->
+                                          <el-input
+                                            v-if="
+                                              isEditingQueryCell(tab.id, scope.$index, column.prop)
+                                            "
+                                            v-model="scope.row[column.prop]"
+                                            class="cell-input"
+                                            size="small"
+                                            @focus="handleCellInputFocus($event)"
+                                            @blur="
+                                              handleQueryCellEditBlur(scope, tab.id, column.prop)
+                                            "
+                                            @keyup.enter="
+                                              handleQueryCellEditBlur(scope, tab.id, column.prop)
+                                            "
+                                            @keyup.esc="handleQueryCellEditCancel(tab.id)"
+                                          />
+                                          <!-- 显示模式 -->
+                                          <div
+                                            v-else
+                                            class="cell-text"
+                                            @click.stop="
+                                              handleQueryCellDoubleClick(scope, tab.id, column.prop)
+                                            "
+                                          >
+                                            {{ scope.row[column.prop] || "" }}
+                                          </div>
+                                        </div>
+                                      </template>
+                                    </el-table-column>
+                                  </el-table>
+                                </div>
+                              </div>
+                              <div v-else class="query-results-empty">
+                                <el-empty description="执行查询后结果将显示在这里" />
+                              </div>
+                            </el-tab-pane>
+                            <el-tab-pane label="信息" name="info">
+                              <div
+                                v-if="tab.queryInfo || tab.queryError"
+                                class="query-info-container"
+                              >
+                                <el-descriptions :column="1" border>
+                                  <el-descriptions-item label="执行时间">
+                                    {{ tab.queryInfo?.executedAt || "-" }}
+                                  </el-descriptions-item>
+                                  <el-descriptions-item label="耗时">
+                                    {{
+                                      tab.queryInfo?.executionTime
+                                        ? `${tab.queryInfo.executionTime}ms`
+                                        : "-"
+                                    }}
+                                  </el-descriptions-item>
+                                  <el-descriptions-item label="行数">
+                                    {{
+                                      tab.queryInfo?.rowCount ??
+                                      (tab.queryError ? "-" : tab.queryResults?.length || 0)
+                                    }}
+                                  </el-descriptions-item>
+                                  <el-descriptions-item label="列数">
+                                    {{
+                                      tab.queryInfo?.columnCount ??
+                                      (tab.queryError ? "-" : tab.queryColumns?.length || 0)
+                                    }}
+                                  </el-descriptions-item>
+                                  <el-descriptions-item label="状态">
+                                    <el-tag :type="tab.queryError ? 'danger' : 'success'">
+                                      {{ tab.queryError ? "错误" : "成功" }}
+                                    </el-tag>
+                                  </el-descriptions-item>
+                                  <el-descriptions-item v-if="tab.queryError" label="错误信息">
+                                    <span style="color: var(--el-color-error)">
+                                      {{ tab.queryError }}
+                                    </span>
+                                  </el-descriptions-item>
+                                  <el-descriptions-item label="SQL语句">
+                                    <pre class="query-sql-preview">{{
+                                      tab.queryContent || "-"
+                                    }}</pre>
+                                  </el-descriptions-item>
+                                </el-descriptions>
+                              </div>
+                              <div v-else class="query-results-empty">
+                                <el-empty description="执行查询后信息将显示在这里" />
+                              </div>
+                            </el-tab-pane>
+                          </el-tabs>
+                        </div>
+                      </SplitArea>
+                    </Split>
+                  </div>
+                </el-tab-pane>
+              </el-tabs>
+            </div>
 
-                <!-- 空状态 -->
-                <div v-else class="empty-state">
-                  <el-empty description="请点击左边树节点进行查看" :image-size="100" />
-                </div>
-              </div>
-            </SplitArea>
-          </Split>
+            <!-- 空状态 -->
+            <div v-else class="empty-state">
+              <el-empty description="请点击左边树节点进行查看" :image-size="100" />
+            </div>
+          </div>
+          <!-- </SplitArea>
+          </Split> -->
         </div>
       </div>
     </el-card>
@@ -1105,7 +1083,7 @@ const filterNode = (value: string, data: any) => {
 };
 
 // 加载表格数据
-async function loadTableData(data: TreeNode, page: number = 1, pageSize: number = 20) {
+async function loadTableData(data: TreeNode, page: number = 1, pageSize: number = 30) {
   if (!selectedTemplateInfo.value || !selectedDevice.value) {
     showNotification("请先选择设备和模板", { type: "warning" });
     return;
@@ -1754,7 +1732,6 @@ const syncCustomTableWidth = (tabId: string) => {
     if (headerWrapper && bodyWrapper) {
       const headerTable = headerWrapper.querySelector("table") as HTMLElement;
       const bodyTable = bodyWrapper.querySelector("table") as HTMLElement;
-
       if (headerTable && bodyTable) {
         // 获取表头和表体的所有列
         const headerCells = headerTable.querySelectorAll("th");
@@ -1794,6 +1771,10 @@ const syncCustomTableWidth = (tabId: string) => {
           // 确保表格总宽度一致
           const totalWidth = columnWidths.reduce((sum, width) => sum + width, 0);
           if (totalWidth > 0) {
+            // 获取表体容器的实际可用宽度（不包括滚动条）
+            const bodyClientWidth = bodyWrapper.clientWidth;
+            // 设置表头容器宽度等于表体容器的可用宽度，确保对齐
+            headerWrapper.style.width = `${bodyClientWidth}px`;
             headerTable.style.width = `${totalWidth}px`;
             bodyTable.style.width = `${totalWidth}px`;
           }
@@ -1802,9 +1783,15 @@ const syncCustomTableWidth = (tabId: string) => {
     }
   });
 };
-// 监听窗口大小变化，重新计算表格高度
+// 监听窗口大小变化，重新计算表格高度和同步表头表体宽度
 const handleResize = () => {
   calculateTableHeight();
+  // 重新同步所有活动 tab 的表头和表体宽度
+  activeTabs.value.forEach((tab) => {
+    if (tab.tabType === "open" && headerRefs.value[tab.id] && bodyRefs.value[tab.id]) {
+      syncCustomTableWidth(tab.id);
+    }
+  });
 };
 
 // 获取表格列配置
@@ -1814,6 +1801,15 @@ const getExcelColumns = (tabId: string) => {
   if (!openTableHeaderMap.value[tabId]) return [];
 
   return openTableHeaderMap.value[tabId].map((field: TableField) => {
+    // 将 length 转换为 number | undefined
+    let length: number | undefined;
+    if (field.length !== undefined && field.length !== null) {
+      length = typeof field.length === "string" ? Number(field.length) : field.length;
+      // 如果转换失败（NaN），则设为 undefined
+      if (isNaN(length)) {
+        length = undefined;
+      }
+    }
     return {
       prop: field.name,
       name: field.name, // 字段名（第一行显示）
@@ -1827,7 +1823,7 @@ const getExcelColumns = (tabId: string) => {
       cdbKeyPattern: field.cdbKeyPattern,
       tsdbDataId: field.tsdbDataId,
       tsdbFieldName: field.tsdbFieldName,
-      length: field.length,
+      length,
     };
   });
 };

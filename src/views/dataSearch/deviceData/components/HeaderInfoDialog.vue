@@ -19,19 +19,13 @@
         {{ headerData.description || "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="是否主键">
-        <el-tag :type="headerData.isKey ? 'success' : 'info'">
-          {{ headerData.isKey ? "是" : "否" }}
-        </el-tag>
+        {{ headerData.isKey ? "是" : "否" }}
       </el-descriptions-item>
       <el-descriptions-item label="是否可为空">
-        <el-tag :type="headerData.isNullable ? 'warning' : 'danger'">
-          {{ headerData.isNullable ? "是" : "否" }}
-        </el-tag>
+        {{ headerData.isNullable ? "是" : "否" }}
       </el-descriptions-item>
       <el-descriptions-item v-if="headerData.isTag !== undefined" label="是否标签">
-        <el-tag :type="headerData.isTag ? 'success' : 'info'">
-          {{ headerData.isTag ? "是" : "否" }}
-        </el-tag>
+        {{ headerData.isTag ? "是" : "否" }}
       </el-descriptions-item>
       <el-descriptions-item
         v-if="headerData.length !== undefined && headerData.length !== null"
