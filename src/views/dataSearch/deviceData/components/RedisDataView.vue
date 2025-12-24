@@ -129,7 +129,7 @@
       <div class="list-editor-field">
         <!-- 表格 -->
         <el-table :data="redisData.listItems || []" class="list-table" border stripe size="small">
-          <el-table-column prop="id" label="#" width="80" align="center">
+          <el-table-column prop="id" label="序号" width="80" align="center">
             <template #default="{ $index }">
               {{ $index + 1 }}
             </template>

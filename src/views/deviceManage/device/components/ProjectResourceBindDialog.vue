@@ -3,7 +3,7 @@
     v-model="dialogVisible"
     :title="`【${deviceName}】项目资源绑定`"
     append-to-body
-    width="40%"
+    width="50%"
     draggable
     class="min-width-dialog"
     @close="handleClose"
@@ -411,8 +411,13 @@ watch(
 // 隐藏第一列的复选框，但保留文本显示
 .cascader-wrapper {
   width: 100% !important;
+  min-height: 250px;
+  .el-cascader-menu__wrap .el-scrollbar__wrap {
+    min-height: 250px;
+  }
   :deep(.el-cascader-panel) {
     width: 100% !important;
+    min-height: 250px;
     .is-bordered {
       border: none;
     }
