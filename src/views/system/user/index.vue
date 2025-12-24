@@ -98,17 +98,18 @@
           <!--          <el-table-column label="所属租户" prop="tenantName" />-->
           <el-table-column label="手机号码" align="center" prop="phone" width="120" />
           <el-table-column label="邮箱" align="center" prop="email" min-width="180" />
+
+          <el-table-column label="创建时间" align="center" prop="createdAt" min-width="180" />
+          <el-table-column label="二次认证方式" align="center" prop="authMethod" min-width="180">
+            <template #default="scope">
+              {{ getAuthMethodName(scope.row.authMethod) }}
+            </template>
+          </el-table-column>
           <el-table-column label="状态" align="center" prop="enable" width="80">
             <template #default="scope">
               <el-tag :type="scope.row.enable == 1 ? 'success' : 'info'">
                 {{ scope.row.enable == 1 ? "正常" : "禁用" }}
               </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createdAt" min-width="180" />
-          <el-table-column label="二次认证方式" align="center" prop="authMethod" min-width="200">
-            <template #default="scope">
-              {{ getAuthMethodName(scope.row.authMethod) }}
             </template>
           </el-table-column>
           <el-table-column label="操作" fixed="right" min-width="220">
@@ -345,7 +346,7 @@ const userFormRef = ref();
 
 const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
   page: 1,
-  pageSize: 10,
+  pageSize: 20,
 });
 
 const pageData = ref<UserPageVO[]>();
