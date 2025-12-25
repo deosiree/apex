@@ -14,7 +14,7 @@
   height: 100%;
   padding: 13px;
   overflow-y: auto;
-  background-color: var(--el-bg-color-page);
+  background-color: #eff6fded;
 
   .app-main__inner {
     height: 100%;
