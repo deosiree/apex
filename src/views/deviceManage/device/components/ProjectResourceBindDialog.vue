@@ -140,8 +140,6 @@ const boundResources = ref<Array<{ id: string; label: string }>>([]);
 const submitLoading = ref(false);
 // 级联选择器的 key，用于强制重新渲染
 const cascaderKey = ref(0);
-// 记录当前正在操作的项目ID，用于保持展开状态
-const currentActiveProjectId = ref<string | null>(null);
 
 /**
  * 级联选择器变化处理
@@ -149,10 +147,9 @@ const currentActiveProjectId = ref<string | null>(null);
  */
 function handleCascaderChange(value: any) {
   const newValue = (value as string[][]) || [];
-  console.log(newValue, "newValue");
+  const oldValue = [...panelValue.value];
 
   // 检测当前操作的项目ID（通过比较新旧值找出变化的部分）
-  const oldValue = [...panelValue.value];
   let changedProjectId: string | null = null;
 
   // 找出新增或修改的项目
@@ -179,61 +176,61 @@ function handleCascaderChange(value: any) {
     }
   });
 
-  // 记录当前操作的项目ID
-  if (changedProjectId) {
-    currentActiveProjectId.value = changedProjectId;
-  }
-
   // 转换回数组格式
   const newPanelValue = Array.from(projectResourceMap.values());
 
-  // 只有当值真正改变时才更新，避免不必要的重新渲染
-  const oldValueStr = JSON.stringify(
-    [...oldValue].sort((a, b) => {
-      if (a[0] !== b[0]) return a[0].localeCompare(b[0]);
-      return (a[1] || "").localeCompare(b[1] || "");
-    })
-  );
-  const newValueStr = JSON.stringify(
-    [...newPanelValue].sort((a, b) => {
-      if (a[0] !== b[0]) return a[0].localeCompare(b[0]);
-      return (a[1] || "").localeCompare(b[1] || "");
-    })
-  );
+  // 如果检测到当前操作的项目，将其放在数组第一位，确保级联选择器保持展开当前项目
+  if (changedProjectId) {
+    const changedIndex = newPanelValue.findIndex(
+      (path) => path.length === 2 && path[0] === changedProjectId
+    );
+    if (changedIndex > 0) {
+      // 将当前操作的项目移到第一位
+      const changedPath = newPanelValue[changedIndex];
+      newPanelValue.splice(changedIndex, 1);
+      newPanelValue.unshift(changedPath);
+    }
+  }
 
-  // 立即更新 panelValue，确保已绑定资源能正确显示
   panelValue.value = newPanelValue;
+  updateBoundResources();
 
-  // 立即更新已绑定资源列表，直接传入新值确保正确显示
-  updateBoundResources(newPanelValue);
-
-  // 使用 nextTick 确保级联选择器能正确同步高亮状态
-  // 级联选择器会根据 panelValue 自动高亮对应的项目
+  // 使用 nextTick 确保级联选择器能正确展开当前操作的项目
   nextTick(() => {
-    // 延迟恢复展开状态，避免影响已绑定资源的显示和高亮
-    if (oldValueStr !== newValueStr && currentActiveProjectId.value) {
-      // 尝试通过 DOM 操作来保持当前项目的展开状态
-      if (cascaderPanelRef.value) {
-        const cascaderPanel =
-          cascaderPanelRef.value.$el ||
-          document.querySelector(".cascader-wrapper .el-cascader-panel");
-        if (cascaderPanel) {
-          // 查找对应的项目节点并尝试展开
-          const projectNodes = cascaderPanel.querySelectorAll(
-            ".el-cascader-menu:first-child .el-cascader-node"
+    if (cascaderPanelRef.value && changedProjectId) {
+      // 通过访问级联选择器的内部方法或 DOM 来保持展开状态
+      const cascaderPanel = cascaderPanelRef.value.$el;
+      if (cascaderPanel) {
+        // 查找对应的项目节点并点击以展开
+        const projectNodes = cascaderPanel.querySelectorAll(
+          ".el-cascader-menu:first-child .el-cascader-node"
+        );
+        for (let i = 0; i < projectNodes.length; i++) {
+          const node = projectNodes[i] as HTMLElement;
+
+          // 通过比较项目ID来找到对应的节点
+          const projectOption = processedCascaderOptions.value.find(
+            (p: any) => p.value === changedProjectId
           );
-          projectNodes.forEach((node: any) => {
-            // 尝试多种方式获取节点值
-            const nodeValue =
-              node.getAttribute("data-value") ||
-              node.getAttribute("data-key") ||
-              node.__vueParentComponent?.props?.node?.value;
-            if (nodeValue === currentActiveProjectId.value) {
-              // 触发点击事件来展开该项目
-              const clickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
-              node.dispatchEvent(clickEvent);
+          if (projectOption) {
+            const projectLabel = projectOption.label || "";
+            const nodeLabel = (
+              node.querySelector(".el-cascader-node__label") as HTMLElement
+            )?.textContent?.trim();
+
+            // 如果节点标签匹配项目标签，则点击展开
+            if (nodeLabel && nodeLabel.includes(projectLabel.split("【")[0])) {
+              // 使用 requestAnimationFrame 确保在浏览器下一次重绘前执行
+              requestAnimationFrame(() => {
+                // 检查节点是否已经展开，如果没有则点击
+                const isExpanded = node.classList.contains("in-active-path");
+                if (!isExpanded) {
+                  node.click();
+                }
+              });
+              break;
             }
-          });
+          }
         }
       }
     }
@@ -242,13 +239,11 @@ function handleCascaderChange(value: any) {
 
 /**
  * 更新已绑定的资源列表
- * @param value 可选，如果提供则使用该值，否则使用 panelValue.value
  */
-function updateBoundResources(value?: string[][]) {
+function updateBoundResources() {
   const resources: Array<{ id: string; label: string }> = [];
-  const pathsToProcess = value || panelValue.value;
 
-  pathsToProcess.forEach((path) => {
+  panelValue.value.forEach((path) => {
     if (path.length === 2) {
       const [projectId, resourceId] = path;
       // 从处理后的级联选择器数据中查找资源信息（已包含描述）
