@@ -38,6 +38,7 @@
         <el-table v-loading="loading" :data="tableData" :border="true" stripe size="small">
           <el-table-column prop="userName" label="用户名" />
           <el-table-column prop="roleName" label="角色" />
+          <el-table-column prop="ruleName" label="规则名称" />
           <el-table-column prop="startTime" label="开始时间" />
           <el-table-column prop="endTime" label="结束时间" />
           <el-table-column label="告警发送方式">
@@ -137,14 +138,16 @@ const fetchData = async () => {
 defineExpose({ open });
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .mb-4 {
   margin-bottom: 1rem;
 }
 .mt-4 {
   margin-top: 1rem;
 }
-.header-info :deep(.el-descriptions__label) {
-  width: 120px;
+.header-info {
+  :deep(.el-descriptions__cell) {
+    width: calc(100% / 3);
+  }
 }
 </style>

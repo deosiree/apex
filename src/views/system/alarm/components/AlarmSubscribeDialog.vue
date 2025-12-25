@@ -334,6 +334,28 @@ const activeRuleTime = computed({
   },
 });
 
+// 验证所有规则是否都有接收方式
+const validateRules = () => {
+  const invalidRules: string[] = [];
+
+  localRules.value.forEach((rule) => {
+    const hasChannels = rule.channels && Object.values(rule.channels).some((v) => v === true);
+    if (!hasChannels) {
+      invalidRules.push(rule.ruleName);
+    }
+  });
+
+  if (invalidRules.length > 0) {
+    showNotification(`${invalidRules.join("、")}:未设置接收方式：`, {
+      type: "warning",
+      title: "提示",
+    });
+    return false;
+  }
+
+  return true;
+};
+
 // ==================== 数据获取 ====================
 const fetchAlarmTree = async () => {
   try {
@@ -637,6 +659,9 @@ const handleInherit = async () => {
 };
 
 const handleConfirm = async () => {
+  if (!validateRules()) {
+    return;
+  }
   submitLoading.value = true;
   try {
     const receiverTypeCode =
