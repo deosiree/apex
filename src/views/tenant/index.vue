@@ -152,7 +152,7 @@ import { showNotification } from "@/utils/notification";
 import DeviceAPI from "@/api/device/device.api";
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
-  pageSize: 10,
+  pageSize: 20,
   contactName: "",
   tenantName: "",
   contactEmail: "",
