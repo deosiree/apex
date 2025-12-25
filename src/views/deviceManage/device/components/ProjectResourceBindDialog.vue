@@ -412,7 +412,7 @@ watch(
 .cascader-wrapper {
   width: 100% !important;
   min-height: 250px;
-  .el-cascader-menu__wrap .el-scrollbar__wrap {
+  :deep(.el-scrollbar__wrap) {
     min-height: 250px;
   }
   :deep(.el-cascader-panel) {
