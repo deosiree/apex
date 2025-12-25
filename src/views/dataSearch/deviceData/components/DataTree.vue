@@ -164,6 +164,12 @@ defineExpose({
   flex-direction: column;
   margin-right: 2px;
   background-color: var(--menu-background);
+  :deep(.el-tree-node__content) {
+    background-color: transparent;
+    &:hover {
+      background-color: transparent;
+    }
+  }
   .tree-search-wrapper {
     flex-shrink: 0;
     padding: 10px 10px 0 0;
@@ -178,9 +184,10 @@ defineExpose({
     flex: 1;
     min-width: 250px;
     min-height: 0;
-    padding: 12px;
+    padding: 5px 10px 0 0;
     overflow-x: hidden;
     overflow-y: auto;
+
     .tree-node {
       position: relative;
       display: flex;
@@ -188,13 +195,11 @@ defineExpose({
       justify-content: space-between;
       width: 100%;
       cursor: pointer;
-      border: 1px solid transparent;
-      border-radius: 4px;
       transition: all 0.2s ease;
 
       &.active {
-        background-color: var(--el-tree-active-color);
-        border-color: var(--el-color-primary);
+        background-color: #ecf5ff;
+        border-right: 2px solid #369fff;
       }
 
       .node-content {
