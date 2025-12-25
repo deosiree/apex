@@ -13,6 +13,7 @@
       <el-form-item label="项目资源" prop="resourceIds">
         <div class="cascader-wrapper">
           <el-cascader-panel
+            ref="cascaderPanelRef"
             :key="cascaderKey"
             v-model="panelValue"
             style="width: fit-content"
@@ -88,6 +89,7 @@ const emit = defineEmits<{
 }>();
 
 const formRef = ref();
+const cascaderPanelRef = ref();
 const dialogVisible = computed({
   get: () => props.visible,
   set: (val) => emit("update:visible", val),
@@ -138,6 +140,8 @@ const boundResources = ref<Array<{ id: string; label: string }>>([]);
 const submitLoading = ref(false);
 // 级联选择器的 key，用于强制重新渲染
 const cascaderKey = ref(0);
+// 记录当前正在操作的项目ID，用于保持展开状态
+const currentActiveProjectId = ref<string | null>(null);
 
 /**
  * 级联选择器变化处理
@@ -145,6 +149,24 @@ const cascaderKey = ref(0);
  */
 function handleCascaderChange(value: any) {
   const newValue = (value as string[][]) || [];
+  console.log(newValue, "newValue");
+
+  // 检测当前操作的项目ID（通过比较新旧值找出变化的部分）
+  const oldValue = [...panelValue.value];
+  let changedProjectId: string | null = null;
+
+  // 找出新增或修改的项目
+  for (const path of newValue) {
+    if (path.length === 2) {
+      const [projectId, resourceId] = path;
+      const oldPath = oldValue.find((p) => p.length === 2 && p[0] === projectId);
+      if (!oldPath || oldPath[1] !== resourceId) {
+        // 这是新增或修改的项目
+        changedProjectId = projectId;
+        break;
+      }
+    }
+  }
 
   // 按项目ID分组，确保每个项目只有一个资源
   const projectResourceMap = new Map<string, string[]>();
@@ -157,18 +179,76 @@ function handleCascaderChange(value: any) {
     }
   });
 
+  // 记录当前操作的项目ID
+  if (changedProjectId) {
+    currentActiveProjectId.value = changedProjectId;
+  }
+
   // 转换回数组格式
-  panelValue.value = Array.from(projectResourceMap.values());
-  updateBoundResources();
+  const newPanelValue = Array.from(projectResourceMap.values());
+
+  // 只有当值真正改变时才更新，避免不必要的重新渲染
+  const oldValueStr = JSON.stringify(
+    [...oldValue].sort((a, b) => {
+      if (a[0] !== b[0]) return a[0].localeCompare(b[0]);
+      return (a[1] || "").localeCompare(b[1] || "");
+    })
+  );
+  const newValueStr = JSON.stringify(
+    [...newPanelValue].sort((a, b) => {
+      if (a[0] !== b[0]) return a[0].localeCompare(b[0]);
+      return (a[1] || "").localeCompare(b[1] || "");
+    })
+  );
+
+  // 立即更新 panelValue，确保已绑定资源能正确显示
+  panelValue.value = newPanelValue;
+
+  // 立即更新已绑定资源列表，直接传入新值确保正确显示
+  updateBoundResources(newPanelValue);
+
+  // 使用 nextTick 确保级联选择器能正确同步高亮状态
+  // 级联选择器会根据 panelValue 自动高亮对应的项目
+  nextTick(() => {
+    // 延迟恢复展开状态，避免影响已绑定资源的显示和高亮
+    if (oldValueStr !== newValueStr && currentActiveProjectId.value) {
+      // 尝试通过 DOM 操作来保持当前项目的展开状态
+      if (cascaderPanelRef.value) {
+        const cascaderPanel =
+          cascaderPanelRef.value.$el ||
+          document.querySelector(".cascader-wrapper .el-cascader-panel");
+        if (cascaderPanel) {
+          // 查找对应的项目节点并尝试展开
+          const projectNodes = cascaderPanel.querySelectorAll(
+            ".el-cascader-menu:first-child .el-cascader-node"
+          );
+          projectNodes.forEach((node: any) => {
+            // 尝试多种方式获取节点值
+            const nodeValue =
+              node.getAttribute("data-value") ||
+              node.getAttribute("data-key") ||
+              node.__vueParentComponent?.props?.node?.value;
+            if (nodeValue === currentActiveProjectId.value) {
+              // 触发点击事件来展开该项目
+              const clickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
+              node.dispatchEvent(clickEvent);
+            }
+          });
+        }
+      }
+    }
+  });
 }
 
 /**
  * 更新已绑定的资源列表
+ * @param value 可选，如果提供则使用该值，否则使用 panelValue.value
  */
-function updateBoundResources() {
+function updateBoundResources(value?: string[][]) {
   const resources: Array<{ id: string; label: string }> = [];
+  const pathsToProcess = value || panelValue.value;
 
-  panelValue.value.forEach((path) => {
+  pathsToProcess.forEach((path) => {
     if (path.length === 2) {
       const [projectId, resourceId] = path;
       // 从处理后的级联选择器数据中查找资源信息（已包含描述）
