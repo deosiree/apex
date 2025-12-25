@@ -36,6 +36,7 @@
   --sidebar-background: #369fff; // 侧边栏 Logo 背景色
   --sidebar-logo-text-color: #333; // 侧边栏 Logo 文字颜色
   --el-menu-icon-width: 18px;
+  --el-bg-color-page: #eff6fded;
 }
 
 /** 浅色主题-深蓝色侧边栏配色 */
@@ -50,6 +51,7 @@ html.sidebar-color-blue {
   --profile-item: #fafafa;
   --el-tree-active-color: var(--el-color-primary-light-9);
   ----sidebar-split-color: #fafafa;
+  --el-bg-color-page: #eff6fded;
 }
 
 $menu-background: var(--menu-background); // 菜单背景色
