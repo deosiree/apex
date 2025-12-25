@@ -11,18 +11,22 @@
     </div>
 
     <el-tabs v-model="activeTab" @tab-change="handleTabChange">
-      <el-tab-pane label="角色配置" name="role">
+      <el-tab-pane label="角色配置" :name="RECEIVER_TYPE.ROLE">
         <el-table v-loading="loading" :data="tableData" :border="true" stripe size="small">
-          <el-table-column prop="receiverName" label="角色名称" />
+          <el-table-column prop="roleName" label="角色名称" />
           <el-table-column prop="ruleName" label="规则名称" />
           <el-table-column prop="startTime" label="开始时间" />
           <el-table-column prop="endTime" label="结束时间" />
           <el-table-column label="告警发送方式">
             <template #default="{ row }">
               <el-space>
-                <el-tag v-if="row.channels?.email" size="small" effect="plain">邮件</el-tag>
-                <el-tag v-if="row.channels?.sms" size="small" type="success" effect="plain">
-                  短信
+                <el-tag
+                  v-for="channel in getActiveChannels(row.channels)"
+                  :key="channel"
+                  size="small"
+                  effect="plain"
+                >
+                  {{ getChannelLabel(channel) }}
                 </el-tag>
               </el-space>
             </template>
@@ -30,18 +34,22 @@
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="人员配置" name="user">
+      <el-tab-pane label="人员配置" :name="RECEIVER_TYPE.USER">
         <el-table v-loading="loading" :data="tableData" :border="true" stripe size="small">
-          <el-table-column prop="receiverName" label="用户名" />
+          <el-table-column prop="userName" label="用户名" />
           <el-table-column prop="roleName" label="角色" />
           <el-table-column prop="startTime" label="开始时间" />
           <el-table-column prop="endTime" label="结束时间" />
           <el-table-column label="告警发送方式">
             <template #default="{ row }">
               <el-space>
-                <el-tag v-if="row.channels?.email" size="small" effect="plain">邮件</el-tag>
-                <el-tag v-if="row.channels?.sms" size="small" type="success" effect="plain">
-                  短信
+                <el-tag
+                  v-for="channel in getActiveChannels(row.channels)"
+                  :key="channel"
+                  size="small"
+                  effect="plain"
+                >
+                  {{ getChannelLabel(channel) }}
                 </el-tag>
               </el-space>
             </template>
@@ -58,14 +66,17 @@
 
 <script setup lang="ts">
 import type { TagProps } from "element-plus";
-import AlarmAPI, { RECEIVER_TYPE } from "@/api/system/alarm.api";
-import UserAPI from "@/api/system/user.api";
+import AlarmAPI, {
+  RECEIVER_TYPE,
+  getReceiverTypeCode,
+  ALARM_RECEIVER_TYPE,
+  ALARM_CHANNEL_LABELS,
+} from "@/api/system/alarm.api";
 const visible = ref(false);
 const loading = ref(false);
-const activeTab = ref<"role" | "user">("role");
+const activeTab = ref<RECEIVER_TYPE>(RECEIVER_TYPE.ROLE);
 const tableData = ref<any[]>([]);
 const total = ref(0);
-
 const baseInfo = reactive({
   id: "",
   name: "",
@@ -74,6 +85,16 @@ const baseInfo = reactive({
   tagType: "" as TagProps["type"],
 });
 
+const getActiveChannels = (channels: Record<string, boolean> | undefined) => {
+  if (!channels) return [];
+  return Object.values(ALARM_RECEIVER_TYPE).filter((channel) => !!channels[channel]);
+};
+
+// 获取渠道标签文本
+const getChannelLabel = (channel: ALARM_RECEIVER_TYPE) => {
+  return ALARM_CHANNEL_LABELS[channel] || channel;
+};
+
 // 打开方法
 const open = (row: any, levelInfo: { name: string; type: string }) => {
   baseInfo.id = row.rawId;
@@ -81,9 +102,8 @@ const open = (row: any, levelInfo: { name: string; type: string }) => {
   baseInfo.description = row.description;
   baseInfo.levelName = levelInfo.name;
   baseInfo.tagType = levelInfo.type as TagProps["type"];
-
   visible.value = true;
-  activeTab.value = "role"; // 默认打开角色页
+  activeTab.value = RECEIVER_TYPE.ROLE;
   fetchData();
 };
 
@@ -94,45 +114,21 @@ const handleTabChange = () => {
 const fetchData = async () => {
   loading.value = true;
   try {
-    // 1. 构造基础查询参数
     const params = {
       alarmItemId: baseInfo.id,
-      receiverType: activeTab.value === "user" ? RECEIVER_TYPE.USER : RECEIVER_TYPE.ROLE, // 1: 人员, 2: 角色
+      receiverType: getReceiverTypeCode(activeTab.value),
     };
-
-    // 2. 并发请求：订阅数据 和 (如果是人员标签页) 用户列表
-    const promises: [Promise<any>, Promise<any> | null] = [
-      AlarmAPI.querySub(params),
-      activeTab.value === "user" ? UserAPI.getPage({ page: 1, pageSize: 99999 }) : null,
-    ];
-
-    const [res, userRes] = await Promise.all(promises);
+    const res = await AlarmAPI.queryItemSub(params);
     if (res.success) {
       const rules = res.rules || [];
-      if (activeTab.value === "user" && userRes) {
-        // 3. 人员配置：匹配用户信息
-        // 假设 userRes 结构为 { result: [...] } 或直接是数组，请根据实际 API 调整
-        const userList = userRes.result || [];
-        tableData.value = rules.map((rule: any) => {
-          // 在用户列表中查找匹配的对象
-          const matchedUser = userList.find((u: any) => String(u.id) === String(rule.id));
-          console.log(matchedUser);
-          return {
-            ...rule,
-            // 如果匹配到了，合并用户信息；否则保留原有的 receiverName
-            receiverName: matchedUser ? matchedUser.userName : rule.userName,
-            roleName: matchedUser ? matchedUser.roleName : "",
-          };
-        });
-      } else {
-        // 4. 角色配置：直接赋值
-        tableData.value = rules;
-      }
-
+      tableData.value = rules.map((rule: any) => ({
+        ...rule,
+        ...rule.rule,
+      }));
       total.value = tableData.value.length;
     }
-  } catch (error) {
-    console.error("加载订阅数据失败", error);
+  } catch {
+    return;
   } finally {
     loading.value = false;
   }

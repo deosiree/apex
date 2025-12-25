@@ -8,16 +8,8 @@
           <div class="action-buttons">
             <div class="search-fields">
               <el-input
-                v-model="queryParams.alarmCode"
-                placeholder="请输入编码"
-                maxlength="64"
-                clearable
-                class="search-select"
-                @keyup.enter="handleQuery"
-              />
-              <el-input
-                v-model="queryParams.alarmName"
-                placeholder="请输入名称"
+                v-model="queryParams.keyword"
+                placeholder="请输入关键字查询"
                 maxlength="64"
                 clearable
                 class="search-select"
@@ -164,7 +156,7 @@ interface QueryParams {
   groupId?: number;
   groupCode: string;
   groupName: string;
-  alarmCode: string;
+  keyword: string;
   alarmName: string;
   levels: string[];
   page: 1;
@@ -175,7 +167,7 @@ const selectedRows = ref<any[]>([]);
 const queryParams = reactive<QueryParams>({
   groupCode: "",
   groupName: "",
-  alarmCode: "",
+  keyword: "",
   alarmName: "",
   levels: [],
   page: 1,

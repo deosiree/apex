@@ -74,6 +74,14 @@ const AlarmAPI = {
       data,
     });
   },
+  // 查询告警项订阅情况
+  queryItemSub(data: any) {
+    return request<any, any>({
+      url: `${ALARM_BASE_URL}/forward/item/query`,
+      method: "post",
+      data,
+    });
+  },
   // 更新订阅情况
   updateSub(data: any) {
     return request<any, any>({
@@ -127,6 +135,9 @@ export interface AlarmRule {
   channels: Record<string, boolean>;
   startTime: string;
   endTime: string;
+  receiverType?: RECEIVER_TYPE_CODE;
+  receiverId?: string | number;
+  receiverName?: string;
   // 编辑时用的临时字段
   originalName?: string;
   // 其他可能需要的字段
@@ -175,8 +186,13 @@ export interface AlarmItem {
   updateTime?: string;
 }
 export enum RECEIVER_TYPE {
-  "USER" = 1,
-  "ROLE" = 2,
+  "USER" = "user",
+  "ROLE" = "role",
+}
+
+export enum RECEIVER_TYPE_CODE {
+  USER = 1,
+  ROLE = 2,
 }
 
 // 告警接收方式
@@ -189,5 +205,13 @@ export enum ALARM_RECEIVER_TYPE {
 export const ALARM_CHANNEL_LABELS: Record<ALARM_RECEIVER_TYPE, string> = {
   [ALARM_RECEIVER_TYPE.EMAIL]: "邮件",
   [ALARM_RECEIVER_TYPE.SMS]: "短信",
+};
+// 接收者类型映射函数
+export const getReceiverTypeCode = (type: RECEIVER_TYPE): RECEIVER_TYPE_CODE => {
+  return type === RECEIVER_TYPE.USER ? RECEIVER_TYPE_CODE.USER : RECEIVER_TYPE_CODE.ROLE;
+};
+
+export const getReceiverTypeFromCode = (code: RECEIVER_TYPE_CODE): RECEIVER_TYPE => {
+  return code === RECEIVER_TYPE_CODE.USER ? RECEIVER_TYPE.USER : RECEIVER_TYPE.ROLE;
 };
 export default AlarmAPI;

@@ -11,7 +11,7 @@
     <div v-loading="initLoading" element-loading-text="数据初始化中...">
       <!-- 顶部信息 -->
       <div class="header-info">
-        <template v-if="sourceType === 'user'">
+        <template v-if="sourceType === RECEIVER_TYPE.USER">
           <span class="label">用户名：</span>
           <span class="value mr-20">{{ sourceData.userName }}</span>
           <span class="label ml-20">角色：</span>
@@ -27,7 +27,7 @@
             从角色继承订阅规则
           </el-button>
         </template>
-        <template v-else>
+        <template v-else-if="sourceType === RECEIVER_TYPE.ROLE">
           <span class="label">角色名称：</span>
           <span class="value mr-20">{{ sourceData.roleName }}</span>
           <span class="label ml-20">角色描述：</span>
@@ -198,7 +198,7 @@
         size="small"
         type="primary"
         :loading="submitLoading"
-        :disabled="!hasRules || editingIndex !== -1"
+        :disabled="editingIndex !== -1"
         @click="handleConfirm"
       >
         保存
@@ -213,6 +213,9 @@ import { Check, Close, Edit, CopyDocument, Delete } from "@element-plus/icons-vu
 import AlarmAPI, {
   ALARM_RECEIVER_TYPE,
   ALARM_CHANNEL_LABELS,
+  RECEIVER_TYPE,
+  RECEIVER_TYPE_CODE,
+  getReceiverTypeCode,
   type AlarmRule,
   type AlarmRuleItem,
   type AlarmGroup,
@@ -240,8 +243,6 @@ interface SourceData {
   roleId?: number;
 }
 
-type SourceType = "user" | "role";
-
 // ==================== 基础数据 ====================
 const { loadDictData, getLevelName, getLevelTagType } = useAlarmDict();
 
@@ -250,7 +251,7 @@ const initLoading = ref(false);
 const panelLoading = ref(false);
 const submitLoading = ref(false);
 
-const sourceType = ref<SourceType>("user");
+const sourceType = ref<RECEIVER_TYPE>(RECEIVER_TYPE.USER);
 const sourceData = ref<SourceData>({} as SourceData);
 
 // ==================== 规则管理 ====================
@@ -440,6 +441,10 @@ const handleAddRule = () => {
   Object.values(ALARM_RECEIVER_TYPE).forEach((k) => {
     channels[k] = false;
   });
+  const receiverType = sourceType.value;
+  const receiverId = sourceData.value.id;
+  const receiverName =
+    receiverType === RECEIVER_TYPE.USER ? sourceData.value.userName : sourceData.value.roleName;
   const newRule: AlarmRule = {
     id: Date.now(),
     ruleName: `新规则${localRules.value.length + 1}`,
@@ -447,6 +452,9 @@ const handleAddRule = () => {
     startTime: "00:00:00",
     endTime: "23:59:59",
     originalName: `新规则${localRules.value.length + 1}`,
+    receiverType: getReceiverTypeCode(receiverType),
+    receiverId,
+    receiverName,
   };
   localRules.value.push(newRule);
   activeRuleIndex.value = localRules.value.length - 1;
@@ -463,11 +471,18 @@ const handleCopyRule = (rule: AlarmRule) => {
   if (copyCount > 0) {
     newName += `(${copyCount})`;
   }
+  const receiverType = sourceType.value;
+  const receiverId = sourceData.value.id;
+  const receiverName =
+    receiverType === RECEIVER_TYPE.USER ? sourceData.value.userName : sourceData.value.roleName;
   const newRule = {
     ...JSON.parse(JSON.stringify(rule)),
     id: Date.now(),
     ruleName: newName,
     originalName: newName,
+    receiverType: getReceiverTypeCode(receiverType),
+    receiverId,
+    receiverName,
   };
   localRules.value.push(newRule);
   // 复制关联的告警项
@@ -593,7 +608,7 @@ const handleInherit = async () => {
   panelLoading.value = true;
   try {
     const res = await AlarmAPI.querySub({
-      receiverType: 2,
+      receiverType: RECEIVER_TYPE_CODE.ROLE,
       receiverId: sourceData.value.roleId,
     });
     if (!res.rules?.length) {
@@ -622,14 +637,12 @@ const handleInherit = async () => {
 };
 
 const handleConfirm = async () => {
-  if (!hasRules.value) {
-    showNotification("请至少创建一条规则", { type: "warning" });
-    return;
-  }
   submitLoading.value = true;
   try {
+    const receiverTypeCode =
+      sourceType.value === RECEIVER_TYPE.USER ? RECEIVER_TYPE_CODE.USER : RECEIVER_TYPE_CODE.ROLE;
     await AlarmAPI.updateSub({
-      receiverType: sourceType.value === "user" ? 1 : 2,
+      receiverType: receiverTypeCode,
       receiverId: sourceData.value.id,
       rules: localRules.value,
       ruleItems: allRuleItems.value,
@@ -663,7 +676,7 @@ const handleCancel = () => {
 };
 
 // ==================== 打开对话框 ====================
-const open = async (type: SourceType, data: SourceData) => {
+const open = async (type: RECEIVER_TYPE, data: SourceData) => {
   sourceType.value = type;
   sourceData.value = data;
   visible.value = true;
@@ -672,7 +685,7 @@ const open = async (type: SourceType, data: SourceData) => {
   try {
     await Promise.all([loadDictData(), fetchAlarmTree()]);
     const res = await AlarmAPI.querySub({
-      receiverType: type === "user" ? 1 : 2,
+      receiverType: type === RECEIVER_TYPE.USER ? RECEIVER_TYPE_CODE.USER : RECEIVER_TYPE_CODE.ROLE,
       receiverId: data.id,
     });
     localRules.value = res.rules || [];
