@@ -9,7 +9,7 @@
               <el-icon :size="32"><OfficeBuilding color="#369fff" /></el-icon>
             </div>
             <div class="kpi-info flex-col">
-              <div class="kpi-title flex-1">租户总数</div>
+              <div class="kpi-title flex-1 color-#369fff">租户总数</div>
               <div class="kpi-value flex-1">{{ kpiData.tenantTotal }}</div>
             </div>
           </div>
@@ -24,7 +24,7 @@
               <div class="i-svg:common-user-1 w-[32px] h-[32px]" color="#67C23A"></div>
             </div>
             <div class="kpi-info">
-              <div class="kpi-title">用户总数</div>
+              <div class="kpi-title color-#67C23A">用户总数</div>
               <div class="kpi-value">{{ kpiData.userTotal }}</div>
               <div class="kpi-detail">
                 <span class="detail-item">
@@ -49,7 +49,7 @@
               <div class="i-svg:common-monitor w-[32px] h-[32px]" color="#369fff"></div>
             </div>
             <div class="kpi-info device-info">
-              <div class="kpi-title">设备总数</div>
+              <div class="kpi-title color-#369fff">设备总数</div>
               <div class="kpi-value">{{ formatNumberWithSeparator(deviceOverView.total) }}</div>
               <div class="kpi-detail device-detail">
                 <div class="sub-stat-item">
@@ -100,7 +100,7 @@
         <el-card shadow="hover" class="chart-card-full">
           <template #header>
             <div class="card-header-with-filter">
-              <span>资源使用状况</span>
+              <span class="font-550">资源使用状况</span>
               <el-select
                 v-model="selectedProject"
                 placeholder="请选择项目"
@@ -136,7 +136,7 @@
         <el-card shadow="hover" class="chart-card-full">
           <template #header>
             <div class="card-header-with-filter">
-              <span>设备状况</span>
+              <span class="font-550">设备状况</span>
               <el-select
                 v-model="selectedDeviceFilter"
                 style="width: 180px"
@@ -839,7 +839,7 @@ onUnmounted(() => {
       .kpi-title {
         margin-bottom: 8px;
         font-size: 14px;
-        color: #909399;
+        font-weight: 550;
       }
 
       .kpi-value {
@@ -914,7 +914,7 @@ onUnmounted(() => {
 
 .card-header {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 550;
   color: #303133;
 }
 
