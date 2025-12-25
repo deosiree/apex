@@ -182,7 +182,7 @@ defineExpose({
 
   .tree-container {
     flex: 1;
-    min-width: 250px;
+    min-width: 300px;
     min-height: 0;
     padding: 5px 10px 0 0;
     overflow-x: hidden;
