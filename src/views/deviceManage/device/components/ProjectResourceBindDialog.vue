@@ -9,8 +9,8 @@
     @close="handleClose"
     @closed="handleClosed"
   >
-    <el-form ref="formRef" :model="innerForm" label-width="80px">
-      <el-form-item label="项目资源" prop="resourceIds">
+    <el-form ref="formRef" :model="innerForm">
+      <el-form-item>
         <div class="cascader-wrapper">
           <el-cascader-panel
             ref="cascaderPanelRef"
@@ -24,8 +24,8 @@
         </div>
         <!-- 已绑定的资源列表 -->
         <div v-if="boundResources.length > 0" class="bound-resources-list">
-          <div class="bound-resources-title">已绑定的资源：</div>
           <div class="bound-resources-items">
+            <div class="bound-resources-title">已绑定的资源：</div>
             <el-tag
               v-for="resource in boundResources"
               :key="resource.id"
@@ -43,7 +43,6 @@
         </div>
       </el-form-item>
     </el-form>
-
     <template #footer>
       <div class="dialog-footer">
         <el-button size="small" @click="handleClose">取 消</el-button>
@@ -145,6 +144,8 @@ const cascaderKey = ref(0);
 const rightPanelScrollTop = ref(0);
 // 标记是否正在恢复滚动位置，避免无限循环
 let isRestoringScroll = false;
+// MutationObserver 用于持续移除高亮效果
+let highlightObserver: MutationObserver | null = null;
 
 /**
  * 级联选择器变化处理
@@ -344,12 +345,69 @@ function handleTagClick(event: Event, resource: { id: string; label: string; pro
 
     // 双重验证：索引匹配 + label 验证
     if (nodeLabel && nodeLabel.includes(projectLabelBase)) {
+      // 移除所有其他节点的user-clicked标记和高亮样式
+      const leftMenu = cascaderPanel.querySelector(".el-cascader-menu:first-child");
+      if (leftMenu) {
+        const allNodes = leftMenu.querySelectorAll(".el-cascader-node");
+        allNodes.forEach((n: Element) => {
+          const element = n as HTMLElement;
+          element.classList.remove("user-clicked");
+          // 清除所有其他节点的内联样式，移除高亮
+          element.style.setProperty("color", "var(--el-text-color-regular)", "important");
+          // 移除background-color内联样式，让CSS hover效果生效
+          element.style.removeProperty("background-color");
+          const label = element.querySelector(".el-cascader-node__label") as HTMLElement;
+          if (label) {
+            label.style.setProperty("color", "var(--el-text-color-regular)", "important");
+            label.style.setProperty("font-weight", "normal", "important");
+          }
+        });
+      }
+      // 给当前节点添加user-clicked标记，表示这是用户主动点击的
+      node.classList.add("user-clicked");
+
       // 检查节点是否已经展开
       const isExpanded = node.classList.contains("in-active-path");
       if (!isExpanded) {
         // 点击展开项目
         node.click();
       }
+
+      // 立即设置内联样式确保高亮显示（只改变文字颜色）
+      node.style.setProperty("color", "var(--el-text-color-regular)", "important");
+      node.style.setProperty("background-color", "transparent", "important");
+      const label = node.querySelector(".el-cascader-node__label") as HTMLElement;
+      if (label) {
+        label.style.setProperty("color", "var(--el-color-primary)", "important");
+        label.style.setProperty("font-weight", "600", "important");
+      }
+      // 使用 nextTick 和 requestAnimationFrame 确保样式在 DOM 更新后仍然保持
+      nextTick(() => {
+        requestAnimationFrame(() => {
+          // 确保节点仍然有 user-clicked 类
+          if (node.classList.contains("user-clicked")) {
+            node.style.setProperty("color", "var(--el-text-color-regular)", "important");
+            node.style.setProperty("background-color", "transparent", "important");
+            const labelEl = node.querySelector(".el-cascader-node__label") as HTMLElement;
+            if (labelEl) {
+              labelEl.style.setProperty("color", "var(--el-color-primary)", "important");
+              labelEl.style.setProperty("font-weight", "600", "important");
+            }
+          }
+          // 再次延迟设置，确保在 Element Plus 完成所有更新后仍然保持
+          requestAnimationFrame(() => {
+            if (node.classList.contains("user-clicked")) {
+              node.style.setProperty("color", "var(--el-text-color-regular)", "important");
+              node.style.setProperty("background-color", "transparent", "important");
+              const labelEl2 = node.querySelector(".el-cascader-node__label") as HTMLElement;
+              if (labelEl2) {
+                labelEl2.style.setProperty("color", "var(--el-color-primary)", "important");
+                labelEl2.style.setProperty("font-weight", "600", "important");
+              }
+            }
+          });
+        });
+      });
 
       // 等待展开后，验证右侧面板显示的是正确项目的资源，然后滚动到对应的资源位置
       nextTick(() => {
@@ -442,6 +500,134 @@ function scrollToResource(resourceId: string, projectOption: any, rightMenu: Ele
 }
 
 /**
+ * 移除左侧第一列的默认高亮效果（只移除自动添加的高亮，保留用户主动点击的高亮）
+ */
+function removeDefaultHighlights() {
+  if (!cascaderPanelRef.value) return;
+
+  const cascaderPanel = cascaderPanelRef.value.$el;
+  if (!cascaderPanel) return;
+
+  const leftMenu = cascaderPanel.querySelector(".el-cascader-menu:first-child");
+  if (!leftMenu) return;
+
+  // 移除所有项目节点的默认高亮效果（但保留用户主动点击的高亮标记）
+  const projectNodes = leftMenu.querySelectorAll(".el-cascader-node");
+  projectNodes.forEach((node: Element) => {
+    const element = node as HTMLElement;
+    // 如果节点有用户主动点击的标记，保留高亮，不处理
+    if (element.classList.contains("user-clicked")) {
+      return;
+    }
+    // 只移除is-checked和is-select类，保留in-active-path（展开状态需要）
+    element.classList.remove("is-checked", "is-select");
+    // 使用setProperty和important强制覆盖内联样式
+    element.style.setProperty("color", "var(--el-text-color-regular)", "important");
+    // 移除background-color内联样式，让CSS hover效果生效
+    element.style.removeProperty("background-color");
+    const label = element.querySelector(".el-cascader-node__label") as HTMLElement;
+    if (label) {
+      label.style.setProperty("color", "var(--el-text-color-regular)", "important");
+      label.style.setProperty("font-weight", "normal", "important");
+    }
+  });
+}
+
+/**
+ * 启动MutationObserver，持续监听并移除高亮效果
+ */
+function startHighlightObserver() {
+  if (!cascaderPanelRef.value) return;
+
+  const cascaderPanel = cascaderPanelRef.value.$el;
+  if (!cascaderPanel) return;
+
+  const leftMenu = cascaderPanel.querySelector(".el-cascader-menu:first-child");
+  if (!leftMenu) return;
+
+  // 如果已经有Observer，先断开
+  if (highlightObserver) {
+    highlightObserver.disconnect();
+  }
+
+  // 创建MutationObserver，持续监听并移除自动添加的高亮效果（保留用户主动点击的高亮）
+  highlightObserver = new MutationObserver(() => {
+    // 延迟执行，避免频繁触发
+    requestAnimationFrame(() => {
+      // 只移除没有user-clicked标记的高亮
+      const projectNodes = leftMenu.querySelectorAll(".el-cascader-node");
+      projectNodes.forEach((node: Element) => {
+        const element = node as HTMLElement;
+        // 如果节点有用户主动点击的标记，确保高亮样式保持
+        if (element.classList.contains("user-clicked")) {
+          // 持续保持高亮样式，防止被覆盖
+          element.style.setProperty("color", "var(--el-text-color-regular)", "important");
+          element.style.setProperty("background-color", "transparent", "important");
+          const label = element.querySelector(".el-cascader-node__label") as HTMLElement;
+          if (label) {
+            label.style.setProperty("color", "var(--el-color-primary)", "important");
+            label.style.setProperty("font-weight", "600", "important");
+          }
+          return;
+        }
+        // 只移除is-checked和is-select的高亮，保留in-active-path（展开状态需要）
+        // 注意：移除background-color内联样式，让CSS的hover效果自然生效
+        if (element.classList.contains("is-checked") || element.classList.contains("is-select")) {
+          element.style.setProperty("color", "var(--el-text-color-regular)", "important");
+          // 移除background-color内联样式，让CSS hover效果生效
+          element.style.removeProperty("background-color");
+          const label = element.querySelector(".el-cascader-node__label") as HTMLElement;
+          if (label) {
+            label.style.setProperty("color", "var(--el-text-color-regular)", "important");
+            label.style.setProperty("font-weight", "normal", "important");
+          }
+        }
+        // 如果有in-active-path但没有user-clicked，移除高亮样式但保留类（展开需要）
+        if (
+          element.classList.contains("in-active-path") &&
+          !element.classList.contains("user-clicked")
+        ) {
+          element.style.setProperty("color", "var(--el-text-color-regular)", "important");
+          // 移除background-color内联样式，让CSS hover效果生效
+          element.style.removeProperty("background-color");
+          const label = element.querySelector(".el-cascader-node__label") as HTMLElement;
+          if (label) {
+            label.style.setProperty("color", "var(--el-text-color-regular)", "important");
+            label.style.setProperty("font-weight", "normal", "important");
+          }
+        }
+      });
+    });
+  });
+
+  // 监听左侧菜单的所有节点
+  const projectNodes = leftMenu.querySelectorAll(".el-cascader-node");
+  projectNodes.forEach((node: Element) => {
+    highlightObserver?.observe(node, {
+      attributes: true,
+      attributeFilter: ["class", "style"],
+      subtree: true,
+    });
+  });
+
+  // 也监听整个菜单，以便捕获新添加的节点
+  highlightObserver.observe(leftMenu, {
+    childList: true,
+    subtree: true,
+  });
+}
+
+/**
+ * 停止MutationObserver
+ */
+function stopHighlightObserver() {
+  if (highlightObserver) {
+    highlightObserver.disconnect();
+    highlightObserver = null;
+  }
+}
+
+/**
  * 加载设备已绑定的项目资源信息
  * 直接使用列表页面预处理好的 selectedPaths，不请求接口
  */
@@ -464,6 +650,10 @@ function loadDeviceBindInfo() {
   // 确保级联选择器数据已准备好后再更新已绑定资源列表
   if (cascaderOptions.value.length > 0) {
     updateBoundResources();
+    // 移除左侧第一列的默认高亮效果
+    nextTick(() => {
+      removeDefaultHighlights();
+    });
   } else {
     // 如果级联选择器数据还没准备好，先清空已绑定资源列表
     boundResources.value = [];
@@ -658,17 +848,111 @@ watch(
 
       // 监听级联选择器的点击事件，保存和恢复滚动位置
       await nextTick();
+      // 移除左侧第一列的默认高亮效果
+      removeDefaultHighlights();
+      // 再次等待，确保级联选择器完全渲染后再移除高亮
+      await nextTick();
+      removeDefaultHighlights();
+      // 启动MutationObserver，持续监听并移除高亮效果
+      await nextTick();
+      startHighlightObserver();
+
       if (cascaderPanelRef.value) {
         const cascaderPanel = cascaderPanelRef.value.$el;
         if (cascaderPanel) {
           // 监听左侧面板的点击事件
           const leftMenu = cascaderPanel.querySelector(".el-cascader-menu:first-child");
           if (leftMenu) {
-            // 在点击时保存滚动位置
+            // 在点击时保存滚动位置并添加用户点击标记
             const handleLeftMenuClick = (e: Event) => {
               // 只在点击节点本身时保存（不是点击复选框）
               const target = e.target as HTMLElement;
-              if (target.closest(".el-cascader-node") && !target.closest(".el-checkbox")) {
+              const clickedNode = target.closest(".el-cascader-node");
+              if (clickedNode && !target.closest(".el-checkbox")) {
+                // 移除所有其他节点的user-clicked标记和高亮样式
+                const allNodes = leftMenu.querySelectorAll(".el-cascader-node");
+                allNodes.forEach((node: Element) => {
+                  const element = node as HTMLElement;
+                  element.classList.remove("user-clicked");
+                  // 清除所有其他节点的内联样式，移除高亮
+                  element.style.setProperty("color", "var(--el-text-color-regular)", "important");
+                  // 移除background-color内联样式，让CSS hover效果生效
+                  element.style.removeProperty("background-color");
+                  const label = element.querySelector(".el-cascader-node__label") as HTMLElement;
+                  if (label) {
+                    label.style.setProperty("color", "var(--el-text-color-regular)", "important");
+                    label.style.setProperty("font-weight", "normal", "important");
+                  }
+                });
+                // 给当前点击的节点添加user-clicked标记，表示这是用户主动点击的
+                const clickedElement = clickedNode as HTMLElement;
+                clickedElement.classList.add("user-clicked");
+                // 立即设置内联样式确保高亮显示（只改变文字颜色）
+                clickedElement.style.setProperty(
+                  "color",
+                  "var(--el-text-color-regular)",
+                  "important"
+                );
+                clickedElement.style.setProperty("background-color", "transparent", "important");
+                const label = clickedElement.querySelector(
+                  ".el-cascader-node__label"
+                ) as HTMLElement;
+                if (label) {
+                  label.style.setProperty("color", "var(--el-color-primary)", "important");
+                  label.style.setProperty("font-weight", "600", "important");
+                }
+                // 使用 nextTick 和 requestAnimationFrame 确保样式在 DOM 更新后仍然保持
+                nextTick(() => {
+                  requestAnimationFrame(() => {
+                    // 确保节点仍然有 user-clicked 类
+                    if (clickedElement.classList.contains("user-clicked")) {
+                      clickedElement.style.setProperty(
+                        "color",
+                        "var(--el-text-color-regular)",
+                        "important"
+                      );
+                      clickedElement.style.setProperty(
+                        "background-color",
+                        "transparent",
+                        "important"
+                      );
+                      const labelEl = clickedElement.querySelector(
+                        ".el-cascader-node__label"
+                      ) as HTMLElement;
+                      if (labelEl) {
+                        labelEl.style.setProperty("color", "var(--el-color-primary)", "important");
+                        labelEl.style.setProperty("font-weight", "600", "important");
+                      }
+                    }
+                    // 再次延迟设置，确保在 Element Plus 完成所有更新后仍然保持
+                    requestAnimationFrame(() => {
+                      if (clickedElement.classList.contains("user-clicked")) {
+                        clickedElement.style.setProperty(
+                          "color",
+                          "var(--el-text-color-regular)",
+                          "important"
+                        );
+                        clickedElement.style.setProperty(
+                          "background-color",
+                          "transparent",
+                          "important"
+                        );
+                        const labelEl2 = clickedElement.querySelector(
+                          ".el-cascader-node__label"
+                        ) as HTMLElement;
+                        if (labelEl2) {
+                          labelEl2.style.setProperty(
+                            "color",
+                            "var(--el-color-primary)",
+                            "important"
+                          );
+                          labelEl2.style.setProperty("font-weight", "600", "important");
+                        }
+                      }
+                    });
+                  });
+                });
+
                 saveRightPanelScroll();
                 // 在点击后立即恢复滚动位置
                 requestAnimationFrame(() => {
@@ -691,6 +975,8 @@ watch(
       rightPanelScrollTop.value = 0;
       // 改变 key 值，强制重新渲染级联选择器
       cascaderKey.value++;
+      // 停止MutationObserver
+      stopHighlightObserver();
 
       // 移除事件监听器
       if (cascaderPanelRef.value) {
@@ -719,9 +1005,10 @@ watch(
 }
 
 .bound-resources-title {
-  margin-bottom: 8px;
+  flex-shrink: 0;
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.5;
   color: var(--el-text-color-primary);
 }
 
@@ -729,6 +1016,7 @@ watch(
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  align-items: center;
 }
 
 .bound-resource-tag {
@@ -737,6 +1025,10 @@ watch(
 
 .clickable-tag {
   cursor: pointer;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
   transition: all 0.2s;
 
   &:hover {
@@ -767,15 +1059,148 @@ watch(
     }
     .el-cascader-menu:first-child {
       .el-cascader-node {
+        cursor: pointer;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        transition:
+          background-color 0.2s,
+          color 0.2s;
         .el-checkbox {
           display: none;
         }
         // 调整文本位置，因为复选框被隐藏了
         .el-cascader-node__label {
           padding-left: 0;
+          -webkit-user-select: none;
+          -moz-user-select: none;
+          -ms-user-select: none;
+          user-select: none;
+        }
+        // hover 效果
+        &:hover:not(.user-clicked) {
+          background-color: #ecf5ff !important;
+          .el-cascader-node__label {
+            color: var(--el-color-primary) !important;
+          }
+        }
+        // 强制移除自动添加的高亮效果（但保留用户主动点击的高亮）
+        &.is-checked:not(.user-clicked),
+        &.in-active-path:not(.user-clicked),
+        &.is-select:not(.user-clicked) {
+          color: var(--el-text-color-regular) !important;
+          background-color: transparent !important;
+
+          .el-cascader-node__label {
+            font-weight: normal !important;
+            color: var(--el-text-color-regular) !important;
+          }
+        }
+        // 用户主动点击时的高亮效果（只改变文字颜色）- 使用更强的选择器确保优先级
+        &.user-clicked,
+        &.user-clicked.in-active-path,
+        &.user-clicked.is-checked {
+          background-color: transparent !important;
+          .el-cascader-node__label {
+            font-weight: 600 !important;
+            color: var(--el-color-primary) !important;
+          }
         }
       }
     }
+
+    // 使用:deep()确保样式能够穿透
+    :deep(.el-cascader-menu:first-child) {
+      .el-cascader-node {
+        cursor: pointer;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+        transition:
+          background-color 0.2s,
+          color 0.2s;
+        .el-cascader-node__label {
+          -webkit-user-select: none;
+          -moz-user-select: none;
+          -ms-user-select: none;
+          user-select: none;
+        }
+        // hover 效果
+        &:hover:not(.user-clicked) {
+          background-color: #ecf5ff !important;
+          .el-cascader-node__label {
+            color: var(--el-color-primary) !important;
+          }
+        }
+        &.is-checked:not(.user-clicked),
+        &.in-active-path:not(.user-clicked),
+        &.is-select:not(.user-clicked) {
+          color: var(--el-text-color-regular) !important;
+          background-color: transparent !important;
+
+          .el-cascader-node__label {
+            font-weight: normal !important;
+            color: var(--el-text-color-regular) !important;
+          }
+        }
+        // 用户主动点击时的高亮效果（只改变文字颜色）- 使用更强的选择器确保优先级
+        &.user-clicked,
+        &.user-clicked.in-active-path,
+        &.user-clicked.is-checked {
+          background-color: transparent !important;
+          .el-cascader-node__label {
+            font-weight: 600 !important;
+            color: var(--el-color-primary) !important;
+          }
+        }
+      }
+    }
+    // 右侧列的 hover 效果
+    .el-cascader-menu:nth-child(2) {
+      .el-cascader-node {
+        &:hover {
+          background-color: #ecf5ff !important;
+          .el-cascader-node__label {
+            color: var(--el-color-primary) !important;
+          }
+        }
+      }
+    }
+  }
+}
+
+// 全局 hover 效果，确保能够覆盖 Element Plus 的默认样式
+:deep(.el-cascader-panel .el-cascader-menu:first-child .el-cascader-node:hover:not(.user-clicked)) {
+  background-color: #ecf5ff !important;
+
+  .el-cascader-node__label {
+    color: var(--el-color-primary) !important;
+  }
+}
+
+// 右侧列的 hover 效果
+:deep(.el-cascader-panel .el-cascader-menu:nth-child(2) .el-cascader-node:hover) {
+  background-color: #ecf5ff !important;
+
+  .el-cascader-node__label {
+    color: var(--el-color-primary) !important;
+  }
+}
+
+// 全局禁止文本选择，确保能够覆盖 Element Plus 的默认样式
+:deep(.el-cascader-panel .el-cascader-menu:first-child .el-cascader-node) {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+
+  .el-cascader-node__label {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
   }
 }
 
