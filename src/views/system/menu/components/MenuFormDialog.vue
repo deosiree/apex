@@ -125,11 +125,16 @@
 
         <div v-else>
           <div v-for="(item, index) in formData.params" :key="index" class="mb-[5px]">
-            <el-input v-model="item.key" placeholder="参数名" style="width: 100px" />
+            <el-input v-model="item.key" placeholder="参数名" style="width: 100px" maxlength="64" />
 
             <span class="mx-1">=</span>
 
-            <el-input v-model="item.value" placeholder="参数值" style="width: 100px" />
+            <el-input
+              v-model="item.value"
+              placeholder="参数值"
+              style="width: 100px"
+              maxlength="64"
+            />
 
             <el-icon
               v-if="formData.params.indexOf(item) === formData.params.length - 1"

@@ -669,22 +669,17 @@ function handleDelete(menuId: string) {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
-  }).then(
-    () => {
-      loading.value = true;
-      MenuAPI.deleteById({ ids: [menuId] })
-        .then(() => {
-          showNotification("删除成功", { type: "success" });
-          handleQuery();
-        })
-        .finally(() => {
-          loading.value = false;
-        });
-    },
-    () => {
-      showNotification("已取消删除", { type: "info" });
-    }
-  );
+  }).then(() => {
+    loading.value = true;
+    MenuAPI.deleteById({ ids: [menuId] })
+      .then(() => {
+        showNotification("删除成功", { type: "success" });
+        handleQuery();
+      })
+      .finally(() => {
+        loading.value = false;
+      });
+  });
 }
 
 /**

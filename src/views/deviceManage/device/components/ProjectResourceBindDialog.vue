@@ -33,8 +33,9 @@
               type="primary"
               size="small"
               disable-transitions
-              class="bound-resource-tag"
-              @close="handleRemoveResource(resource.id)"
+              class="bound-resource-tag clickable-tag"
+              @close.stop="handleRemoveResource(resource.id)"
+              @click="handleTagClick($event, resource)"
             >
               {{ resource.label }}
             </el-tag>
@@ -135,7 +136,7 @@ const processedCascaderOptions = computed(() => {
 // 级联选择器的选中值，每项为 [projectId, resourceId]
 const panelValue = ref<string[][]>([]);
 // 已绑定的资源列表
-const boundResources = ref<Array<{ id: string; label: string }>>([]);
+const boundResources = ref<Array<{ id: string; label: string; projectId: string }>>([]);
 // 提交加载状态
 const submitLoading = ref(false);
 // 级联选择器的 key，用于强制重新渲染
@@ -263,7 +264,7 @@ function handleCascaderChange(value: any) {
  * 更新已绑定的资源列表
  */
 function updateBoundResources() {
-  const resources: Array<{ id: string; label: string }> = [];
+  const resources: Array<{ id: string; label: string; projectId: string }> = [];
 
   panelValue.value.forEach((path) => {
     if (path.length === 2) {
@@ -276,6 +277,7 @@ function updateBoundResources() {
           resources.push({
             id: resourceId,
             label: resourceOption.label,
+            projectId,
           });
         }
       }
@@ -297,6 +299,107 @@ function handleRemoveResource(resourceId: string) {
     return true;
   });
   updateBoundResources();
+}
+
+/**
+ * 点击标签时展开对应的资源路径
+ */
+function handleTagClick(event: Event, resource: { id: string; label: string; projectId: string }) {
+  // 如果点击的是关闭按钮，不处理
+  const target = event.target as HTMLElement;
+  if (target.closest(".el-tag__close")) {
+    return;
+  }
+
+  if (!cascaderPanelRef.value) return;
+
+  const cascaderPanel = cascaderPanelRef.value.$el;
+  if (!cascaderPanel) return;
+
+  const projectId = resource.projectId;
+  const resourceId = resource.id;
+
+  // 查找对应的项目节点并展开
+  const projectNodes = cascaderPanel.querySelectorAll(
+    ".el-cascader-menu:first-child .el-cascader-node"
+  );
+
+  for (let i = 0; i < projectNodes.length; i++) {
+    const node = projectNodes[i] as HTMLElement;
+
+    // 通过比较项目ID来找到对应的节点
+    const projectOption = processedCascaderOptions.value.find((p: any) => p.value === projectId);
+    if (projectOption) {
+      const projectLabel = projectOption.label || "";
+      const nodeLabel = (
+        node.querySelector(".el-cascader-node__label") as HTMLElement
+      )?.textContent?.trim();
+
+      // 如果节点标签匹配项目标签，则展开
+      if (nodeLabel && nodeLabel.includes(projectLabel.split("【")[0])) {
+        // 检查节点是否已经展开
+        const isExpanded = node.classList.contains("in-active-path");
+        if (!isExpanded) {
+          // 点击展开项目
+          node.click();
+        }
+
+        // 等待展开后，滚动到对应的资源位置
+        nextTick(() => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              const rightMenu = cascaderPanel.querySelector(".el-cascader-menu:nth-child(2)");
+              if (rightMenu) {
+                const scrollWrap = rightMenu.querySelector(".el-scrollbar__wrap");
+                if (scrollWrap) {
+                  // 从数据中查找对应的资源信息
+                  const resourceOption = projectOption.children?.find(
+                    (r: any) => r.value === resourceId
+                  );
+
+                  if (resourceOption) {
+                    // 查找对应的资源节点 - 通过 label 匹配
+                    const resourceNodes = rightMenu.querySelectorAll(".el-cascader-node");
+                    for (let j = 0; j < resourceNodes.length; j++) {
+                      const resourceNode = resourceNodes[j] as HTMLElement;
+                      const resourceNodeLabel = (
+                        resourceNode.querySelector(".el-cascader-node__label") as HTMLElement
+                      )?.textContent?.trim();
+
+                      // 通过 label 匹配（去掉描述部分）
+                      const resourceLabelBase = resourceOption.label?.split("【")[0] || "";
+                      if (resourceNodeLabel && resourceNodeLabel.includes(resourceLabelBase)) {
+                        const nodeTop = resourceNode.offsetTop;
+                        const nodeHeight = resourceNode.offsetHeight;
+                        const scrollTop = scrollWrap.scrollTop;
+                        const scrollHeight = scrollWrap.clientHeight;
+
+                        // 如果节点不在可视区域内，滚动到该位置（居中显示）
+                        if (
+                          nodeTop < scrollTop ||
+                          nodeTop + nodeHeight > scrollTop + scrollHeight
+                        ) {
+                          scrollWrap.scrollTop = nodeTop - scrollHeight / 2 + nodeHeight / 2;
+                        }
+
+                        // 高亮显示该资源节点
+                        resourceNode.style.backgroundColor = "var(--el-color-primary-light-9)";
+                        setTimeout(() => {
+                          resourceNode.style.backgroundColor = "";
+                        }, 2000);
+                        break;
+                      }
+                    }
+                  }
+                }
+              }
+            });
+          });
+        });
+        break;
+      }
+    }
+  }
 }
 
 /**
@@ -591,6 +694,20 @@ watch(
 
 .bound-resource-tag {
   margin: 0;
+}
+
+.clickable-tag {
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
 }
 
 // 隐藏第一列的复选框，但保留文本显示

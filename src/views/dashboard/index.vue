@@ -10,7 +10,7 @@
             </div>
             <div class="kpi-info flex-col">
               <div class="kpi-title flex-1 color-#369fff">租户总数</div>
-              <div class="kpi-value flex-1">{{ kpiData.tenantTotal }}</div>
+              <div class="kpi-value flex-1 color-#369fff">{{ kpiData.tenantTotal }}</div>
             </div>
           </div>
         </el-card>
@@ -25,7 +25,7 @@
             </div>
             <div class="kpi-info">
               <div class="kpi-title color-#67C23A">用户总数</div>
-              <div class="kpi-value">{{ kpiData.userTotal }}</div>
+              <div class="kpi-value color-#67C23A">{{ kpiData.userTotal }}</div>
               <div class="kpi-detail">
                 <span class="detail-item">
                   <span class="detail-label">启用：</span>
@@ -50,7 +50,9 @@
             </div>
             <div class="kpi-info device-info">
               <div class="kpi-title color-#369fff">设备总数</div>
-              <div class="kpi-value">{{ formatNumberWithSeparator(deviceOverView.total) }}</div>
+              <div class="kpi-value color-#369fff">
+                {{ formatNumberWithSeparator(deviceOverView.total) }}
+              </div>
               <div class="kpi-detail device-detail">
                 <div class="sub-stat-item">
                   在线：
@@ -846,7 +848,6 @@ onUnmounted(() => {
         margin-bottom: 8px;
         font-size: 28px;
         font-weight: bold;
-        color: #303133;
       }
 
       .kpi-detail {

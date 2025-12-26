@@ -40,7 +40,7 @@
         @selection-change="handleSelectionChange"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column type="index" label="#" width="60" align="center" />
+        <el-table-column type="index" label="序号" width="60" align="center" />
         <el-table-column label="权限名称" prop="menuName" min-width="150" />
         <el-table-column label="权限标识" prop="perm" min-width="200" />
         <el-table-column label="排序" prop="sort" width="100" align="center" />

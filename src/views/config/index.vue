@@ -57,20 +57,31 @@
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="应用名称" prop="name">
-          <el-input v-model="form.name" placeholder="如：vue-app（唯一）" clearable />
+          <el-input
+            v-model="form.name"
+            placeholder="如：vue-app（唯一）"
+            clearable
+            maxlength="64"
+          />
         </el-form-item>
         <el-form-item label="访问地址" prop="entry">
           <el-input
             v-model="form.entry"
             placeholder="如：/cloud/Apex?isSubApp=true【isSubApp=true用来区分部署的】"
             clearable
+            maxlength="255"
           />
         </el-form-item>
         <el-form-item label="挂载容器" prop="container">
-          <el-input v-model="form.container" placeholder="如：#subapp-container" :disabled="true" />
+          <el-input
+            v-model="form.container"
+            placeholder="如：#subapp-container"
+            :disabled="true"
+            maxlength="64"
+          />
         </el-form-item>
         <el-form-item label="激活路由" prop="activeRule">
-          <el-input v-model="form.activeRule" placeholder="如：/vue-app" clearable />
+          <el-input v-model="form.activeRule" placeholder="如：/vue-app" clearable maxlength="64" />
         </el-form-item>
       </el-form>
       <template #footer>
