@@ -170,6 +170,9 @@ defineExpose({
       background-color: transparent;
     }
   }
+  :deep(.el-tree-node:focus) > .el-tree-node__content {
+    background-color: transparent;
+  }
   .tree-search-wrapper {
     flex-shrink: 0;
     padding: 10px 10px 0 0;
@@ -182,7 +185,7 @@ defineExpose({
 
   .tree-container {
     flex: 1;
-    min-width: 300px;
+    width: 300px;
     min-height: 0;
     padding: 5px 10px 0 0;
     overflow-x: hidden;
