@@ -140,6 +140,10 @@ const boundResources = ref<Array<{ id: string; label: string }>>([]);
 const submitLoading = ref(false);
 // 级联选择器的 key，用于强制重新渲染
 const cascaderKey = ref(0);
+// 保存右侧面板的滚动位置
+const rightPanelScrollTop = ref(0);
+// 标记是否正在恢复滚动位置，避免无限循环
+let isRestoringScroll = false;
 
 /**
  * 级联选择器变化处理
@@ -192,6 +196,9 @@ function handleCascaderChange(value: any) {
     }
   }
 
+  // 在更新值之前，保存右侧面板的滚动位置
+  saveRightPanelScroll();
+
   panelValue.value = newPanelValue;
   updateBoundResources();
 
@@ -220,19 +227,34 @@ function handleCascaderChange(value: any) {
 
             // 如果节点标签匹配项目标签，则点击展开
             if (nodeLabel && nodeLabel.includes(projectLabel.split("【")[0])) {
-              // 使用 requestAnimationFrame 确保在浏览器下一次重绘前执行
-              requestAnimationFrame(() => {
-                // 检查节点是否已经展开，如果没有则点击
-                const isExpanded = node.classList.contains("in-active-path");
-                if (!isExpanded) {
-                  node.click();
-                }
-              });
+              // 检查节点是否已经展开
+              const isExpanded = node.classList.contains("in-active-path");
+              if (!isExpanded) {
+                // 在点击之前，先设置一个标记，表示我们需要恢复滚动位置
+                // 然后立即点击，并在点击后立即恢复滚动位置
+                node.click();
+                // 使用多个 requestAnimationFrame 确保在DOM更新后立即恢复
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    restoreRightPanelScroll();
+                  });
+                });
+              } else {
+                // 如果已经展开，直接恢复滚动位置
+                requestAnimationFrame(() => {
+                  restoreRightPanelScroll();
+                });
+              }
               break;
             }
           }
         }
       }
+    } else {
+      // 如果没有 changedProjectId，也尝试恢复滚动位置（可能是直接点击左侧节点）
+      requestAnimationFrame(() => {
+        restoreRightPanelScroll();
+      });
     }
   });
 }
@@ -424,6 +446,50 @@ watch(
   { deep: true, immediate: true }
 );
 
+/**
+ * 恢复右侧面板的滚动位置
+ */
+function restoreRightPanelScroll() {
+  if (isRestoringScroll) return;
+
+  if (cascaderPanelRef.value) {
+    const cascaderPanel = cascaderPanelRef.value.$el;
+    if (cascaderPanel) {
+      const rightMenu = cascaderPanel.querySelector(".el-cascader-menu:nth-child(2)");
+      if (rightMenu) {
+        const scrollWrap = rightMenu.querySelector(".el-scrollbar__wrap");
+        if (scrollWrap && rightPanelScrollTop.value > 0) {
+          isRestoringScroll = true;
+          // 直接设置滚动位置，不使用动画
+          scrollWrap.scrollTop = rightPanelScrollTop.value;
+          // 立即恢复标记，允许下次恢复
+          requestAnimationFrame(() => {
+            isRestoringScroll = false;
+          });
+        }
+      }
+    }
+  }
+}
+
+/**
+ * 保存右侧面板的滚动位置
+ */
+function saveRightPanelScroll() {
+  if (cascaderPanelRef.value) {
+    const cascaderPanel = cascaderPanelRef.value.$el;
+    if (cascaderPanel) {
+      const rightMenu = cascaderPanel.querySelector(".el-cascader-menu:nth-child(2)");
+      if (rightMenu) {
+        const scrollWrap = rightMenu.querySelector(".el-scrollbar__wrap");
+        if (scrollWrap) {
+          rightPanelScrollTop.value = scrollWrap.scrollTop;
+        }
+      }
+    }
+  }
+}
+
 // 监听弹窗打开，加载数据
 watch(
   () => props.visible,
@@ -432,6 +498,8 @@ watch(
       // 先清空之前的选中状态，确保没有残留的选中状态
       panelValue.value = [];
       boundResources.value = [];
+      // 重置滚动位置
+      rightPanelScrollTop.value = 0;
       // 改变 key 值，强制重新渲染级联选择器，清除所有内部状态（包括展开状态）
       cascaderKey.value++;
 
@@ -445,12 +513,54 @@ watch(
       await nextTick();
       // 加载设备绑定信息（使用预处理好的数据，不请求接口）
       loadDeviceBindInfo();
+
+      // 监听级联选择器的点击事件，保存和恢复滚动位置
+      await nextTick();
+      if (cascaderPanelRef.value) {
+        const cascaderPanel = cascaderPanelRef.value.$el;
+        if (cascaderPanel) {
+          // 监听左侧面板的点击事件
+          const leftMenu = cascaderPanel.querySelector(".el-cascader-menu:first-child");
+          if (leftMenu) {
+            // 在点击时保存滚动位置
+            const handleLeftMenuClick = (e: Event) => {
+              // 只在点击节点本身时保存（不是点击复选框）
+              const target = e.target as HTMLElement;
+              if (target.closest(".el-cascader-node") && !target.closest(".el-checkbox")) {
+                saveRightPanelScroll();
+                // 在点击后立即恢复滚动位置
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    restoreRightPanelScroll();
+                  });
+                });
+              }
+            };
+            leftMenu.addEventListener("click", handleLeftMenuClick, true);
+            // 保存事件处理器，以便后续移除
+            (leftMenu as any)._scrollHandler = handleLeftMenuClick;
+          }
+        }
+      }
     } else {
       // 弹窗关闭时，确保清空所有状态
       panelValue.value = [];
       boundResources.value = [];
+      rightPanelScrollTop.value = 0;
       // 改变 key 值，强制重新渲染级联选择器
       cascaderKey.value++;
+
+      // 移除事件监听器
+      if (cascaderPanelRef.value) {
+        const cascaderPanel = cascaderPanelRef.value.$el;
+        if (cascaderPanel) {
+          const leftMenu = cascaderPanel.querySelector(".el-cascader-menu:first-child");
+          if (leftMenu && (leftMenu as any)._scrollHandler) {
+            leftMenu.removeEventListener("click", (leftMenu as any)._scrollHandler, true);
+            delete (leftMenu as any)._scrollHandler;
+          }
+        }
+      }
     }
   },
   { immediate: true }
@@ -486,13 +596,13 @@ watch(
 // 隐藏第一列的复选框，但保留文本显示
 .cascader-wrapper {
   width: 100% !important;
-  min-height: 250px;
+  min-height: 400px;
   :deep(.el-scrollbar__wrap) {
-    min-height: 250px;
+    min-height: 400px;
   }
   :deep(.el-cascader-panel) {
     width: 100% !important;
-    min-height: 250px;
+    min-height: 400px;
     .is-bordered {
       border: none;
     }

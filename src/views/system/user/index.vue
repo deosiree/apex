@@ -100,7 +100,7 @@
           <el-table-column label="邮箱" align="center" prop="email" min-width="180" />
 
           <el-table-column label="创建时间" align="center" prop="createdAt" min-width="180" />
-          <el-table-column label="二次认证方式" align="center" prop="authMethod" min-width="180">
+          <el-table-column label="二次认证方式" align="center" prop="authMethod">
             <template #default="scope">
               {{ getAuthMethodName(scope.row.authMethod) }}
             </template>
