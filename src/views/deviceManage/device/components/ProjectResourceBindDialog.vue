@@ -319,85 +319,124 @@ function handleTagClick(event: Event, resource: { id: string; label: string; pro
   const projectId = resource.projectId;
   const resourceId = resource.id;
 
+  // 先找到对应的项目选项
+  const projectOption = processedCascaderOptions.value.find((p: any) => p.value === projectId);
+  if (!projectOption) return;
+
+  // 通过项目在数据中的索引位置来匹配项目节点（避免 label 重名问题）
+  const projectIndex = processedCascaderOptions.value.findIndex((p: any) => p.value === projectId);
+  if (projectIndex < 0) return;
+
   // 查找对应的项目节点并展开
   const projectNodes = cascaderPanel.querySelectorAll(
     ".el-cascader-menu:first-child .el-cascader-node"
   );
 
-  for (let i = 0; i < projectNodes.length; i++) {
-    const node = projectNodes[i] as HTMLElement;
+  // 通过索引位置匹配项目节点（级联选择器按数据顺序渲染）
+  if (projectNodes[projectIndex]) {
+    const node = projectNodes[projectIndex] as HTMLElement;
 
-    // 通过比较项目ID来找到对应的节点
-    const projectOption = processedCascaderOptions.value.find((p: any) => p.value === projectId);
-    if (projectOption) {
-      const projectLabel = projectOption.label || "";
-      const nodeLabel = (
-        node.querySelector(".el-cascader-node__label") as HTMLElement
-      )?.textContent?.trim();
+    // 验证节点是否匹配（通过检查节点是否包含项目的基本信息）
+    const nodeLabel = (
+      node.querySelector(".el-cascader-node__label") as HTMLElement
+    )?.textContent?.trim();
+    const projectLabelBase = projectOption.label?.split("【")[0] || "";
 
-      // 如果节点标签匹配项目标签，则展开
-      if (nodeLabel && nodeLabel.includes(projectLabel.split("【")[0])) {
-        // 检查节点是否已经展开
-        const isExpanded = node.classList.contains("in-active-path");
-        if (!isExpanded) {
-          // 点击展开项目
-          node.click();
-        }
+    // 双重验证：索引匹配 + label 验证
+    if (nodeLabel && nodeLabel.includes(projectLabelBase)) {
+      // 检查节点是否已经展开
+      const isExpanded = node.classList.contains("in-active-path");
+      if (!isExpanded) {
+        // 点击展开项目
+        node.click();
+      }
 
-        // 等待展开后，滚动到对应的资源位置
-        nextTick(() => {
+      // 等待展开后，验证右侧面板显示的是正确项目的资源，然后滚动到对应的资源位置
+      nextTick(() => {
+        requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              const rightMenu = cascaderPanel.querySelector(".el-cascader-menu:nth-child(2)");
-              if (rightMenu) {
-                const scrollWrap = rightMenu.querySelector(".el-scrollbar__wrap");
-                if (scrollWrap) {
-                  // 从数据中查找对应的资源信息
-                  const resourceOption = projectOption.children?.find(
-                    (r: any) => r.value === resourceId
-                  );
+            const rightMenu = cascaderPanel.querySelector(".el-cascader-menu:nth-child(2)");
+            if (rightMenu) {
+              // 验证右侧面板显示的是正确项目的资源
+              // 通过检查右侧面板的资源数量是否与项目资源数量一致
+              const resourceNodes = rightMenu.querySelectorAll(".el-cascader-node");
+              const expectedResourceCount = projectOption.children?.length || 0;
 
-                  if (resourceOption) {
-                    // 查找对应的资源节点 - 通过 label 匹配
-                    const resourceNodes = rightMenu.querySelectorAll(".el-cascader-node");
-                    for (let j = 0; j < resourceNodes.length; j++) {
-                      const resourceNode = resourceNodes[j] as HTMLElement;
-                      const resourceNodeLabel = (
-                        resourceNode.querySelector(".el-cascader-node__label") as HTMLElement
-                      )?.textContent?.trim();
-
-                      // 通过 label 匹配（去掉描述部分）
-                      const resourceLabelBase = resourceOption.label?.split("【")[0] || "";
-                      if (resourceNodeLabel && resourceNodeLabel.includes(resourceLabelBase)) {
-                        const nodeTop = resourceNode.offsetTop;
-                        const nodeHeight = resourceNode.offsetHeight;
-                        const scrollTop = scrollWrap.scrollTop;
-                        const scrollHeight = scrollWrap.clientHeight;
-
-                        // 如果节点不在可视区域内，滚动到该位置（居中显示）
-                        if (
-                          nodeTop < scrollTop ||
-                          nodeTop + nodeHeight > scrollTop + scrollHeight
-                        ) {
-                          scrollWrap.scrollTop = nodeTop - scrollHeight / 2 + nodeHeight / 2;
-                        }
-
-                        // 高亮显示该资源节点
-                        resourceNode.style.backgroundColor = "var(--el-color-primary-light-9)";
-                        setTimeout(() => {
-                          resourceNode.style.backgroundColor = "";
-                        }, 2000);
-                        break;
-                      }
-                    }
-                  }
-                }
+              // 如果资源数量不匹配，说明右侧面板还没有更新，需要再等待
+              if (resourceNodes.length !== expectedResourceCount) {
+                // 再等待一次更新
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    scrollToResource(resourceId, projectOption, rightMenu);
+                  });
+                });
+              } else {
+                scrollToResource(resourceId, projectOption, rightMenu);
               }
-            });
+            }
           });
         });
-        break;
+      });
+    }
+  }
+}
+
+/**
+ * 滚动到指定的资源节点
+ */
+function scrollToResource(resourceId: string, projectOption: any, rightMenu: Element) {
+  const scrollWrap = rightMenu.querySelector(".el-scrollbar__wrap") as HTMLElement;
+  if (!scrollWrap) return;
+
+  // 从数据中查找对应的资源信息
+  const resourceOption = projectOption.children?.find((r: any) => r.value === resourceId);
+  if (!resourceOption) return;
+
+  // 找到资源在项目 children 数组中的索引
+  const resourceIndex = projectOption.children?.findIndex((r: any) => r.value === resourceId);
+  if (resourceIndex === undefined || resourceIndex < 0) return;
+
+  const resourceNodes = rightMenu.querySelectorAll(".el-cascader-node");
+
+  // 验证：确保右侧面板的资源数量与项目资源数量一致（确保显示的是正确项目的资源）
+  if (resourceNodes.length !== projectOption.children?.length) {
+    // 如果数量不匹配，说明右侧面板还没有更新，延迟重试
+    setTimeout(() => {
+      scrollToResource(resourceId, projectOption, rightMenu);
+    }, 100);
+    return;
+  }
+
+  // 通过索引位置匹配对应的 DOM 节点（级联选择器按数据顺序渲染）
+  if (resourceNodes[resourceIndex]) {
+    const resourceNode = resourceNodes[resourceIndex] as HTMLElement;
+
+    // 额外验证：通过检查节点 label 是否包含资源的基本名称（去掉描述部分）
+    const resourceNodeLabel = (
+      resourceNode.querySelector(".el-cascader-node__label") as HTMLElement
+    )?.textContent?.trim();
+    const resourceLabelBase = resourceOption.label?.split("【")[0] || "";
+
+    // 如果 label 匹配，或者索引位置正确且资源数量匹配，则认为是正确的节点
+    if (
+      (resourceNodeLabel && resourceNodeLabel.includes(resourceLabelBase)) ||
+      resourceNodes.length === projectOption.children?.length
+    ) {
+      const nodeTop = resourceNode.offsetTop;
+      const nodeHeight = resourceNode.offsetHeight;
+      const scrollTop = scrollWrap.scrollTop;
+      const scrollHeight = scrollWrap.clientHeight;
+
+      // 如果节点不在可视区域内，滚动到该位置（居中显示）
+      if (nodeTop < scrollTop || nodeTop + nodeHeight > scrollTop + scrollHeight) {
+        scrollWrap.scrollTop = nodeTop - scrollHeight / 2 + nodeHeight / 2;
       }
+
+      // 高亮显示该资源节点
+      resourceNode.style.backgroundColor = "var(--el-color-primary-light-9)";
+      setTimeout(() => {
+        resourceNode.style.backgroundColor = "";
+      }, 2000);
     }
   }
 }
