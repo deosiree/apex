@@ -26,25 +26,14 @@
             />
           </template>
         </el-input>
-        <el-tooltip
-          v-if="Number(redisData.ttl) < 0"
-          effect="light"
-          size="large"
-          content="过期时间"
-          class="ml-5px cursor-default"
-        >
-          <el-button class="ml-5px color-primary cursor-default" type="primary" plain>
-            <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-            永久
-          </el-button>
-        </el-tooltip>
-
-        <el-tooltip v-else class="ml-5px" effect="light" content="过期时间" placement="top-start">
-          <el-button class="ml-5px color-primary cursor-default" type="primary" plain>
-            <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-            {{ redisData.ttl }}s
-          </el-button>
-        </el-tooltip>
+        <span v-if="Number(redisData.ttl) < 0" class="ml-5px ttl-display" title="过期时间">
+          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
+          永久
+        </span>
+        <span v-else class="ml-5px ttl-display" :title="`过期时间: ${redisData.ttl}s`">
+          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
+          {{ redisData.ttl }}s
+        </span>
       </div>
 
       <div class="string-editor-field">
@@ -106,24 +95,14 @@
             />
           </template>
         </el-input>
-        <el-tooltip
-          v-if="Number(redisData.ttl) < 0"
-          effect="light"
-          size="large"
-          class="ml-5px cursor-default"
-          content="过期时间"
-        >
-          <el-button class="ml-5px color-primary cursor-default" type="primary" plain>
-            <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-            永久
-          </el-button>
-        </el-tooltip>
-        <el-tooltip v-else effect="light" content="过期时间" placement="top-start">
-          <el-button class="ml-5px color-primary cursor-default" type="primary" plain>
-            <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
-            {{ redisData.ttl }}s
-          </el-button>
-        </el-tooltip>
+        <span v-if="Number(redisData.ttl) < 0" class="ml-5px ttl-display" title="过期时间">
+          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
+          永久
+        </span>
+        <span v-else class="ml-5px ttl-display" :title="`过期时间: ${redisData.ttl}s`">
+          <div class="i-svg:ttl w-[15px] h-[15px] mr-2px"></div>
+          {{ redisData.ttl }}s
+        </span>
       </div>
 
       <div class="list-editor-field">
@@ -218,4 +197,26 @@ function handleRefresh() {
 
 <style lang="scss" scoped>
 @use "../index" as *;
+
+.ttl-display {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  vertical-align: middle;
+  color: var(--el-color-primary);
+  white-space: nowrap;
+  pointer-events: none;
+  cursor: default;
+  user-select: none;
+  background-color: var(--el-color-primary-light-9);
+  border: 1px solid var(--el-color-primary-light-7);
+  border-radius: 4px;
+
+  > div {
+    display: inline-flex;
+    align-items: center;
+  }
+}
 </style>
