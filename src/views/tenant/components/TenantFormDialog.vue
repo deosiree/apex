@@ -14,7 +14,7 @@
         <el-input
           v-model="localFormData.tenantName"
           placeholder="请输入租户名"
-          maxlength="255"
+          maxlength="64"
           clearable
           @input="handleTenantNameInput"
         />

@@ -211,7 +211,7 @@
           <el-input
             v-model="formData.userName"
             placeholder="请输入用户名"
-            maxlength="255"
+            maxlength="64"
             clearable
             @input="handleUserNameInput"
           />
