@@ -1739,44 +1739,99 @@ const syncCustomTableWidth = (tabId: string) => {
 
         // 确保列数一致
         if (headerCells.length === bodyCells.length && headerCells.length > 0) {
-          // 先计算每列的最大宽度
-          const columnWidths: number[] = [];
+          const columnCount = headerCells.length;
+          // 获取表体容器的实际可用宽度（不包括滚动条）
+          const bodyClientWidth = bodyWrapper.clientWidth;
 
-          headerCells.forEach((headerCell, index) => {
-            const bodyCell = bodyCells[index] as HTMLElement;
-            if (bodyCell) {
-              // 获取实际渲染宽度
-              const headerWidth = headerCell.getBoundingClientRect().width;
-              const bodyWidth = bodyCell.getBoundingClientRect().width;
-              // 使用较大的宽度，确保内容完整显示
-              const maxWidth = Math.max(headerWidth, bodyWidth, 100); // 最小宽度100px
-              columnWidths.push(maxWidth);
+          if (columnCount > 4) {
+            // 列数大于4列，使用原有算法：计算每列的最大宽度
+            const columnWidths: number[] = [];
+
+            headerCells.forEach((headerCell, index) => {
+              const bodyCell = bodyCells[index] as HTMLElement;
+              if (bodyCell) {
+                // 获取实际渲染宽度
+                const headerWidth = headerCell.getBoundingClientRect().width;
+                const bodyWidth = bodyCell.getBoundingClientRect().width;
+                // 使用较大的宽度，确保内容完整显示
+                const maxWidth = Math.max(headerWidth, bodyWidth, 100); // 最小宽度100px
+                columnWidths.push(maxWidth);
+              }
+            });
+
+            // 应用计算出的宽度到所有列
+            headerCells.forEach((headerCell, index) => {
+              const bodyCell = bodyCells[index] as HTMLElement;
+              if (bodyCell && columnWidths[index]) {
+                const width = columnWidths[index];
+                (headerCell as HTMLElement).style.width = `${width}px`;
+                (headerCell as HTMLElement).style.minWidth = `${width}px`;
+                (headerCell as HTMLElement).style.maxWidth = `${width}px`;
+                bodyCell.style.width = `${width}px`;
+                bodyCell.style.minWidth = `${width}px`;
+                bodyCell.style.maxWidth = `${width}px`;
+              }
+            });
+
+            // 确保表格总宽度一致
+            const totalWidth = columnWidths.reduce((sum, width) => sum + width, 0);
+            if (totalWidth > 0) {
+              // 设置表头容器宽度等于表体容器的可用宽度，确保对齐
+              headerWrapper.style.width = `${bodyClientWidth}px`;
+              headerTable.style.width = `${totalWidth}px`;
+              bodyTable.style.width = `${totalWidth}px`;
+
+              // 大于4列时，允许横向滚动
+              headerWrapper.style.overflowX = "";
+              bodyWrapper.style.overflowX = "";
             }
-          });
+          } else {
+            // 列数小于等于4列，按照 el-table 方式平均分配
+            // 清除所有列的固定宽度样式，让表格自然分配
+            headerCells.forEach((headerCell) => {
+              (headerCell as HTMLElement).style.width = "";
+              (headerCell as HTMLElement).style.minWidth = "";
+              (headerCell as HTMLElement).style.maxWidth = "";
+            });
+            bodyCells.forEach((bodyCell) => {
+              (bodyCell as HTMLElement).style.width = "";
+              (bodyCell as HTMLElement).style.minWidth = "";
+              (bodyCell as HTMLElement).style.maxWidth = "";
+            });
 
-          // 应用计算出的宽度到所有列
-          headerCells.forEach((headerCell, index) => {
-            const bodyCell = bodyCells[index] as HTMLElement;
-            if (bodyCell && columnWidths[index]) {
-              const width = columnWidths[index];
-              (headerCell as HTMLElement).style.width = `${width}px`;
-              (headerCell as HTMLElement).style.minWidth = `${width}px`;
-              (headerCell as HTMLElement).style.maxWidth = `${width}px`;
-              bodyCell.style.width = `${width}px`;
-              bodyCell.style.minWidth = `${width}px`;
-              bodyCell.style.maxWidth = `${width}px`;
-            }
-          });
-
-          // 确保表格总宽度一致
-          const totalWidth = columnWidths.reduce((sum, width) => sum + width, 0);
-          if (totalWidth > 0) {
-            // 获取表体容器的实际可用宽度（不包括滚动条）
-            const bodyClientWidth = bodyWrapper.clientWidth;
-            // 设置表头容器宽度等于表体容器的可用宽度，确保对齐
+            // 设置表格宽度为容器宽度，让列平均分配
             headerWrapper.style.width = `${bodyClientWidth}px`;
-            headerTable.style.width = `${totalWidth}px`;
-            bodyTable.style.width = `${totalWidth}px`;
+            headerTable.style.width = `${bodyClientWidth}px`;
+            bodyTable.style.width = `${bodyClientWidth}px`;
+
+            // 隐藏横向滚动条
+            headerWrapper.style.overflowX = "hidden";
+            bodyWrapper.style.overflowX = "hidden";
+
+            // 设置表格布局为 auto，让内容可以换行
+            headerTable.style.tableLayout = "auto";
+            bodyTable.style.tableLayout = "auto";
+
+            // 平均分配列宽
+            const averageWidth = bodyClientWidth / columnCount;
+            headerCells.forEach((headerCell) => {
+              (headerCell as HTMLElement).style.width = `${averageWidth}px`;
+            });
+
+            // 允许表体单元格内容换行
+            const allBodyCells = bodyTable.querySelectorAll("tbody td");
+            allBodyCells.forEach((bodyCell) => {
+              const cell = bodyCell as HTMLElement;
+              cell.style.width = `${averageWidth}px`;
+              cell.style.whiteSpace = "normal";
+              cell.style.wordBreak = "break-word";
+              // 找到单元格内的文本容器，也允许换行
+              const cellContent = cell.querySelector(".cell-content, .cell-text");
+              if (cellContent) {
+                (cellContent as HTMLElement).style.whiteSpace = "normal";
+                (cellContent as HTMLElement).style.wordBreak = "break-word";
+              }
+            });
           }
         }
       }
