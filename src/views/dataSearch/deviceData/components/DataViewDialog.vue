@@ -12,7 +12,7 @@
     <!-- 时序数据库：显示时间选择器和表格 -->
     <div v-if="dataType === 'tsdb'" class="tsdb-view">
       <div class="query-conditions">
-        <el-form :inline="true" :model="queryForm">
+        <el-form :model="queryForm">
           <el-form-item label="时间范围">
             <el-date-picker
               v-model="dateRange"
@@ -28,7 +28,6 @@
           <el-form-item>
             <el-button
               type="primary"
-              :loading="loading"
               plain
               size="small"
               @click="() => handleQueryTsdb(1, tsdbPagination.pageSize)"
@@ -43,7 +42,6 @@
           v-loading="loading"
           :data="tsdbTableData"
           border
-          stripe
           style="width: 100%"
           max-height="500"
         >
@@ -691,6 +689,32 @@ const handleClose = () => {
   .query-conditions {
     display: flex;
     justify-content: flex-end;
+
+    :deep(.el-form) {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: flex-end;
+      width: 100%;
+    }
+
+    :deep(.el-form-item) {
+      margin-right: 0;
+      margin-bottom: 12px;
+    }
+  }
+
+  // 表格表头样式
+  :deep(.el-table) {
+    .el-table__header {
+      th {
+        padding: 8px 0 !important;
+        font-size: 16px;
+        font-weight: 580;
+        color: #131313;
+        background-color: #fafafa;
+      }
+    }
   }
 }
 
