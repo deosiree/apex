@@ -7,7 +7,13 @@
     draggable
     @closed="handleClosed"
   >
-    <el-form ref="formRef" :model="formData" :rules="rules" label-width="120px">
+    <el-form
+      ref="formRef"
+      :model="formData"
+      :rules="rules"
+      label-width="120px"
+      :validate-on-rule-change="false"
+    >
       <el-form-item v-if="showTypeOption" label="类型" prop="type">
         <el-radio-group v-model="formData.type">
           <el-radio value="group">告警组</el-radio>
@@ -145,13 +151,16 @@ const dialogTitle = computed(() => {
   if (mode.value === "edit") return "编辑配置";
   return formData.type === "group" ? "新建告警组" : "新建告警项";
 });
-const prefix = formData.type === "group" ? "告警组" : "告警项";
-const rules = {
-  name: [{ required: true, message: `${prefix}名称不能为空`, trigger: "blur" }],
-  code: [{ required: true, message: `${prefix}编码不能为空`, trigger: "blur" }],
-  groupId: [{ required: true, message: "请选择告警组名称", trigger: "change" }],
-  level: [{ required: true, message: "请选择告警等级", trigger: "change" }],
-};
+
+const rules = computed(() => {
+  const prefix = formData.type === "group" ? "告警组" : "告警项";
+  return {
+    name: [{ required: true, message: `${prefix}名称不能为空`, trigger: "blur" }],
+    code: [{ required: true, message: `${prefix}编码不能为空`, trigger: "blur" }],
+    groupId: [{ required: true, message: "请选择告警组名称", trigger: "change" }],
+    level: [{ required: true, message: "请选择告警等级", trigger: "change" }],
+  };
+});
 
 // 提交逻辑
 const handleSubmit = async () => {
