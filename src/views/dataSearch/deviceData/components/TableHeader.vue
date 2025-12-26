@@ -8,7 +8,7 @@
       'no-data': !hasData,
     }"
   >
-    <table class="custom-table" :data-tab-id="tabId" style="width: 100%">
+    <table class="custom-table" :data-tab-id="tabId">
       <thead>
         <tr>
           <th v-for="(column, colIndex) in columns" :key="column.prop" :data-col-index="colIndex">
@@ -100,4 +100,12 @@ defineExpose({
 
 <style lang="scss" scoped>
 @use "../index" as *;
+
+.custom-table-header-wrapper {
+  .custom-table {
+    box-sizing: border-box;
+    width: 100%;
+    table-layout: auto;
+  }
+}
 </style>
