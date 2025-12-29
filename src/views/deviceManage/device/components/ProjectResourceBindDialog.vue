@@ -975,27 +975,36 @@ watch(
                     projectOption &&
                     (!projectOption.children || projectOption.children.length === 0)
                   ) {
+                    // 延迟清空，确保在 Element Plus 处理完点击事件后
                     nextTick(() => {
-                      // 等待 Element Plus 完成渲染后再清空
                       requestAnimationFrame(() => {
                         const rightMenu = cascaderPanel.querySelector(
                           ".el-cascader-menu:nth-child(2)"
                         );
                         if (rightMenu) {
-                          // 清空第二列的内容
+                          // 查找第二列的内容容器
                           const rightMenuContent = rightMenu.querySelector(
                             ".el-scrollbar__wrap"
                           ) as HTMLElement;
                           if (rightMenuContent) {
-                            // 清空所有子节点
-                            while (rightMenuContent.firstChild) {
-                              rightMenuContent.removeChild(rightMenuContent.firstChild);
+                            // 只清空节点列表，保留容器结构
+                            const nodeList =
+                              rightMenuContent.querySelector(".el-cascader-menu__list");
+                            if (nodeList) {
+                              nodeList.innerHTML = "";
                             }
                           }
-                          // 不设置 display，让 Element Plus 自己处理显示/隐藏
                         }
                       });
                     });
+                  } else if (
+                    projectOption &&
+                    projectOption.children &&
+                    projectOption.children.length > 0
+                  ) {
+                    // 如果项目有子数据，确保级联选择器能正常渲染
+                    // 通过强制更新 key 来触发重新渲染（如果需要）
+                    // 这里不操作 DOM，让 Element Plus 自己处理
                   }
                 }
 
