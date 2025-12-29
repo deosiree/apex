@@ -954,6 +954,68 @@ watch(
                 });
 
                 saveRightPanelScroll();
+
+                // 检查点击的项目是否有子数据，如果没有则清空第二列
+                const nodeLabel = clickedElement.querySelector(
+                  ".el-cascader-node__label"
+                ) as HTMLElement;
+                if (nodeLabel) {
+                  const labelText = nodeLabel.textContent?.trim() || "";
+                  // 从 label 中提取项目名称（去掉【描述：xxx】部分）
+                  const projectLabelBase = labelText.split("【")[0];
+
+                  // 查找对应的项目数据
+                  const projectOption = processedCascaderOptions.value.find((p: any) => {
+                    const projectLabel = p.label?.split("【")[0] || "";
+                    return projectLabel === projectLabelBase;
+                  });
+
+                  // 如果项目存在但没有子数据，清空第二列
+                  if (
+                    projectOption &&
+                    (!projectOption.children || projectOption.children.length === 0)
+                  ) {
+                    nextTick(() => {
+                      // 等待 Element Plus 完成渲染后再清空
+                      requestAnimationFrame(() => {
+                        const rightMenu = cascaderPanel.querySelector(
+                          ".el-cascader-menu:nth-child(2)"
+                        );
+                        if (rightMenu) {
+                          // 清空第二列的内容
+                          const rightMenuContent = rightMenu.querySelector(
+                            ".el-scrollbar__wrap"
+                          ) as HTMLElement;
+                          if (rightMenuContent) {
+                            // 清空所有子节点
+                            while (rightMenuContent.firstChild) {
+                              rightMenuContent.removeChild(rightMenuContent.firstChild);
+                            }
+                          }
+                          // 隐藏整个第二列菜单（因为没有数据）
+                          (rightMenu as HTMLElement).style.display = "none";
+                        }
+                      });
+                    });
+                  } else if (
+                    projectOption &&
+                    projectOption.children &&
+                    projectOption.children.length > 0
+                  ) {
+                    // 如果项目有子数据，确保第二列显示
+                    nextTick(() => {
+                      requestAnimationFrame(() => {
+                        const rightMenu = cascaderPanel.querySelector(
+                          ".el-cascader-menu:nth-child(2)"
+                        );
+                        if (rightMenu) {
+                          (rightMenu as HTMLElement).style.display = "";
+                        }
+                      });
+                    });
+                  }
+                }
+
                 // 在点击后立即恢复滚动位置
                 requestAnimationFrame(() => {
                   requestAnimationFrame(() => {
