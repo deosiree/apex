@@ -689,6 +689,7 @@ function handleDelete(id?: number) {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
+    buttonSize: "small",
   }).then(
     function () {
       loading.value = true;

@@ -237,6 +237,7 @@ const deleteNode = async (node: OrgNode) => {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
         type: "warning",
+        buttonSize: "small",
       }
     );
 

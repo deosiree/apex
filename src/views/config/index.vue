@@ -8,7 +8,7 @@
             <el-icon><Plus /></el-icon>
             新增子应用
           </el-button>
-          <el-button type="warning" plain size="small" @click="reloadConfig">
+          <el-button type="primary" plain size="small" @click="reloadConfig">
             <el-icon><Refresh /></el-icon>
             重新加载配置
           </el-button>
@@ -251,6 +251,7 @@ const deleteApp = async (id: string) => {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
         type: "warning",
+        buttonSize: "small",
       }
     );
     await appConfigStore.deleteApp(id);

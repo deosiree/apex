@@ -288,7 +288,8 @@ function handleSubmit() {
         RoleAPI.update(formData).then(() => {
           showNotification("修改成功", { type: "success" });
           handleCloseDialog();
-          handleResetQuery();
+          // 修改后不重置分页，保持当前页
+          fetchData();
         });
       } else {
         RoleAPI.create(formData).then(() => {
@@ -322,6 +323,7 @@ function handleDelete(roleId?: number) {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
+    buttonSize: "small",
   }).then(
     () => {
       RoleAPI.deleteByIds({ ids: roleIds }).then(() => {

@@ -241,6 +241,7 @@ function handleBatchDelete() {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
+    buttonSize: "small",
   }).then(
     () => {
       loading.value = true;
@@ -274,6 +275,7 @@ function handleDeletePermission(menuId: string) {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
+    buttonSize: "small",
   }).then(
     () => {
       loading.value = true;
