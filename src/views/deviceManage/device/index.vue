@@ -607,6 +607,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
+    buttonSize: "small",
   }).then(async () => {
     try {
       await DeviceAPI.forbidden({ ids: forbiddenIds, disabled: disable! });
@@ -624,6 +625,7 @@ const handleDelete = (id?: number) => {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
+    buttonSize: "small",
   }).then(async () => {
     try {
       await DeviceAPI.delete({ ids: deleteIds });
@@ -725,6 +727,7 @@ const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
 
     await ElMessageBox.confirm(messageContent, `${isMulti ? "批量解绑租户" : "解绑租户"}`, {
       dangerouslyUseHTMLString: true,
+      buttonSize: "small",
       confirmButtonText: "确定",
       cancelButtonText: "取消",
       type: "warning",

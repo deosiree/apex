@@ -273,6 +273,7 @@ const handleSubmit = async () => {
 const handleDelete = (id?: number | string) => {
   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
     type: "warning",
+    buttonSize: "small",
   })
     .then(async () => {
       const deleteIds = id ? [id] : ids.value;
