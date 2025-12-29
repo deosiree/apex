@@ -12,13 +12,10 @@
       <el-descriptions-item label="设备名称" width="35%">
         {{ deviceInfo?.deviceName ?? "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="设备标识" width="35%">
-        {{ deviceInfo?.deviceMark ?? "-" }}
-      </el-descriptions-item>
       <el-descriptions-item label="设备ID" width="35%">
         {{ deviceInfo?.deviceKey || "-" }}
       </el-descriptions-item>
-      <el-descriptions-item label="机器码" width="35%">
+      <el-descriptions-item label="机器码" class-name="des-copy">
         <el-tooltip
           effect="light"
           :content="deviceInfo?.machineCode"
@@ -31,7 +28,7 @@
         </el-tooltip>
         <el-button type="primary" link size="small" @click="handleCopyMachineCode">复制</el-button>
       </el-descriptions-item>
-      <el-descriptions-item label="设备密钥" width="35%">
+      <el-descriptions-item label="设备密钥" class-name="des-copy">
         <el-tooltip
           effect="light"
           :content="deviceInfo?.deviceSecret"
@@ -43,6 +40,9 @@
           </div>
         </el-tooltip>
         <el-button type="primary" link size="small" @click="handleCopySecret">复制</el-button>
+      </el-descriptions-item>
+      <el-descriptions-item label="设备标识" width="35%">
+        {{ deviceInfo?.deviceMark ?? "-" }}
       </el-descriptions-item>
       <el-descriptions-item label="设备描述" width="35%">
         <el-tooltip
@@ -92,6 +92,23 @@
       </el-descriptions-item>
       <el-descriptions-item label="地区" width="35%">
         {{ deviceInfo?.address || "-" }}
+      </el-descriptions-item>
+      <el-descriptions-item label="IP地址" :span="2">
+        <div class="ip-scroll-container">
+          <div class="ip-group">
+            <template v-if="deviceInfo?.ips && deviceInfo.ips.length > 0">
+              <el-tag
+                v-for="(ip, index) in deviceInfo.ips"
+                :key="index"
+                theme="plain"
+                class="ip-tag"
+              >
+                {{ ip }}
+              </el-tag>
+            </template>
+            <span v-else>-</span>
+          </div>
+        </div>
       </el-descriptions-item>
     </el-descriptions>
   </el-dialog>
@@ -147,11 +164,33 @@ const handleClose = () => {
 </script>
 
 <style lang="scss" scoped>
+:deep(.des-copy) {
+  display: flex;
+  flex-direction: row;
+}
 .description-text-limit {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 3;
   word-break: break-all;
   -webkit-box-orient: vertical;
+}
+.ip-scroll-container {
+  /* 设置最大高度 */
+  max-height: 100px;
+  padding: 5px;
+  overflow-y: auto;
+}
+
+.ip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: center;
+}
+
+.ip-scroll-container::-webkit-scrollbar-thumb {
+  background: #e5e7eb;
+  border-radius: 10px;
 }
 </style>

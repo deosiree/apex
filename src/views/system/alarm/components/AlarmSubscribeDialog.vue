@@ -241,6 +241,7 @@ interface SourceData {
   roleName?: string;
   description?: string;
   roleId?: number;
+  tenantId?: string;
 }
 
 // ==================== 基础数据 ====================
@@ -465,6 +466,7 @@ const handleAddRule = () => {
   });
   const receiverType = sourceType.value;
   const receiverId = sourceData.value.id;
+  const tenantId = sourceData.value.tenantId;
   const receiverName =
     receiverType === RECEIVER_TYPE.USER ? sourceData.value.userName : sourceData.value.roleName;
   const newRule: AlarmRule = {
@@ -477,6 +479,7 @@ const handleAddRule = () => {
     receiverType: getReceiverTypeCode(receiverType),
     receiverId,
     receiverName,
+    tenantId,
   };
   localRules.value.push(newRule);
   activeRuleIndex.value = localRules.value.length - 1;
@@ -495,6 +498,7 @@ const handleCopyRule = (rule: AlarmRule) => {
   }
   const receiverType = sourceType.value;
   const receiverId = sourceData.value.id;
+  const tenantId = sourceData.value.tenantId;
   const receiverName =
     receiverType === RECEIVER_TYPE.USER ? sourceData.value.userName : sourceData.value.roleName;
   const newRule = {
@@ -505,6 +509,7 @@ const handleCopyRule = (rule: AlarmRule) => {
     receiverType: getReceiverTypeCode(receiverType),
     receiverId,
     receiverName,
+    tenantId,
   };
   localRules.value.push(newRule);
   // 复制关联的告警项

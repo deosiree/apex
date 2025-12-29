@@ -203,6 +203,7 @@ export interface DeviceForm {
   editingDeviceDesc?: string;
   batchDevices?: DeviceForm[];
   autoDeviceKey?: boolean;
+  ips?: string[];
 }
 export default DeviceAPI;
 

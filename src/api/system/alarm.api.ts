@@ -144,6 +144,7 @@ export interface AlarmRule {
   enabled?: boolean;
   createTime?: string;
   updateTime?: string;
+  tenantId?: string;
 }
 
 // 告警规则项（规则和告警项的关联）
