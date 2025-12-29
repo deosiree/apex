@@ -1248,7 +1248,7 @@ onUnmounted(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  height: calc(100% - 115px);
+  height: calc(100% - 86px);
 }
 
 .editable-cell {
