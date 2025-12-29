@@ -338,7 +338,6 @@ async function handleSubmit() {
     emit("success");
   } catch (error) {
     console.error("操作设备失败:", error);
-    showNotification("操作设备失败，请重试", { type: "error" });
   } finally {
     submitting.value = false;
   }

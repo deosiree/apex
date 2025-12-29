@@ -150,6 +150,7 @@ function logout() {
     cancelButtonText: "取消",
     type: "warning",
     lockScroll: false,
+    buttonSize: "small",
   }).then(() => {
     userStore.logout().then(() => {
       router.push(`/login?redirect=${route.fullPath}`);

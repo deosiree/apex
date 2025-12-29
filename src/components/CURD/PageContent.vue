@@ -510,6 +510,7 @@ function handleDelete(id?: number | string) {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
+    buttonSize: "small",
   })
     .then(function () {
       if (props.contentConfig.deleteAction) {
