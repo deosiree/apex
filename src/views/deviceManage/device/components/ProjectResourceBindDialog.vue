@@ -111,25 +111,30 @@ const cascaderOptions = computed(() => props.cascaderOptions || []);
  * 处理级联选择器选项，将描述添加到标签中
  */
 const processedCascaderOptions = computed(() => {
-  return cascaderOptions.value.map((project: any) => {
-    const projectLabel = project.label || "";
-    const projectDescription = project.description || "";
-    const processedProject = {
-      ...project,
-      label: projectDescription ? `${projectLabel}【描述：${projectDescription}】` : projectLabel,
-      children: (project.children || []).map((resource: any) => {
-        const resourceLabel = resource.label || "";
-        const resourceDescription = resource.description || "";
-        return {
-          ...resource,
-          label: resourceDescription
-            ? `${resourceLabel}【描述：${resourceDescription}】`
-            : resourceLabel,
-        };
-      }),
-    };
-    return processedProject;
-  });
+  return cascaderOptions.value
+    .filter((project: any) => {
+      // 只保留有子数据的项目
+      return project.children && project.children.length > 0;
+    })
+    .map((project: any) => {
+      const projectLabel = project.label || "";
+      const projectDescription = project.description || "";
+      const processedProject = {
+        ...project,
+        label: projectDescription ? `${projectLabel}【描述：${projectDescription}】` : projectLabel,
+        children: (project.children || []).map((resource: any) => {
+          const resourceLabel = resource.label || "";
+          const resourceDescription = resource.description || "";
+          return {
+            ...resource,
+            label: resourceDescription
+              ? `${resourceLabel}【描述：${resourceDescription}】`
+              : resourceLabel,
+          };
+        }),
+      };
+      return processedProject;
+    });
 });
 
 // 级联选择器的选中值，每项为 [projectId, resourceId]
@@ -954,60 +959,6 @@ watch(
                 });
 
                 saveRightPanelScroll();
-
-                // 检查点击的项目是否有子数据，如果没有则清空第二列
-                const nodeLabel = clickedElement.querySelector(
-                  ".el-cascader-node__label"
-                ) as HTMLElement;
-                if (nodeLabel) {
-                  const labelText = nodeLabel.textContent?.trim() || "";
-                  // 从 label 中提取项目名称（去掉【描述：xxx】部分）
-                  const projectLabelBase = labelText.split("【")[0];
-
-                  // 查找对应的项目数据
-                  const projectOption = processedCascaderOptions.value.find((p: any) => {
-                    const projectLabel = p.label?.split("【")[0] || "";
-                    return projectLabel === projectLabelBase;
-                  });
-
-                  // 如果项目存在但没有子数据，清空第二列
-                  if (
-                    projectOption &&
-                    (!projectOption.children || projectOption.children.length === 0)
-                  ) {
-                    // 延迟清空，确保在 Element Plus 处理完点击事件后
-                    nextTick(() => {
-                      requestAnimationFrame(() => {
-                        const rightMenu = cascaderPanel.querySelector(
-                          ".el-cascader-menu:nth-child(2)"
-                        );
-                        if (rightMenu) {
-                          // 查找第二列的内容容器
-                          const rightMenuContent = rightMenu.querySelector(
-                            ".el-scrollbar__wrap"
-                          ) as HTMLElement;
-                          if (rightMenuContent) {
-                            // 只清空节点列表，保留容器结构
-                            const nodeList =
-                              rightMenuContent.querySelector(".el-cascader-menu__list");
-                            if (nodeList) {
-                              nodeList.innerHTML = "";
-                            }
-                          }
-                        }
-                      });
-                    });
-                  } else if (
-                    projectOption &&
-                    projectOption.children &&
-                    projectOption.children.length > 0
-                  ) {
-                    // 如果项目有子数据，确保级联选择器能正常渲染
-                    // 通过强制更新 key 来触发重新渲染（如果需要）
-                    // 这里不操作 DOM，让 Element Plus 自己处理
-                  }
-                }
-
                 // 在点击后立即恢复滚动位置
                 requestAnimationFrame(() => {
                   requestAnimationFrame(() => {
