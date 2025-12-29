@@ -1140,7 +1140,7 @@ const tableColumns = ref([
   { prop: "tenantName", label: "租户名", visible: true },
   { prop: "status", label: "设备状态", visible: true },
   { prop: "lastOnlineTime", label: "最后心跳时间", visible: true },
-  { prop: "address", label: "地区", visible: true },
+  { prop: "address", label: "地区", visible: false },
   { prop: "actions", label: "操作", required: true },
 ]);
 
