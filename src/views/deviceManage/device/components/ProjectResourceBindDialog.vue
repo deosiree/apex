@@ -992,24 +992,7 @@ watch(
                               rightMenuContent.removeChild(rightMenuContent.firstChild);
                             }
                           }
-                          // 隐藏整个第二列菜单（因为没有数据）
-                          (rightMenu as HTMLElement).style.display = "none";
-                        }
-                      });
-                    });
-                  } else if (
-                    projectOption &&
-                    projectOption.children &&
-                    projectOption.children.length > 0
-                  ) {
-                    // 如果项目有子数据，确保第二列显示
-                    nextTick(() => {
-                      requestAnimationFrame(() => {
-                        const rightMenu = cascaderPanel.querySelector(
-                          ".el-cascader-menu:nth-child(2)"
-                        );
-                        if (rightMenu) {
-                          (rightMenu as HTMLElement).style.display = "";
+                          // 不设置 display，让 Element Plus 自己处理显示/隐藏
                         }
                       });
                     });
