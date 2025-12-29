@@ -238,7 +238,11 @@
               prop="machineCode"
               show-overflow-tooltip
             />
-            <el-table-column v-else-if="column.prop === 'deviceDesc'" prop="deviceDesc">
+            <el-table-column
+              v-else-if="column.prop === 'deviceDesc'"
+              prop="deviceDesc"
+              min-width="150"
+            >
               <template #header>
                 <div style="display: flex; align-items: center">
                   <span style="margin-right: 5px">设备描述</span>
@@ -1011,7 +1015,13 @@ const handleEditDeviceDesc = (row: DeviceForm) => {
 
   // 下一个tick聚焦输入框
   nextTick(() => {
-    deviceDescInputRef.value?.focus();
+    if (deviceDescInputRef.value) {
+      const inputIns = Array.isArray(deviceDescInputRef.value)
+        ? deviceDescInputRef.value[0]
+        : deviceDescInputRef.value;
+
+      inputIns?.focus?.();
+    }
   });
 };
 
