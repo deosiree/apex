@@ -141,6 +141,8 @@
             >
               删除
             </el-button>
+            <!-- 列过滤组件 -->
+            <ColumnFilter v-model="selectedColumns" :columns="tableColumns" />
             <el-dropdown size="small" class="ml-12px">
               <el-button size="small" type="primary" plain>
                 更多操作
@@ -217,126 +219,163 @@
           style="max-height: 100%"
           @selection-change="handleSelectionChange"
         >
-          <el-table-column type="selection" width="55" :align="'center'" />
-          <el-table-column label="设备名称" prop="deviceName" />
-          <el-table-column label="机器码" prop="machineCode" show-overflow-tooltip />
-          <el-table-column prop="deviceDesc">
-            <template #header>
-              <div style="display: flex; align-items: center">
-                <span style="margin-right: 5px">设备描述</span>
-                <el-icon :size="14" title="双击编辑">
-                  <Edit />
-                </el-icon>
-              </div>
-            </template>
-            <template #default="{ row }">
-              <div
-                class="editable-cell"
-                @dblclick="handleEditDeviceDesc(row)"
-                @mouseenter="hoverRowId = row.id"
-                @mouseleave="hoverRowId = null"
-              >
-                <span v-if="!row.editing">{{ row.deviceDesc || "-" }}</span>
-                <el-input
-                  v-else
-                  ref="deviceDescInputRef"
-                  v-model="row.editingDeviceDesc"
-                  size="small"
-                  maxlength="256"
-                  placeholder="请输入设备描述"
-                  @blur="handleSaveDeviceDesc(row)"
-                  @keyup.enter="handleSaveDeviceDesc(row)"
-                />
-                <el-icon
-                  v-if="!row.editing && hoverRowId === row.id"
-                  class="edit-icon"
-                  @click.stop="handleEditDeviceDesc(row)"
+          <!-- 动态渲染列 -->
+          <template v-for="column in visibleColumns" :key="column.prop">
+            <el-table-column
+              v-if="column.prop === 'selection'"
+              type="selection"
+              width="55"
+              :align="'center'"
+            />
+            <el-table-column
+              v-else-if="column.prop === 'deviceName'"
+              label="设备名称"
+              prop="deviceName"
+            />
+            <el-table-column
+              v-else-if="column.prop === 'machineCode'"
+              label="机器码"
+              prop="machineCode"
+              show-overflow-tooltip
+            />
+            <el-table-column v-else-if="column.prop === 'deviceDesc'" prop="deviceDesc">
+              <template #header>
+                <div style="display: flex; align-items: center">
+                  <span style="margin-right: 5px">设备描述</span>
+                  <el-icon :size="14" title="双击编辑">
+                    <Edit />
+                  </el-icon>
+                </div>
+              </template>
+              <template #default="{ row }">
+                <div
+                  class="editable-cell"
+                  @dblclick="handleEditDeviceDesc(row)"
+                  @mouseenter="hoverRowId = row.id"
+                  @mouseleave="hoverRowId = null"
                 >
-                  <Edit />
-                </el-icon>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column
-            label="设备型号"
-            prop="deviceTypeName"
-            :filters="deviceTypeNameFilters"
-            :filter-method="filterDeviceTypeName"
-            filter-placement="bottom-end"
-          >
-            <template #default="{ row }">
-              {{ row.deviceTypeName + (row.version ? `（版本:${row.version}）` : "") }}
-            </template>
-          </el-table-column>
-          <el-table-column label="租户名" prop="tenantName" />
-          <el-table-column label="设备状态" prop="status" width="100">
-            <template #default="{ row }">
-              <el-tag
-                v-if="DEVICE_STATUS_CONFIG[row.status]"
-                :type="DEVICE_STATUS_CONFIG[row.status].type"
-                size="small"
-              >
-                {{ DEVICE_STATUS_CONFIG[row.status].label }}
-              </el-tag>
-              <el-tag v-else type="info" size="small">未知状态</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="最后心跳时间" prop="lastOnlineTime" width="160" />
-          <el-table-column label="地区" prop="address" />
-          <el-table-column fixed="right" label="操作" min-width="180">
-            <template #default="{ row }">
-              <el-button
-                v-hasPerm="'deviceManage:device:detail'"
-                type="primary"
-                size="small"
-                link
-                @click="handleOpenDeviceDetail(row)"
-              >
-                <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
-                查看
-              </el-button>
-              <el-button
-                type="primary"
-                size="small"
-                link
-                icon="switch"
-                @click="handleToggleActivate(row)"
-              >
-                {{ row.status === DEVICE_STATUS.UNACTIVATED ? "分配租户" : "解绑租户" }}
-              </el-button>
-              <el-button
-                v-if="row.status !== DEVICE_STATUS.UNACTIVATED"
-                type="warning"
-                size="small"
-                link
-                icon="removeFilled"
-                @click="handleForbidden(row.id, row.status !== DEVICE_STATUS.DISABLED)"
-              >
-                {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
-              </el-button>
+                  <span v-if="!row.editing">{{ row.deviceDesc || "-" }}</span>
+                  <el-input
+                    v-else
+                    ref="deviceDescInputRef"
+                    v-model="row.editingDeviceDesc"
+                    size="small"
+                    maxlength="256"
+                    placeholder="请输入设备描述"
+                    @blur="handleSaveDeviceDesc(row)"
+                    @keyup.enter="handleSaveDeviceDesc(row)"
+                  />
+                  <el-icon
+                    v-if="!row.editing && hoverRowId === row.id"
+                    class="edit-icon"
+                    @click.stop="handleEditDeviceDesc(row)"
+                  >
+                    <Edit />
+                  </el-icon>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-else-if="column.prop === 'deviceTypeName'"
+              label="设备型号"
+              prop="deviceTypeName"
+              :filters="deviceTypeNameFilters"
+              :filter-method="filterDeviceTypeName"
+              filter-placement="bottom-end"
+            >
+              <template #default="{ row }">
+                {{ row.deviceTypeName + (row.version ? `（版本:${row.version}）` : "") }}
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-else-if="column.prop === 'tenantName'"
+              label="租户名"
+              prop="tenantName"
+            />
+            <el-table-column
+              v-else-if="column.prop === 'status'"
+              label="设备状态"
+              prop="status"
+              width="100"
+            >
+              <template #default="{ row }">
+                <el-tag
+                  v-if="DEVICE_STATUS_CONFIG[row.status]"
+                  :type="DEVICE_STATUS_CONFIG[row.status].type"
+                  size="small"
+                >
+                  {{ DEVICE_STATUS_CONFIG[row.status].label }}
+                </el-tag>
+                <el-tag v-else type="info" size="small">未知状态</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              v-else-if="column.prop === 'lastOnlineTime'"
+              label="最后心跳时间"
+              prop="lastOnlineTime"
+              width="160"
+            />
+            <el-table-column v-else-if="column.prop === 'address'" label="地区" prop="address" />
+            <el-table-column
+              v-else-if="column.prop === 'actions'"
+              fixed="right"
+              label="操作"
+              min-width="180"
+            >
+              <template #default="{ row }">
+                <el-button
+                  v-hasPerm="'deviceManage:device:detail'"
+                  type="primary"
+                  size="small"
+                  link
+                  @click="handleOpenDeviceDetail(row)"
+                >
+                  <div class="i-svg:look-detail w-[12px] h-[12px]" style="margin-right: 4px"></div>
+                  查看
+                </el-button>
+                <el-button
+                  type="primary"
+                  size="small"
+                  link
+                  icon="switch"
+                  @click="handleToggleActivate(row)"
+                >
+                  {{ row.status === DEVICE_STATUS.UNACTIVATED ? "分配租户" : "解绑租户" }}
+                </el-button>
+                <el-button
+                  v-if="row.status !== DEVICE_STATUS.UNACTIVATED"
+                  type="warning"
+                  size="small"
+                  link
+                  icon="removeFilled"
+                  @click="handleForbidden(row.id, row.status !== DEVICE_STATUS.DISABLED)"
+                >
+                  {{ row.status === DEVICE_STATUS.DISABLED ? "启用" : "禁用" }}
+                </el-button>
 
-              <el-button
-                v-hasPerm="'deviceManage:device:resource'"
-                type="primary"
-                link
-                size="small"
-                @click="handleOpenProjectResourceDialog(row)"
-              >
-                <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
-                项目资源绑定
-              </el-button>
-              <el-button
-                v-hasPerm="'deviceManage:device:delete'"
-                type="danger"
-                size="small"
-                link
-                icon="delete"
-                @click="handleDelete(row.id)"
-              >
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
+                <el-button
+                  v-hasPerm="'deviceManage:device:resource'"
+                  type="primary"
+                  link
+                  size="small"
+                  @click="handleOpenProjectResourceDialog(row)"
+                >
+                  <div class="i-svg:tenant-bind-source mr-[2px] w-[12px] h-[12px]"></div>
+                  项目资源绑定
+                </el-button>
+                <el-button
+                  v-hasPerm="'deviceManage:device:delete'"
+                  type="danger"
+                  size="small"
+                  link
+                  icon="delete"
+                  @click="handleDelete(row.id)"
+                >
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </template>
         </el-table>
       </div>
       <pagination
@@ -658,8 +697,6 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
  */
 const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
   try {
-    console.log("devices", devices);
-
     // 提取设备名称
     const deviceNames = devices.map((d) => d.deviceName || "未知设备");
 
@@ -814,8 +851,8 @@ async function handleOpenProjectResourceDialog(row: DeviceForm) {
         }
       }
     }
-  } catch (error) {
-    console.error("加载设备绑定信息失败:", error);
+  } catch {
+    return;
   }
 
   // 初始化表单数据
@@ -1092,8 +1129,57 @@ function formatNumberWithSeparator(value: number | undefined | null): string {
   return new Intl.NumberFormat("en-US").format(value);
   // 或者使用 toLocaleString(): return value.toLocaleString('en-US');
 }
+/************************* 表格列显示/隐藏 *************************/
+// 定义表格列配置
+const tableColumns = ref([
+  { prop: "selection", label: "选择", required: true },
+  { prop: "deviceName", label: "设备名称", visible: true },
+  { prop: "machineCode", label: "机器码", visible: true },
+  { prop: "deviceDesc", label: "设备描述", visible: true },
+  { prop: "deviceTypeName", label: "设备型号", visible: true },
+  { prop: "tenantName", label: "租户名", visible: true },
+  { prop: "status", label: "设备状态", visible: true },
+  { prop: "lastOnlineTime", label: "最后心跳时间", visible: true },
+  { prop: "address", label: "地区", visible: true },
+  { prop: "actions", label: "操作", required: true },
+]);
+
+// 存储选中的列
+const selectedColumns = ref<string[]>([]);
+
+// 计算可见的列
+const visibleColumns = computed(() => {
+  return tableColumns.value.filter(
+    (column) => selectedColumns.value.includes(column.prop) || column.required
+  );
+});
+
+// 初始化选中列（保存到本地存储）
+const initSelectedColumns = () => {
+  const storageKey = "device_manage_table_columns";
+  const savedColumns = localStorage.getItem(storageKey);
+
+  if (savedColumns) {
+    selectedColumns.value = JSON.parse(savedColumns);
+  } else {
+    // 默认选中所有非必需的列
+    selectedColumns.value = tableColumns.value
+      .filter((column) => !column.required && column.visible !== false)
+      .map((column) => column.prop);
+  }
+};
+
+// 监听选中的列变化，保存到本地存储
+watch(
+  selectedColumns,
+  (newVal) => {
+    const storageKey = "device_manage_table_columns";
+    localStorage.setItem(storageKey, JSON.stringify(newVal));
+  },
+  { deep: true }
+);
 onMounted(() => {
-  document.addEventListener("click", handleClickOutside);
+  initSelectedColumns(); // 初始化列显示状态
   document.addEventListener("click", handleClickOutside);
   document.addEventListener("keydown", handleKeydown);
   fetchData();
@@ -1248,7 +1334,7 @@ onUnmounted(() => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  height: calc(100% - 86px);
+  height: calc(100% - 85px);
 }
 
 .editable-cell {
