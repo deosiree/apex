@@ -647,7 +647,7 @@ const handleSubmit = useDebounceFn(async () => {
 
     showNotification(isEditMode ? "修改用户成功" : "新增用户成功", { type: "success" });
     handleCloseDialog();
-    handleQuery();
+    await fetchData();
   } catch (error) {
     console.error("提交用户失败:", error);
     showNotification("操作失败，请重试", { type: "error" });
@@ -690,20 +690,15 @@ function handleDelete(id?: number) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
-  }).then(
-    function () {
-      loading.value = true;
-      UserAPI.deleteByIds({ ids: userIds })
-        .then(() => {
-          showNotification("删除成功", { type: "success" });
-          handleQuery();
-        })
-        .finally(() => (loading.value = false));
-    },
-    function () {
-      showNotification("已取消删除", { type: "info" });
-    }
-  );
+  }).then(function () {
+    loading.value = true;
+    UserAPI.deleteByIds({ ids: userIds })
+      .then(() => {
+        showNotification("删除成功", { type: "success" });
+        fetchData();
+      })
+      .finally(() => (loading.value = false));
+  });
 }
 
 // // 打开导入弹窗

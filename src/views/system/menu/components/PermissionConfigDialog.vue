@@ -242,23 +242,18 @@ function handleBatchDelete() {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
-  }).then(
-    () => {
-      loading.value = true;
-      MenuAPI.deleteById({ ids: selectedIds.value })
-        .then(() => {
-          showNotification("删除成功", { type: "success" });
-          selectedIds.value = [];
-          emit("success");
-        })
-        .finally(() => {
-          loading.value = false;
-        });
-    },
-    () => {
-      showNotification("已取消删除", { type: "info" });
-    }
-  );
+  }).then(() => {
+    loading.value = true;
+    MenuAPI.deleteById({ ids: selectedIds.value })
+      .then(() => {
+        showNotification("删除成功", { type: "success" });
+        selectedIds.value = [];
+        emit("success");
+      })
+      .finally(() => {
+        loading.value = false;
+      });
+  });
 }
 
 /**
@@ -276,22 +271,17 @@ function handleDeletePermission(menuId: string) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
-  }).then(
-    () => {
-      loading.value = true;
-      MenuAPI.deleteById({ ids: [menuId] })
-        .then(() => {
-          showNotification("删除成功", { type: "success" });
-          emit("success");
-        })
-        .finally(() => {
-          loading.value = false;
-        });
-    },
-    () => {
-      showNotification("已取消删除", { type: "info" });
-    }
-  );
+  }).then(() => {
+    loading.value = true;
+    MenuAPI.deleteById({ ids: [menuId] })
+      .then(() => {
+        showNotification("删除成功", { type: "success" });
+        emit("success");
+      })
+      .finally(() => {
+        loading.value = false;
+      });
+  });
 }
 
 /**

@@ -288,12 +288,12 @@ async function handleSubmitTenant(data: TenantForm) {
       await TenantAPI.update(data);
       showNotification("修改租户成功", { type: "success" });
       handleCloseDialog();
-      handleResetQuery();
+      await fetchData();
     } else {
       await TenantAPI.create(data);
       showNotification("新增租户成功", { type: "success" });
       handleCloseDialog();
-      handleResetQuery();
+      await fetchData();
     }
   } finally {
     loading.value = false;
@@ -339,24 +339,19 @@ async function handleDelete(id?: number) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
-  }).then(
-    function () {
-      loading.value = true;
-      TenantAPI.deleteByIds({ ids: userIds })
-        .then(() => {
-          showNotification("删除成功", { type: "success" });
-          // 清理已删除租户的设备绑定状态
-          userIds.forEach((tenantId) => {
-            delete tenantDeviceCountMap.value[tenantId];
-          });
-          handleResetQuery();
-        })
-        .finally(() => (loading.value = false));
-    },
-    function () {
-      showNotification("已取消删除", { type: "info" });
-    }
-  );
+  }).then(function () {
+    loading.value = true;
+    TenantAPI.deleteByIds({ ids: userIds })
+      .then(() => {
+        showNotification("删除成功", { type: "success" });
+        // 清理已删除租户的设备绑定状态
+        userIds.forEach((tenantId) => {
+          delete tenantDeviceCountMap.value[tenantId];
+        });
+        handleResetQuery();
+      })
+      .finally(() => (loading.value = false));
+  });
 }
 
 // 打开绑定设备对话框
