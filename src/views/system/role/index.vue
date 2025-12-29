@@ -288,14 +288,13 @@ function handleSubmit() {
         RoleAPI.update(formData).then(() => {
           showNotification("修改成功", { type: "success" });
           handleCloseDialog();
-          // 修改后不重置分页，保持当前页
           fetchData();
         });
       } else {
         RoleAPI.create(formData).then(() => {
           showNotification("新增成功", { type: "success" });
           handleCloseDialog();
-          handleResetQuery();
+          fetchData();
         });
       }
     }
@@ -324,17 +323,12 @@ function handleDelete(roleId?: number) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
-  }).then(
-    () => {
-      RoleAPI.deleteByIds({ ids: roleIds }).then(() => {
-        showNotification("删除成功", { type: "success" });
-        handleResetQuery();
-      });
-    },
-    () => {
-      showNotification("已取消删除", { type: "info" });
-    }
-  );
+  }).then(() => {
+    RoleAPI.deleteByIds({ ids: roleIds }).then(() => {
+      showNotification("删除成功", { type: "success" });
+      handleResetQuery();
+    });
+  });
 }
 
 // 打开分配菜单权限弹窗
@@ -369,7 +363,8 @@ function handlePermissionSubmit(data: PermissionSubmitData) {
     .then(() => {
       showNotification("分配权限成功", { type: "success" });
       assignPermDialogVisible.value = false;
-      handleResetQuery();
+      // 分配权限后不重置分页，保持当前页
+      fetchData();
     })
     .finally(() => {
       loading.value = false;
