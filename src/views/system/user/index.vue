@@ -137,10 +137,7 @@
                 link
                 @click="handleUnRockUser(scope.row)"
               >
-                <div
-                  class="i-svg:unlock-user w-[14px] h-[14px] mr-[4px]"
-                  style="margin-right: 4px"
-                ></div>
+                <div class="i-svg:unlock-user w-[14px] h-[14px] mr-[4px]"></div>
                 <span>启用用户</span>
               </el-button>
               <el-button

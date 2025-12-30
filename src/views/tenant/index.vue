@@ -96,12 +96,12 @@
                 删除
               </el-button>
               <el-button
-                icon="switch"
                 type="primary"
                 link
                 size="small"
                 @click="handleOpenBindDeviceDialog(scope.row)"
               >
+                <div class="i-svg:bind-device w-[14px] h-[14px] mr-[4px]"></div>
                 管理边端设备
               </el-button>
             </template>

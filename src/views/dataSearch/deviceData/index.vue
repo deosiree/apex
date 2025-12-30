@@ -1736,7 +1736,6 @@ const syncCustomTableWidth = (tabId: string) => {
         // 获取表头和表体的所有列
         const headerCells = headerTable.querySelectorAll("th");
         const bodyCells = bodyTable.querySelectorAll("tbody tr:first-child td");
-
         // 确保列数一致
         if (headerCells.length === bodyCells.length && headerCells.length > 0) {
           const columnCount = headerCells.length;
@@ -1754,7 +1753,7 @@ const syncCustomTableWidth = (tabId: string) => {
                 const headerWidth = headerCell.getBoundingClientRect().width;
                 const bodyWidth = bodyCell.getBoundingClientRect().width;
                 // 使用较大的宽度，确保内容完整显示
-                const maxWidth = Math.max(headerWidth, bodyWidth, 100); // 最小宽度100px
+                const maxWidth = Math.max(headerWidth, bodyWidth, 135); // 最小宽度
                 columnWidths.push(maxWidth);
               }
             });
