@@ -277,7 +277,7 @@ const tabsRef = ref();
 // 计算表格最大高度：窗口高度 - 工具栏高度 - Tab头部高度 - 卡片padding - 其他边距
 const tableMaxHeight = computed(() => {
   // 基础偏移：工具栏约60px，卡片padding约20px，其他边距约30px
-  let offset = 220;
+  let offset = 180;
   // 动态获取Tab头部高度（如果存在）
   if (tabsRef.value?.$el) {
     const tabHeader = tabsRef.value.$el.querySelector(".el-tabs__header");
