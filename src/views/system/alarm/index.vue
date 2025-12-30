@@ -60,15 +60,18 @@
       </div>
       <div class="table-wrapper">
         <el-table
+          ref="tableRef"
           v-loading="loading"
           :data="tableData"
           row-key="id"
           :border="true"
           style="max-height: 100%"
           class="data-table__content w-full"
-          @selection-change="(s) => (selectedRows = s)"
+          @selection-change="handleSelectionChange"
+          @select="handleSelect"
+          @select-all="handleSelectAll"
         >
-          <el-table-column type="selection" width="50" :selectable="selectable" />
+          <el-table-column type="selection" width="50" />
           <el-table-column prop="name" label="名称" />
           <el-table-column prop="code" label="编码" />
           <el-table-column prop="description" label="描述" show-overflow-tooltip />
@@ -163,7 +166,6 @@ interface QueryParams {
   pageSize: 10;
 }
 const dialogRef = ref();
-const selectedRows = ref<any[]>([]);
 const queryParams = reactive<QueryParams>({
   groupCode: "",
   groupName: "",
@@ -173,10 +175,150 @@ const queryParams = reactive<QueryParams>({
   page: 1,
   pageSize: 10,
 });
-const selectable = (row: any) => !row.isGroup;
 const loading = ref(false);
 const total = ref(0);
 const tableData = ref([]);
+const tableRef = ref();
+const selectedRows = ref<any[]>([]);
+let isManualSelection = false; // 标记是否手动操作
+const handleSelect = (selection: any[], row: any) => {
+  if (isManualSelection) return;
+  isManualSelection = true;
+  try {
+    // 判断当前行是 被勾选 还是 被取消勾选
+    const isSelected = selection.some((item) => item.id === row.id);
+    if (row.isGroup) {
+      // --- 场景：点击的是告警组 ---
+      if (isSelected) {
+        // 勾选父组：添加父组和所有子项
+        addToSelection(row);
+        if (row.children && row.children.length > 0) {
+          row.children.forEach((child: any) => {
+            addToSelection(child);
+          });
+        }
+      } else {
+        // 取消父组：移除父组和所有子项
+        removeFromSelection(row);
+        if (row.children && row.children.length > 0) {
+          row.children.forEach((child: any) => {
+            removeFromSelection(child);
+          });
+        }
+      }
+    } else {
+      // --- 场景：点击的是告警项 ---
+      if (isSelected) {
+        // 勾选子项：添加子项，并检查是否需要勾选父组
+        addToSelection(row);
+        checkAndSelectParent(row.groupId);
+      } else {
+        // 取消子项：移除子项，并取消父组勾选
+        removeFromSelection(row);
+        const parentGroup = tableData.value.find((g: any) => g.rawId === row.groupId);
+        if (parentGroup && isRowSelected(parentGroup)) {
+          removeFromSelection(parentGroup);
+        }
+      }
+    }
+
+    // 更新表格的选中状态
+    updateTableSelection();
+  } finally {
+    setTimeout(() => {
+      isManualSelection = false;
+    }, 0);
+  }
+};
+const handleSelectAll = (selection: any[]) => {
+  if (isManualSelection) return;
+  isManualSelection = true;
+  try {
+    const isAllSelected = selection.length > 0;
+    if (isAllSelected) {
+      // 全选：添加所有行
+      selectedRows.value = [];
+      tableData.value.forEach((group: any) => {
+        addToSelection(group);
+        if (group.children && group.children.length > 0) {
+          group.children.forEach((child: any) => {
+            addToSelection(child);
+          });
+        }
+      });
+    } else {
+      // 取消全选：清空所有
+      selectedRows.value = [];
+    }
+    // 更新表格的选中状态
+    updateTableSelection();
+  } finally {
+    setTimeout(() => {
+      isManualSelection = false;
+    }, 0);
+  }
+};
+
+const checkAndSelectParent = (groupId: number) => {
+  const parentGroup = tableData.value.find((g: any) => g.rawId === groupId);
+  if (!parentGroup || !(parentGroup as any).children) return;
+
+  // 检查：该组下是否所有子项都被选中
+  const allChildrenSelected = (parentGroup as any).children.every((child: any) =>
+    isRowSelected(child)
+  );
+
+  if (allChildrenSelected && !isRowSelected(parentGroup)) {
+    addToSelection(parentGroup);
+    updateTableSelection();
+  }
+};
+/**
+ * 所有的变更最终都会汇总到这里，用于给删除按钮判断 disabled
+ */
+const handleSelectionChange = (selection: any[]) => {
+  if (!isManualSelection) {
+    selectedRows.value = selection;
+  }
+};
+/**
+ * 将行添加到选中列表（去重）
+ */
+const addToSelection = (row: any) => {
+  if (!isRowSelected(row)) {
+    selectedRows.value.push(row);
+  }
+};
+
+/**
+ * 从选中列表中移除行
+ */
+const removeFromSelection = (row: any) => {
+  const index = selectedRows.value.findIndex((item) => item.id === row.id);
+  if (index > -1) {
+    selectedRows.value.splice(index, 1);
+  }
+};
+
+/**
+ * 检查行是否已被选中
+ */
+const isRowSelected = (row: any) => {
+  return selectedRows.value.some((item) => item.id === row.id);
+};
+
+/**
+ * 更新表格的选中状态
+ */
+const updateTableSelection = () => {
+  // 清空表格当前选中状态
+  tableRef.value.clearSelection();
+
+  // 重新设置选中状态
+  selectedRows.value.forEach((row) => {
+    tableRef.value.toggleRowSelection(row, true);
+  });
+};
 const handleQuery = () => {
   queryParams.page = 1;
   fetchData();
@@ -198,48 +340,50 @@ const handleDelete = (row: any) => {
   })
     .then(async () => {
       try {
+        loading.value = true;
         if (row.isGroup) {
-          // 告警组删除：{ group: { id: number } }
-          await AlarmAPI.deleteGroup({ group: { id: row.rawId } });
+          await AlarmAPI.deleteGroupAndItem({ groupIDs: [row.rawId], itemIDs: [] });
         } else {
-          // 告警项单个删除：{ item: [{ id: row.rawId }] }
-          await AlarmAPI.deleteItem({ item: [{ id: row.rawId }] });
+          await AlarmAPI.deleteGroupAndItem({ groupIDs: [], itemIDs: [row.rawId] });
         }
         showNotification("删除成功", { type: "success" });
         handleRefreshAll();
       } catch {
         return;
+      } finally {
+        loading.value = false;
       }
     })
     .catch(() => {});
 };
 
-// 批量删除逻辑 (仅针对告警项)
 const handleBatchDelete = () => {
-  // 仅获取选中的“告警项”
-  const selectedItems = selectedRows.value.filter((r) => !r.isGroup);
-  // 获取选中的“告警组”
-  const selectedGroups = selectedRows.value.filter((r) => r.isGroup);
+  if (selectedRows.value.length === 0) return;
+  // 过滤出选中的 组ID 和 项ID
+  const groupIDs = selectedRows.value.filter((r) => r.isGroup).map((r) => r.rawId);
+  const itemIDs = selectedRows.value.filter((r) => !r.isGroup).map((r) => r.rawId);
+  ElMessageBox.confirm(
+    `确认删除选中的 ${groupIDs.length} 个告警组和 ${itemIDs.length} 个告警项吗?`,
+    "批量删除确认",
+    { type: "warning", buttonSize: "small" }
+  )
+    .then(async () => {
+      try {
+        loading.value = true;
+        await AlarmAPI.deleteGroupAndItem({
+          groupIDs, // 对应后端参数
+          itemIDs,
+        });
 
-  // 逻辑提示：如果选了组，提示不支持批量删除组（无论是否有子项）
-  if (selectedGroups.length > 0) {
-    ElMessage.warning("勾选内容包含告警组，请先取消勾选。批量操作仅支持告警项。");
-    return;
-  }
-
-  if (selectedItems.length === 0) return;
-
-  ElMessageBox.confirm(`确认删除选中的 ${selectedItems.length} 个告警项吗?`, "批量删除", {
-    type: "warning",
-    buttonSize: "small",
-  }).then(async () => {
-    const payload = {
-      item: selectedItems.map((r) => ({ id: r.rawId })),
-    };
-    await AlarmAPI.deleteItem(payload);
-    showNotification("批量删除完成", { type: "success" });
-    handleRefreshAll();
-  });
+        showNotification("批量删除成功", { type: "success" });
+        handleRefreshAll();
+      } catch {
+        return;
+      } finally {
+        loading.value = false;
+      }
+    })
+    .catch(() => {});
 };
 /**
  * 核心：定义全局刷新方法

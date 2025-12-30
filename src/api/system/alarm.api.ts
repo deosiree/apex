@@ -42,6 +42,14 @@ const AlarmAPI = {
       data,
     });
   },
+  // 删除告警项和告警组
+  deleteGroupAndItem(data: any) {
+    return request<any, any>({
+      url: `${ALARM_BASE_URL}/groupItem/delete`,
+      method: "post",
+      data,
+    });
+  },
   // 创建告警项
   createItem(data: any) {
     return request<any, any>({
