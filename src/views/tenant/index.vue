@@ -86,6 +86,15 @@
                 编辑
               </el-button>
               <el-button
+                type="primary"
+                link
+                size="small"
+                @click="handleOpenBindDeviceDialog(scope.row)"
+              >
+                <div class="i-svg:bind-device w-[14px] h-[14px] mr-[4px]"></div>
+                管理边端设备
+              </el-button>
+              <el-button
                 v-hasPerm="'security:tenant:delete'"
                 type="danger"
                 icon="delete"
@@ -94,15 +103,6 @@
                 @click="handleDelete(scope.row.id)"
               >
                 删除
-              </el-button>
-              <el-button
-                type="primary"
-                link
-                size="small"
-                @click="handleOpenBindDeviceDialog(scope.row)"
-              >
-                <div class="i-svg:bind-device w-[14px] h-[14px] mr-[4px]"></div>
-                管理边端设备
               </el-button>
             </template>
           </el-table-column>
