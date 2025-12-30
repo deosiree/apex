@@ -518,9 +518,16 @@ function handleRockUser(row: UserPageVO) {
     showNotification("不能禁用超级管理员", { type: "warning" });
     return;
   }
-  userApi.lockUser({ id: row.id }).then(() => {
-    showNotification("禁用成功", { type: "success" });
-    fetchData();
+  ElMessageBox.confirm("确认禁用该用户?禁用之后无法登录", "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+    buttonSize: "small",
+  }).then(() => {
+    userApi.lockUser({ id: row.id }).then(() => {
+      showNotification("禁用成功", { type: "success" });
+      fetchData();
+    });
   });
 }
 function handleUnRockUser(row: UserPageVO) {
