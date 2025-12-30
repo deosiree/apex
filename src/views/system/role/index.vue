@@ -60,7 +60,7 @@
                 type="primary"
                 size="small"
                 link
-                icon="position"
+                icon="Setting"
                 @click="handleOpenAssignPermDialog(scope.row)"
               >
                 权限配置
