@@ -2,7 +2,7 @@ import type { TagProps } from "element-plus";
 import AlarmAPI from "@/api/system/alarm.api";
 export interface DictState {
   alarmLevels: any[];
-  alarmGroup: any[];
+  alarmGroups: any[];
 }
 /**
  * 告警字典数据管理函数
@@ -13,7 +13,7 @@ export function useAlarmDict() {
   // 使用reactive创建响应式状态对象，包含各类告警字典数据和加载状态
   const state = reactive<DictState>({
     alarmLevels: [], // 告警等级列表
-    alarmGroup: [],
+    alarmGroups: [],
   });
 
   /**
@@ -23,10 +23,10 @@ export function useAlarmDict() {
   const loadDictData = async () => {
     try {
       const res = await AlarmAPI.condition(); // 调用API获取数据
-      // 假设接口返回结构为 { alarmLevels: [], alarmGroup: [], ... }
+      // 假设接口返回结构为 { alarmLevels: [], alarmGroups: [], ... }
       // 更新各个字典数据，如果API返回对应字段则使用返回值，否则使用空数组
       state.alarmLevels = res.alarmLevels || [];
-      state.alarmGroup = res.alarmGroup || [];
+      state.alarmGroups = res.alarmGroups || [];
     } catch (error) {
       console.error("Failed to load alarm dictionaries:", error); // 错误处理
     }

@@ -143,7 +143,7 @@
     <AlarmFormDialog
       ref="dialogRef"
       :alarm-levels="alarmLevels"
-      :alarm-group="alarmGroup"
+      :alarm-groups="alarmGroups"
       @refresh="handleRefreshAll"
     />
     <SubscribeViewDialog ref="subscribeRef" />
@@ -153,7 +153,7 @@
 import AlarmAPI from "@/api/system/alarm.api";
 import { useAlarmDict } from "@/composables/useAlarmDict";
 import { showNotification } from "@/utils/notification";
-const { alarmLevels, alarmGroup, loadDictData, getLevelName, getLevelTagType } = useAlarmDict();
+const { alarmLevels, alarmGroups, loadDictData, getLevelName, getLevelTagType } = useAlarmDict();
 interface QueryParams {
   tenantId?: number;
   groupId?: number;

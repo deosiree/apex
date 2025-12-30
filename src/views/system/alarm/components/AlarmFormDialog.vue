@@ -53,7 +53,7 @@
             :disabled="mode === 'edit' || isAddingSubItem"
             @change="handleGroupChange"
           >
-            <el-option v-for="g in alarmGroup" :key="g.id" :label="g.groupName" :value="g.id" />
+            <el-option v-for="g in alarmGroups" :key="g.id" :label="g.groupName" :value="g.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="告警组编码">
@@ -124,7 +124,7 @@ interface ItemPayload {
 
 const props = defineProps<{
   alarmLevels: any[];
-  alarmGroup: any[];
+  alarmGroups: any[];
 }>();
 
 const emit = defineEmits(["refresh"]);
@@ -266,7 +266,7 @@ const open = (type: "add" | "edit", row?: any, context?: "toolbar" | "table") =>
 };
 
 const handleGroupChange = (val: number) => {
-  const group = props.alarmGroup.find((g) => g.id === val);
+  const group = props.alarmGroups.find((g) => g.id === val);
   formData.groupCode = group ? group.groupCode : "";
 };
 
