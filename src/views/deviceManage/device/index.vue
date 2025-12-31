@@ -271,14 +271,15 @@
                 </div>
               </template>
             </el-table-column>
+
             <el-table-column
               v-else-if="column.prop === 'deviceTypeName'"
               :label="column.label"
               prop="deviceTypeName"
-              :filters="deviceTypeNameFilters"
-              :filter-method="filterDeviceTypeName"
-              filter-placement="bottom-end"
             >
+              <!-- :filters="deviceTypeNameFilters"
+              :filter-method="filterDeviceTypeName"
+              filter-placement="bottom-end" -->
               <template #default="{ row }">
                 {{ row.deviceTypeName + (row.version ? `（版本:${row.version}）` : "") }}
               </template>
@@ -636,7 +637,6 @@ const handleDelete = (id?: number) => {
  * 绑定/解绑
  */
 const activateDialogVisible = ref(false);
-
 /**
  * 单个设备绑定/解绑
  */
@@ -677,7 +677,6 @@ const handleMultiBind = async (devices: DeviceForm[]) => {
     //   showNotification("只能选择未激活状态的设备进行绑定");
     //   return;
     // }
-
     // 打开绑定弹窗，传入选中的设备
     currentDeviceInfo.value = {
       activateDeviceIds: devices.map((d) => d.id!).filter(Boolean) as number[],
@@ -697,17 +696,14 @@ const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
   try {
     // 提取设备名称
     const deviceNames = devices.map((d) => d.deviceName || "未知设备");
-
     // 根据 isMulti 标志决定显示方式
     let messageContent = "";
-
     if (!isMulti && deviceNames.length === 1) {
       // 非批量操作且单个设备
       messageContent = `确定要解绑设备 <strong>${deviceNames[0]}</strong> 吗？`;
     } else {
       // 批量操作模式：全部展示在滚动容器中
       const nameList = deviceNames.map((name) => `<div>${name}</div>`).join("");
-
       messageContent = `
         <div style="font-weight: 500;">
           确定要${isMulti ? "批量" : ""}解绑以下 ${deviceNames.length} 台设备吗？
@@ -720,7 +716,6 @@ const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
         </div>
       `;
     }
-
     await ElMessageBox.confirm(messageContent, `${isMulti ? "批量解绑租户" : "解绑租户"}`, {
       dangerouslyUseHTMLString: true,
       buttonSize: "small",
@@ -729,14 +724,12 @@ const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
       type: "warning",
       customClass: "device-unbind-dialog",
     });
-
     // 调用批量解绑接口
     const deactivateDeviceIds = devices.map((d) => d.id!).filter(Boolean);
     loading.value = true;
     await DeviceAPI.deviceActivate({
       deactivateDeviceIds,
     });
-
     showNotification(`设备${isMulti ? "批量" : ""}解绑成功`, { type: "success" });
     await fetchData();
   } catch {
@@ -804,28 +797,22 @@ async function handleOpenProjectResourceDialog(row: DeviceForm) {
     showNotification("该设备没有设备Key,无法进行项目资源绑定", { type: "warning" });
     return;
   }
-
   const deviceId = String(row.deviceKey);
   const deviceType = deviceTypeList.value.find((type: any) => type.id === row.deviceTypeId);
   const deviceTypeMark = deviceType?.deviceTypeMark || "";
-
   if (!deviceTypeMark) {
     showNotification("该设备没有设备型号标识,无法进行项目资源绑定", { type: "warning" });
     return;
   }
-
   // 从缓存中获取该设备型号的项目资源数据
   let cascaderOptions = projectCascaderOptionsCache.value[deviceTypeMark];
-
   // 如果缓存中没有，先加载
   if (!cascaderOptions || cascaderOptions.length === 0) {
     await loadAllProjectResourcesCache(deviceTypeMark);
     cascaderOptions = projectCascaderOptionsCache.value[deviceTypeMark] || [];
   }
-
   // 设置当前弹窗使用的项目资源数据
   currentProjectCascaderOptions.value = cascaderOptions;
-
   // 获取该设备的绑定信息
   const selectedPaths: string[][] = [];
   try {
@@ -853,20 +840,17 @@ async function handleOpenProjectResourceDialog(row: DeviceForm) {
   } catch {
     return;
   }
-
   // 初始化表单数据
   Object.assign(projectResourceFormData, {
     deviceId, // 设备ID（字符串类型）
     deviceName: row.deviceName || "", // 设备名称（用于显示）
     resourceIds: [], // 资源ID列表（弹窗内部会从缓存或接口加载并回填）
   });
-
   // 缓存已选中的路径（如果没有绑定信息，selectedPaths 为空数组）
   deviceProjectBindInfoCache.value[deviceId] = {
     deviceId,
     selectedPaths: selectedPaths || [],
   };
-
   projectResourceDialog.visible = true;
 }
 
@@ -892,7 +876,6 @@ async function loadAllProjectResourcesCache(deviceTypeMark: string) {
   if (projectCascaderOptionsCache.value[deviceTypeMark]) {
     return;
   }
-
   try {
     // 先加载项目列表
     const res = await ProjectAPI.getProjectList({
@@ -901,7 +884,6 @@ async function loadAllProjectResourcesCache(deviceTypeMark: string) {
       deviceType: deviceTypeMark,
     });
     const projects = res?.projects || [];
-
     if (projects.length === 0) {
       projectCascaderOptionsCache.value[deviceTypeMark] = [];
       return;
@@ -919,7 +901,6 @@ async function loadAllProjectResourcesCache(deviceTypeMark: string) {
             pageSize: 1000,
           });
           const resources = resourceRes?.resources || [];
-
           // 构建级联选择器的子节点
           const children = resources.map((resource: any) => ({
             value: String(resource.id),
@@ -927,7 +908,6 @@ async function loadAllProjectResourcesCache(deviceTypeMark: string) {
             description: resource.description || "",
             leaf: true,
           }));
-
           return {
             value: projectId,
             label: project.name,
@@ -945,7 +925,6 @@ async function loadAllProjectResourcesCache(deviceTypeMark: string) {
         }
       })
     );
-
     // 缓存到对应设备型号
     projectCascaderOptionsCache.value[deviceTypeMark] = cascaderOptions;
   } catch (error) {
@@ -961,7 +940,6 @@ async function loadAllDeviceTypeProjectResources() {
   if (deviceTypeList.value.length === 0) {
     return;
   }
-
   // 并行加载所有设备型号的项目资源
   const loadPromises = deviceTypeList.value.map((deviceType: any) => {
     const deviceTypeMark = deviceType.deviceTypeMark || "";
@@ -987,7 +965,6 @@ const isSaving = ref(false); // 防止重复保存
 const handleEditDeviceDesc = (row: DeviceForm) => {
   // 如果已经在编辑中，直接返回
   if (row.editing || isSaving.value) return;
-
   // 如果已经有正在编辑的行，先取消编辑
   if (editingRowId.value && editingRowId.value !== row.id) {
     const editingRow = deviceList.value.find((item) => item.id === editingRowId.value);
@@ -995,16 +972,13 @@ const handleEditDeviceDesc = (row: DeviceForm) => {
       cancelEdit(editingRow);
     }
   }
-
   // 设置编辑状态
   row.editing = true;
   row.editingDeviceDesc = row.deviceDesc || "";
-
   // 修复类型问题：确保 row.id 存在
   if (row.id !== undefined) {
     editingRowId.value = row.id;
   }
-
   // 下一个tick聚焦输入框
   nextTick(() => {
     if (deviceDescInputRef.value) {
@@ -1023,25 +997,20 @@ const handleEditDeviceDesc = (row: DeviceForm) => {
 const handleSaveDeviceDesc = async (row: DeviceForm) => {
   // 防止重复调用
   if (!row?.editing || isSaving.value) return;
-
   const originalDesc = row.deviceDesc;
   const newDesc = (row.editingDeviceDesc || "").trim();
-
   // 如果内容没有变化，直接取消编辑
   if (newDesc === originalDesc) {
     cancelEdit(row);
     return;
   }
-
   isSaving.value = true;
-
   try {
     // 只调用一次 update 接口
     await DeviceAPI.update({
       ...row,
       deviceDesc: newDesc,
     });
-
     // 更新本地数据，确保页面显示新值
     row.deviceDesc = newDesc;
     showNotification("设备描述修改成功", { type: "success" });
@@ -1092,21 +1061,21 @@ const handleKeydown = (event: KeyboardEvent) => {
 };
 /************************** 双击表格中设备描述编辑功能 end ***************************/
 // 定义一个响应式变量来存储设备型号过滤器的选项
-const deviceTypeNameFilters = ref<Array<{ text: string; value: string }>>([]);
+// const deviceTypeNameFilters = ref<Array<{ text: string; value: string }>>([]);
 /**
  * 监听 deviceTypeList 变化，生成表格过滤器的选项
  */
-watch(
-  deviceTypeList,
-  (newValue) => {
-    const uniqueDescs = new Set(newValue.map((p) => p.deviceTypeName).filter(Boolean));
-    deviceTypeNameFilters.value = Array.from(uniqueDescs).map((desc) => ({
-      text: desc,
-      value: desc,
-    }));
-  },
-  { immediate: true }
-);
+// watch(
+//   deviceTypeList,
+//   (newValue) => {
+//     const uniqueDescs = new Set(newValue.map((p) => p.deviceTypeName).filter(Boolean));
+//     deviceTypeNameFilters.value = Array.from(uniqueDescs).map((desc) => ({
+//       text: desc,
+//       value: desc,
+//     }));
+//   },
+//   { immediate: true }
+// );
 
 /**
  * 前端过滤方法：根据选择的设备型号描述 (deviceTypeName) 过滤表格数据
@@ -1115,10 +1084,10 @@ watch(
  * @param row 当前行数据
  * @returns {boolean} 是否保留该行
  */
-const filterDeviceTypeName = (value: string, row: DeviceForm) => {
-  // 直接匹配行数据的设备型号描述是否等于选中的过滤器值
-  return row.deviceTypeName === value;
-};
+// const filterDeviceTypeName = (value: string, row: DeviceForm) => {
+//   // 直接匹配行数据的设备型号描述是否等于选中的过滤器值
+//   return row.deviceTypeName === value;
+// };
 /**
  *
  * 将数字格式化为带有千分位分隔符的字符串
