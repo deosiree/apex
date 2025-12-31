@@ -75,11 +75,7 @@
         />
       </el-select>
     </div>
-
     <el-button type="primary" plain size="small" @click="handleSearch">确定</el-button>
-    <el-button type="primary" plain style="display: none" size="small" @click="handleNewQuery">
-      新建查询
-    </el-button>
   </div>
 </template>
 
@@ -118,7 +114,6 @@ const emit = defineEmits<{
   "project-change": [value: string | undefined];
   "template-change": [value: string | undefined];
   search: [];
-  "new-query": [];
 }>();
 
 function handleTenantChange(value: string | number | undefined) {
@@ -143,10 +138,6 @@ function handleTemplateChange(value: string | undefined) {
 
 function handleSearch() {
   emit("search");
-}
-
-function handleNewQuery() {
-  emit("new-query");
 }
 </script>
 
