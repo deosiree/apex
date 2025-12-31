@@ -97,7 +97,7 @@
             </div>
             <el-input
               v-model="queryParams.keyword"
-              placeholder="可通过设备名称/设备描述/机器码/设备ID进行查询"
+              placeholder="可通过设备名称/设备ID/机器码/设备描述进行查询"
               class="search-input mr-12px"
               maxlength="256"
               style="width: 330px"
