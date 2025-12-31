@@ -69,20 +69,6 @@
             </div>
           </el-card>
         </el-col>
-
-        <!-- <el-col :span="6">
-          <el-card shadow="hover" class="h-full">
-            <div class="card-content">
-              <el-icon :size="48" color="#F56C6C"><CircleClose /></el-icon>
-              <div class="ml-4">
-                <div class="stat-title">已禁用</div>
-                <div class="stat-value danger-value">
-                  {{ formatNumberWithSeparator(deviceOverView.disabled) }}
-                </div>
-              </div>
-            </div>
-          </el-card>
-        </el-col> -->
       </el-row>
     </div>
     <el-card class="bg-white bottom-container data-table" shadow="hover">
@@ -111,9 +97,10 @@
             </div>
             <el-input
               v-model="queryParams.keyword"
-              placeholder="请输入关键字进行查询"
+              placeholder="可通过设备名称/设备描述/机器码/设备ID进行查询"
               class="search-input mr-12px"
               maxlength="256"
+              style="width: 330px"
               clearable
               @keyup.enter="fetchData"
             />
@@ -228,13 +215,18 @@
               :align="'center'"
             />
             <el-table-column
+              v-else-if="column.prop === 'deviceKey'"
+              :label="column.label"
+              prop="deviceKey"
+            />
+            <el-table-column
               v-else-if="column.prop === 'deviceName'"
               label="设备名称"
               prop="deviceName"
             />
             <el-table-column
               v-else-if="column.prop === 'machineCode'"
-              label="机器码"
+              :label="column.label"
               prop="machineCode"
               show-overflow-tooltip
             />
@@ -281,7 +273,7 @@
             </el-table-column>
             <el-table-column
               v-else-if="column.prop === 'deviceTypeName'"
-              label="设备型号"
+              :label="column.label"
               prop="deviceTypeName"
               :filters="deviceTypeNameFilters"
               :filter-method="filterDeviceTypeName"
@@ -293,12 +285,12 @@
             </el-table-column>
             <el-table-column
               v-else-if="column.prop === 'tenantName'"
-              label="租户名"
+              :label="column.label"
               prop="tenantName"
             />
             <el-table-column
               v-else-if="column.prop === 'status'"
-              label="设备状态"
+              :label="column.label"
               prop="status"
               width="100"
             >
@@ -315,7 +307,7 @@
             </el-table-column>
             <el-table-column
               v-else-if="column.prop === 'lastOnlineTime'"
-              label="最后心跳时间"
+              :label="column.label"
               prop="lastOnlineTime"
               width="160"
             />
@@ -1147,12 +1139,13 @@ function formatNumberWithSeparator(value: number | undefined | null): string {
 const tableColumns = ref([
   { prop: "selection", label: "选择", required: true },
   { prop: "deviceName", label: "设备名称", visible: true },
-  { prop: "machineCode", label: "机器码", visible: true },
+  { prop: "deviceKey", label: "设备ID", visible: true },
+  { prop: "machineCode", label: "机器码", visible: false },
   { prop: "deviceDesc", label: "设备描述", visible: true },
   { prop: "deviceTypeName", label: "设备型号", visible: true },
   { prop: "tenantName", label: "租户名", visible: true },
   { prop: "status", label: "设备状态", visible: true },
-  { prop: "lastOnlineTime", label: "最后心跳时间", visible: true },
+  { prop: "lastOnlineTime", label: "最后心跳时间", visible: false },
   { prop: "address", label: "地区", visible: false },
   { prop: "actions", label: "操作", required: true },
 ]);
