@@ -206,13 +206,13 @@ export enum RECEIVER_TYPE_CODE {
 
 // 告警接收方式
 export enum ALARM_RECEIVER_TYPE {
-  "EMAIL" = "email",
+  // "EMAIL" = "email",
   "SMS" = "sms",
 }
 
 // 接收方式对应的中文标签
 export const ALARM_CHANNEL_LABELS: Record<ALARM_RECEIVER_TYPE, string> = {
-  [ALARM_RECEIVER_TYPE.EMAIL]: "邮件",
+  // [ALARM_RECEIVER_TYPE.EMAIL]: "邮件",
   [ALARM_RECEIVER_TYPE.SMS]: "短信",
 };
 // 接收者类型映射函数
