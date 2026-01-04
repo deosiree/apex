@@ -167,10 +167,14 @@ const handleClose = () => {
 :deep(.des-copy) {
   display: flex;
   flex-direction: row;
+  border-top: none !important;
+  border-bottom: none !important;
+  border-left: none !important;
 }
 .description-text-limit {
   display: -webkit-box;
   overflow: hidden;
+  -webkit-line-clamp: 3;
   line-clamp: 3;
   word-break: break-all;
   -webkit-box-orient: vertical;
