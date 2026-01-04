@@ -9,7 +9,7 @@
     @close="handleClose"
     @closed="handleClosed"
   >
-    <div v-loading="loading" class="transfer-container">
+    <div id="bindDevice" v-loading="loading" class="transfer-container">
       <customTransfer
         ref="transferRef"
         v-model="selectedDeviceKeys"
@@ -146,9 +146,34 @@ watch(
     if (newVal) {
       selectedDeviceKeys.value = [];
       loadDeviceList();
+      // 在数据加载后添加事件监听
+      nextTick(() => {
+        setupLabelClickPrevention();
+      });
     }
   }
 );
+
+// 阻止 label 区域的点击事件，但允许 hover
+function setupLabelClickPrevention() {
+  const transferContainer = document.querySelector("#bindDevice");
+  if (!transferContainer) return;
+
+  // 事件委托：在 label 区域阻止点击事件传播到 checkbox
+  const handleLabelClick = (e: Event) => {
+    const mouseEvent = e as MouseEvent;
+    const target = mouseEvent.target as HTMLElement;
+    // 如果点击的是 label 区域（不是 checkbox 输入框）
+    if (target.closest(".el-checkbox__label") && !target.closest(".el-checkbox__input")) {
+      mouseEvent.preventDefault();
+      mouseEvent.stopPropagation();
+      mouseEvent.stopImmediatePropagation();
+    }
+  };
+
+  // 使用捕获阶段来更早地拦截事件
+  transferContainer.addEventListener("click", handleLabelClick, true);
+}
 
 // 加载未绑定设备列表（一次性加载所有数据）
 async function loadUnboundDeviceList() {
@@ -412,6 +437,11 @@ async function handleSubmit() {
       height: calc(100% - var(--el-transfer-filter-height, 40px)) !important;
       min-height: 0;
       overflow: hidden;
+      // 允许用户选择文本并复制
+      -webkit-user-select: text;
+      -moz-user-select: text;
+      -ms-user-select: text;
+      user-select: text;
     }
 
     // 调整 checkbox 高度与列表项一致
@@ -488,6 +518,11 @@ async function handleSubmit() {
   display: flex;
   align-items: center;
   font-size: 12px;
+  // 允许用户选择文本并复制
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
 
   &__name {
     flex: 1;
@@ -549,6 +584,27 @@ async function handleSubmit() {
   :deep(.el-transfer-panel__item) {
     padding-left: 0px;
     margin-right: 0 !important;
+
+    // label 区域允许鼠标事件（以便 hover 生效），但点击会被 JavaScript 阻止
+    .el-checkbox__label {
+      pointer-events: all !important;
+      cursor: default; // 显示默认光标，表示不可点击
+      // 允许用户选择文本并复制
+      -webkit-user-select: text !important;
+      -moz-user-select: text !important;
+      -ms-user-select: text !important;
+      user-select: text !important;
+    }
+
+    // checkbox 输入框正常响应所有鼠标事件（包括点击）
+    .el-checkbox__input {
+      pointer-events: all !important;
+      // checkbox 输入框本身不允许文本选择（避免影响点击）
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+    }
   }
 }
 </style>

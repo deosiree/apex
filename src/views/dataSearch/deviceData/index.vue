@@ -900,7 +900,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
     });
   } catch (error: any) {
     console.error("加载表格数据失败:", error);
-    showNotification(error?.message || "加载表格数据失败", { type: "error" });
+    // showNotification(error?.message || "加载表格数据失败", { type: "error" });
     openTableDataMap.value[data.id] = [];
     if (openTablePagination.value[data.id]) {
       openTablePagination.value[data.id].total = 0;
