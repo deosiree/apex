@@ -211,7 +211,7 @@ const handleSelect = (selection: any[], row: any) => {
       if (isSelected) {
         // 勾选子项：添加子项，并检查是否需要勾选父组
         addToSelection(row);
-        checkAndSelectParent(row.groupId);
+        // checkAndSelectParent(row.groupId);
       } else {
         // 取消子项：移除子项，并取消父组勾选
         removeFromSelection(row);
@@ -259,20 +259,21 @@ const handleSelectAll = (selection: any[]) => {
   }
 };
 
-const checkAndSelectParent = (groupId: number) => {
-  const parentGroup = tableData.value.find((g: any) => g.rawId === groupId);
-  if (!parentGroup || !(parentGroup as any).children) return;
+// 暂勿删
+// const checkAndSelectParent = (groupId: number) => {
+//   const parentGroup = tableData.value.find((g: any) => g.rawId === groupId);
+//   if (!parentGroup || !(parentGroup as any).children) return;
 
-  // 检查：该组下是否所有子项都被选中
-  const allChildrenSelected = (parentGroup as any).children.every((child: any) =>
-    isRowSelected(child)
-  );
+//   // 检查：该组下是否所有子项都被选中
+//   const allChildrenSelected = (parentGroup as any).children.every((child: any) =>
+//     isRowSelected(child)
+//   );
 
-  if (allChildrenSelected && !isRowSelected(parentGroup)) {
-    addToSelection(parentGroup);
-    updateTableSelection();
-  }
-};
+//   if (allChildrenSelected && !isRowSelected(parentGroup)) {
+//     addToSelection(parentGroup);
+//     updateTableSelection();
+//   }
+// };
 /**
  * 所有的变更最终都会汇总到这里，用于给删除按钮判断 disabled
  */
