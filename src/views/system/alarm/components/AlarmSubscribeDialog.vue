@@ -347,7 +347,7 @@ const validateRules = () => {
   });
 
   if (invalidRules.length > 0) {
-    showNotification(`${invalidRules.join("、")}:未设置接收方式：`, {
+    showNotification(`${invalidRules.join("、")}:未设置告警接收方式`, {
       type: "warning",
       title: "提示",
     });
