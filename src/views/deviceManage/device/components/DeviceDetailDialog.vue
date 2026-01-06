@@ -18,6 +18,7 @@
       <el-descriptions-item label="机器码" class-name="des-copy">
         <el-tooltip
           effect="light"
+          :disabled="!deviceInfo?.machineCode"
           :content="deviceInfo?.machineCode"
           placement="top"
           :popper-style="{ 'max-width': '400px' }"
@@ -31,6 +32,7 @@
       <el-descriptions-item label="设备密钥" class-name="des-copy">
         <el-tooltip
           effect="light"
+          :disabled="!deviceInfo?.deviceSecret"
           :content="deviceInfo?.deviceSecret"
           placement="top"
           :popper-style="{ 'max-width': '400px' }"
@@ -47,6 +49,7 @@
       <el-descriptions-item label="设备描述" width="35%">
         <el-tooltip
           effect="light"
+          :disabled="!deviceInfo?.deviceDesc"
           :content="deviceInfo?.deviceDesc"
           placement="top"
           :popper-style="{ 'max-width': '400px' }"
