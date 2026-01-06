@@ -83,7 +83,7 @@
                     <Warning />
                   </el-icon>
                 </el-tooltip>
-                <el-icon class="check-icon" @click.stop="finishEditing">
+                <el-icon class="check-icon" @click.stop="handleCheckClick">
                   <Check />
                 </el-icon>
                 <el-icon class="cancel-icon" @click.stop="cancelEditing">
@@ -270,15 +270,13 @@ const localRules = ref<AlarmRule[]>([]);
 const allRuleItems = ref<AlarmRuleItem[]>([]);
 const activeRuleIndex = ref(-1);
 const editingIndex = ref(-1);
-const ruleInputRefs = ref<any[]>([]);
 
 // ==================== 树形组件 ====================
 const treeRef = ref<InstanceType<typeof ElTree>>();
 const showCheckedOnly = ref(false);
 const checkedLeafIds = ref<Set<string>>(new Set());
 const alarmTreeData = ref<TreeData[]>([]);
-const isHandlingCancel = ref(false);
-
+let blurTimer: NodeJS.Timeout | null = null;
 const treeProps = {
   label: "name",
   children: "children",
@@ -345,7 +343,6 @@ const activeRuleTime = computed({
     }
   },
 });
-
 // 验证所有规则是否都有接收方式
 const validateRules = () => {
   const invalidRules: string[] = [];
@@ -425,32 +422,25 @@ const startEditing = async (index: number) => {
     }
   }, 50);
 };
-
-const handleInputBlur = (event: FocusEvent) => {
-  // 检查点击的目标是否是图标按钮
-  const relatedTarget = event.relatedTarget as HTMLElement;
-  const isClickingIcon = relatedTarget?.closest(".check-icon, .cancel-icon, .warn-icon");
-
-  // 如果点击的是图标，不触发失焦处理
-  if (isClickingIcon) {
-    return;
+const handleInputBlur = () => {
+  if (blurTimer) {
+    clearTimeout(blurTimer);
+    blurTimer = null;
   }
-
-  // 检查是否点击了弹窗按钮
-  const isClickingDialogButton = relatedTarget?.closest(".el-button, .el-message-box");
-  if (isClickingDialogButton) {
-    // 如果点击的是弹窗按钮，不触发失焦验证
-    return;
-  }
-
-  // 延迟处理失焦
-  setTimeout(() => {
+  blurTimer = setTimeout(() => {
     if (editingIndex.value >= 0) {
       finishEditing();
     }
-  }, 100);
+    blurTimer = null;
+  }, 200); // 设置稍长一点的延迟
 };
-
+const handleCheckClick = () => {
+  if (blurTimer) {
+    clearTimeout(blurTimer);
+    blurTimer = null;
+  }
+  finishEditing();
+};
 const finishEditing = async (): Promise<boolean> => {
   if (editingIndex.value < 0) return false;
 
@@ -593,10 +583,11 @@ const handleCopyRule = (rule: AlarmRule) => {
       ruleId: newRule.id,
     }));
   allRuleItems.value.push(...copiedItems);
-  activeRuleIndex.value = localRules.value.length - 1;
-  nextTick(() => {
-    startEditing(localRules.value.length - 1);
-  });
+  const newIndex = localRules.value.length - 1;
+  activeRuleIndex.value = newIndex;
+  setTimeout(() => {
+    startEditing(newIndex);
+  }, 200);
 };
 
 const handleDeleteRule = (index: number) => {
@@ -802,8 +793,6 @@ const resetDialogState = () => {
   editingIndex.value = -1;
   activeRuleIndex.value = -1;
   showCheckedOnly.value = false;
-  ruleInputRefs.value = [];
-  isHandlingCancel.value = false;
 };
 // ==================== 监听器 ====================
 watch(activeRuleIndex, async (newIndex, oldIndex) => {
@@ -840,6 +829,10 @@ watch(showCheckedOnly, async (val) => {
 // ==================== 生命周期 ====================
 onUnmounted(() => {
   // 清理
+  if (blurTimer) {
+    clearTimeout(blurTimer);
+    blurTimer = null;
+  }
   localRules.value = [];
   allRuleItems.value = [];
   alarmTreeData.value = [];
@@ -859,7 +852,6 @@ defineExpose({ open });
 }
 
 .left-panel {
-  // background: var(--el-fill-color-light);
   display: flex;
   flex-direction: column;
   width: 280px;
