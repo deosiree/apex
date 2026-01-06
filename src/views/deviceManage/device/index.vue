@@ -86,6 +86,8 @@
                 collapse-tags
                 collapse-tags-tooltip
                 placeholder="请选择设备状态"
+                @change="fetchData"
+                @clear="fetchData"
               >
                 <el-option
                   v-for="(item, i) in DEVICE_STATUS_CONFIG"
@@ -103,6 +105,7 @@
               style="width: 330px"
               clearable
               @keyup.enter="fetchData"
+              @clear="fetchData"
             />
           </div>
           <div class="action-buttons">

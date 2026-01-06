@@ -9,7 +9,7 @@
             <div class="search-fields">
               <el-input
                 v-model="queryParams.userName"
-                placeholder="请输入用户名称"
+                placeholder="请输入用户名"
                 clearable
                 class="search-select"
                 maxlength="20"
@@ -20,6 +20,8 @@
                 placeholder="请选择角色"
                 clearable
                 class="search-select"
+                @change="handleQuery"
+                @clear="handleQuery"
               >
                 <el-option
                   v-for="item in roleOptions"
@@ -33,6 +35,8 @@
                 placeholder="请选择状态"
                 clearable
                 class="search-select"
+                @change="handleQuery"
+                @clear="handleQuery"
               >
                 <el-option label="正常" :value="1" />
                 <el-option label="禁用" :value="0" />

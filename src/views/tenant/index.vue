@@ -15,6 +15,7 @@
               class="search-input mr-12px"
               maxlength="20"
               @keyup.enter="handleQuery"
+              @clear="handleQuery"
             />
             <el-button type="primary" plain icon="search" size="small" @click="handleQuery">
               搜索
