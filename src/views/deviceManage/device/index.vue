@@ -205,7 +205,6 @@
           stripe
           :border="true"
           class="data-table__content deviceManage"
-          :tooltip-options="{ effect: 'light' }"
           style="max-height: 100%"
           @selection-change="handleSelectionChange"
         >

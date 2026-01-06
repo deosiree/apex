@@ -70,6 +70,7 @@
           :border="true"
           style="max-height: 100%"
           class="data-table__content w-full"
+          :tooltip-options="{ popperClass: 'custom-tooltip-max-width' }"
           @selection-change="handleSelectionChange"
           @select="handleSelect"
           @select-all="handleSelectAll"
