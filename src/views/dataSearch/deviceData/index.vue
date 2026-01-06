@@ -1,6 +1,6 @@
 <template>
   <div class="data-search">
-    <el-card shadow="hover" style="width: 100%; height: 100%">
+    <el-card shadow="hover" class="h-full w-full">
       <div class="table-manage-container app-container">
         <!-- 搜索条件区域 -->
         <SearchFilter
@@ -197,20 +197,65 @@ import type {
   TablePagination,
 } from "./types";
 
+// ==================== 常量定义 ====================
+/** 模板类型：关系数据库 */
+const TEMPLATE_TYPE_RDB = 1;
+/** 模板类型：时序数据库 */
+const TEMPLATE_TYPE_TSDB = 2;
+/** 模板类型：缓存库 */
+const TEMPLATE_TYPE_CDB = 3;
+
+/** Redis 数据类型 */
+const REDIS_TYPES = {
+  STRING: "string",
+  LIST: "list",
+  SET: "set",
+  ZSET: "zset",
+  HASH: "hash",
+} as const;
+
+/** 防双击点击间隔时间（毫秒） */
+const CLICK_INTERVAL = 300;
+/** 表格高度计算时的偏移量（像素） */
+const TABLE_HEIGHT_OFFSET = 160;
+/** 表格最小高度（像素） */
+const TABLE_MIN_HEIGHT = 500;
+/** 列宽计算的最小宽度（像素） */
+const COLUMN_MIN_WIDTH = 135;
+/** 列数阈值：超过此数量使用自适应宽度，否则平均分配 */
+const COLUMN_COUNT_THRESHOLD = 4;
+/** 默认分页大小 */
+const DEFAULT_PAGE_SIZE = 30;
+/** 租户列表分页大小 */
+const TENANT_PAGE_SIZE = 200;
+/** 设备列表分页大小 */
+const DEVICE_PAGE_SIZE = 10000;
+
+// ==================== 响应式数据 ====================
+/** 当前选中的树节点 */
 const selectedNode = ref<TreeNode | null>(null);
+/** 当前激活的标签页列表 */
 const activeTabs = ref<TabItem[]>([]);
+/** 当前激活的标签页ID */
 const activeTabId = ref("");
 
-// 单文档展示的Redis类型数据（string、list、set、zset、hash）
+/** 单文档展示的Redis类型数据（string、list、set、zset、hash） */
 const currentRedisData = ref<TabItem | null>(null);
 
-// 搜索条件相关
+// ==================== 搜索条件相关 ====================
+/** 选中的租户ID */
 const selectedTenant = ref<string | number | undefined>();
+/** 选中的设备ID */
 const selectedDevice = ref<string | number | undefined>();
-const selectedProject = ref<string | undefined>(); // 选中的项目名称
-const selectedTemplateInfo = ref<{ type: number; name: string } | undefined>(); // 存储完整的模板信息（包含 name 和 type）
+/** 选中的项目名称 */
+const selectedProject = ref<string | undefined>();
+/** 存储完整的模板信息（包含 name 和 type） */
+const selectedTemplateInfo = ref<{ type: number; name: string } | undefined>();
 
-// 计算属性：从 selectedTemplateInfo 中获取模板名称，用于绑定到选择器
+/**
+ * 计算属性：从 selectedTemplateInfo 中获取模板名称，用于绑定到选择器
+ * 当设置模板名称时，会自动从 templateOptions 中查找对应的模板信息并更新 selectedTemplateInfo
+ */
 const selectedTemplate = computed({
   get: () => selectedTemplateInfo.value?.name,
   set: (value: string | undefined) => {
@@ -228,10 +273,15 @@ const selectedTemplate = computed({
     }
   },
 });
-// 项目模板映射：key 是项目名称，value 是模板信息对象数组（包含 name 和 type）
+
+/** 项目模板映射：key 是项目名称，value 是模板信息对象数组（包含 name 和 type） */
 const projectTemplateMap = ref<Record<string, Array<{ name: string; type: number }>>>({});
 
-// 初始化当天时间范围（当天 00:00:00 到当前时间）
+// ==================== 时间范围相关 ====================
+/**
+ * 获取当天时间范围（当天 00:00:00 到当前时间）
+ * @returns [开始时间, 结束时间]
+ */
 const getTodayDateRange = (): [Date, Date] => {
   const today = new Date();
   const start = new Date(today);
@@ -240,7 +290,10 @@ const getTodayDateRange = (): [Date, Date] => {
   return [start, end];
 };
 
-// 初始化时间范围并设置对应的 startTime 和 endTime
+/**
+ * 初始化时间范围并设置对应的 startTime 和 endTime
+ * @returns 包含 dateRange、startTime、endTime 的对象
+ */
 const initDateRange = () => {
   const todayRange = getTodayDateRange();
   const start = new Date(todayRange[0]).toISOString();
@@ -253,30 +306,63 @@ const initDateRange = () => {
 };
 
 const initialDateRange = initDateRange();
+/** 日期时间范围选择器的值 */
 const dateRange = ref<any>(initialDateRange.dateRange);
+/** 开始时间（ISO 8601 格式） */
 const startTime = ref<string>(initialDateRange.startTime);
+/** 结束时间（ISO 8601 格式） */
 const endTime = ref<string>(initialDateRange.endTime);
 
-// 选择器选项数据
+// ==================== 选择器选项数据 ====================
+/** 租户选项列表 */
 const tenantOptions = ref<Array<{ label: string; value: string | number }>>([]);
+/** 设备选项列表 */
 const deviceOptions = ref<Array<{ label: string; value: string | number }>>([]);
-//项目信息
+/** 项目选项列表 */
 const projectsOptions = ref<Array<{ label: string; value: string | number }>>([]);
+/** 模板选项列表（包含类型信息） */
 const templateOptions = ref<Array<{ label: string; value: string; type: number; name: string }>>(
   []
 );
 
-// 获取库类型名称
+// ==================== 工具函数 ====================
+/**
+ * 获取库类型名称
+ * @param type 模板类型（1: 关系库, 2: 时序库, 3: 缓存库）
+ * @returns 类型名称
+ */
 function getTemplateTypeName(type: number): string {
   const typeMap: Record<number, string> = {
-    1: "关系库",
-    2: "时序库",
-    3: "缓存库",
+    [TEMPLATE_TYPE_RDB]: "关系库",
+    [TEMPLATE_TYPE_TSDB]: "时序库",
+    [TEMPLATE_TYPE_CDB]: "缓存库",
   };
   return typeMap[type] || "未知类型";
 }
 
-// 清空项目和模板相关状态
+/**
+ * 判断是否为 Redis 类型节点
+ * @param typeName 节点类型名称
+ * @returns 是否为 Redis 类型
+ */
+function isRedisType(typeName: string | undefined): boolean {
+  if (!typeName) return false;
+  return Object.values(REDIS_TYPES).includes(typeName as any);
+}
+
+/**
+ * 判断是否为表节点
+ * @param type 节点类型
+ * @returns 是否为表节点
+ */
+function isTableNode(type: string | undefined): boolean {
+  return type === "表";
+}
+
+/**
+ * 清空项目和模板相关状态
+ * @param clearAll 是否清空所有状态（包括选项列表和映射）
+ */
 function clearProjectAndTemplateState(clearAll: boolean = false) {
   if (clearAll) {
     // 清空所有状态（包括选项列表和映射）
@@ -289,10 +375,45 @@ function clearProjectAndTemplateState(clearAll: boolean = false) {
   templateOptions.value = [];
 }
 
-// 加载租户选项
+/**
+ * 清理所有 tab 相关的数据（提取公共逻辑，避免重复代码）
+ * @param tabIds 要清理的 tab ID 数组
+ */
+function cleanupAllTabData(tabIds: string[]) {
+  tabIds.forEach((tabId) => {
+    // 清理基础数据
+    delete openTableDataMap.value[tabId];
+    delete openTablePagination.value[tabId];
+    delete openTableSelection.value[tabId];
+    delete openTableSelectedRows.value[tabId];
+    delete isSelecting.value[tabId];
+    delete currentEditingCell.value[tabId];
+    delete queryEditingCell.value[tabId];
+    delete querySelectedRows.value[tabId];
+
+    // 清理编辑相关的原始值
+    Object.keys(editingOriginalValue.value).forEach((key) => {
+      if (key.startsWith(`${tabId}-`)) {
+        delete editingOriginalValue.value[key];
+      }
+    });
+
+    // 清理查询编辑状态
+    Object.keys(queryEditingOriginalValue.value).forEach((key) => {
+      if (key.startsWith(`${tabId}-`)) {
+        delete queryEditingOriginalValue.value[key];
+      }
+    });
+  });
+}
+
+// ==================== API 调用函数 ====================
+/**
+ * 加载租户选项列表
+ */
 async function loadTenantOptions() {
   try {
-    const res = await TenantAPI.getPage({ page: 1, pageSize: 200 });
+    const res = await TenantAPI.getPage({ page: 1, pageSize: TENANT_PAGE_SIZE });
     if (res?.result) {
       tenantOptions.value = res.result.map((item) => ({
         label: item.tenantName || "",
@@ -304,7 +425,10 @@ async function loadTenantOptions() {
   }
 }
 
-// 加载设备选项
+/**
+ * 根据租户ID加载设备选项列表
+ * @param tenantId 租户ID
+ */
 async function loadDeviceOptions(tenantId?: string | number) {
   if (!tenantId) {
     deviceOptions.value = [];
@@ -313,7 +437,7 @@ async function loadDeviceOptions(tenantId?: string | number) {
   try {
     const res = await DeviceAPI.get({
       page: 1,
-      pageSize: 10000,
+      pageSize: DEVICE_PAGE_SIZE,
       productId: 0,
       status: [],
       tenantId: Number(tenantId),
@@ -418,7 +542,10 @@ function handleProjectChange(value: string | undefined) {
   }
 }
 
-// 模板选择变化
+/**
+ * 模板选择变化处理
+ * @param value 选中的模板名称
+ */
 function handleTemplateChange(value: string | undefined) {
   // 使用计算属性的 setter 来更新 selectedTemplateInfo
   selectedTemplate.value = value;
@@ -429,53 +556,34 @@ function handleTemplateChange(value: string | undefined) {
   activeTabId.value = "";
   currentRedisData.value = null;
 
-  // 清理所有 tab 相关的数据
-  allTabIds.forEach((tabId) => {
-    delete openTableDataMap.value[tabId];
-    delete openTablePagination.value[tabId];
-    delete openTableSelection.value[tabId];
-    delete openTableSelectedRows.value[tabId];
-    delete isSelecting.value[tabId];
-    delete currentEditingCell.value[tabId];
-    delete queryEditingCell.value[tabId];
-    delete querySelectedRows.value[tabId];
+  // 清理所有 tab 相关的数据（使用提取的公共函数）
+  cleanupAllTabData(allTabIds);
 
-    // 清理编辑相关的原始值
-    Object.keys(editingOriginalValue.value).forEach((key) => {
-      if (key.startsWith(`${tabId}-`)) {
-        delete editingOriginalValue.value[key];
-      }
-    });
-
-    // 清理查询编辑状态
-    Object.keys(queryEditingOriginalValue.value).forEach((key) => {
-      if (key.startsWith(`${tabId}-`)) {
-        delete queryEditingOriginalValue.value[key];
-      }
-    });
-  });
-
-  // 如果不是 type 2，清空时间范围
-  if (selectedTemplateInfo.value && selectedTemplateInfo.value.type !== 2) {
-    dateRange.value = null;
-    startTime.value = "";
-    endTime.value = "";
-  } else if (!selectedTemplateInfo.value) {
+  // 根据模板类型处理时间范围
+  if (!selectedTemplateInfo.value) {
     // 没有选择模板时，保持默认的当天时间范围
     const todayRange = getTodayDateRange();
     dateRange.value = todayRange;
     handleDateRangeChange(todayRange);
-  } else if (selectedTemplateInfo.value.type === 2) {
+  } else if (selectedTemplateInfo.value.type === TEMPLATE_TYPE_TSDB) {
     // 如果是时序数据库且没有时间范围，设置默认的当天时间范围
     if (!dateRange.value) {
       const todayRange = getTodayDateRange();
       dateRange.value = todayRange;
       handleDateRangeChange(todayRange);
     }
+  } else {
+    // 非时序数据库，清空时间范围
+    dateRange.value = null;
+    startTime.value = "";
+    endTime.value = "";
   }
 }
 
-// 时间范围变化处理
+/**
+ * 时间范围变化处理
+ * @param value 日期时间范围数组 [开始时间, 结束时间]
+ */
 function handleDateRangeChange(value: any) {
   if (value && Array.isArray(value) && value.length === 2) {
     // 将时间转换为 ISO 8601 格式
@@ -488,8 +596,15 @@ function handleDateRangeChange(value: any) {
     endTime.value = "";
   }
 }
-// 存表头
+
+// ==================== 表格数据相关 ====================
+/** 表头字段映射：key 是表ID，value 是对应的字段数组 */
 const openTableHeaderMap = ref<Record<string, any[]>>({});
+
+/**
+ * 执行搜索操作
+ * 验证搜索条件，获取设备树数据，并自动打开第一个表节点
+ */
 async function handleSearch() {
   // 验证必填项
   if (!selectedTenant.value) {
@@ -514,40 +629,21 @@ async function handleSearch() {
   activeTabs.value = [];
   activeTabId.value = "";
 
-  // 清理所有 tab 相关的数据
-  allTabIds.forEach((tabId) => {
-    delete openTableDataMap.value[tabId];
-    delete openTablePagination.value[tabId];
-    delete openTableSelection.value[tabId];
-    delete openTableSelectedRows.value[tabId];
-    delete isSelecting.value[tabId];
-    delete currentEditingCell.value[tabId];
-    delete queryEditingCell.value[tabId];
-    delete querySelectedRows.value[tabId];
+  // 清理所有 tab 相关的数据（使用提取的公共函数）
+  cleanupAllTabData(allTabIds);
 
-    // 清理编辑相关的原始值
-    Object.keys(editingOriginalValue.value).forEach((key) => {
-      if (key.startsWith(`${tabId}-`)) {
-        delete editingOriginalValue.value[key];
-      }
-    });
-
-    // 清理查询编辑状态
-    Object.keys(queryEditingOriginalValue.value).forEach((key) => {
-      if (key.startsWith(`${tabId}-`)) {
-        delete queryEditingOriginalValue.value[key];
-      }
-    });
-  });
-
+  // 获取设备树数据
   const tree = await DeviceAPI.getDeviceTreeByTemplateNameAndDeviceId({
     deviceId: String(selectedDevice.value),
     templateName: selectedTemplateInfo.value?.name || "",
     projectName: selectedProject.value || "",
   });
-  //tree.fieldsMap 存的是当前表的字段map
-  //tree.fieldsMap 是一个对象，遍历这个对象，key是id ,value 取fields openTableHeaderMap
+
+  // 存储树数据
   treeData.value[0] = tree;
+
+  // 解析并存储表头字段映射
+  // tree.fieldsMap 存的是当前表的字段map，key是表ID，value包含fields数组
   if (tree && (tree as any).fieldsMap) {
     Object.entries((tree as any).fieldsMap).forEach(([key, value]: [string, any]) => {
       if (value && value.fields && Array.isArray(value.fields)) {
@@ -556,17 +652,21 @@ async function handleSearch() {
     });
   }
 
-  //默认点击第0张表，也就是fieldsMap 第一个对象，不让右边表格直接是空 相当于执行handleNodeClick第1张表
-
-  //缓存库要重新组织树结构
-  if (selectedTemplateInfo.value.type === 3) {
+  // 缓存库需要重新组织树结构（将 keyInfos 转换为树节点）
+  if (selectedTemplateInfo.value.type === TEMPLATE_TYPE_CDB) {
     const treeHuancun = await DeviceAPI.getCdbData({
       deviceId: String(selectedDevice.value),
       data_id: String(treeData.value[0].id),
     });
 
-    // 递归处理节点，将节点的 keyInfos 转换为树节点并合并到 children 中
-    // 返回处理后的节点数组（如果节点 name 为空，则跳过该节点，但保留其子节点）
+    /**
+     * 递归处理节点，将节点的 keyInfos 转换为树节点并合并到 children 中
+     * 如果节点 name 为空，则跳过该节点，但保留其子节点（提升子节点到父级）
+     * @param node 当前节点
+     * @param parentId 父节点ID
+     * @param index 节点索引
+     * @returns 处理后的节点数组
+     */
     const processNode = (node: any, parentId: string, index: number = 0): TreeNode[] => {
       const nodeName = node.name || "";
       const children = node.children || [];
@@ -642,83 +742,89 @@ async function handleSearch() {
     }
   }
 
-  // 默认点击第1个子节点的表，不让右边表格直接是空
+  // 默认自动打开第一个表节点，避免右侧表格为空
   await nextTick(() => {
-    // 递归查找第一个表节点
-    const findFirstTableNode = (nodes: TreeNode[]): TreeNode | null => {
-      for (const node of nodes) {
-        // 如果当前节点是表节点，直接返回
-        if (
-          node.type === "表" ||
-          node.type === "list" ||
-          node.type === "set" ||
-          node.type === "zset" ||
-          node.type === "hash" ||
-          node.type === "string"
-        ) {
-          return node;
-        }
-        // 如果有子节点，递归查找
-        if (node.children && node.children.length > 0) {
-          const found = findFirstTableNode(node.children);
-          if (found) {
-            return found;
-          }
-        }
-      }
-      return null;
-    };
-
-    // 从 treeData 中查找第一个表节点
-    if (treeData.value && treeData.value.length > 0) {
-      const firstTableNode = findFirstTableNode(treeData.value);
-      if (firstTableNode) {
-        // 自动点击第一个表节点
-        handleNodeClick(firstTableNode);
-      }
+    const firstTableNode = findFirstTableOrRedisNode(treeData.value);
+    if (firstTableNode) {
+      // 自动点击第一个表节点
+      handleNodeClick(firstTableNode);
     }
   });
 }
-// 树形数据
+
+/**
+ * 递归查找第一个表节点或 Redis 类型节点
+ * @param nodes 树节点数组
+ * @returns 找到的第一个表节点或 Redis 节点，未找到返回 null
+ */
+function findFirstTableOrRedisNode(nodes: TreeNode[]): TreeNode | null {
+  for (const node of nodes) {
+    // 如果当前节点是表节点或 Redis 类型节点，直接返回
+    if (isTableNode(node.type) || isRedisType(node.typeName)) {
+      return node;
+    }
+    // 如果有子节点，递归查找
+    if (node.children && node.children.length > 0) {
+      const found = findFirstTableOrRedisNode(node.children);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+// ==================== 树形数据 ====================
+/** 树形数据 */
 const treeData = ref<TreeNode[]>([]);
 
-// 打开表的数据映射 key 是左边树的id,value 是对应的表格头的描述
+// ==================== 表格数据相关 ====================
+/** 打开表的数据映射：key 是左边树的id，value 是对应的表格数据数组 */
 const openTableDataMap = ref<Record<string, any[]>>({});
-
+/** 打开表的分页信息映射：key 是表ID，value 是分页信息 */
 const openTablePagination = ref<Record<string, TablePagination>>({});
-
-// 表格最大高度
-const tableMaxHeight = ref<number>(500);
-
+/** 表格最大高度（像素） */
+const tableMaxHeight = ref<number>(TABLE_MIN_HEIGHT);
+/** 表头 DOM 引用映射：key 是 tab ID，value 是表头元素 */
 const headerRefs = ref<Record<string, HTMLElement>>({});
+/** 表体 DOM 引用映射：key 是 tab ID，value 是表体元素 */
 const bodyRefs = ref<Record<string, HTMLElement>>({});
 
-// 打开表的选中行索引（每个 tab 对应选中的行索引数组）
+// ==================== 表格选择与编辑相关 ====================
+/** 打开表的选中行索引（每个 tab 对应选中的行索引数组） */
 const openTableSelectedRows = ref<Record<string, number[]>>({});
-
-// 打开表的选择状态（每个tab的选择范围）
+/** 打开表的选择状态（每个tab的选择范围） */
 const openTableSelection = ref<Record<string, SelectionRange | null>>({});
+/** 是否正在选择（每个 tab 的选择状态） */
 const isSelecting = ref<Record<string, boolean>>({});
+/** 当前正在编辑的单元格（每个 tab 的编辑状态） */
 const currentEditingCell = ref<Record<string, { rowIndex: number; colKey: string } | null>>({});
+/** 编辑前的原始值（用于撤销编辑） */
 const editingOriginalValue = ref<Record<string, any>>({});
-// 查询结果表格编辑状态
+/** 查询结果表格编辑状态 */
 const queryEditingCell = ref<Record<string, { rowIndex: number; colKey: string } | null>>({});
+/** 查询结果表格编辑前的原始值 */
 const queryEditingOriginalValue = ref<Record<string, any>>({});
-// 查询结果表格选中的行（每个 tab 对应选中的行数组）
+/** 查询结果表格选中的行（每个 tab 对应选中的行数组） */
 const querySelectedRows = ref<Record<string, any[]>>({});
 
-// 行信息弹窗相关
+// ==================== 弹窗相关 ====================
+/** 行信息弹窗是否可见 */
 const rowInfoDialogVisible = ref(false);
+/** 当前行数据 */
 const currentRowData = ref<Record<string, any>>({});
-const currentRowPrimaryKeys = ref<Set<string>>(new Set()); // 存储主键字段名
+/** 存储主键字段名集合 */
+const currentRowPrimaryKeys = ref<Set<string>>(new Set());
 
-// 表头信息弹窗相关
+/** 表头信息弹窗是否可见 */
 const headerInfoDialogVisible = ref(false);
+/** 当前表头数据 */
 const currentHeaderData = ref<Record<string, any>>({});
 
-// 数据查看弹窗相关
+/** 数据查看弹窗是否可见 */
 const dataViewDialogVisible = ref(false);
+/** 数据查看弹窗类型 */
 const dataViewDialogType = ref<"tsdb" | "redis">("tsdb");
+/** 时序数据库查看参数 */
 const dataViewTsdbParams = ref<
   | {
       dataId: string;
@@ -730,6 +836,7 @@ const dataViewTsdbParams = ref<
     }
   | undefined
 >(undefined);
+/** Redis 数据查看参数 */
 const dataViewRedisParams = ref<
   | {
       dataId: string;
@@ -742,7 +849,8 @@ const dataViewRedisParams = ref<
   | undefined
 >(undefined);
 
-// 右键菜单
+// ==================== 右键菜单 ====================
+/** 右键菜单状态 */
 const contextMenu = reactive({
   visible: false,
   x: 0,
@@ -750,13 +858,19 @@ const contextMenu = reactive({
   node: null as TreeNode | null,
 });
 
-// 树形组件属性
+// ==================== 树形组件配置 ====================
+/** 树形组件属性配置 */
 const treeProps = {
   children: "children",
   label: "name",
 };
-// 获取节点图标
+/**
+ * 获取树节点图标
+ * @param data 节点数据
+ * @returns 图标名称
+ */
 const getNodeIcon = (data: any) => {
+  // 优先检查特殊标记
   if (data?.isKey && data?.isKey === true) {
     return "table-key";
   }
@@ -766,7 +880,7 @@ const getNodeIcon = (data: any) => {
   if (data?.isTag && data?.isTag === true) {
     return "tagName";
   }
-  // keyInfo 节点根据 typeName 显示图标
+  // 根据节点类型显示图标
   const iconMap: Record<string, string> = {
     表: "table",
     数据库: "tenant-bind-source",
@@ -775,28 +889,30 @@ const getNodeIcon = (data: any) => {
     缓存数据库: "redis",
     关系数据库: "postgres",
     时序数据库: "influxdb",
-    string: "common-s-filled",
-    zset: "common-z-filled",
-    set: "common-e-filled",
-    list: "common-l-filled",
-    hash: "common-h-filled",
+    [REDIS_TYPES.STRING]: "common-s-filled",
+    [REDIS_TYPES.ZSET]: "common-z-filled",
+    [REDIS_TYPES.SET]: "common-e-filled",
+    [REDIS_TYPES.LIST]: "common-l-filled",
+    [REDIS_TYPES.HASH]: "common-h-filled",
   };
   return iconMap[data.type] || "directory";
 };
 
-// 树节点过滤方法
+/**
+ * 树节点过滤方法（支持多字段模糊匹配）
+ * @param value 搜索关键词
+ * @param data 节点数据
+ * @returns 是否匹配
+ */
 const filterNode = (value: string, data: any) => {
   if (!value) return true;
   const keyword = value.toLowerCase().trim();
   if (!keyword) return true;
 
-  // 搜索节点名称
+  // 搜索节点名称、keyName（Redis 类型的 key）、描述、别名
   const nodeName = (data.name || "").toLowerCase();
-  // 搜索 keyName（Redis 类型的 key）
   const keyName = (data.keyName || "").toLowerCase();
-  // 搜索描述
   const description = (data.description || "").toLowerCase();
-  // 搜索别名
   const alias = (data.alias || "").toLowerCase();
 
   // 模糊匹配：只要任一字段包含关键词就显示
@@ -808,8 +924,17 @@ const filterNode = (value: string, data: any) => {
   );
 };
 
-// 加载表格数据
-async function loadTableData(data: TreeNode, page: number = 1, pageSize: number = 30) {
+/**
+ * 加载表格数据
+ * @param data 树节点数据
+ * @param page 页码（从1开始）
+ * @param pageSize 每页大小
+ */
+async function loadTableData(
+  data: TreeNode,
+  page: number = 1,
+  pageSize: number = DEFAULT_PAGE_SIZE
+) {
   if (!selectedTemplateInfo.value || !selectedDevice.value) {
     showNotification("请先选择设备和模板", { type: "warning" });
     return;
@@ -830,7 +955,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
     openTablePagination.value[data.id].limit = pageSize;
   }
 
-  // 根据页码决定是否返回总数：page >= 2 时传 false，其他情况传 true
+  // 根据页码决定是否返回总数：page >= 2 时传 false，其他情况传 true（优化性能）
   const returnTotal = page < 2;
 
   // 基础请求参数（所有接口共有）
@@ -844,10 +969,10 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
   try {
     let response: any;
     switch (templateType) {
-      case 1: // 关系数据库
+      case TEMPLATE_TYPE_RDB: // 关系数据库
         response = await DeviceAPI.getRdbData(baseParams);
         break;
-      case 2: // 时序数据库
+      case TEMPLATE_TYPE_TSDB: // 时序数据库
         if (!startTime.value || !endTime.value) {
           showNotification("时序数据库需要选择时间范围", { type: "warning" });
           return;
@@ -858,7 +983,7 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
           end_time: endTime.value,
         });
         break;
-      case 3: // 缓存库
+      case TEMPLATE_TYPE_CDB: // 缓存库
         response = await DeviceAPI.getCdbData(baseParams);
         break;
       default:
@@ -908,7 +1033,11 @@ async function loadTableData(data: TreeNode, page: number = 1, pageSize: number 
   }
 }
 
-// 处理分页变化
+/**
+ * 处理分页变化
+ * @param tabId 标签页ID
+ * @param pagination 分页信息（包含 page 和 limit）
+ */
 function handlePaginationChange(tabId: string, pagination: { page: number; limit: number }) {
   const tab = activeTabs.value.find((t) => t.id === tabId);
   if (!tab) return;
@@ -919,17 +1048,25 @@ function handlePaginationChange(tabId: string, pagination: { page: number; limit
   loadTableData(node, pagination.page, pagination.limit);
 }
 
-// 处理树节点点击 - 现在只选中节点，不自动打开tab
-// 防双击：记录上次点击的时间和节点
+// ==================== 防双击逻辑 ====================
+/** 上次点击的时间戳 */
 let lastClickTime = 0;
+/** 上次点击的节点ID */
 let lastClickNodeId: string | null = null;
-const CLICK_INTERVAL = 300; // 300ms 内的重复点击视为双击，忽略
 
+/**
+ * 处理树节点点击事件
+ * 根据节点类型执行不同的操作：
+ * - Redis string 类型：打开单文档展示界面
+ * - Redis list/set/zset/hash 类型：打开列表编辑界面
+ * - 表节点：打开表格界面
+ * @param data 树节点数据
+ */
 const handleNodeClick = async (data: TreeNode) => {
   const now = Date.now();
   const timeSinceLastClick = now - lastClickTime;
 
-  // 如果是短时间内点击同一个节点，忽略这次点击
+  // 防双击：如果是短时间内点击同一个节点，忽略这次点击
   if (timeSinceLastClick < CLICK_INTERVAL && lastClickNodeId === data.id) {
     return;
   }
@@ -938,36 +1075,43 @@ const handleNodeClick = async (data: TreeNode) => {
   lastClickNodeId = data.id;
 
   selectedNode.value = data;
-  //表格的数据根据selectedTemplateInfo.type 从接口请求，1代表关系数据库(读deviceApi.getRdbData) 2代表时序数据库，3代表缓存库
-  //右边打开类似于处理redis的string 右边是string界面
-  if (data.typeName === "string" && data.keyName) {
+
+  // 处理 Redis string 类型：打开单文档展示界面
+  if (data.typeName === REDIS_TYPES.STRING && data.keyName) {
     await handleOpenString(data);
     return;
   }
-  //重新点击树节点要是有开始时间和结束时间要重新设置为默认值
+
+  // 重新点击树节点时，如果有开始时间和结束时间，重新设置为默认值
   if (selectedTemplateInfo.value) {
     const todayRange = getTodayDateRange();
     dateRange.value = todayRange;
     handleDateRangeChange(todayRange);
   }
-  // 处理其他Redis类型（list、set、zset、hash）
+
+  // 处理其他 Redis 类型（list、set、zset、hash）：打开列表编辑界面
   if (
-    (data.typeName === "list" ||
-      data.typeName === "set" ||
-      data.typeName === "zset" ||
-      data.typeName === "hash") &&
+    (data.typeName === REDIS_TYPES.LIST ||
+      data.typeName === REDIS_TYPES.SET ||
+      data.typeName === REDIS_TYPES.ZSET ||
+      data.typeName === REDIS_TYPES.HASH) &&
     data.keyName
   ) {
     await handleOpenListType(data);
     return;
   }
+
   // 点击其他类型节点时，清除单文档展示数据
   currentRedisData.value = null;
-  //点击节点默认打开表
+  // 点击节点默认打开表
   await handleOpenTable(data);
 };
 
-// 处理树节点右键菜单
+/**
+ * 处理树节点右键菜单
+ * @param event 鼠标事件
+ * @param data 树节点数据
+ */
 const handleTreeNodeContextMenu = (event: MouseEvent, data: TreeNode) => {
   if (data.type !== "table") return;
 
@@ -976,7 +1120,7 @@ const handleTreeNodeContextMenu = (event: MouseEvent, data: TreeNode) => {
   contextMenu.y = event.clientY;
   contextMenu.node = data;
 
-  // 点击其他地方关闭菜单
+  // 点击其他地方关闭菜单（使用 setTimeout 确保事件处理顺序正确）
   const closeMenu = () => {
     contextMenu.visible = false;
     document.removeEventListener("click", closeMenu);
@@ -986,11 +1130,15 @@ const handleTreeNodeContextMenu = (event: MouseEvent, data: TreeNode) => {
   }, 0);
 };
 
-// 打开string编辑界面（单文档展示）
+/**
+ * 打开 Redis string 类型编辑界面（单文档展示）
+ * @param data 树节点数据
+ */
 const handleOpenString = async (data: TreeNode) => {
-  if (!data || data.typeName !== "string" || !data.keyName) return;
+  if (!data || data.typeName !== REDIS_TYPES.STRING || !data.keyName) return;
   contextMenu.visible = false;
-  // 获取string的值
+
+  // 获取 string 的值和 TTL
   let stringValue = "";
   let ttl = "";
   try {
@@ -1006,11 +1154,12 @@ const handleOpenString = async (data: TreeNode) => {
   } catch (error) {
     console.error("获取string值失败:", error);
   }
+
   // 设置单文档展示数据
   currentRedisData.value = {
     id: data.id,
     name: data.keyName || data.name,
-    type: data.typeName || "string",
+    type: data.typeName || REDIS_TYPES.STRING,
     tabType: "string",
     stringKey: data.keyName,
     stringValue,
@@ -1019,14 +1168,17 @@ const handleOpenString = async (data: TreeNode) => {
   };
 };
 
-// 打开list/set/zset/hash类型编辑界面
+/**
+ * 打开 list/set/zset/hash 类型编辑界面
+ * @param data 树节点数据
+ */
 const handleOpenListType = async (data: TreeNode) => {
   if (
     !data ||
-    (data.typeName !== "list" &&
-      data.typeName !== "set" &&
-      data.typeName !== "zset" &&
-      data.typeName !== "hash") ||
+    (data.typeName !== REDIS_TYPES.LIST &&
+      data.typeName !== REDIS_TYPES.SET &&
+      data.typeName !== REDIS_TYPES.ZSET &&
+      data.typeName !== REDIS_TYPES.HASH) ||
     !data.keyName
   ) {
     return;
@@ -1048,7 +1200,7 @@ const handleOpenListType = async (data: TreeNode) => {
 
       // 根据不同类型处理数据
       switch (data.typeName) {
-        case "zset":
+        case REDIS_TYPES.ZSET:
           // zset: { zsetValue: { items: [{ member, score }] } }
           if (valueData.zsetValue?.items) {
             listItems = valueData.zsetValue.items.map((item: any, index: number) => ({
@@ -1058,7 +1210,7 @@ const handleOpenListType = async (data: TreeNode) => {
             }));
           }
           break;
-        case "hash":
+        case REDIS_TYPES.HASH:
           // hash: { hashValue: { kv: { field:0, field:1, ... } } }
           if (valueData.hashValue?.kv) {
             const kv = valueData.hashValue.kv;
@@ -1069,7 +1221,7 @@ const handleOpenListType = async (data: TreeNode) => {
             }));
           }
           break;
-        case "list":
+        case REDIS_TYPES.LIST:
           if (valueData.listValue.values && Array.isArray(valueData.listValue.values)) {
             listItems = valueData.listValue.values.map((value: any, index: number) => ({
               id: `list_${index}`,
@@ -1077,7 +1229,7 @@ const handleOpenListType = async (data: TreeNode) => {
             }));
           }
           break;
-        case "set":
+        case REDIS_TYPES.SET:
           if (valueData.setValue.members && Array.isArray(valueData.setValue.members)) {
             listItems = valueData.setValue.members.map((member: any, index: number) => ({
               id: `set_${index}`,
@@ -1105,17 +1257,19 @@ const handleOpenListType = async (data: TreeNode) => {
   }
 };
 
-// 打开表
+/**
+ * 打开表（创建新的 tab 并加载表格数据）
+ * @param data 树节点数据
+ */
 const handleOpenTable = async (data: TreeNode) => {
-  if (!data || data.type !== "表") return;
+  if (!data || !isTableNode(data.type)) return;
   contextMenu.visible = false;
-
   // 先关闭所有已存在的tab（每次只打开一个）
   activeTabs.value.forEach((tab) => {
     cleanupTabData(tab.id);
   });
   activeTabs.value = [];
-
+  currentRedisData.value = null;
   // 创建新的打开表tab
   const newTab: TabItem = {
     id: data.id,
@@ -1123,20 +1277,21 @@ const handleOpenTable = async (data: TreeNode) => {
     type: data.type,
     tabType: "open",
   };
-
   activeTabs.value.push(newTab);
   activeTabId.value = newTab.id;
-
-  // 加载表格数据
-  if (selectedTemplateInfo.value && selectedTemplateInfo.value.type !== 2) {
+  // 加载表格数据（时序数据库需要先选择时间范围，所以不自动加载）
+  if (selectedTemplateInfo.value && selectedTemplateInfo.value.type !== TEMPLATE_TYPE_TSDB) {
     await loadTableData(data);
   }
 };
 
-// 处理表格页面内的搜索（历史库专用）
+/**
+ * 处理表格页面内的搜索（时序数据库专用）
+ * @param tab 标签页数据
+ */
 const handleTableSearch = async (tab: TabItem) => {
-  // 验证是否为历史库（时序数据库）
-  if (!selectedTemplateInfo.value || selectedTemplateInfo.value.type !== 2) {
+  // 验证是否为时序数据库
+  if (!selectedTemplateInfo.value || selectedTemplateInfo.value.type !== TEMPLATE_TYPE_TSDB) {
     return;
   }
 
@@ -1157,7 +1312,10 @@ const handleTableSearch = async (tab: TabItem) => {
   await loadTableData(node);
 };
 
-// 复制key值
+/**
+ * 复制 Redis key 值到剪贴板
+ * @param tab 标签页数据
+ */
 const handleCopyKey = (tab: TabItem) => {
   if (!tab.stringKey) {
     showNotification("没有可复制的内容", { type: "warning" });
@@ -1173,7 +1331,10 @@ const handleCopyKey = (tab: TabItem) => {
     });
 };
 
-// 复制value值
+/**
+ * 复制 Redis value 值到剪贴板
+ * @param tab 标签页数据
+ */
 const handleCopyValue = (tab: TabItem) => {
   if (!tab.stringValue) {
     showNotification("没有可复制的内容", { type: "warning" });
@@ -1189,22 +1350,24 @@ const handleCopyValue = (tab: TabItem) => {
     });
 };
 
-// 刷新Redis数据（重新加载当前节点数据）
+/**
+ * 刷新 Redis 数据（重新加载当前节点数据）
+ */
 const handleRefreshRedisData = async () => {
-  console.log("刷新Redis数据", currentRedisData.value, selectedNode.value);
   if (!currentRedisData.value || !selectedNode.value) {
     return;
   }
-
   // 重置防双击逻辑，允许立即刷新
   lastClickTime = 0;
   lastClickNodeId = null;
-
   // 重新调用 handleNodeClick，效果和点击左边树节点一样
   await handleNodeClick(selectedNode.value);
 };
 
-// 清理tab相关数据
+/**
+ * 清理单个 tab 相关的数据
+ * @param tabId 标签页ID
+ */
 const cleanupTabData = (tabId: string) => {
   delete openTableDataMap.value[tabId];
   delete openTablePagination.value[tabId];
@@ -1228,40 +1391,34 @@ const cleanupTabData = (tabId: string) => {
   });
 };
 
-// 处理tab移除
+/**
+ * 处理 tab 移除事件
+ * @param tabId 要移除的标签页ID
+ */
 const handleTabRemove = (tabId: string) => {
   const index = activeTabs.value.findIndex((tab) => tab.id === tabId);
   if (index > -1) {
     activeTabs.value.splice(index, 1);
     cleanupTabData(tabId);
 
+    // 如果移除的是当前激活的 tab，切换到第一个 tab
     if (activeTabId.value === tabId) {
       activeTabId.value = activeTabs.value.length > 0 ? activeTabs.value[0].id : "";
     }
   }
 };
 
-// 处理tab点击
+/**
+ * 处理 tab 点击事件
+ * @param tab tab 对象（包含 paneName 属性）
+ */
 const handleTabClick = (tab: any) => {
   activeTabId.value = tab.paneName;
 
   // 根据tab找到对应的树节点并设置为选中状态
   const currentTab = activeTabs.value.find((t) => t.id === tab.paneName);
   if (currentTab) {
-    // 根据nodeId找到对应的树节点
-    const findNodeById = (nodes: TreeNode[], nodeId: string): TreeNode | null => {
-      for (const node of nodes) {
-        if (node.id === nodeId) {
-          return node;
-        }
-        if (node.children) {
-          const found = findNodeById(node.children, nodeId);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-
+    // 使用已定义的 findNodeById 函数查找节点
     const targetNode = findNodeById(treeData.value, currentTab.id);
     if (targetNode) {
       selectedNode.value = targetNode;
@@ -1269,26 +1426,38 @@ const handleTabClick = (tab: any) => {
   }
 };
 
-// ===== 表节点内联操作（重命名 / 删除） =====
+// ==================== 显示相关函数 ====================
+/**
+ * 获取树节点的显示名称
+ * keyInfo 节点优先使用 keyName，有描述的节点会显示描述
+ * @param node 树节点数据
+ * @returns 显示名称
+ */
 const getDisplayName = (node: TreeNode) => {
   // keyInfo 节点优先使用 keyName
   if (node?.type === "keyInfo" && node?.keyName) {
     return node.keyName;
   }
   const name = (node?.name || "").trim();
-  //有描述的加上括号展示设备描述，没有就只展示名字
+  // 有描述的加上括号展示设备描述，没有就只展示名字
   if (node.description) {
     return `${name} (${node.description})`;
   }
   return name;
 };
 
-// 获取打开表数据
+/**
+ * 获取打开表的数据
+ * @param tabId 标签页ID
+ * @returns 表格数据数组
+ */
 const getTableOpenData = (tabId: string) => {
   return openTableDataMap.value[tabId] || [];
 };
 
-// 计算表格最大高度（统一计算，根据屏幕自适应）
+/**
+ * 计算表格最大高度（统一计算，根据屏幕自适应）
+ */
 const calculateTableHeight = () => {
   // 查找当前激活的 tab 容器
   const tabContainer = document.querySelector(".tab-container");
@@ -1296,11 +1465,15 @@ const calculateTableHeight = () => {
     // 元素不存在时（如初始化时还没有 tab），使用默认值
     return;
   }
-  const maxHeight = tabContainer.getBoundingClientRect().height - 160;
-  tableMaxHeight.value = Math.max(maxHeight, 500);
+  const maxHeight = tabContainer.getBoundingClientRect().height - TABLE_HEIGHT_OFFSET;
+  tableMaxHeight.value = Math.max(maxHeight, TABLE_MIN_HEIGHT);
 };
 
-// 设置表头引用
+/**
+ * 设置表头 DOM 引用
+ * @param el 表头元素
+ * @param tabId 标签页ID
+ */
 const setHeaderRef = (el: HTMLElement | null, tabId: string) => {
   if (el) {
     headerRefs.value[tabId] = el;
@@ -1309,7 +1482,11 @@ const setHeaderRef = (el: HTMLElement | null, tabId: string) => {
   }
 };
 
-// 设置表体引用
+/**
+ * 设置表体 DOM 引用
+ * @param el 表体元素
+ * @param tabId 标签页ID
+ */
 const setBodyRef = (el: HTMLElement | null, tabId: string) => {
   if (el) {
     bodyRefs.value[tabId] = el;
@@ -1322,7 +1499,11 @@ const setBodyRef = (el: HTMLElement | null, tabId: string) => {
   }
 };
 
-// 处理自定义表格滚动，同步表头和表体
+/**
+ * 处理自定义表格滚动，同步表头和表体的水平滚动
+ * @param event 滚动事件
+ * @param tabId 标签页ID
+ */
 const handleCustomTableScroll = (event: Event, tabId: string) => {
   const bodyWrapper = event.target as HTMLElement;
   const scrollLeft = bodyWrapper.scrollLeft;
@@ -1334,7 +1515,13 @@ const handleCustomTableScroll = (event: Event, tabId: string) => {
   }
 };
 
-// 确保表头和表体宽度一致，并且每列宽度对齐（原生表格）
+/**
+ * 确保表头和表体宽度一致，并且每列宽度对齐（原生表格）
+ * 根据列数采用不同的布局策略：
+ * - 列数 > COLUMN_COUNT_THRESHOLD：使用自适应宽度，允许横向滚动
+ * - 列数 <= COLUMN_COUNT_THRESHOLD：平均分配列宽，内容可换行
+ * @param tabId 标签页ID
+ */
 const syncCustomTableWidth = (tabId: string) => {
   nextTick(() => {
     const headerWrapper = headerRefs.value[tabId];
@@ -1353,8 +1540,8 @@ const syncCustomTableWidth = (tabId: string) => {
           // 获取表体容器的实际可用宽度（不包括滚动条）
           const bodyClientWidth = bodyWrapper.clientWidth;
 
-          if (columnCount > 4) {
-            // 列数大于4列，使用原有算法：计算每列的最大宽度
+          if (columnCount > COLUMN_COUNT_THRESHOLD) {
+            // 列数大于阈值，使用自适应算法：计算每列的最大宽度
             const columnWidths: number[] = [];
 
             headerCells.forEach((headerCell, index) => {
@@ -1363,8 +1550,8 @@ const syncCustomTableWidth = (tabId: string) => {
                 // 获取实际渲染宽度
                 const headerWidth = headerCell.getBoundingClientRect().width;
                 const bodyWidth = bodyCell.getBoundingClientRect().width;
-                // 使用较大的宽度，确保内容完整显示
-                const maxWidth = Math.max(headerWidth, bodyWidth, 135); // 最小宽度
+                // 使用较大的宽度，确保内容完整显示（最小宽度为 COLUMN_MIN_WIDTH）
+                const maxWidth = Math.max(headerWidth, bodyWidth, COLUMN_MIN_WIDTH);
                 columnWidths.push(maxWidth);
               }
             });
@@ -1448,7 +1635,9 @@ const syncCustomTableWidth = (tabId: string) => {
     }
   });
 };
-// 监听窗口大小变化，重新计算表格高度和同步表头表体宽度
+/**
+ * 监听窗口大小变化，重新计算表格高度和同步表头表体宽度
+ */
 const handleResize = () => {
   calculateTableHeight();
   // 重新同步所有活动 tab 的表头和表体宽度
@@ -1459,7 +1648,11 @@ const handleResize = () => {
   });
 };
 
-// 获取表格列配置
+/**
+ * 获取表格列配置
+ * @param tabId 标签页ID
+ * @returns 列配置数组
+ */
 const getExcelColumns = (tabId: string) => {
   const tab = activeTabs.value.find((t) => t.id === tabId);
   if (!tab) return [];
@@ -1493,7 +1686,12 @@ const getExcelColumns = (tabId: string) => {
   });
 };
 
-// 递归查找节点
+/**
+ * 递归查找节点
+ * @param nodes 树节点数组
+ * @param nodeId 要查找的节点ID
+ * @returns 找到的节点，未找到返回 null
+ */
 const findNodeById = (nodes: TreeNode[], nodeId: string): TreeNode | null => {
   for (const node of nodes) {
     if (node.id === nodeId) return node;
@@ -1505,7 +1703,11 @@ const findNodeById = (nodes: TreeNode[], nodeId: string): TreeNode | null => {
   return null;
 };
 
-// 获取单元格在表格中的位置（行和列索引）
+/**
+ * 获取单元格在表格中的位置（行和列索引）
+ * @param event 鼠标事件
+ * @returns 单元格位置（行和列索引），未找到返回 null
+ */
 const getCellPosition = (event: MouseEvent): { row: number; col: number } | null => {
   const target = event.target as HTMLElement;
   const cellContent = target.closest(".cell-content");
@@ -1520,7 +1722,11 @@ const getCellPosition = (event: MouseEvent): { row: number; col: number } | null
   return { row: rowIndex, col: colIndex };
 };
 
-// 处理表格鼠标按下
+/**
+ * 处理表格鼠标按下事件（开始选择）
+ * @param event 鼠标事件
+ * @param tabId 标签页ID
+ */
 const handleTableMouseDown = (event: MouseEvent, tabId: string) => {
   const pos = getCellPosition(event);
   if (!pos) return;
@@ -1534,7 +1740,11 @@ const handleTableMouseDown = (event: MouseEvent, tabId: string) => {
   };
 };
 
-// 处理表格鼠标移动
+/**
+ * 处理表格鼠标移动事件（更新选择范围）
+ * @param event 鼠标事件
+ * @param tabId 标签页ID
+ */
 const handleTableMouseMove = (event: MouseEvent, tabId: string) => {
   if (!isSelecting.value[tabId]) return;
 
@@ -1545,7 +1755,11 @@ const handleTableMouseMove = (event: MouseEvent, tabId: string) => {
   openTableSelection.value[tabId].endCol = pos.col;
 };
 
-// 处理表格鼠标释放
+/**
+ * 处理表格鼠标释放事件（完成选择）
+ * @param event 鼠标事件
+ * @param tabId 标签页ID
+ */
 const handleTableMouseUp = (event: MouseEvent, tabId: string) => {
   if (!isSelecting.value[tabId]) return;
   isSelecting.value[tabId] = false;
@@ -1567,12 +1781,21 @@ const handleTableMouseUp = (event: MouseEvent, tabId: string) => {
   openTableSelectedRows.value[tabId] = selectedRows;
 };
 
-// 处理表格鼠标离开
+/**
+ * 处理表格鼠标离开事件（取消选择）
+ * @param tabId 标签页ID
+ */
 const handleTableMouseLeave = (tabId: string) => {
   isSelecting.value[tabId] = false;
 };
 
-// 判断单元格是否被选中
+/**
+ * 判断单元格是否被选中
+ * @param tabId 标签页ID
+ * @param rowIndex 行索引
+ * @param colIndex 列索引
+ * @returns 是否被选中
+ */
 const isCellSelected = (tabId: string, rowIndex: number, colIndex: number): boolean => {
   const selection = openTableSelection.value[tabId];
   if (!selection) return false;
@@ -1586,15 +1809,25 @@ const isCellSelected = (tabId: string, rowIndex: number, colIndex: number): bool
   return rowIndex >= minRow && rowIndex <= maxRow && colIndex >= minCol && colIndex <= maxCol;
 };
 
-// 判断行是否被选中
+/**
+ * 判断行是否被选中
+ * @param tabId 标签页ID
+ * @param rowIndex 行索引
+ * @returns 是否被选中
+ */
 const isRowSelected = (tabId: string, rowIndex: number): boolean => {
   const selectedRows = openTableSelectedRows.value[tabId] || [];
   return selectedRows.includes(rowIndex);
 };
 
-// 处理单元格单击编辑（打开表）
+/**
+ * 处理单元格单击编辑（打开表）
+ * @param scope 作用域对象（包含 row 和 $index）
+ * @param tabId 标签页ID
+ * @param colKey 列键名
+ */
 const handleCellClick = async (scope: any, tabId: string, colKey: string) => {
-  // 保存原始值
+  // 保存原始值（用于撤销编辑）
   const key = `${tabId}-${scope.$index}-${colKey}`;
   editingOriginalValue.value[key] = scope.row[colKey];
 
@@ -1617,7 +1850,13 @@ const handleCellClick = async (scope: any, tabId: string, colKey: string) => {
     }
   }
 };
-// 处理表格行双击事件
+
+/**
+ * 处理表格行双击事件（打开行信息弹窗）
+ * @param row 行数据
+ * @param tabId 标签页ID
+ * @param tableType 表格类型（open: 打开表, query: 查询结果表）
+ */
 const handleRowDoubleClick = (row: any, tabId: string, tableType: "open" | "query") => {
   // 获取列信息以便更好地展示
   let columns: any[] = [];
@@ -1656,11 +1895,16 @@ const handleRowDoubleClick = (row: any, tabId: string, tableType: "open" | "quer
   rowInfoDialogVisible.value = true;
 };
 
-// 处理查看实时数据
+/**
+ * 处理查看实时数据（缓存库）
+ * @param row 行数据
+ * @param rowIndex 行索引
+ * @param column 列信息
+ */
 const handleViewRealtimeData = (row: any, rowIndex: number, column: any) => {
-  // 获取 dataId（从 tab 的 id 或相关数据中获取）
+  // 获取 dataId（从列信息中获取）
   const dataId = column?.cdbDataId;
-  // 缓存库
+  // 设置弹窗类型为 Redis
   dataViewDialogType.value = "redis";
   dataViewRedisParams.value = {
     dataId,
@@ -1674,7 +1918,13 @@ const handleViewRealtimeData = (row: any, rowIndex: number, column: any) => {
   dataViewDialogVisible.value = true;
 };
 
-// 处理查看历史数据
+/**
+ * 处理查看历史数据（时序数据库）
+ * @param row 行数据
+ * @param rowIndex 行索引
+ * @param column 列信息
+ * @param tabId 标签页ID
+ */
 const handleViewHistoryData = (row: any, rowIndex: number, column: any, tabId: string) => {
   console.log("查看历史数据，行数据：", row, "列信息：", column, "tabId：", tabId);
   // 获取 dataId
@@ -1703,7 +1953,12 @@ const handleViewHistoryData = (row: any, rowIndex: number, column: any, tabId: s
   dataViewDialogVisible.value = true;
 };
 
-// 处理表头双击事件
+/**
+ * 处理表头双击事件（打开表头信息弹窗）
+ * @param column 列信息
+ * @param tabId 标签页ID
+ * @param tableType 表格类型（open: 打开表, query: 查询结果表）
+ */
 const handleHeaderDoubleClick = (column: any, tabId: string, tableType: "open" | "query") => {
   const headerData: Record<string, any> = {
     name: column.name || "-",
@@ -1754,7 +2009,11 @@ const handleHeaderDoubleClick = (column: any, tabId: string, tableType: "open" |
   headerInfoDialogVisible.value = true;
 };
 
-// 获取表名显示（别名不存在时不显示括号）
+/**
+ * 获取表名显示（别名不存在时不显示括号）
+ * @param tab 标签页数据（包含 name 和 alias）
+ * @returns 显示的表名
+ */
 const getTableDisplayName = (tab: { name?: string; alias?: string }) => {
   if (!tab.alias || tab.alias.trim() === "") {
     return tab.name || "";
@@ -1762,13 +2021,20 @@ const getTableDisplayName = (tab: { name?: string; alias?: string }) => {
   return `${tab.name}(${tab.alias})`;
 };
 
-// 监听 tab 切换，重新计算高度
+// ==================== 生命周期钩子 ====================
+/**
+ * 监听 tab 切换，重新计算表格高度
+ */
 watch(
   () => activeTabId.value,
   () => {
     calculateTableHeight();
   }
 );
+
+/**
+ * 组件挂载时的初始化操作
+ */
 onMounted(async () => {
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
@@ -1779,12 +2045,17 @@ onMounted(async () => {
     handleDateRangeChange(todayRange);
   });
 
+  // 加载租户选项
   await loadTenantOptions();
   // 初始计算表格高度（使用 nextTick 确保 DOM 已渲染）
   await nextTick(() => {
     calculateTableHeight();
   });
 });
+
+/**
+ * 组件卸载时的清理操作
+ */
 onUnmounted(() => {
   window.removeEventListener("resize", handleResize);
 });

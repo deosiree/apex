@@ -11,6 +11,7 @@
             clearable
             class="mr-12px"
             @keyup.enter.prevent="handleQuery"
+            @clear="handleQuery"
           />
           <el-button icon="search" size="small" plain type="primary" @click="handleQuery">
             搜索

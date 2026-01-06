@@ -14,6 +14,7 @@
                 clearable
                 class="search-select"
                 @keyup.enter="handleQuery"
+                @clear="handleQuery"
               />
               <!-- 告警等级下拉框 -->
               <el-select
@@ -24,6 +25,8 @@
                 placeholder="请选择告警等级"
                 clearable
                 class="search-select"
+                @change="handleQuery"
+                @clear="handleQuery"
               >
                 <el-option
                   v-for="item in alarmLevels"

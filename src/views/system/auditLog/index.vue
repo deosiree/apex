@@ -14,6 +14,8 @@
                 placeholder="请选择审计事件"
                 clearable
                 class="search-select"
+                @change="handleQuery"
+                @clear="handleQuery"
               >
                 <el-option
                   v-for="item in eventOptions"
@@ -31,6 +33,8 @@
                 placeholder="请选择审计级别"
                 clearable
                 class="search-select"
+                @change="handleQuery"
+                @clear="handleQuery"
               >
                 <el-option
                   v-for="item in levelOptions"
@@ -46,6 +50,8 @@
                 range-separator="至"
                 start-placeholder="开始时间"
                 end-placeholder="结束时间"
+                @change="handleQuery"
+                @clear="handleQuery"
               />
               <!-- 关键字输入框 -->
               <el-input
@@ -55,6 +61,7 @@
                 clearable
                 class="search-select"
                 @keyup.enter="handleQuery"
+                @clear="handleQuery"
               />
             </div>
             <!-- 搜索和重置按钮 -->
