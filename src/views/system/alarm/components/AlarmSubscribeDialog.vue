@@ -69,10 +69,20 @@
                   size="small"
                   maxlength="64"
                   show-word-limit
+                  :class="{ 'is-error': isDuplicateName(rule.ruleName, index) }"
                   @blur="handleInputBlur"
                   @keyup.enter="finishEditing"
                   @keydown.esc.stop.prevent="cancelEditing"
                 />
+                <el-tooltip
+                  v-if="isDuplicateName(rule.ruleName, index)"
+                  content="规则名称已存在"
+                  placement="top"
+                >
+                  <el-icon class="warn-icon">
+                    <Warning />
+                  </el-icon>
+                </el-tooltip>
                 <el-icon class="check-icon" @click.stop="finishEditing">
                   <Check />
                 </el-icon>
@@ -267,6 +277,7 @@ const treeRef = ref<InstanceType<typeof ElTree>>();
 const showCheckedOnly = ref(false);
 const checkedLeafIds = ref<Set<string>>(new Set());
 const alarmTreeData = ref<TreeData[]>([]);
+const isHandlingCancel = ref(false);
 
 const treeProps = {
   label: "name",
@@ -405,18 +416,34 @@ const startEditing = async (index: number) => {
   editingIndex.value = index;
   activeRuleIndex.value = index;
   await nextTick();
-  const inputRef = ruleInputRefs.value[index];
-  if (inputRef?.$el) {
-    const inputEl = inputRef.$el.querySelector("input");
+  setTimeout(() => {
+    const inputEl = document.querySelector(
+      `.rule-item:nth-child(${index + 1}) input`
+    ) as HTMLInputElement;
     if (inputEl) {
       inputEl.focus();
-      // inputEl.select();
     }
-  }
+  }, 50);
 };
 
-const handleInputBlur = () => {
-  // 延迟处理，避免与点击图标冲突
+const handleInputBlur = (event: FocusEvent) => {
+  // 检查点击的目标是否是图标按钮
+  const relatedTarget = event.relatedTarget as HTMLElement;
+  const isClickingIcon = relatedTarget?.closest(".check-icon, .cancel-icon, .warn-icon");
+
+  // 如果点击的是图标，不触发失焦处理
+  if (isClickingIcon) {
+    return;
+  }
+
+  // 检查是否点击了弹窗按钮
+  const isClickingDialogButton = relatedTarget?.closest(".el-button, .el-message-box");
+  if (isClickingDialogButton) {
+    // 如果点击的是弹窗按钮，不触发失焦验证
+    return;
+  }
+
+  // 延迟处理失焦
   setTimeout(() => {
     if (editingIndex.value >= 0) {
       finishEditing();
@@ -424,28 +451,47 @@ const handleInputBlur = () => {
   }, 100);
 };
 
-const finishEditing = async () => {
-  if (editingIndex.value < 0) return;
+const finishEditing = async (): Promise<boolean> => {
+  if (editingIndex.value < 0) return false;
+
   const rule = localRules.value[editingIndex.value];
   const newName = rule.ruleName?.trim();
+
+  // 非空验证
   if (!newName) {
     showNotification("规则名称不能为空", { title: "提示", type: "warning" });
-    rule.ruleName = rule.originalName || `规则${editingIndex.value + 1}`;
+    // 恢复原始名称
+    if (rule.originalName) {
+      rule.ruleName = rule.originalName;
+    }
     editingIndex.value = -1;
-    return;
+    return false;
   }
-  // 检查名称重复
-  const duplicate = localRules.value.some(
+
+  // 如果没有修改名称，直接退出编辑
+  if (newName === rule.originalName) {
+    delete rule.originalName;
+    editingIndex.value = -1;
+    return true;
+  }
+
+  // 检查名称重复（排除自身）
+  const duplicateIndex = localRules.value.findIndex(
     (r, idx) => idx !== editingIndex.value && r.ruleName === newName
   );
-  if (duplicate) {
-    showNotification("规则名称已存在，请使用其他名称", { title: "提示", type: "warning" });
-    await startEditing(editingIndex.value);
-    return;
+
+  if (duplicateIndex >= 0) {
+    showNotification(`规则名称"${newName}"已存在，请使用其他名称`, {
+      title: "提示",
+      type: "warning",
+      duration: 3000,
+    });
+    return false;
   }
   rule.ruleName = newName;
   delete rule.originalName;
   editingIndex.value = -1;
+  return true;
 };
 
 const cancelEditing = () => {
@@ -459,7 +505,23 @@ const cancelEditing = () => {
 };
 
 // ==================== 规则操作 ====================
+const isDuplicateName = (name: string, currentIndex: number): boolean => {
+  if (!name?.trim()) return false;
+  return localRules.value.some((r, idx) => idx !== currentIndex && r.ruleName === name.trim());
+};
 const handleAddRule = () => {
+  // 如果有正在编辑的规则，先完成或取消编辑
+  if (editingIndex.value >= 0) {
+    const rule = localRules.value[editingIndex.value];
+    const newName = rule.ruleName?.trim();
+    if (!newName || isDuplicateName(newName, editingIndex.value)) {
+      // 如果名称无效，取消编辑
+      cancelEditing();
+    } else {
+      // 完成编辑
+      finishEditing();
+    }
+  }
   const channels = {} as Record<string, boolean>;
   Object.values(ALARM_RECEIVER_TYPE).forEach((k) => {
     channels[k] = false;
@@ -469,23 +531,34 @@ const handleAddRule = () => {
   const tenantId = sourceData.value.tenantId;
   const receiverName =
     receiverType === RECEIVER_TYPE.USER ? sourceData.value.userName : sourceData.value.roleName;
+  // 生成唯一名称
+  const baseName = "新规则";
+  let ruleName = baseName;
+  let count = 1;
+  // 查找不重复的名称
+  const existingNames = new Set(localRules.value.map((r) => r.ruleName));
+  while (existingNames.has(ruleName)) {
+    ruleName = `${baseName}${++count}`;
+  }
   const newRule: AlarmRule = {
     id: Date.now(),
-    ruleName: `新规则${localRules.value.length + 1}`,
+    ruleName,
     channels,
     startTime: "00:00:00",
     endTime: "23:59:59",
-    originalName: `新规则${localRules.value.length + 1}`,
+    originalName: ruleName,
     receiverType: getReceiverTypeCode(receiverType),
     receiverId,
     receiverName,
     tenantId,
   };
+  showCheckedOnly.value = false;
   localRules.value.push(newRule);
   activeRuleIndex.value = localRules.value.length - 1;
-  nextTick(() => {
+  // 延迟进入编辑状态
+  setTimeout(() => {
     startEditing(localRules.value.length - 1);
-  });
+  }, 50);
 };
 
 const handleCopyRule = (rule: AlarmRule) => {
@@ -556,7 +629,7 @@ const handleTreeCheckChange = (data: TreeData) => {
         treeRef.value.setChecked(data.id, false, false);
       }
     });
-    return; // 直接返回，不执行后续逻辑
+    return;
   }
   if (!activeRule.value || !treeRef.value) return;
   const nodes = treeRef.value.getCheckedNodes(false, true) as TreeData[];
@@ -687,26 +760,17 @@ const handleConfirm = async () => {
 };
 
 const handleCancel = () => {
+  // 如果有正在编辑的规则，直接取消编辑
   if (editingIndex.value >= 0) {
-    ElMessageBox.confirm("当前有未保存的编辑内容，确定要取消吗？", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "继续编辑",
-      type: "warning",
-    })
-      .then(() => {
-        cancelEditing();
-        visible.value = false;
-      })
-      .catch(() => {
-        return;
-      });
-  } else {
-    visible.value = false;
+    cancelEditing();
   }
+  // 关闭对话框
+  visible.value = false;
 };
 
 // ==================== 打开对话框 ====================
 const open = async (type: RECEIVER_TYPE, data: SourceData) => {
+  resetDialogState();
   sourceType.value = type;
   sourceData.value = data;
   visible.value = true;
@@ -733,13 +797,29 @@ const open = async (type: RECEIVER_TYPE, data: SourceData) => {
     initLoading.value = false;
   }
 };
-
+// 重置函数
+const resetDialogState = () => {
+  editingIndex.value = -1;
+  activeRuleIndex.value = -1;
+  showCheckedOnly.value = false;
+  ruleInputRefs.value = [];
+  isHandlingCancel.value = false;
+};
 // ==================== 监听器 ====================
 watch(activeRuleIndex, async (newIndex, oldIndex) => {
   if (newIndex === oldIndex) return;
+  // 如果正在编辑，先尝试完成编辑，但如果存在重复名称，允许取消
   if (editingIndex.value >= 0 && editingIndex.value !== newIndex) {
-    await finishEditing();
+    const rule = localRules.value[editingIndex.value];
+    const newName = rule.ruleName?.trim();
+    // 如果名称为空或重复，取消编辑而不是强制完成
+    if (!newName || isDuplicateName(newName, editingIndex.value)) {
+      cancelEditing();
+    } else {
+      await finishEditing();
+    }
   }
+
   if (activeRule.value) {
     await nextTick();
     await syncTreeChecked();
@@ -828,19 +908,6 @@ defineExpose({ open });
   }
   &.editing {
     background: var(--el-color-primary-light-9);
-  }
-}
-
-.edit-box {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  :deep(.el-input) {
-    flex: 1;
-    .el-input__inner {
-      height: 28px;
-      line-height: 28px;
-    }
   }
 }
 
@@ -1011,5 +1078,30 @@ defineExpose({ open });
   :deep(.el-empty__description) {
     margin-top: 8px;
   }
+}
+.edit-box {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  :deep(.el-input) {
+    flex: 1;
+    &.is-error {
+      .el-input__wrapper {
+        box-shadow: 0 0 0 1px var(--el-color-error);
+        &:focus {
+          box-shadow: 0 0 0 1px var(--el-color-error);
+        }
+      }
+    }
+    .el-input__inner {
+      height: 28px;
+      line-height: 28px;
+    }
+  }
+}
+
+.warn-icon {
+  font-size: 16px;
+  color: var(--el-color-error);
 }
 </style>
