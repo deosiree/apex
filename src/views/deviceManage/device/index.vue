@@ -470,7 +470,10 @@ const deviceOverView = reactive({
 });
 const allocated = computed(() =>
   formatNumberWithSeparator(
-    deviceOverView.activated + deviceOverView.online + deviceOverView.offline
+    deviceOverView.activated +
+      deviceOverView.online +
+      deviceOverView.offline +
+      deviceOverView.disabled
   )
 );
 /**
