@@ -8,10 +8,10 @@
         clearable
         class="search-input mr-12px"
         size="small"
-        @keyup.enter.prevent="handleQuery"
+        @keyup.enter.prevent="fetchData"
       />
 
-      <el-button type="default" icon="search" size="small" @click="handleQuery">搜索</el-button>
+      <el-button type="default" icon="search" size="small" @click="fetchData">搜索</el-button>
       <el-button type="default" icon="plus" size="small" @click="handleOpenDialog()">
         新增
       </el-button>
@@ -162,18 +162,27 @@ const formData = reactive<UpgradeFormData>({
 // 获取数据
 const fetchData = async () => {
   loading.value = true;
-  const res = await OtaAPI.list(queryParams);
-  if (res.list && Array.isArray(res.list)) {
-    upgradePackageList.value = res.list;
+  try {
+    const res = await OtaAPI.list(queryParams);
+    upgradePackageList.value = Array.isArray(res.list) ? res.list : [];
+    total.value = Number(res.total) || 0;
+    const maxPage = Math.ceil(total.value / queryParams.pageSize);
+    // 如果总数大于 0 且当前请求的页码超过了最大可用页码
+    if (total.value > 0 && queryParams.page > maxPage) {
+      queryParams.page = 1; // 或者设置为 maxPage (跳到最后一页)
+      // 重新发起请求，获取有效页码的数据
+      await fetchData();
+      return; // 结束当前函数，防止重复执行后续逻辑
+    }
+    if (total.value === 0) {
+      queryParams.page = 1;
+    }
+  } catch {
+    upgradePackageList.value = [];
+    total.value = 0;
+  } finally {
     loading.value = false;
-    total.value = Number(res.total);
   }
-};
-
-// 查询（重置页码后获取数据）
-const handleQuery = () => {
-  queryParams.page = 1;
-  fetchData();
 };
 
 // 行复选框选中
@@ -234,7 +243,7 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
       showNotification("升级包创建成功", { type: "success" });
       dialog.visible = false;
       // 重新加载数据
-      handleQuery();
+      fetchData();
     }
   } catch {
     callback();
@@ -267,7 +276,7 @@ const handleAbandon = (id: number, status: boolean) => {
           enable: status,
         });
         showNotification(`${status ? "启用" : "废弃"}成功`, { type: "success" });
-        handleQuery();
+        fetchData();
       } catch {
         return;
       } finally {
@@ -295,7 +304,7 @@ const handleAbandon = (id: number, status: boolean) => {
 //         })
 //         .then(() => {
 //           showNotification("删除成功", { type: "success" });
-//           handleQuery();
+//           fetchData();
 //         })
 //         .finally(() => (loading.value = false));
 //     },
@@ -307,7 +316,7 @@ const handleAbandon = (id: number, status: boolean) => {
 
 onMounted(() => {
   queryParams.deviceTypeId = props.deviceType?.id;
-  handleQuery();
+  fetchData();
 });
 </script>
 

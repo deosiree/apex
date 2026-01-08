@@ -207,6 +207,7 @@
           class="data-table__content deviceManage"
           style="max-height: 100%"
           @selection-change="handleSelectionChange"
+          @sort-change="handleSortChange"
         >
           <!-- 动态渲染列 -->
           <template v-for="column in visibleColumns" :key="column.prop">
@@ -217,14 +218,15 @@
               :align="'center'"
             />
             <el-table-column
-              v-else-if="column.prop === 'deviceKey'"
-              :label="column.label"
-              prop="deviceKey"
-            />
-            <el-table-column
               v-else-if="column.prop === 'deviceName'"
               label="设备名称"
               prop="deviceName"
+              sortable="custom"
+            />
+            <el-table-column
+              v-else-if="column.prop === 'deviceKey'"
+              :label="column.label"
+              prop="deviceKey"
             />
             <el-table-column
               v-else-if="column.prop === 'machineCode'"
@@ -279,9 +281,6 @@
               :label="column.label"
               prop="deviceTypeName"
             >
-              <!-- :filters="deviceTypeNameFilters"
-              :filter-method="filterDeviceTypeName"
-              filter-placement="bottom-end" -->
               <template #default="{ row }">
                 {{ row.deviceTypeName + (row.version ? `（版本:${row.version}）` : "") }}
               </template>
@@ -295,7 +294,8 @@
               v-else-if="column.prop === 'status'"
               :label="column.label"
               prop="status"
-              width="100"
+              width="120"
+              sortable="custom"
             >
               <template #default="{ row }">
                 <el-tag
@@ -308,6 +308,13 @@
                 <el-tag v-else type="info" size="small">未知状态</el-tag>
               </template>
             </el-table-column>
+            <el-table-column
+              v-else-if="column.prop === 'createTime'"
+              :label="column.label"
+              prop="createTime"
+              sortable="custom"
+              width="160"
+            />
             <el-table-column
               v-else-if="column.prop === 'lastOnlineTime'"
               :label="column.label"
@@ -496,7 +503,17 @@ const queryParams = reactive<DevicePageQuery>({
   pageSize: 10,
   keyword: "",
   status: [],
+  sortKey: "",
+  sortOrder: "",
 });
+/**
+ * 2. 处理排序点击事件
+ */
+const handleSortChange = ({ prop, order }: { prop: string; order: string }) => {
+  queryParams.sortKey = order ? prop : "";
+  queryParams.sortOrder = order === "ascending" ? "asc" : "desc";
+  fetchData();
+};
 /**
  * 拉取设备列表与概览数据
  * - 根据 queryParams 组装查询条件
@@ -1063,22 +1080,6 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 };
 /************************** 双击表格中设备描述编辑功能 end ***************************/
-// 定义一个响应式变量来存储设备型号过滤器的选项
-// const deviceTypeNameFilters = ref<Array<{ text: string; value: string }>>([]);
-/**
- * 监听 deviceTypeList 变化，生成表格过滤器的选项
- */
-// watch(
-//   deviceTypeList,
-//   (newValue) => {
-//     const uniqueDescs = new Set(newValue.map((p) => p.deviceTypeName).filter(Boolean));
-//     deviceTypeNameFilters.value = Array.from(uniqueDescs).map((desc) => ({
-//       text: desc,
-//       value: desc,
-//     }));
-//   },
-//   { immediate: true }
-// );
 
 /**
  * 前端过滤方法：根据选择的设备型号描述 (deviceTypeName) 过滤表格数据
@@ -1087,10 +1088,7 @@ const handleKeydown = (event: KeyboardEvent) => {
  * @param row 当前行数据
  * @returns {boolean} 是否保留该行
  */
-// const filterDeviceTypeName = (value: string, row: DeviceForm) => {
-//   // 直接匹配行数据的设备型号描述是否等于选中的过滤器值
-//   return row.deviceTypeName === value;
-// };
+
 /**
  *
  * 将数字格式化为带有千分位分隔符的字符串
@@ -1117,6 +1115,7 @@ const tableColumns = ref([
   { prop: "deviceTypeName", label: "设备型号", visible: true },
   { prop: "tenantName", label: "租户名", visible: true },
   { prop: "status", label: "设备状态", visible: true },
+  { prop: "createTime", label: "创建时间", visible: true },
   { prop: "lastOnlineTime", label: "最后心跳时间", visible: false },
   { prop: "address", label: "地区", visible: false },
   { prop: "actions", label: "操作", required: true },

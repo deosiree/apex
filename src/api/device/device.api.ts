@@ -177,6 +177,8 @@ export interface DevicePageQuery extends PageQuery {
   // 设备状态
   status?: string[] | number[];
   tenantId?: number | string;
+  sortKey?: string;
+  sortOrder?: string;
 }
 export interface DeviceForm {
   deviceTypeId?: number | string;
