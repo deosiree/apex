@@ -277,7 +277,6 @@ const handleResourceSubmit = async (data: ResourceForm) => {
     await fetchData(); // 刷新数据
   } catch (error) {
     console.error("操作失败:", error);
-    ElMessage.error("操作失败");
   }
 };
 

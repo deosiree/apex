@@ -267,7 +267,6 @@ const handleDialogSubmit = async (data: ServiceItem) => {
     await fetchData();
   } catch (error) {
     console.error("操作失败:", error);
-    ElMessage.error("操作失败");
   }
 };
 

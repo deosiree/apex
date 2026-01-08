@@ -658,7 +658,6 @@ const handleSubmit = useDebounceFn(async () => {
     await fetchData();
   } catch (error) {
     console.error("提交用户失败:", error);
-    showNotification("操作失败，请重试", { type: "error" });
   } finally {
     loading.value = false;
   }
