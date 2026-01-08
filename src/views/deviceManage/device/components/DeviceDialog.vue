@@ -107,8 +107,14 @@ watch(
 
 const rules = reactive({
   deviceTypeId: requiredRule("请选择设备型号"),
-  deviceSecret: requiredRule("请输入设备密钥"),
-  machineCode: requiredRule("请输入机器码"),
+  deviceSecret: [
+    { required: true, message: "请输入设备密钥", trigger: "blur" },
+    { pattern: /^[a-zA-Z0-9]+$/, message: "设备密钥格式错误，仅支持字母和数字", trigger: "blur" },
+  ],
+  machineCode: [
+    { required: true, message: "请输入机器码", trigger: "blur" },
+    { pattern: /^[a-zA-Z0-9]+$/, message: "机器码格式错误，仅支持字母和数字", trigger: "blur" },
+  ],
   deviceName: requiredRule("请输入设备名称"),
 });
 
