@@ -690,7 +690,6 @@ const handleNodeClick = async (data: TreeNode) => {
     }
   } catch (error) {
     console.error("处理树节点点击事件失败:", error);
-    ElMessage.error("操作失败，请重试");
   }
 };
 
