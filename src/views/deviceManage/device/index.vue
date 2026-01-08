@@ -314,13 +314,23 @@
               prop="createTime"
               sortable="custom"
               width="160"
-            />
+            >
+              <template #default="{ row }">
+                <span v-if="row.createTime">{{ row.createTime }}</span>
+                <span v-else class="no-data-tag">-</span>
+              </template>
+            </el-table-column>
             <el-table-column
               v-else-if="column.prop === 'lastOnlineTime'"
               :label="column.label"
               prop="lastOnlineTime"
               width="160"
-            />
+            >
+              <template #default="{ row }">
+                <span v-if="row.lastOnlineTime">{{ row.lastOnlineTime }}</span>
+                <span v-else class="no-data-tag">-</span>
+              </template>
+            </el-table-column>
             <el-table-column v-else-if="column.prop === 'address'" label="地区" prop="address" />
             <el-table-column
               v-else-if="column.prop === 'actions'"
