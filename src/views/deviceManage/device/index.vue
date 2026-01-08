@@ -437,7 +437,8 @@ import TypeAPI from "@/api/device/type.api";
 import { downloadFile } from "@/utils/file";
 import ProjectAPI from "@/api/resource/project.api";
 import { showNotification } from "@/utils/notification";
-
+import { useFetchAll } from "@/composables/useFetchAll";
+const { fetchAll } = useFetchAll();
 defineOptions({
   name: "Device",
   inheritAttrs: false,
@@ -747,10 +748,7 @@ const handleMultiUnbind = async (devices: DeviceForm[], isMulti = false) => {
  */
 const fetchDeviceTypeList = async () => {
   try {
-    const res = await TypeAPI.list({
-      page: 1,
-    });
-    deviceTypeList.value = res.list;
+    deviceTypeList.value = await fetchAll(TypeAPI.list);
     // 获取设备型号列表后，加载所有设备型号的项目资源
     await loadAllDeviceTypeProjectResources();
   } catch {

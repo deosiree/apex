@@ -10,7 +10,13 @@
     @close="handleClose"
     @closed="handleClosed"
   >
-    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="120px">
+    <el-form
+      ref="formRef"
+      v-loading="isFetching"
+      :model="formData"
+      :rules="formRules"
+      label-width="120px"
+    >
       <el-form-item label="设备型号" prop="deviceTypeId">
         <el-select
           v-model="formData.deviceTypeId"
@@ -119,7 +125,13 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button size="small" @click="handleClose">取消</el-button>
-        <el-button type="primary" :loading="submitting" size="small" @click="handleSubmit">
+        <el-button
+          type="primary"
+          :disabled="isFetching"
+          :loading="submitting"
+          size="small"
+          @click="handleSubmit"
+        >
           确定
         </el-button>
       </div>
@@ -139,7 +151,7 @@ interface Props {
   title: string;
   editData?: any;
 }
-const { deviceTypeOptions, loadDeviceTypeOptions, versionOptions, getVersionList } =
+const { isFetching, deviceTypeOptions, loadDeviceTypeOptions, versionOptions, getVersionList } =
   useDeviceTypeData();
 // 定义组件事件
 interface Emits {
