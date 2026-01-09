@@ -45,6 +45,13 @@ spec:
         - containerPort: 80
           name: service
           protocol: TCP
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
         envFrom:
         - configMapRef:
             name: global-config
