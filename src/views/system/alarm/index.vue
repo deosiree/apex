@@ -75,7 +75,11 @@
           @select="handleSelect"
           @select-all="handleSelectAll"
         >
-          <el-table-column type="selection" width="50" />
+          <el-table-column
+            type="selection"
+            width="50"
+            :selectable="(row) => isRowSelectable(row)"
+          />
           <el-table-column prop="name" label="名称" />
           <el-table-column prop="code" label="编码" />
           <el-table-column prop="description" label="描述" show-overflow-tooltip />
@@ -115,8 +119,8 @@
               </el-button>
 
               <el-tooltip
-                :disabled="!(row.isGroup && row.children?.length > 0)"
-                content="请先删除该组下的所有告警项"
+                :disabled="!getDeleteDisableReason(row)"
+                :content="getDeleteDisableReason(row)"
                 placement="top"
               >
                 <span class="ml-12px">
@@ -125,7 +129,7 @@
                     type="danger"
                     size="small"
                     icon="delete"
-                    :disabled="row.isGroup && row.children?.length > 0"
+                    :disabled="!!getDeleteDisableReason(row)"
                     @click="handleDelete(row)"
                   >
                     删除
@@ -186,15 +190,25 @@ const tableRef = ref();
 const selectedRows = ref<any[]>([]);
 let isManualSelection = false; // 标记是否手动操作
 const handleSelect = (selection: any[], row: any) => {
+  // 如果行不可选，直接返回
+  if (!isRowSelectable(row)) {
+    // 强制取消选择
+    tableRef.value?.toggleRowSelection(row, false);
+    return;
+  }
   if (isManualSelection) return;
   isManualSelection = true;
   try {
-    // 判断当前行是 被勾选 还是 被取消勾选
     const isSelected = selection.some((item) => item.id === row.id);
+
     if (row.isGroup) {
-      // --- 场景：点击的是告警组 ---
+      // 只有没有隐藏子项的组才能操作
+      if (row.hiddenChildNum > 0) {
+        // 不应该走到这里，因为上面已经通过isRowSelectable拦截了
+        return;
+      }
+      // 原有逻辑...
       if (isSelected) {
-        // 勾选父组：添加父组和所有子项
         addToSelection(row);
         if (row.children && row.children.length > 0) {
           row.children.forEach((child: any) => {
@@ -202,7 +216,6 @@ const handleSelect = (selection: any[], row: any) => {
           });
         }
       } else {
-        // 取消父组：移除父组和所有子项
         removeFromSelection(row);
         if (row.children && row.children.length > 0) {
           row.children.forEach((child: any) => {
@@ -242,12 +255,18 @@ const handleSelectAll = (selection: any[]) => {
     if (isAllSelected) {
       // 全选：添加所有行
       selectedRows.value = [];
-      tableData.value.forEach((group: any) => {
-        addToSelection(group);
-        if (group.children && group.children.length > 0) {
-          group.children.forEach((child: any) => {
-            addToSelection(child);
-          });
+      selection.forEach((row) => {
+        if (row.isGroup && isRowSelectable(row)) {
+          // 对于告警组，需要添加组本身和所有可见的子项
+          addToSelection(row);
+          if (row.children && row.children.length > 0) {
+            row.children.forEach((child: any) => {
+              addToSelection(child);
+            });
+          }
+        } else if (!row.isGroup) {
+          // 对于告警项，直接添加
+          addToSelection(row);
         }
       });
     } else {
@@ -330,15 +349,18 @@ const handleQuery = () => {
 };
 // 单个删除逻辑
 const handleDelete = (row: any) => {
-  const typeText = row.isGroup ? "告警组" : "告警项";
-  if (row.isGroup && row.children && row.children.length > 0) {
-    ElMessageBox.alert(
-      `告警组【${row.name}】下仍有 ${row.children.length} 个告警项，请先删除或迁移所有告警项后再删除该组。`,
-      "无法删除",
-      { type: "warning", buttonSize: "small" }
-    );
+  // 获取操作提示信息
+  const disableReason = getDeleteDisableReason(row);
+  if (disableReason) {
+    ElMessageBox.alert(disableReason, "无法删除", {
+      type: "warning",
+      buttonSize: "small",
+    });
     return;
   }
+
+  // 原有的删除逻辑...
+  const typeText = row.isGroup ? "告警组" : "告警项";
   ElMessageBox.confirm(`确认删除${typeText}：【${row.name}】?`, "警告", {
     type: "warning",
     buttonSize: "small",
@@ -361,12 +383,41 @@ const handleDelete = (row: any) => {
     })
     .catch(() => {});
 };
+/**
+ * 获取删除被禁用的原因
+ */
+const getDeleteDisableReason = (row: any): string => {
+  if (!row.isGroup) return "";
+
+  if (row.children?.length > 0) {
+    return `告警组【${row.name}】下仍有 ${row.children.length} 个告警项，请先删除所有告警项后再删除该组。`;
+  }
+
+  if (row.hiddenChildNum > 0) {
+    return `告警组【${row.name}】下有 ${row.hiddenChildNum} 个告警项被过滤条件隐藏，请先清除过滤条件或修改过滤条件后再操作。`;
+  }
+
+  return "";
+};
 
 const handleBatchDelete = () => {
   if (selectedRows.value.length === 0) return;
+
+  // 检查是否有不可删除的项
+  const notDeletableItems = checkForNotDeletableItems();
+  if (notDeletableItems.length > 0) {
+    const notDeletableNames = notDeletableItems.map((item) => item.name).join("、");
+    ElMessageBox.alert(
+      `以下告警组无法删除：\n${notDeletableNames}\n\n原因：存在未选中的子告警项或被过滤条件隐藏。`,
+      "无法删除",
+      { type: "warning", buttonSize: "small" }
+    );
+    return;
+  }
   // 过滤出选中的 组ID 和 项ID
   const groupIDs = selectedRows.value.filter((r) => r.isGroup).map((r) => r.rawId);
   const itemIDs = selectedRows.value.filter((r) => !r.isGroup).map((r) => r.rawId);
+
   ElMessageBox.confirm(
     `确认删除选中的 ${groupIDs.length} 个告警组和 ${itemIDs.length} 个告警项吗?`,
     "批量删除确认",
@@ -391,6 +442,39 @@ const handleBatchDelete = () => {
     .catch(() => {});
 };
 /**
+ * 检查选中的行中是否有不可删除的项
+ */
+const checkForNotDeletableItems = (): any[] => {
+  const notDeletableGroups: any[] = [];
+  // 获取所有选中的告警组
+  const selectedGroups = selectedRows.value.filter((row) => row.isGroup);
+
+  selectedGroups.forEach((group: any) => {
+    // 条件1：如果有隐藏的子项，不能删除
+    if (group.hiddenChildNum > 0) {
+      notDeletableGroups.push(group);
+      return;
+    }
+
+    // 条件2：如果有显示的子项，但没全部选中，不能删除
+    if (group.children && group.children.length > 0) {
+      // 检查该组的所有子项是否都被选中了
+      const allChildrenSelected = group.children.every((child: any) =>
+        selectedRows.value.some((selected) => selected.id === child.id)
+      );
+
+      if (!allChildrenSelected) {
+        // 有子项没被选中，不能删除
+        notDeletableGroups.push(group);
+      }
+      // 如果所有子项都被选中了，那么这个组是可以删除的
+    }
+    // 如果没有子项，这个组可以直接删除
+  });
+
+  return notDeletableGroups;
+};
+/**
  * 核心：定义全局刷新方法
  * 无论增、删、改，提交成功后都调用此方法
  */
@@ -398,11 +482,22 @@ const handleRefreshAll = async () => {
   await loadDictData();
   fetchData();
 };
+/**
+ * 判断行是否可以被选中
+ */
+const isRowSelectable = (row: any): boolean => {
+  // 告警项：总是可以被选中
+  if (!row.isGroup) return true;
+  // 告警组：只有在没有隐藏子项时才可以被选中
+  return row.hiddenChildNum === 0;
+};
 const fetchData = async () => {
   loading.value = true;
   try {
     const res = await AlarmAPI.list(queryParams);
     tableData.value = res.list.map((item: any) => {
+      // 计算隐藏的子项数量
+      const hiddenChildNum = Math.max(0, item.childNum - (item.items?.length || 0));
       return {
         // 使用 group 的 ID 作为标识
         id: `g-${item.group.id}`,
@@ -413,6 +508,9 @@ const fetchData = async () => {
         enable: item.group.enable,
         isGroup: true,
         rawId: item.group.id, // 原始ID用于编辑
+        childNum: item.childNum,
+        hiddenChildNum, // 隐藏的子项数
+        visibleChildNum: item.items?.length || 0, // 显示的子项数
         // 将 items 映射为 children 字段
         children:
           item.items && item.items.length > 0
