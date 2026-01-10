@@ -388,15 +388,12 @@ const handleDelete = (row: any) => {
  */
 const getDeleteDisableReason = (row: any): string => {
   if (!row.isGroup) return "";
-
-  if (row.children?.length > 0) {
-    return `告警组【${row.name}】下仍有 ${row.children.length} 个告警项，请先删除所有告警项后再删除该组。`;
-  }
-
   if (row.hiddenChildNum > 0) {
     return `告警组【${row.name}】下有 ${row.hiddenChildNum} 个告警项被过滤条件隐藏，请先清除过滤条件或修改过滤条件后再操作。`;
   }
-
+  if (row.children?.length > 0) {
+    return `告警组【${row.name}】下仍有 ${row.children.length} 个告警项，请先删除所有告警项后再删除该组。`;
+  }
   return "";
 };
 
