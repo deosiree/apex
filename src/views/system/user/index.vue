@@ -749,15 +749,48 @@ onMounted(async () => {
     console.error("获取当前用户信息失败:", error);
   }
 
-  // 加载角色下拉数据源
-  const res = await RoleAPI.getPage();
-  if (res) {
-    roleOptions.value = res.result?.map((item) => {
-      return {
-        label: item.roleName ?? "",
-        value: item.id?.toString() ?? "",
-      };
-    });
+  // 加载角色下拉数据源（分页加载）
+  const pageSize = 10;
+  const res = await RoleAPI.getPage({ page: 1, pageSize });
+  if (res && res.result) {
+    // 初始化第一页数据
+    roleOptions.value = res.result.map((item) => ({
+      label: item.roleName ?? "",
+      value: item.id?.toString() ?? "",
+    }));
+
+    // 如果总数大于10，继续加载剩余数据
+    const totalCount = res.totalCount || res.total || 0;
+    if (totalCount > pageSize) {
+      // 计算需要加载的页数
+      const totalPages = Math.ceil(totalCount / pageSize);
+      const promises: Promise<any>[] = [];
+
+      // 从第2页开始加载
+      for (let page = 2; page <= totalPages; page++) {
+        promises.push(
+          RoleAPI.getPage({ page, pageSize })
+            .then((pageRes) => {
+              if (pageRes && pageRes.result) {
+                return pageRes.result.map((item) => ({
+                  label: item.roleName ?? "",
+                  value: item.id?.toString() ?? "",
+                }));
+              }
+              return [];
+            })
+            .catch((error) => {
+              console.error(`加载角色数据第${page}页失败:`, error);
+              return [];
+            })
+        );
+      }
+
+      // 等待所有请求完成，并拼接数据
+      const allResults = await Promise.all(promises);
+      const additionalOptions = allResults.flat();
+      roleOptions.value = [...(roleOptions.value || []), ...additionalOptions];
+    }
   }
 
   // 加载租户下拉数据源
