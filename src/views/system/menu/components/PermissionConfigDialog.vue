@@ -4,6 +4,7 @@
     :title="`【${parentMenuName}】权限配置`"
     width="50%"
     draggable
+    append-to-body
     @close="handleClose"
   >
     <div class="permission-dialog-content">
@@ -82,6 +83,7 @@
       v-model="formDialog.visible"
       :title="formDialog.title"
       width="40%"
+      append-to-body
       draggable
       @close="handleCloseFormDialog"
       @closed="handleFormDialogClosed"
