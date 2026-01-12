@@ -157,7 +157,7 @@
                     icon="plus"
                     @click.stop="handleOpenDialog(scope.row.id)"
                   >
-                    添加菜单
+                    添加子项
                   </el-button>
 
                   <el-button

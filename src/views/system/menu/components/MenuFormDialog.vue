@@ -31,10 +31,13 @@
       </el-form-item>
 
       <el-form-item label="菜单类型" prop="type">
-        <el-radio-group v-model="formData.type" @change="handleMenuTypeChange">
+        <el-radio-group
+          v-model="formData.type"
+          :disabled="isEditMode"
+          @change="handleMenuTypeChange"
+        >
           <el-radio :value="MenuTypeEnum.CATALOG">目录</el-radio>
           <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>
-          <el-radio :value="MenuTypeEnum.BUTTON" :disabled="isTopLevelMenu">按钮</el-radio>
         </el-radio-group>
       </el-form-item>
       <el-form-item v-if="!(formData.type == MenuTypeEnum.BUTTON)" prop="routeName">
@@ -266,15 +269,6 @@ const formData = ref<
 // 标记是否是编辑模式，用于控制是否自动计算排序值
 const isEditMode = computed(() => {
   return !!(props.editData || formData.value.id);
-});
-
-// 判断是否是顶级菜单（parentId为"0"）
-const isTopLevelMenu = computed(() => {
-  const parentId = formData.value.parentId;
-  if (parentId === undefined || parentId === null) {
-    return false;
-  }
-  return String(parentId) === "0";
 });
 
 /**
