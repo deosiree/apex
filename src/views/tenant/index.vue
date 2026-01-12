@@ -60,11 +60,6 @@
           <el-table-column label="联系人" prop="contactName" width="auto" />
           <el-table-column label="手机号码" align="center" prop="contactPhone" width="auto" />
           <el-table-column label="邮箱" align="center" prop="contactEmail" min-width="170" />
-          <el-table-column label="绑定设备数量" align="center" width="120">
-            <template #default="scope">
-              <span>{{ tenantDeviceCountMap[scope.row.id] || 0 }}</span>
-            </template>
-          </el-table-column>
           <el-table-column label="租户标识" align="center" prop="tenantType" width="auto" />
           <!--          <el-table-column label="状态" align="center" prop="enable" width="100">-->
           <!--            <template #default="scope">-->
@@ -150,7 +145,6 @@ defineOptions({
 });
 import { ElMessageBox } from "element-plus";
 import { showNotification } from "@/utils/notification";
-import DeviceAPI from "@/api/device/device.api";
 const queryParams = reactive<TenantPageQuery>({
   page: 1,
   pageSize: 20,
@@ -182,9 +176,6 @@ const formData = reactive<TenantForm>({
 // 选中的用户ID
 const selectIds = ref<number[]>([]);
 
-// 租户设备绑定状态映射（租户ID -> 设备数量）
-const tenantDeviceCountMap = ref<Record<number, number>>({});
-
 // 绑定设备对话框
 const bindDeviceDialog = reactive({
   visible: false,
@@ -198,28 +189,6 @@ async function fetchData() {
     const data = await TenantAPI.getPage(queryParams);
     pageData.value = data.result;
     total.value = data.totalCount || 0;
-    // 查询每个租户的设备绑定状态
-    if (data.result && Array.isArray(data.result)) {
-      const deviceCheckPromises = data.result.map(async (item) => {
-        try {
-          const res = await DeviceAPI.get({
-            page: queryParams.page,
-            pageSize: queryParams.pageSize,
-            productId: 0,
-            status: [],
-            tenantId: Number(item.id),
-          });
-          // 存储设备数量，如果返回的list长度大于0，表示绑定过设备
-          const deviceCount = res.total;
-          tenantDeviceCountMap.value[item.id] = deviceCount;
-        } catch (error) {
-          console.error(`查询租户 ${item.id} 的设备绑定状态失败:`, error);
-          tenantDeviceCountMap.value[item.id] = 0;
-        }
-      });
-
-      await Promise.all(deviceCheckPromises);
-    }
   } finally {
     loading.value = false;
   }
@@ -313,28 +282,6 @@ async function handleDelete(id?: number) {
     return;
   }
 
-  // 检查是否有租户绑定了设备
-  const tenantsWithDevices: number[] = [];
-  for (const tenantId of userIds) {
-    const deviceCount = tenantDeviceCountMap.value[tenantId] || 0;
-    if (deviceCount > 0) {
-      tenantsWithDevices.push(tenantId);
-    }
-  }
-
-  // 如果有租户绑定了设备，提示不能删除
-  if (tenantsWithDevices.length > 0) {
-    const tenantNames =
-      pageData.value
-        ?.filter((item) => tenantsWithDevices.includes(item.id))
-        .map((item) => item.tenantName)
-        .join("、") || "";
-    showNotification("租户" + tenantNames + "已绑定设备，请先解绑设备后再删除", {
-      type: "warning",
-    });
-    return;
-  }
-
   ElMessageBox.confirm("确认删除租户?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
@@ -345,10 +292,6 @@ async function handleDelete(id?: number) {
     TenantAPI.deleteByIds({ ids: userIds })
       .then(() => {
         showNotification("删除成功", { type: "success" });
-        // 清理已删除租户的设备绑定状态
-        userIds.forEach((tenantId) => {
-          delete tenantDeviceCountMap.value[tenantId];
-        });
         handleResetQuery();
       })
       .finally(() => (loading.value = false));
