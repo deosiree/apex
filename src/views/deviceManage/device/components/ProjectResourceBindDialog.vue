@@ -12,7 +12,13 @@
     <el-form ref="formRef" :model="innerForm">
       <el-form-item>
         <div class="cascader-wrapper">
+          <el-empty
+            v-if="!processedCascaderOptions || processedCascaderOptions.length === 0"
+            description="此设备暂无可用数据资源"
+            :image-size="100"
+          />
           <el-cascader-panel
+            v-else
             ref="cascaderPanelRef"
             :key="cascaderKey"
             v-model="panelValue"
