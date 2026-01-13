@@ -91,11 +91,11 @@ const UserAPI = {
    * @param id 用户ID
    * @param password 新密码
    */
-  resetPassword(id: string, password: string) {
+  resetPassword(data: any) {
     return request({
-      url: `${USER_BASE_URL}/${id}/password/reset`,
-      method: "put",
-      params: { password },
+      url: `${USER_BASE_URL}/pwdReset`,
+      method: "post",
+      data,
     });
   },
 
