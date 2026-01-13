@@ -48,9 +48,4 @@ spec:
         envFrom:
         - configMapRef:
             name: global-config
-        env:
-        - name: POD_NAME
-          valueFrom:
-            fieldRef:
-              fieldPath: metadata.name
 
