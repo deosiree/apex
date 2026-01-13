@@ -6,6 +6,7 @@
     width="30%"
     draggable
     class="min-width-dialog-1"
+    :close-on-click-modal="false"
     @close="handleClose"
     @closed="handleClosed"
   >

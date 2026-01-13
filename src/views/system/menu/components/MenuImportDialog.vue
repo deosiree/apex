@@ -4,6 +4,7 @@
     title="导入菜单"
     width="600px"
     draggable
+    :close-on-click-modal="false"
     @close="handleClose"
     @closed="handleClosed"
   >

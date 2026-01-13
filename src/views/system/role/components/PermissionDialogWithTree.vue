@@ -5,6 +5,7 @@
     width="40%"
     body-class="per-body"
     class="min-width-dialog"
+    :close-on-click-modal="false"
     @close="handleClose"
   >
     <!-- 使用新的权限树组件 -->

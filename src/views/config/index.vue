@@ -53,6 +53,7 @@
       width="50%"
       draggable
       class="min-width-dialog"
+      :close-on-click-modal="false"
       @close="handleDialogClose"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
