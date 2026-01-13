@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    :title="title"
+    :title="dialogTitle"
     width="40%"
     draggable
     class="min-width-dialog-1"
@@ -64,8 +64,7 @@
             路由路径
             <el-tooltip placement="bottom" effect="light">
               <template #content>
-                定义应用中不同页面对应的 URL 路径，目录需以 / 开头，菜单项不用。例如：安全管理目录
-                /system
+                定义应用中不同页面对应的 URL 路径。例如：安全管理目录 /system
               </template>
               <el-icon class="ml-1 cursor-pointer">
                 <QuestionFilled />
@@ -73,12 +72,8 @@
             </el-tooltip>
           </div>
         </template>
-        <el-input
-          v-if="formData.type == MenuTypeEnum.CATALOG"
-          v-model="formData.routePath"
-          placeholder="system"
-        />
-        <el-input v-else v-model="formData.routePath" placeholder="/user" maxlength="64" />
+        <el-input v-if="formData.type == MenuTypeEnum.CATALOG" v-model="formData.routePath" />
+        <el-input v-else v-model="formData.routePath" maxlength="64" />
       </el-form-item>
 
       <!-- <el-form-item v-if="formData.type == MenuTypeEnum.MENU" prop="component">
@@ -269,6 +264,13 @@ const formData = ref<
 // 标记是否是编辑模式，用于控制是否自动计算排序值
 const isEditMode = computed(() => {
   return !!(props.editData || formData.value.id);
+});
+
+// 动态计算对话框标题
+const dialogTitle = computed(() => {
+  const mode = isEditMode.value ? "编辑" : "新增";
+  const typeName = formData.value.type === MenuTypeEnum.CATALOG ? "目录" : "菜单";
+  return `${mode}${typeName}`;
 });
 
 /**
@@ -485,8 +487,7 @@ function resetForm() {
  * 菜单类型切换
  */
 function handleMenuTypeChange() {
-  // 菜单类型切换时的处理逻辑
-  // 如果需要清空某些字段，可以在这里处理
+  //切换目录的时候dialog.title需要变换
 }
 
 /**
@@ -495,8 +496,7 @@ function handleMenuTypeChange() {
 function handleSubmit() {
   menuFormRef.value?.validate((isValid: boolean) => {
     if (isValid) {
-      // 顶级菜单不能添加按钮
-      if (isTopLevelMenu.value && formData.value.type === MenuTypeEnum.BUTTON) {
+      if (formData.value.type === MenuTypeEnum.BUTTON) {
         showNotification("顶级菜单不能添加按钮");
         return;
       }
