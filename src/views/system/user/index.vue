@@ -166,6 +166,16 @@
                 告警订阅
               </el-button>
               <el-button
+                v-if="isSuperRole(scope.row)"
+                type="primary"
+                link
+                size="small"
+                @click="handleOpenResetDialog(scope.row)"
+              >
+                <div class="i-svg:reset-password w-[14px] h-[14px] mr-[4px]" color="#369fff"></div>
+                重置密码
+              </el-button>
+              <el-button
                 v-if="!isCurrentUser(scope.row.id) && !isSuperAdmin(scope.row)"
                 v-hasPerm="'sys:user:delete'"
                 type="danger"
@@ -319,6 +329,38 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 重置密码弹窗 -->
+    <el-dialog
+      v-model="resetDialog.visible"
+      :title="resetDialog.title"
+      append-to-body
+      width="30%"
+      draggable
+      :close-on-click-modal="false"
+      @close="handleCloseResetDialog"
+      @closed="handleResetDialogClosed"
+    >
+      <el-form ref="resetFormRef" :model="resetForm" :rules="resetRules" label-width="120px">
+        <el-form-item label="新密码" prop="password">
+          <el-input
+            v-model="resetForm.password"
+            type="password"
+            placeholder="请输入新密码"
+            show-password
+            maxlength="255"
+            clearable
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button size="small" @click="handleCloseResetDialog">取 消</el-button>
+          <el-button type="primary" size="small" @click="handleResetSubmit">确 定</el-button>
+        </div>
+      </template>
+    </el-dialog>
     <!-- 用户导入 -->
     <UserImport v-model="importDialogVisible" @import-success="handleQuery()" />
     <!-- 告警订阅 -->
@@ -370,6 +412,79 @@ const formData = reactive<
   confirmPassword: "",
   authMethod: 0, // 默认不开启
 });
+
+// 重置密码相关状态与方法
+const resetDialog = reactive({
+  visible: false,
+  title: "重置密码",
+});
+const resetFormRef = ref();
+const resetForm = reactive<{ id?: string; password?: string }>({
+  id: undefined,
+  password: undefined,
+});
+const resetRules = {
+  password: [
+    { required: true, message: "请输入新密码", trigger: "blur" },
+    { min: 6, message: "密码至少需要6位", trigger: ["blur", "change"] },
+  ],
+};
+
+function handleOpenResetDialog(row: UserPageVO) {
+  if (!row?.id) return;
+  if (isCurrentUser(row.id)) {
+    showNotification("不能重置自己的密码", { type: "warning" });
+    return;
+  }
+  resetForm.id = row.id;
+  resetForm.password = undefined;
+  resetDialog.title = `【${row.userName}】重置密码`;
+  resetDialog.visible = true;
+  nextTick(() => {
+    resetFormRef.value?.clearValidate();
+  });
+}
+
+function handleCloseResetDialog() {
+  resetDialog.visible = false;
+}
+
+const handleResetSubmit = useDebounceFn(async () => {
+  const valid = await resetFormRef.value?.validate();
+  if (!valid) return;
+  if (!resetForm.id) return;
+
+  if (!resetForm.password) {
+    showNotification("密码不能为空", { type: "warning" });
+    return;
+  }
+
+  const payload: any = { id: resetForm.id };
+  try {
+    payload.password = encryptPasswordOrThrow(resetForm.password);
+  } catch (error) {
+    console.log(error);
+    return;
+  }
+
+  loading.value = true;
+  try {
+    await UserAPI.resetPassword(payload);
+    showNotification("重置密码成功", { type: "success" });
+    handleCloseResetDialog();
+    await fetchData();
+  } catch (error) {
+    console.error("重置密码失败:", error);
+  } finally {
+    loading.value = false;
+  }
+}, 1000);
+
+function handleResetDialogClosed() {
+  resetFormRef.value?.resetFields();
+  resetForm.id = undefined;
+  resetForm.password = undefined;
+}
 
 // 判断当前选择的角色是否是特殊角色（超级管理员、运维管理员）
 const isSpecialRole = computed(() => {
@@ -456,6 +571,10 @@ function isCurrentUser(userId: string | undefined): boolean {
 // 判断是否是超级管理员（根据用户名判断）
 function isSuperAdmin(row: UserPageVO): boolean {
   return row.userName === "超级管理员";
+}
+
+function isSuperRole(row: UserPageVO): boolean {
+  return row.roleName === "超级管理员";
 }
 
 // 获取认证方式名称
