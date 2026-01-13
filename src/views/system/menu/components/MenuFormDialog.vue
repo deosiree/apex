@@ -5,6 +5,7 @@
     width="40%"
     draggable
     class="min-width-dialog-1"
+    :close-on-click-modal="false"
     @closed="handleClose"
   >
     <ElForm

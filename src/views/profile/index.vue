@@ -112,6 +112,7 @@
       :title="dialog.title"
       :width="500"
       draggable
+      :close-on-click-modal="false"
       @close="handleDialogClose"
     >
       <!-- 账号资料 -->

@@ -5,6 +5,7 @@
     width="50%"
     draggable
     append-to-body
+    :close-on-click-modal="false"
     @close="handleClose"
   >
     <div class="permission-dialog-content">

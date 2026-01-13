@@ -118,6 +118,7 @@
       width="35%"
       draggable
       class="min-width-dialog"
+      :close-on-click-modal="false"
       @close="handleCloseDialog"
       @closed="handleClosedDialog"
     >
