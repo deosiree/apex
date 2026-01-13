@@ -286,10 +286,21 @@ function buildTransferData() {
 
 // 穿梭框过滤方法
 function filterMethod(query: string, item: any) {
-  return (
-    item.label.toLowerCase().includes(query.toLowerCase()) ||
-    item.desc.toLowerCase().includes(query.toLowerCase())
-  );
+  const q = (query || "").toString().trim().toLowerCase();
+  if (!q) return true;
+
+  const dev = item?.device || {};
+  const fields = [
+    dev.deviceName,
+    dev.deviceDesc,
+    dev.machineCode,
+    dev.tenantName,
+    DEVICE_STATUS_CONFIG?.[dev.status]?.label,
+    item.label,
+    item.desc,
+  ];
+
+  return fields.some((f) => (f || "").toString().toLowerCase().includes(q));
 }
 
 // 关闭对话框
