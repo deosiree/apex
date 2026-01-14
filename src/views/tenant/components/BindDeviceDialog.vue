@@ -288,7 +288,6 @@ function buildTransferData() {
 function filterMethod(query: string, item: any) {
   const q = (query || "").toString().trim().toLowerCase();
   if (!q) return true;
-
   const dev = item?.device || {};
   const fields = [
     dev.deviceName,
@@ -296,10 +295,7 @@ function filterMethod(query: string, item: any) {
     dev.machineCode,
     dev.tenantName,
     DEVICE_STATUS_CONFIG?.[dev.status]?.label,
-    item.label,
-    item.desc,
   ];
-
   return fields.some((f) => (f || "").toString().toLowerCase().includes(q));
 }
 

@@ -86,6 +86,7 @@
       width="40%"
       append-to-body
       draggable
+      :close-on-click-modal="false"
       @close="handleCloseFormDialog"
       @closed="handleFormDialogClosed"
     >
@@ -245,6 +246,7 @@ function handleBatchDelete() {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(() => {
     loading.value = true;
     MenuAPI.deleteById({ ids: selectedIds.value })
@@ -274,6 +276,7 @@ function handleDeletePermission(menuId: string) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(() => {
     loading.value = true;
     MenuAPI.deleteById({ ids: [menuId] })

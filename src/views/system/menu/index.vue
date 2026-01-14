@@ -671,6 +671,7 @@ function handleDelete(menuId: string) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(() => {
     loading.value = true;
     MenuAPI.deleteById({ ids: [menuId] })
@@ -766,6 +767,7 @@ function handleExport() {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "info",
+    closeOnClickModal: false,
     buttonSize: "small",
   })
     .then(() => {

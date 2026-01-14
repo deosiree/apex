@@ -267,6 +267,7 @@ const handleAbandon = (id: number, status: boolean) => {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(
     async () => {
       loading.value = true;

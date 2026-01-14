@@ -647,6 +647,7 @@ function handleRockUser(row: UserPageVO) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(() => {
     userApi.lockUser({ id: row.id }).then(() => {
       showNotification("禁用成功", { type: "success" });
@@ -817,6 +818,7 @@ function handleDelete(id?: number) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(function () {
     loading.value = true;
     UserAPI.deleteByIds({ ids: userIds })

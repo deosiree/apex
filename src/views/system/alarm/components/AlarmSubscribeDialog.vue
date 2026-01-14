@@ -691,6 +691,7 @@ const handleInherit = async () => {
         type: "warning",
         distinguishCancelAndClose: true,
         buttonSize: "small",
+        closeOnClickModal: false,
       });
     } catch {
       return;

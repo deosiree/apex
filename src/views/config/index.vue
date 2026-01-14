@@ -253,6 +253,7 @@ const deleteApp = async (id: string) => {
         cancelButtonText: "取消",
         type: "warning",
         buttonSize: "small",
+        closeOnClickModal: false,
       }
     );
     await appConfigStore.deleteApp(id);
