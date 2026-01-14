@@ -735,9 +735,14 @@ const handleConfirm = async () => {
   try {
     const receiverTypeCode =
       sourceType.value === RECEIVER_TYPE.USER ? RECEIVER_TYPE_CODE.USER : RECEIVER_TYPE_CODE.ROLE;
+    const receiverName =
+      sourceType.value === RECEIVER_TYPE.USER
+        ? sourceData.value.userName
+        : sourceData.value.roleName;
     await AlarmAPI.updateSub({
       receiverType: receiverTypeCode,
       receiverId: sourceData.value.id,
+      receiverName,
       rules: localRules.value,
       ruleItems: allRuleItems.value,
     });
