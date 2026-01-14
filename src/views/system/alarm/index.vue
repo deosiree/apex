@@ -364,6 +364,7 @@ const handleDelete = (row: any) => {
   ElMessageBox.confirm(`确认删除${typeText}：【${row.name}】?`, "警告", {
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   })
     .then(async () => {
       try {
@@ -418,7 +419,7 @@ const handleBatchDelete = () => {
   ElMessageBox.confirm(
     `确认删除选中的 ${groupIDs.length} 个告警组和 ${itemIDs.length} 个告警项吗?`,
     "批量删除确认",
-    { type: "warning", buttonSize: "small" }
+    { type: "warning", buttonSize: "small", closeOnClickModal: false }
   )
     .then(async () => {
       try {

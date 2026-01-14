@@ -415,6 +415,7 @@ function handleDelete(id: string) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   })
     .then(() => {
       loading.value = true;
@@ -451,6 +452,7 @@ function handleBatchDelete() {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   })
     .then(() => {
       loading.value = true;

@@ -324,6 +324,7 @@ function handleDelete(roleId?: number) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(() => {
     RoleAPI.deleteByIds({ ids: roleIds }).then(() => {
       showNotification("删除成功", { type: "success" });

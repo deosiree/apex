@@ -638,6 +638,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(async () => {
     try {
       await DeviceAPI.forbidden({ ids: forbiddenIds, disabled: disable! });
@@ -656,6 +657,7 @@ const handleDelete = (id?: number) => {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(async () => {
     try {
       await DeviceAPI.delete({ ids: deleteIds });

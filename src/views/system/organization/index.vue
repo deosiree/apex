@@ -343,6 +343,7 @@ function handleDelete(orgId?: string) {
     cancelButtonText: "取消",
     type: "warning",
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(
     () => {
       loading.value = true;

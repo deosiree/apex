@@ -151,6 +151,7 @@ function logout() {
     type: "warning",
     lockScroll: false,
     buttonSize: "small",
+    closeOnClickModal: false,
   }).then(() => {
     userStore.logout().then(() => {
       router.push(`/login?redirect=${route.fullPath}`);
