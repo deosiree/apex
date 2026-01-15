@@ -15,16 +15,40 @@ const httpRequest = axios.create({
   headers: { "Content-Type": "application/json;charset=utf-8" },
   paramsSerializer: (params) => qs.stringify(params),
 });
-
+function checkUserLoginStatus(): boolean {
+  try {
+    const userInfoStr = sessionStorage.getItem("userInfo");
+    if (!userInfoStr) {
+      return false;
+    }
+    const userInfo = JSON.parse(userInfoStr);
+    if (!userInfo || typeof userInfo !== "object") {
+      return false;
+    }
+    if (!userInfo.id) {
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("解析 userInfo 失败:", error);
+    return false;
+  }
+}
 /**
  * 请求拦截器 - 添加 Authorization 头
  */
 httpRequest.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
+  async (config: InternalAxiosRequestConfig) => {
     const accessToken = Auth.getAccessToken();
     // 如果 Authorization 设置为 no-auth，则不携带 Token
     if (config.headers.Authorization !== "no-auth" && accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
+      //带token的请求就是需要用户信息的，
+      // 假设手动清掉了用户信息，比如清楚浏览器历史记录，用户信息就会删掉，登录异常状态需要重新登录
+      if (checkUserLoginStatus()) {
+        await redirectToLogin();
+        return config;
+      }
     } else {
       delete config.headers.Authorization;
     }
@@ -59,6 +83,11 @@ httpRequest.interceptors.response.use(
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
       return;
     }
+    console.log(response);
+    if (response.data.message === "用户ID不能为空") {
+      await redirectToLogin();
+    }
+
     if (String(response?.data?.code) === ResultEnum.ACCESS_TOKEN_INVALID) {
       await redirectToLogin("登录已过期，请重新登录");
     }
@@ -159,9 +188,11 @@ async function refreshTokenAndRetry(config: InternalAxiosRequestConfig): Promise
 /**
  * 重定向到登录页面
  */
-async function redirectToLogin(message: string = "请重新登录"): Promise<void> {
+async function redirectToLogin(message: string = ""): Promise<void> {
   try {
-    showNotification(message, { type: "warning" });
+    if (message) {
+      showNotification(message, { type: "warning" });
+    }
 
     await useUserStoreHook().resetAllState();
 
