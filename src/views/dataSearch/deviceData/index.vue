@@ -229,7 +229,7 @@ const DEFAULT_PAGE_SIZE = 30;
 /** 租户列表分页大小 */
 const TENANT_PAGE_SIZE = 200;
 /** 设备列表分页大小 */
-const DEVICE_PAGE_SIZE = 10000;
+const DEVICE_PAGE_SIZE = 1000;
 
 // ==================== 响应式数据 ====================
 /** 当前选中的树节点 */
@@ -318,6 +318,9 @@ const endTime = ref<string>(initialDateRange.endTime);
 const tenantOptions = ref<Array<{ label: string; value: string | number }>>([]);
 /** 设备选项列表 */
 const deviceOptions = ref<Array<{ label: string; value: string | number }>>([]);
+/** 设备加载状态 */
+const deviceLoading = ref<boolean>(false);
+
 /** 项目选项列表 */
 const projectsOptions = ref<Array<{ label: string; value: string | number }>>([]);
 /** 模板选项列表（包含类型信息） */
@@ -434,22 +437,71 @@ async function loadDeviceOptions(tenantId?: string | number) {
     deviceOptions.value = [];
     return;
   }
+
+  deviceLoading.value = true;
+
   try {
-    const res = await DeviceAPI.get({
+    // 第一次调用获取第一页数据和总数
+    const firstRes = await DeviceAPI.get({
       page: 1,
       pageSize: DEVICE_PAGE_SIZE,
       productId: 0,
       status: [],
       tenantId: Number(tenantId),
     });
-    if (res?.list) {
-      deviceOptions.value = res.list.map((item: any) => ({
+
+    console.log(firstRes, "firstRes");
+    const total = firstRes?.total || 0;
+
+    if (firstRes?.list) {
+      console.log(firstRes.list, "firstRes.list");
+
+      // 立即赋值第一页数据
+      let allDevices = [...firstRes.list];
+      deviceOptions.value = allDevices.map((item: any) => ({
         label: item.deviceName || item.deviceDesc,
         value: item.deviceKey || "",
       }));
+
+      // 如果总数大于每页大小，循环加载剩余数据
+      if (total > DEVICE_PAGE_SIZE) {
+        const totalPages = Math.ceil(total / DEVICE_PAGE_SIZE);
+        console.log(`总设备数: ${total}, 总页数: ${totalPages}, 开始循环加载剩余数据...`);
+
+        // 循环加载剩余页面（从第2页开始）
+        for (let page = 2; page <= totalPages; page++) {
+          try {
+            const res = await DeviceAPI.get({
+              page,
+              pageSize: DEVICE_PAGE_SIZE,
+              productId: 0,
+              status: [],
+              tenantId: Number(tenantId),
+            });
+
+            if (res?.list) {
+              // 将新数据拼接到现有数据中
+              allDevices = [...allDevices, ...res.list];
+              deviceOptions.value = allDevices.map((item: any) => ({
+                label: item.deviceName || item.deviceDesc,
+                value: item.deviceKey || "",
+              }));
+
+              console.log(`第${page}页加载完成，当前总设备数: ${allDevices.length}`);
+            }
+          } catch (pageError) {
+            console.error(`加载第${page}页失败:`, pageError);
+            // 继续加载下一页，不中断整体流程
+          }
+        }
+
+        console.log(`所有设备数据加载完成，最终总设备数: ${allDevices.length}`);
+      }
     }
   } catch (error) {
     console.error("加载设备选项失败:", error);
+  } finally {
+    deviceLoading.value = false;
   }
 }
 

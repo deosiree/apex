@@ -20,22 +20,17 @@
     </div>
     <div class="filter-item">
       <span class="filter-label">边端设备：</span>
-      <el-select
+      <el-select-v2
         :model-value="selectedDevice"
         placeholder="请选择边端设备"
         class="filter-select"
         clearable
         filterable
         :disabled="!selectedTenant"
+        :options="deviceOptions"
         @update:model-value="handleDeviceChange"
-      >
-        <el-option
-          v-for="item in deviceOptions"
-          :key="item.value"
-          :label="item.label"
-          :value="item.value"
-        />
-      </el-select>
+        @visible-change="handleDeviceVisibleChange"
+      />
     </div>
     <div class="filter-item">
       <span class="filter-label">项目：</span>
@@ -99,6 +94,7 @@ interface Props {
   selectedDevice?: string | number;
   selectedProject?: string;
   selectedTemplate?: string;
+  deviceLoading?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -113,6 +109,8 @@ const emit = defineEmits<{
   "device-change": [value: string | number | undefined];
   "project-change": [value: string | undefined];
   "template-change": [value: string | undefined];
+  "device-search": [query: string];
+  "device-visible-change": [visible: boolean];
   search: [];
 }>();
 
@@ -124,6 +122,9 @@ function handleTenantChange(value: string | number | undefined) {
 function handleDeviceChange(value: string | number | undefined) {
   emit("update:selectedDevice", value);
   emit("device-change", value);
+}
+function handleDeviceVisibleChange(visible: boolean) {
+  emit("device-visible-change", visible);
 }
 
 function handleProjectChange(value: string | undefined) {
