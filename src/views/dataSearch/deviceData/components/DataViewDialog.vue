@@ -50,6 +50,7 @@
             :key="column.prop"
             :prop="column.prop"
             :label="column.label"
+            :fixed="column.fixed || false"
             min-width="150"
           />
         </el-table>
@@ -137,6 +138,12 @@ interface Props {
   openTableHeaderMap?: any;
 }
 
+interface TableColumn {
+  prop: string;
+  label: string;
+  fixed?: boolean;
+}
+
 interface RedisData {
   tabType: "string" | "hash" | "zset" | "list" | "set";
   stringKey: string;
@@ -179,7 +186,7 @@ const queryForm = reactive({
 });
 
 const tsdbTableData = ref<any[]>([]);
-const tsdbColumns = ref<Array<{ prop: string; label: string }>>([]);
+const tsdbColumns = ref<TableColumn[]>([]);
 // 时序数据库分页信息
 const tsdbPagination = reactive({
   page: 1,
@@ -367,7 +374,6 @@ const handleQueryTsdb = async (page?: number, pageSize?: number) => {
     });
 
     if (response?.datas && Array.isArray(response.datas) && response.datas.length > 0) {
-      console.log(props.openTableHeaderMap, props.openTableHeaderMap[props.tsdbParams.dataId]);
       // 展平数据：合并 fieldsMap、tagsMap 和 timestamp
       tsdbTableData.value = response.datas.map((item: any) => {
         return {
@@ -377,16 +383,36 @@ const handleQueryTsdb = async (page?: number, pageSize?: number) => {
         };
       });
 
-      // 从展平后的第一行数据中提取列
-      const firstRow = tsdbTableData.value[0];
-      if (firstRow) {
-        tsdbColumns.value = Object.keys(firstRow).map((key) => ({
-          prop: key,
-          label: key,
-        }));
+      // 使用 openTableHeaderMap 中的表头配置，确保 timestamp 作为第一列
+      const headerMap = props.openTableHeaderMap?.[props.tsdbParams.dataId];
+      if (headerMap && Array.isArray(headerMap)) {
+        // 构建表头配置，timestamp 固定为第一列
+        tsdbColumns.value = [
+          { prop: "timestamp", label: "timestamp", fixed: true },
+          ...headerMap.map((header: any) => ({
+            prop: header.key || header.name,
+            label: header.label || header.name || header.key,
+            fixed: header.fixed || false,
+          })),
+        ];
       } else {
-        tsdbColumns.value = [];
+        // 如果没有表头配置，从数据中提取列，确保 timestamp 为第一列
+        const firstRow = tsdbTableData.value[0];
+        if (firstRow) {
+          const otherColumns = Object.keys(firstRow).filter((key) => key !== "timestamp");
+          tsdbColumns.value = [
+            { prop: "timestamp", label: "timestamp", fixed: true },
+            ...otherColumns.map((key) => ({
+              prop: key,
+              label: key,
+              fixed: false,
+            })),
+          ];
+        } else {
+          tsdbColumns.value = [];
+        }
       }
+      console.log(tsdbColumns, tsdbColumns.value);
 
       // 只有在返回总数时才更新，否则保持之前的总数
       if (returnTotal && response.total !== undefined) {
@@ -398,11 +424,9 @@ const handleQueryTsdb = async (page?: number, pageSize?: number) => {
       if (returnTotal) {
         tsdbPagination.total = 0;
       }
-      showNotification("暂无数据", { type: "info" });
     }
   } catch (error: any) {
     console.error("查询时序数据失败:", error);
-    showNotification(error?.message || "查询时序数据失败", { type: "error" });
   } finally {
     loading.value = false;
   }
