@@ -110,3 +110,20 @@ export const fileToBase64 = (file: File) => {
     reader.readAsDataURL(file);
   });
 };
+
+export function formatFileSize(bytes?: number | string) {
+  if (!bytes || Number(bytes) <= 0) return "0 KB";
+
+  const size = Number(bytes);
+  const units = ["B", "KB", "MB", "GB", "TB"];
+
+  let value = size;
+  let index = 0;
+
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index++;
+  }
+
+  return `${value.toFixed(2)} ${units[index]}`;
+}

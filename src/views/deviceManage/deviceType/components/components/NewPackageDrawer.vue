@@ -95,7 +95,7 @@
           :on-remove="onFileRemove"
           :file-list="fileList"
           :limit="1"
-          accept=".bin,.zip,.tar.gz"
+          accept=".tar.gz"
           drag
           class="upload-area"
         >
@@ -105,7 +105,7 @@
             <em>点击上传</em>
           </div>
           <template #tip>
-            <div class="el-upload__tip">支持 .bin, .zip, .tar.gz 格式，最大支持 1G</div>
+            <div class="el-upload__tip">上传文件仅限于 .tar.gz 格式，且单文件大小上限为 1GB。</div>
           </template>
         </el-upload>
       </el-form-item>
@@ -356,7 +356,7 @@ const beforeUpload = (file: File) => {
   const isValidSize = file.size / 1024 / 1024 < 1024; // 支持最大 1G
 
   if (!isValidType) {
-    showNotification("只支持 .bin, .zip, .tar.gz 格式的文件", { type: "error" });
+    showNotification("上传文件仅限于 .tar.gz 格式，且单文件大小上限为 1GB", { type: "error" });
     return false;
   }
 

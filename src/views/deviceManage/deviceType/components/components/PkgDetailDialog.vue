@@ -29,8 +29,7 @@
         {{ detailData.signature }}
       </el-descriptions-item>
       <el-descriptions-item label="升级包大小" width="35%">
-        {{ detailData.packageSize ? Number(detailData.packageSize / 1024 / 1024).toFixed(2) : 0 }}
-        MB
+        {{ formatFileSize(detailData.packageSize) }}
       </el-descriptions-item>
       <el-descriptions-item label="待升级版本" width="35%">
         <template v-if="!detailData.supportAllVersions">
@@ -71,6 +70,7 @@
 
 <script setup lang="ts">
 import { OTA_PACKAGE_STATUS_CONFIG } from "@/api/device/ota.api";
+import { formatFileSize } from "@/utils/file";
 defineOptions({
   name: "PackageDetailDialog",
   inheritAttrs: false,
