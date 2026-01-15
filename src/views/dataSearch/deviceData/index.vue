@@ -168,6 +168,7 @@
       :data-type="dataViewDialogType"
       :tsdb-params="dataViewTsdbParams"
       :redis-params="dataViewRedisParams"
+      :open-table-header-map="openTableHeaderMap"
       @update:visible="dataViewDialogVisible = $event"
     />
   </div>
