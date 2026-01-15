@@ -133,6 +133,8 @@ interface Props {
     rowData?: any; // 行数据
     cdbKeyPattern?: string; // 缓存库 key 模式
   };
+  //openTableHeaderMap 存的是表头的map
+  openTableHeaderMap?: any;
 }
 
 interface RedisData {
@@ -365,12 +367,13 @@ const handleQueryTsdb = async (page?: number, pageSize?: number) => {
     });
 
     if (response?.datas && Array.isArray(response.datas) && response.datas.length > 0) {
+      console.log(props.openTableHeaderMap, props.openTableHeaderMap[props.tsdbParams.dataId]);
       // 展平数据：合并 fieldsMap、tagsMap 和 timestamp
       tsdbTableData.value = response.datas.map((item: any) => {
         return {
+          timestamp: item.timestamp,
           ...item?.fieldsMap,
           ...item?.tagsMap,
-          timestamp: item.timestamp,
         };
       });
 
