@@ -35,39 +35,42 @@ export function useDeviceTypeData() {
         label: deviceType.deviceTypeName,
         value: deviceType.id,
       }));
-    } catch (error) {
-      console.error("加载型号失败", error);
+    } catch {
+      return;
     } finally {
       isFetching.value = false;
     }
   };
 
   /**
-   * 获取版本列表 (通常版本列表数据量小，直接获取即可)
+   * 获取版本列表
    */
-  const getVersionList = async (deviceTypeId: string): Promise<void> => {
-    if (!deviceTypeId) {
+  const getVersionList = async (deviceTypeId: string, version: string): Promise<string[]> => {
+    if (!deviceTypeId || !version) {
       versionOptions.value = [];
-      return;
+      return [];
     }
     isFetching.value = true;
     try {
-      const res = await OtaAPI.getPreVersion({ deviceTypeId });
+      const res = await OtaAPI.getPreVersion({ deviceTypeId, version });
       if (res.list && Array.isArray(res.list)) {
-        versionOptions.value = res.list.map((item: any) => ({
+        const list = res.list.map((item: any) => ({
           label: item,
           value: item,
         }));
+        versionOptions.value = list;
+        return res.list;
       } else {
         versionOptions.value = [];
+        return [];
       }
     } catch {
       versionOptions.value = [];
+      return [];
     } finally {
       isFetching.value = false;
     }
   };
-
   return {
     isFetching,
     deviceTypeOptions,

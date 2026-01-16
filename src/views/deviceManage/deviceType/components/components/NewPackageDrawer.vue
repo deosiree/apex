@@ -76,6 +76,9 @@
             :value="version.value"
           />
         </el-select>
+        <div class="mt-4px text-12px color-[#909399]">
+          待升级版本：通过输入正确的“升级包版本”进行获取
+        </div>
       </el-form-item>
       <el-form-item label="打包时间" prop="packageCreateTime">
         <el-date-picker
@@ -182,7 +185,8 @@ const fileList = ref([]);
 const formRef = ref();
 const uploadRef = ref();
 const uploadFile = ref<File | null>(null);
-
+// 版本格式：主版本号.次版本号.修订号，如：1.0.0、2.1.3
+const versionRegex = /^\d+\.\d+\.\d+$/;
 // 表单数据
 const formData = reactive<FormData>({
   id: "",
@@ -197,7 +201,6 @@ const formData = reactive<FormData>({
   packageFileMd5: "",
   packageCreateTime: "",
 });
-
 // 版本格式校验函数
 const validateVersionFormat = (rule: any, value: string, callback: any) => {
   if (!value || !value.trim()) {
@@ -205,8 +208,6 @@ const validateVersionFormat = (rule: any, value: string, callback: any) => {
     return;
   }
 
-  // 版本格式：主版本号.次版本号.修订号，如：1.0.0、2.1.3
-  const versionRegex = /^\d+\.\d+\.\d+$/;
   if (!versionRegex.test(value.trim())) {
     callback(new Error("版本格式不正确，应为：主版本号.次版本号.修订号，如：1.0.0"));
     return;
@@ -313,8 +314,6 @@ const handleDeviceTypeChange = (deviceTypeId: string) => {
   if (!deviceTypeId) return;
   // 清空待升级版本选择
   formData.targetVersion = [];
-  // 通知父组件设备型号变化，获取对应的版本列表
-  getVersionList(deviceTypeId);
 };
 
 /**
@@ -411,10 +410,21 @@ const resetUploadState = () => {
   formData.packageFileName = "";
   formData.packageFileMd5 = "";
 };
-watch(versionOptions, (newVal) => {
-  if (newVal.length === 0) formData.supportAllVersions = true;
-});
-
+watch(
+  () => formData.packageVersion,
+  async (newVersion) => {
+    // 清空已选待升级版本
+    formData.targetVersion = [];
+    versionOptions.value = [];
+    if (!formData.deviceTypeId) return;
+    if (!newVersion) return;
+    // 版本格式校验
+    if (!versionRegex.test(newVersion.trim())) return;
+    const list = await getVersionList(formData.deviceTypeId, newVersion.trim());
+    // 查询待升级版本
+    formData.supportAllVersions = list.length === 0;
+  }
+);
 defineExpose({
   resetForm,
   resetUploadState,
