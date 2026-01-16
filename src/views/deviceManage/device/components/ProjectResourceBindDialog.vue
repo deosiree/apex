@@ -1055,6 +1055,9 @@ watch(
 
 // 隐藏第一列的复选框，但保留文本显示
 .cascader-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100% !important;
   min-height: 400px;
   :deep(.el-scrollbar__wrap) {

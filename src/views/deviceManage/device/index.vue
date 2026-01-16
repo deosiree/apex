@@ -633,7 +633,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
   const forbiddenIds = id ? [id] : ids.value;
   if (!forbiddenIds.length) return;
   const action = disable ? "禁用" : "启用";
-  ElMessageBox.confirm(`确认${action}已选中的数据项？`, "警告", {
+  ElMessageBox.confirm(`确认${action}已选中的设备？`, "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
@@ -652,7 +652,7 @@ const handleForbidden = (id?: number, disable?: boolean) => {
 const handleDelete = (id?: number) => {
   const deleteIds = id ? [id] : ids.value;
   if (!deleteIds.length) return;
-  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
+  ElMessageBox.confirm("确认删除设备?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",

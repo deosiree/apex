@@ -333,7 +333,6 @@ function handleDateRangeChange(value: any) {
     const end = new Date(value[1]).toISOString();
     queryForm.startTime = start;
     queryForm.endTime = end;
-    console.log("时间范围:", { startTime: start, endTime: end });
   } else {
     queryForm.startTime = "";
     queryForm.endTime = "";
@@ -412,8 +411,6 @@ const handleQueryTsdb = async (page?: number, pageSize?: number) => {
           tsdbColumns.value = [];
         }
       }
-      console.log(tsdbColumns, tsdbColumns.value);
-
       // 只有在返回总数时才更新，否则保持之前的总数
       if (returnTotal && response.total !== undefined) {
         tsdbPagination.total = response.total;
@@ -567,7 +564,6 @@ const handleLoadRedisTree = async () => {
     }
   } catch (error: any) {
     console.error("获取缓存库树数据失败:", error);
-    showNotification(error?.message || "获取缓存库树数据失败", { type: "error" });
   } finally {
     loading.value = false;
   }
@@ -671,7 +667,6 @@ const handleLoadRedisData = async (keyName?: string) => {
     }
   } catch (error: any) {
     console.error("获取缓存数据失败:", error);
-    showNotification(error?.message || "获取缓存数据失败", { type: "error" });
   } finally {
     loading.value = false;
   }
