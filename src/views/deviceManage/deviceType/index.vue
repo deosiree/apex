@@ -272,7 +272,7 @@ const handleSubmit = async () => {
   }
 };
 const handleDelete = (id?: number | string) => {
-  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
+  ElMessageBox.confirm("确认删除已选中的设备型号?", "警告", {
     type: "warning",
     buttonSize: "small",
     closeOnClickModal: false,

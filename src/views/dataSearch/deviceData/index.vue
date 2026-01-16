@@ -67,6 +67,7 @@
                       <div class="table-name">{{ getTableDisplayName(tab) }}</div>
 
                       <el-date-picker
+                        v-if="selectedTemplateInfo?.type === 2"
                         v-model="dateRange"
                         type="datetimerange"
                         range-separator="至"

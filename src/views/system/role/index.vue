@@ -319,7 +319,7 @@ function handleDelete(roleId?: number) {
     return;
   }
 
-  ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
+  ElMessageBox.confirm("确认删除已选中的角色?", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
