@@ -76,6 +76,7 @@ export interface UpgradeFormData {
   targetVersion: string;
   description: string;
   packageFile: string;
+  deviceTypeMark: string;
 }
 export interface DialogModel {
   title?: string;

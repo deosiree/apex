@@ -17,49 +17,58 @@
       :rules="formRules"
       label-width="120px"
     >
-      <el-form-item label="设备型号" prop="deviceTypeId">
-        <el-select
-          v-model="formData.deviceTypeId"
-          disabled
-          placeholder="请选择"
-          style="width: 100%"
-          @change="handleDeviceTypeChange"
+      <el-form-item label="上传升级包" prop="packageFile">
+        <el-upload
+          ref="uploadRef"
+          :auto-upload="false"
+          :http-request="handleCustomUpload"
+          :before-upload="beforeUpload"
+          :on-change="onFileChange"
+          :on-remove="onFileRemove"
+          :on-exceed="handleExceed"
+          :file-list="fileList"
+          :limit="1"
+          accept=".tar.gz"
+          drag
+          class="upload-area"
         >
-          <el-option
-            v-for="deviceType in deviceTypeOptions"
-            :key="deviceType.value"
-            :label="deviceType.label"
-            :value="deviceType.value"
-          />
-        </el-select>
+          <el-icon class="el-icon--upload"><Upload /></el-icon>
+          <div class="el-upload__text">
+            将文件拖到此处，或
+            <em>点击上传</em>
+          </div>
+          <template #tip>
+            <div class="el-upload__tip">
+              包名规则：&lt;设备型号标识&gt;_&lt;补充说明&gt;_&lt;版本号&gt;_&lt;编译时间&gt;.tar.gz
+              文件，且单文件大小上限为 1GB。 例：SY_install_v1.0.0_20260114.tar.gz
+            </div>
+          </template>
+        </el-upload>
+      </el-form-item>
+      <el-form-item label="设备型号" prop="deviceTypeMark">
+        <el-input v-model="formData.deviceTypeMark" placeholder="上传升级包后自动获取" readonly />
       </el-form-item>
       <el-form-item label="升级包名称" prop="packageName">
-        <el-input v-model="formData.packageName" placeholder="请输入" maxlength="64" clearable />
+        <el-input v-model="formData.packageName" placeholder="上传升级包后自动获取" readonly />
       </el-form-item>
       <el-form-item label="升级包版本" prop="packageVersion">
-        <el-input
-          v-model="formData.packageVersion"
-          placeholder="请输入版本号，如：1.0.0"
-          maxlength="64"
-          clearable
-          style="width: 100%"
-        />
-        <div class="mt-4px text-12px color-[#909399]">
-          版本格式：主版本号.次版本号.修订号，如：1.0.0、2.1.3
-        </div>
+        <el-input v-model="formData.packageVersion" placeholder="上传升级包后自动获取" readonly />
       </el-form-item>
-
+      <el-form-item label="打包时间" prop="packageCreateTime">
+        <el-date-picker
+          v-model="formData.packageCreateTime"
+          type="date"
+          placeholder="上传升级包后自动获取"
+          style="width: 100%"
+          readonly
+        />
+      </el-form-item>
       <el-form-item label="支持所有版本" prop="supportAllVersions">
-        <el-radio-group
-          v-model="formData.supportAllVersions"
-          :disabled="!versionOptions.length"
-          @change="handleSupportAllVersionsChange"
-        >
+        <el-radio-group v-model="formData.supportAllVersions">
           <el-radio :value="true">是</el-radio>
-          <el-radio :value="false">否</el-radio>
+          <el-radio :value="false" :disabled="!versionOptions.length">否</el-radio>
         </el-radio-group>
       </el-form-item>
-
       <el-form-item v-if="!formData.supportAllVersions" label="待升级版本" prop="targetVersion">
         <el-select
           v-model="formData.targetVersion"
@@ -76,43 +85,7 @@
             :value="version.value"
           />
         </el-select>
-        <div class="mt-4px text-12px color-[#909399]">
-          待升级版本：通过输入正确的“升级包版本”进行获取
-        </div>
       </el-form-item>
-      <el-form-item label="打包时间" prop="packageCreateTime">
-        <el-date-picker
-          v-model="formData.packageCreateTime"
-          type="date"
-          placeholder="选择打包时间"
-          style="width: 100%"
-        />
-      </el-form-item>
-      <el-form-item label="上传升级包" prop="packageFile">
-        <el-upload
-          ref="uploadRef"
-          :auto-upload="false"
-          :http-request="handleCustomUpload"
-          :before-upload="beforeUpload"
-          :on-change="onFileChange"
-          :on-remove="onFileRemove"
-          :file-list="fileList"
-          :limit="1"
-          accept=".tar.gz"
-          drag
-          class="upload-area"
-        >
-          <el-icon class="el-icon--upload"><Upload /></el-icon>
-          <div class="el-upload__text">
-            将文件拖到此处，或
-            <em>点击上传</em>
-          </div>
-          <template #tip>
-            <div class="el-upload__tip">上传文件仅限于 .tar.gz 格式，且单文件大小上限为 1GB。</div>
-          </template>
-        </el-upload>
-      </el-form-item>
-
       <el-form-item label="升级包描述" prop="packageDesc">
         <el-input
           v-model="formData.packageDesc"
@@ -143,31 +116,38 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch } from "vue";
+import { ref, reactive, watch, nextTick } from "vue";
 import { Upload } from "@element-plus/icons-vue";
 import { calculateFileMD5 } from "@/utils/md5";
 import { useDeviceTypeData } from "@/api/device/useDeviceTypeData";
 import { showNotification } from "@/utils/notification";
+const { isFetching, versionOptions, getVersionList } = useDeviceTypeData();
+import {
+  usePackageNameValidator,
+  parseBuildDateToDate,
+} from "@/composables/usePackageNameValidator";
+const { validateAndParse } = usePackageNameValidator();
+
 // 定义组件属性
 interface Props {
   visible: boolean;
   title: string;
   editData?: any;
 }
-const { isFetching, deviceTypeOptions, loadDeviceTypeOptions, versionOptions, getVersionList } =
-  useDeviceTypeData();
+
 // 定义组件事件
 interface Emits {
   (e: "update:visible", value: boolean): void;
   (e: "confirm", data: any, callback: () => void): void;
   (e: "cancel"): void;
-  (e: "device-type-change", deviceTypeId: string): void;
 }
+
 // 表单的类型定义
 interface FormData {
   id: string;
   packageName: string;
   deviceTypeId: string;
+  deviceTypeMark: string;
   packageVersion: string;
   supportAllVersions: boolean;
   targetVersion: string[];
@@ -175,25 +155,30 @@ interface FormData {
   packageFile: string;
   packageFileName: string;
   packageFileMd5: string;
-  packageCreateTime: string;
+  packageCreateTime: string | Date;
 }
+
+// 使用 Element Plus 的类型定义
+import type { UploadUserFile, UploadFile } from "element-plus";
+
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
+
 // 响应式数据
 const submitting = ref(false);
-const fileList = ref([]);
+const fileList = ref<UploadUserFile[]>([]);
 const formRef = ref();
-const uploadRef = ref();
 const uploadFile = ref<File | null>(null);
-// 版本格式：主版本号.次版本号.修订号，如：1.0.0、2.1.3
-const versionRegex = /^\d+\.\d+\.\d+$/;
+const uploadRef = ref<any>(null);
+
 // 表单数据
 const formData = reactive<FormData>({
   id: "",
   packageName: "",
   deviceTypeId: "",
+  deviceTypeMark: "",
   packageVersion: "",
-  supportAllVersions: false,
+  supportAllVersions: true,
   targetVersion: [] as string[],
   packageDesc: "",
   packageFile: "",
@@ -201,53 +186,9 @@ const formData = reactive<FormData>({
   packageFileMd5: "",
   packageCreateTime: "",
 });
-// 版本格式校验函数
-const validateVersionFormat = (rule: any, value: string, callback: any) => {
-  if (!value || !value.trim()) {
-    callback(new Error("请输入升级包版本"));
-    return;
-  }
-
-  if (!versionRegex.test(value.trim())) {
-    callback(new Error("版本格式不正确，应为：主版本号.次版本号.修订号，如：1.0.0"));
-    return;
-  }
-
-  // 检查版本号是否合理（每个部分不超过3位数）
-  const parts = value.trim().split(".");
-  for (const part of parts) {
-    if (parseInt(part) > 999) {
-      callback(new Error("版本号各部分不能超过999"));
-      return;
-    }
-  }
-
-  callback();
-};
 
 // 表单验证规则
 const formRules = {
-  packageName: [{ required: true, message: "升级包名称不能为空", trigger: "blur" }],
-  deviceTypeId: [{ required: true, message: "请选择设备型号", trigger: "change" }],
-  packageVersion: [
-    { required: true, message: "请输入升级包版本", trigger: "blur" },
-    { validator: validateVersionFormat, trigger: "blur" },
-  ],
-  targetVersion: [
-    {
-      validator: (rule: any, value: string[], callback: any) => {
-        if (!formData.supportAllVersions && (!value || !value.length)) {
-          callback(new Error("请选择待升级版本"));
-        } else {
-          callback();
-        }
-      },
-      trigger: "change",
-    },
-    { required: true, message: "请选择待升级的版本", trigger: "change" },
-  ],
-  supportAllVersions: [{ required: true, message: "请选择是否支持所有版本", trigger: "change" }],
-  packageCreateTime: [{ required: true, message: "请选择打包时间", trigger: "change" }],
   packageFile: [
     {
       required: true,
@@ -261,29 +202,21 @@ const formRules = {
       trigger: "change",
     },
   ],
-};
-
-// 监听弹窗显示状态
-watch(
-  () => props.visible,
-  async (visible) => {
-    if (visible) {
-      try {
-        resetForm();
-        await loadDeviceTypeOptions();
-        if (props.editData) {
-          Object.assign(formData, props.editData);
-          nextTick(() => {
-            handleDeviceTypeChange(formData.deviceTypeId);
-          });
+  targetVersion: [
+    {
+      validator: (rule: any, value: string[], callback: any) => {
+        if (!formData.supportAllVersions) {
+          if (!value || !value.length) {
+            callback(new Error("请选择待升级版本"));
+            return;
+          }
         }
-      } catch {
-        return;
-      }
-    }
-  },
-  { immediate: false }
-);
+        callback();
+      },
+      trigger: "change",
+    },
+  ],
+};
 
 // 方法
 const handleClose = () => {
@@ -296,6 +229,9 @@ const handleClosed = () => {
 };
 
 const handleSubmit = async () => {
+  if (formData.supportAllVersions) {
+    formData.targetVersion = [];
+  }
   try {
     await formRef.value.validate();
     submitting.value = true;
@@ -307,34 +243,12 @@ const handleSubmit = async () => {
   }
 };
 
-/**
- * 处理设备型号选择变化
- */
-const handleDeviceTypeChange = (deviceTypeId: string) => {
-  if (!deviceTypeId) return;
-  // 清空待升级版本选择
-  formData.targetVersion = [];
-};
-
-/**
- * 处理支持所有版本变化
- */
-const handleSupportAllVersionsChange = (value: string | number | boolean | undefined) => {
-  const boolValue = Boolean(value);
-  if (boolValue) {
-    // 如果选择支持所有版本，清空待升级版本
-    formData.targetVersion = [];
-  }
-  // 重新验证表单
-  formRef.value?.validateField("targetVersion");
-};
-
 const resetForm = () => {
   Object.assign(formData, {
     id: "",
     packageName: "",
     packageVersion: "",
-    supportAllVersions: false,
+    supportAllVersions: true,
     targetVersion: [],
     packageDesc: "",
     packageFile: "",
@@ -342,6 +256,7 @@ const resetForm = () => {
     packageFileMd5: "",
     packageCreateTime: "",
     deviceTypeId: props.editData?.deviceTypeId || "",
+    deviceTypeMark: "",
   });
   fileList.value = [];
   nextTick(() => {
@@ -366,26 +281,48 @@ const beforeUpload = (file: File) => {
   return true;
 };
 
-// 文件选择变化处理
-const onFileChange = async (file: any) => {
-  if (file && file.raw) {
-    // 验证文件类型和大小
-    if (!beforeUpload(file.raw)) {
-      // 清空无效文件
-      fileList.value = [];
-      uploadFile.value = null;
-      return;
-    }
-
-    uploadFile.value = file.raw;
-    formData.packageFileName = file.raw.name;
-    formData.packageFileMd5 = await calculateFileMD5(file.raw);
-
-    // 延迟验证，确保数据已更新
-    nextTick(() => {
-      formRef.value?.validateField("packageFile");
-    });
+// 文件选择变化处理 - 修复替换问题
+const onFileChange = async (file: UploadFile) => {
+  if (!file?.raw) return;
+  const rawFile = file.raw;
+  if (!beforeUpload(rawFile)) {
+    fileList.value = [];
+    return;
   }
+
+  const result = validateAndParse(rawFile.name, props.editData.deviceTypeMark);
+  if (!result.ok) {
+    showNotification(result.error, { type: "error" });
+    fileList.value = [];
+    return;
+  }
+
+  const { deviceTypeMark, packageName, packageVersion, buildDate } = result.data;
+  uploadFile.value = rawFile;
+  formData.deviceTypeId = props.editData.deviceTypeId;
+  formData.deviceTypeMark = deviceTypeMark;
+  formData.packageName = packageName;
+  formData.packageVersion = packageVersion;
+  formData.packageCreateTime = parseBuildDateToDate(buildDate);
+  formData.packageFileMd5 = await calculateFileMD5(rawFile);
+  fileList.value = [
+    {
+      name: rawFile.name,
+      url: "",
+      raw: rawFile,
+      uid: file.uid,
+      status: file.status || "ready",
+      percentage: file.percentage || 0,
+    },
+  ];
+
+  await getVersionList(formData.deviceTypeId, formData.packageVersion);
+};
+
+const handleExceed = (files: File[]) => {
+  uploadRef.value!.clearFiles();
+  const file = files[0];
+  uploadRef.value!.handleStart(file);
 };
 
 // 文件移除处理
@@ -398,6 +335,7 @@ const onFileRemove = () => {
   // 文件移除后触发验证
   formRef.value?.validateField("packageFile");
 };
+
 // 自定义上传处理
 const handleCustomUpload = async (options: any) => {
   const { file } = options;
@@ -410,21 +348,17 @@ const resetUploadState = () => {
   formData.packageFileName = "";
   formData.packageFileMd5 = "";
 };
+
 watch(
-  () => formData.packageVersion,
-  async (newVersion) => {
-    // 清空已选待升级版本
-    formData.targetVersion = [];
-    versionOptions.value = [];
-    if (!formData.deviceTypeId) return;
-    if (!newVersion) return;
-    // 版本格式校验
-    if (!versionRegex.test(newVersion.trim())) return;
-    const list = await getVersionList(formData.deviceTypeId, newVersion.trim());
-    // 查询待升级版本
-    formData.supportAllVersions = list.length === 0;
-  }
+  () => versionOptions.value.length,
+  (len) => {
+    if (len === 0) {
+      formData.supportAllVersions = true;
+    }
+  },
+  { immediate: true }
 );
+
 defineExpose({
   resetForm,
   resetUploadState,

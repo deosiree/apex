@@ -154,6 +154,7 @@ const formData = reactive<UpgradeFormData>({
   id: "",
   packageName: "",
   deviceTypeId: undefined,
+  deviceTypeMark: "",
   packageVersion: "",
   targetVersion: "",
   description: "",
@@ -197,6 +198,7 @@ const handleOpenDialog = () => {
   resetForm();
   if (props.deviceType?.id) {
     formData.deviceTypeId = props.deviceType.id;
+    formData.deviceTypeMark = props.deviceType.deviceTypeMark;
   }
 };
 
@@ -206,6 +208,7 @@ const resetForm = () => {
     id: "",
     packageName: "",
     deviceTypeId: undefined,
+    deviceTypeMark: "",
     packageVersion: "",
     targetVersion: "",
     description: "",
@@ -219,7 +222,7 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
   try {
     const dataReq = {
       deviceTypeId: data.deviceTypeId,
-      packageVersion: "v" + data.packageVersion,
+      packageVersion: data.packageVersion,
       packageName: data.packageName,
       packageDesc: data.packageDesc,
       packageFileName: data.packageFileName,
@@ -237,7 +240,7 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
       });
       await OtaAPI.packageConfirm({
         deviceTypeId: data.deviceTypeId,
-        packageVersion: "v" + data.packageVersion,
+        packageVersion: data.packageVersion,
       });
       callback();
       showNotification("升级包创建成功", { type: "success" });
