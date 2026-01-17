@@ -302,6 +302,7 @@ const onFileChange = async (file: UploadFile) => {
   formData.deviceTypeId = props.editData.deviceTypeId;
   formData.deviceTypeMark = deviceTypeMark;
   formData.packageName = packageName;
+  formData.packageFileName = packageName;
   formData.packageVersion = packageVersion;
   formData.packageCreateTime = parseBuildDateToDate(buildDate);
   formData.packageFileMd5 = await calculateFileMD5(rawFile);
