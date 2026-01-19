@@ -83,13 +83,8 @@ httpRequest.interceptors.response.use(
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
       return;
     }
-    console.log(response);
     if (response.data.message === "用户ID不能为空") {
       await redirectToLogin();
-    }
-
-    if (String(response?.data?.code) === ResultEnum.ACCESS_TOKEN_INVALID) {
-      await redirectToLogin("登录已过期，请重新登录");
     }
     // 业务错误
     showNotification(message || "系统出错", { type: "error" });
