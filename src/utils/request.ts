@@ -99,16 +99,13 @@ httpRequest.interceptors.response.use(
     console.error("Response interceptor error:", error);
 
     const { config, response } = error;
-
     // 网络错误或服务器无响应
     if (!response) {
       showNotification("网络连接失败，请检查网络设置", { type: "error" });
       return Promise.reject(error);
     }
-
     const { code, message, data } = response.data as ApiResponse;
-
-    switch (code) {
+    switch (String(code)) {
       case ResultEnum.ACCESS_TOKEN_INVALID:
         // Access Token 过期，尝试刷新
         return refreshTokenAndRetry(config);
