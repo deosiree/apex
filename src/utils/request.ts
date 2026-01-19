@@ -107,14 +107,9 @@ httpRequest.interceptors.response.use(
     const { code, message, data } = response.data as ApiResponse;
     switch (String(code)) {
       case ResultEnum.ACCESS_TOKEN_INVALID:
-        // Access Token 过期，尝试刷新
-        return refreshTokenAndRetry(config);
-
-      case ResultEnum.REFRESH_TOKEN_INVALID:
-        // Refresh Token 过期，跳转登录页
+        // Access Token 或 Refresh Token 过期，跳转登录页（在 /login/verify 页面不跳转）
         await redirectToLogin("登录已过期，请重新登录");
-        return Promise.reject(new Error(message || "Refresh Token Invalid"));
-
+        return Promise.reject(new Error("登录已过期，请重新登录"));
       default:
         return Promise.reject(new Error(message || "Request Error"));
     }
