@@ -293,18 +293,75 @@ const getTodayDateRange = (): [Date, Date] => {
 };
 
 /**
+ * 获取时间范围的 localStorage key
+ * 使用固定的 key，覆盖保存时间范围
+ */
+const getDateRangeStorageKey = (): string => {
+  return "tsdb_date_range";
+};
+
+/**
+ * 保存时间范围到 localStorage
+ */
+const saveDateRangeToStorage = (value: any) => {
+  if (value && Array.isArray(value) && value.length === 2) {
+    try {
+      const storageKey = getDateRangeStorageKey();
+      const dateRangeStr = JSON.stringify({
+        start: value[0].getTime(),
+        end: value[1].getTime(),
+      });
+      localStorage.setItem(storageKey, dateRangeStr);
+    } catch (error) {
+      console.error("保存时间范围到 localStorage 失败:", error);
+    }
+  }
+};
+
+/**
+ * 从 localStorage 读取时间范围
+ */
+const loadDateRangeFromStorage = (): [Date, Date] | null => {
+  try {
+    const storageKey = getDateRangeStorageKey();
+    const dateRangeStr = localStorage.getItem(storageKey);
+    if (dateRangeStr) {
+      const dateRange = JSON.parse(dateRangeStr);
+      if (dateRange.start && dateRange.end) {
+        return [new Date(dateRange.start), new Date(dateRange.end)];
+      }
+    }
+  } catch (error) {
+    console.error("从 localStorage 读取时间范围失败:", error);
+  }
+  return null;
+};
+
+/**
  * 初始化时间范围并设置对应的 startTime 和 endTime
+ * 只从 localStorage 读取 tsdb_date_range，如果没有则不设置默认值
  * @returns 包含 dateRange、startTime、endTime 的对象
  */
 const initDateRange = () => {
-  const todayRange = getTodayDateRange();
-  const start = new Date(todayRange[0]).toISOString();
-  const end = new Date(todayRange[1]).toISOString();
-  return {
-    dateRange: todayRange,
-    startTime: start,
-    endTime: end,
-  };
+  // 从 localStorage 读取保存的时间范围
+  const savedDateRange = loadDateRangeFromStorage();
+  if (savedDateRange) {
+    // 如果有保存的时间范围，使用它
+    const start = new Date(savedDateRange[0]).toISOString();
+    const end = new Date(savedDateRange[1]).toISOString();
+    return {
+      dateRange: savedDateRange,
+      startTime: start,
+      endTime: end,
+    };
+  } else {
+    // 如果没有保存的时间范围，不设置默认值
+    return {
+      dateRange: null,
+      startTime: "",
+      endTime: "",
+    };
+  }
 };
 
 const initialDateRange = initDateRange();
@@ -613,19 +670,28 @@ function handleTemplateChange(value: string | undefined) {
   // 清理所有 tab 相关的数据（使用提取的公共函数）
   cleanupAllTabData(allTabIds);
 
-  // 根据模板类型处理时间范围
+  // 根据模板类型处理时间范围 - 切换模板时不重置时间范围
   if (!selectedTemplateInfo.value) {
-    // 没有选择模板时，保持默认的当天时间范围
-    const todayRange = getTodayDateRange();
-    dateRange.value = todayRange;
-    handleDateRangeChange(todayRange);
-  } else if (selectedTemplateInfo.value.type === TEMPLATE_TYPE_TSDB) {
-    // 如果是时序数据库且没有时间范围，设置默认的当天时间范围
+    // 没有选择模板时，如果当前没有时间范围，只从 localStorage 读取
     if (!dateRange.value) {
-      const todayRange = getTodayDateRange();
-      dateRange.value = todayRange;
-      handleDateRangeChange(todayRange);
+      const savedDateRange = loadDateRangeFromStorage();
+      if (savedDateRange) {
+        dateRange.value = savedDateRange;
+        handleDateRangeChange(savedDateRange);
+      }
     }
+    // 如果当前有时间范围，保持不变
+  } else if (selectedTemplateInfo.value.type === TEMPLATE_TYPE_TSDB) {
+    // 如果是时序数据库，保持当前时间范围不变
+    // 如果当前没有时间范围，只从 localStorage 读取
+    if (!dateRange.value) {
+      const savedDateRange = loadDateRangeFromStorage();
+      if (savedDateRange) {
+        dateRange.value = savedDateRange;
+        handleDateRangeChange(savedDateRange);
+      }
+    }
+    // 如果当前有时间范围，保持不变
   } else {
     // 非时序数据库，清空时间范围
     dateRange.value = null;
@@ -640,6 +706,8 @@ function handleTemplateChange(value: string | undefined) {
  */
 function handleDateRangeChange(value: any) {
   if (value && Array.isArray(value) && value.length === 2) {
+    // 保存时间范围到 localStorage
+    saveDateRangeToStorage(value);
     // 将时间转换为 ISO 8601 格式
     const start = new Date(value[0]).toISOString();
     const end = new Date(value[1]).toISOString();
@@ -1136,11 +1204,12 @@ const handleNodeClick = async (data: TreeNode) => {
     return;
   }
 
-  // 重新点击树节点时，如果有开始时间和结束时间，重新设置为默认值
+  // 重新点击树节点时，优先从 localStorage 读取，如果没有则使用今天的日期
   if (selectedTemplateInfo.value) {
-    const todayRange = getTodayDateRange();
-    dateRange.value = todayRange;
-    handleDateRangeChange(todayRange);
+    const savedDateRange = loadDateRangeFromStorage();
+    const dateRangeToUse = savedDateRange || getTodayDateRange();
+    dateRange.value = dateRangeToUse;
+    handleDateRangeChange(dateRangeToUse);
   }
 
   // 处理其他 Redis 类型（list、set、zset、hash）：打开列表编辑界面
@@ -2092,11 +2161,13 @@ watch(
 onMounted(async () => {
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
-  // 初始化当天时间范围（确保在组件挂载时设置）
+  // 从 localStorage 读取时间范围（如果没有则不设置默认值）
   await nextTick(() => {
-    const todayRange = getTodayDateRange();
-    dateRange.value = todayRange;
-    handleDateRangeChange(todayRange);
+    const savedDateRange = loadDateRangeFromStorage();
+    if (savedDateRange) {
+      dateRange.value = savedDateRange;
+      handleDateRangeChange(savedDateRange);
+    }
   });
 
   // 加载租户选项
@@ -2112,6 +2183,13 @@ onMounted(async () => {
  */
 onUnmounted(() => {
   window.removeEventListener("resize", handleResize);
+  // 清空 localStorage 中的时间范围 key
+  try {
+    const storageKey = getDateRangeStorageKey();
+    localStorage.removeItem(storageKey);
+  } catch (error) {
+    console.error("清除 localStorage 时间范围失败:", error);
+  }
 });
 </script>
 

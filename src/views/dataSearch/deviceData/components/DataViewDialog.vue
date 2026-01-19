@@ -278,18 +278,28 @@ watch(
   async (visible) => {
     if (visible) {
       if (props.dataType === "tsdb") {
-        // 初始化时间选择器
-        if (props.tsdbParams?.defaultDateRange) {
-          // 使用传入的默认时间范围
-          dateRange.value = props.tsdbParams.defaultDateRange;
-          handleDateRangeChange(props.tsdbParams.defaultDateRange);
-        } else {
-          // 默认最近1小时
+        // 初始化时间选择器 - 优先使用 localStorage 中保存的时间范围
+        let initialDateRange: [Date, Date] | null = null;
+        // 1. 优先从 localStorage 读取上次选择的时间范围
+        const savedDateRange = loadDateRangeFromStorage();
+        if (savedDateRange) {
+          initialDateRange = savedDateRange;
+        }
+        // 2. 如果没有保存的时间范围，使用传入的默认时间范围
+        else if (props.tsdbParams?.defaultDateRange) {
+          initialDateRange = props.tsdbParams.defaultDateRange;
+        }
+        // 3. 如果都没有，使用默认最近1小时
+        else {
           const now = new Date();
           const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-          dateRange.value = [oneHourAgo, now];
-          handleDateRangeChange([oneHourAgo, now]);
+          initialDateRange = [oneHourAgo, now];
         }
+
+        // 设置时间范围并触发变化处理
+        dateRange.value = initialDateRange;
+        handleDateRangeChange(initialDateRange);
+
         // 自动查询
         await nextTick(() => {
           handleQueryTsdb();
@@ -325,9 +335,50 @@ watch(
   }
 );
 
+// 获取时间范围的 localStorage key
+// 使用固定的 key，覆盖保存时间范围
+const getDateRangeStorageKey = () => {
+  return "tsdb_date_range";
+};
+
+// 保存时间范围到 localStorage
+const saveDateRangeToStorage = (value: any) => {
+  if (value && Array.isArray(value) && value.length === 2) {
+    try {
+      const storageKey = getDateRangeStorageKey();
+      const dateRangeStr = JSON.stringify({
+        start: value[0].getTime(),
+        end: value[1].getTime(),
+      });
+      localStorage.setItem(storageKey, dateRangeStr);
+    } catch (error) {
+      console.error("保存时间范围到 localStorage 失败:", error);
+    }
+  }
+};
+
+// 从 localStorage 读取时间范围
+const loadDateRangeFromStorage = (): [Date, Date] | null => {
+  try {
+    const storageKey = getDateRangeStorageKey();
+    const dateRangeStr = localStorage.getItem(storageKey);
+    if (dateRangeStr) {
+      const dateRange = JSON.parse(dateRangeStr);
+      if (dateRange.start && dateRange.end) {
+        return [new Date(dateRange.start), new Date(dateRange.end)];
+      }
+    }
+  } catch (error) {
+    console.error("从 localStorage 读取时间范围失败:", error);
+  }
+  return null;
+};
+
 // 时间范围变化处理
 function handleDateRangeChange(value: any) {
   if (value && Array.isArray(value) && value.length === 2) {
+    // 保存时间范围到 localStorage
+    saveDateRangeToStorage(value);
     // 将时间转换为 ISO 8601 格式
     const start = new Date(value[0]).toISOString();
     const end = new Date(value[1]).toISOString();

@@ -24,7 +24,7 @@
             </div>
           </div>
         </div>
-        <el-input v-else v-model="formData.machineCode" maxlength="64" readonly size="small" />
+        <el-input v-else v-model="formData.machineCode" maxlength="64" readonly />
       </el-form-item>
       <el-form-item label="租户" prop="tenantId">
         <el-select
