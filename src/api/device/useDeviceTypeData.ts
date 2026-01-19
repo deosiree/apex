@@ -71,10 +71,17 @@ export function useDeviceTypeData() {
       isFetching.value = false;
     }
   };
+  /**
+   * 版本列表置空
+   */
+  const setVersionEmpty = () => {
+    versionOptions.value = [];
+  };
   return {
     isFetching,
     deviceTypeOptions,
     versionOptions,
+    setVersionEmpty,
     loadDeviceTypeOptions,
     getVersionList,
   };

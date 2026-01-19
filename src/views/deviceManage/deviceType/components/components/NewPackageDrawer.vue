@@ -121,7 +121,7 @@ import { Upload } from "@element-plus/icons-vue";
 import { calculateFileMD5 } from "@/utils/md5";
 import { useDeviceTypeData } from "@/api/device/useDeviceTypeData";
 import { showNotification } from "@/utils/notification";
-const { isFetching, versionOptions, getVersionList } = useDeviceTypeData();
+const { isFetching, versionOptions, setVersionEmpty, getVersionList } = useDeviceTypeData();
 import {
   usePackageNameValidator,
   parseBuildDateToDate,
@@ -256,7 +256,7 @@ const resetForm = () => {
     packageFileMd5: "",
     packageCreateTime: "",
     deviceTypeId: props.editData?.deviceTypeId || "",
-    deviceTypeMark: "",
+    deviceTypeMark: props.editData?.deviceTypeMark || "",
   });
   fileList.value = [];
   nextTick(() => {
@@ -284,16 +284,19 @@ const beforeUpload = (file: File) => {
 // 文件选择变化处理 - 修复替换问题
 const onFileChange = async (file: UploadFile) => {
   if (!file?.raw) return;
+  clearAutoFields();
   const rawFile = file.raw;
   if (!beforeUpload(rawFile)) {
     fileList.value = [];
     return;
   }
-
   const result = validateAndParse(rawFile.name, props.editData.deviceTypeMark);
   if (!result.ok) {
     showNotification(result.error, { type: "error" });
+    uploadFile.value = null;
     fileList.value = [];
+    clearAutoFields();
+    resetVersionState();
     return;
   }
 
@@ -318,6 +321,8 @@ const onFileChange = async (file: UploadFile) => {
   ];
 
   await getVersionList(formData.deviceTypeId, formData.packageVersion);
+  await nextTick();
+  formRef.value?.validateField("packageFile");
 };
 
 const handleExceed = (files: File[]) => {
@@ -329,10 +334,10 @@ const handleExceed = (files: File[]) => {
 // 文件移除处理
 const onFileRemove = () => {
   uploadFile.value = null;
-  formData.packageFileName = "";
-  formData.packageFileMd5 = "";
   fileList.value = [];
-
+  clearAutoFields();
+  resetVersionState();
+  setVersionEmpty();
   // 文件移除后触发验证
   formRef.value?.validateField("packageFile");
 };
@@ -349,7 +354,27 @@ const resetUploadState = () => {
   formData.packageFileName = "";
   formData.packageFileMd5 = "";
 };
-
+const clearAutoFields = () => {
+  formData.packageName = "";
+  formData.packageVersion = "";
+  formData.packageCreateTime = "";
+  formData.packageFileName = "";
+  formData.packageFileMd5 = "";
+  formData.targetVersion = [];
+};
+const resetVersionState = () => {
+  formData.supportAllVersions = true;
+  formData.targetVersion = [];
+};
+watch(
+  () => props.visible,
+  (val) => {
+    if (val) {
+      resetForm();
+      setVersionEmpty();
+    }
+  }
+);
 watch(
   () => versionOptions.value.length,
   (len) => {
