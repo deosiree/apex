@@ -54,15 +54,39 @@
               OTAPACKAGESTATUS.PENDING,
               OTAPACKAGESTATUS.RELEASE,
               OTAPACKAGESTATUS.UPLOADED,
+              OTAPACKAGESTATUS.CANCELED,
             ].includes(row.packageStatus)
           "
-          :type="row.packageStatus === OTAPACKAGESTATUS.UPLOADED ? 'primary' : 'danger'"
+          :type="
+            row.packageStatus === OTAPACKAGESTATUS.UPLOADED ||
+            row.packageStatus === OTAPACKAGESTATUS.CANCELED
+              ? 'primary'
+              : 'danger'
+          "
           size="small"
           link
-          :icon="row.packageStatus === OTAPACKAGESTATUS.UPLOADED ? 'checked' : 'failed'"
-          @click="handleAbandon(row.id, row.packageStatus === OTAPACKAGESTATUS.UPLOADED)"
+          :icon="
+            row.packageStatus === OTAPACKAGESTATUS.UPLOADED ||
+            row.packageStatus === OTAPACKAGESTATUS.CANCELED
+              ? 'checked'
+              : 'failed'
+          "
+          @click="
+            handleAbandon(
+              row.id,
+              row.packageStatus === OTAPACKAGESTATUS.UPLOADED ||
+                row.packageStatus === OTAPACKAGESTATUS.CANCELED,
+              row.packageStatus
+            )
+          "
         >
-          {{ row.packageStatus === OTAPACKAGESTATUS.UPLOADED ? "启用" : "废弃" }}
+          {{
+            row.packageStatus === OTAPACKAGESTATUS.UPLOADED
+              ? "启用"
+              : row.packageStatus === OTAPACKAGESTATUS.CANCELED
+                ? "恢复"
+                : "废弃"
+          }}
         </el-button>
         <!-- <el-button
           type="danger"
@@ -264,8 +288,19 @@ const handleViewDetails = (row: DeviceTypeForm) => {
 const handleCloseDialog = () => {
   dialog.visible = false;
 };
-const handleAbandon = (id: number, status: boolean) => {
-  ElMessageBox.confirm(`确认${status ? "启用" : "废弃"}已选中的数据项?`, "警告", {
+const handleAbandon = (id: number, status: boolean, packageStatus: number) => {
+  let actionText = "";
+  if (status) {
+    // 如果是启用/恢复操作
+    if (packageStatus === OTAPACKAGESTATUS.CANCELED) {
+      actionText = "恢复";
+    } else {
+      actionText = "启用";
+    }
+  } else {
+    actionText = "废弃";
+  }
+  ElMessageBox.confirm(`确认${actionText}已选中的数据项?`, "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning",
@@ -279,7 +314,7 @@ const handleAbandon = (id: number, status: boolean) => {
           id,
           enable: status,
         });
-        showNotification(`${status ? "启用" : "废弃"}成功`, { type: "success" });
+        showNotification(`${actionText}成功`, { type: "success" });
         fetchData();
       } catch {
         return;
