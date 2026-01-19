@@ -57,7 +57,7 @@
       <el-form-item label="打包时间" prop="packageCreateTime">
         <el-date-picker
           v-model="formData.packageCreateTime"
-          type="date"
+          type="datetime"
           placeholder="上传升级包后自动获取"
           style="width: 100%"
           readonly

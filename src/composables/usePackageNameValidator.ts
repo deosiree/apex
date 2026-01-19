@@ -49,7 +49,11 @@ export const parseBuildDateToDate = (dateStr: string): Date => {
   const y = Number(dateStr.slice(0, 4));
   const m = Number(dateStr.slice(4, 6)) - 1;
   const d = Number(dateStr.slice(6, 8));
-  return new Date(y, m, d);
+  const hh = dateStr.length >= 10 ? Number(dateStr.slice(8, 10)) : 0;
+  const mm = dateStr.length >= 12 ? Number(dateStr.slice(10, 12)) : 0;
+  const ss = dateStr.length >= 14 ? Number(dateStr.slice(12, 14)) : 0;
+
+  return new Date(y, m, d, hh, mm, ss);
 };
 
 export const usePackageNameValidator = () => {
