@@ -144,6 +144,7 @@
 import { RefreshRight, DocumentCopy } from "@element-plus/icons-vue";
 import { showNotification } from "@/utils/notification";
 import type { TabItem } from "../types";
+import { copyToClipboard } from "@/utils/clipboard";
 
 interface Props {
   redisData: TabItem;
@@ -163,14 +164,7 @@ function handleCopyKey() {
     showNotification("没有可复制的内容", { type: "warning" });
     return;
   }
-  navigator.clipboard
-    .writeText(props.redisData.stringKey)
-    .then(() => {
-      emit("copy-key", props.redisData.stringKey!);
-    })
-    .catch(() => {
-      showNotification("复制失败", { type: "warning" });
-    });
+  copyToClipboard(props.redisData.stringKey, showNotification, "已复制到剪贴板");
 }
 
 // 复制value值
@@ -179,14 +173,7 @@ function handleCopyValue() {
     showNotification("没有可复制的内容", { type: "warning" });
     return;
   }
-  navigator.clipboard
-    .writeText(props.redisData.stringValue)
-    .then(() => {
-      emit("copy-value", props.redisData.stringValue!);
-    })
-    .catch(() => {
-      showNotification("复制失败", { type: "warning" });
-    });
+  copyToClipboard(props.redisData.stringValue, showNotification, "已复制到剪贴板");
 }
 
 // 刷新Redis数据

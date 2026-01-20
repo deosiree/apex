@@ -41,8 +41,6 @@
               v-if="currentRedisData"
               :redis-data="currentRedisData"
               @refresh="handleRefreshRedisData"
-              @copy-key="() => currentRedisData && handleCopyKey(currentRedisData)"
-              @copy-value="() => currentRedisData && handleCopyValue(currentRedisData)"
             />
 
             <!-- Tab页面 -->
@@ -1434,45 +1432,6 @@ const handleTableSearch = async (tab: TabItem) => {
   // 加载表格数据
   await loadTableData(node);
 };
-
-/**
- * 复制 Redis key 值到剪贴板
- * @param tab 标签页数据
- */
-const handleCopyKey = (tab: TabItem) => {
-  if (!tab.stringKey) {
-    showNotification("没有可复制的内容", { type: "warning" });
-    return;
-  }
-  navigator.clipboard
-    .writeText(tab.stringKey)
-    .then(() => {
-      showNotification("已复制到剪贴板", { type: "success" });
-    })
-    .catch(() => {
-      showNotification("复制失败", { type: "warning" });
-    });
-};
-
-/**
- * 复制 Redis value 值到剪贴板
- * @param tab 标签页数据
- */
-const handleCopyValue = (tab: TabItem) => {
-  if (!tab.stringValue) {
-    showNotification("没有可复制的内容", { type: "warning" });
-    return;
-  }
-  navigator.clipboard
-    .writeText(tab.stringValue)
-    .then(() => {
-      showNotification("已复制到剪贴板", { type: "success" });
-    })
-    .catch(() => {
-      showNotification("复制失败", { type: "warning" });
-    });
-};
-
 /**
  * 刷新 Redis 数据（重新加载当前节点数据）
  */

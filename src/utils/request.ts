@@ -178,7 +178,7 @@ async function refreshTokenAndRetry(config: InternalAxiosRequestConfig): Promise
 async function redirectToLogin(message: string = ""): Promise<void> {
   try {
     if (message) {
-      showNotification(message, { type: "warning" });
+      showNotification(message, { title: "提示", type: "warning" });
     }
 
     await useUserStoreHook().resetAllState();
