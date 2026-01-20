@@ -1,5 +1,6 @@
 <template>
   <el-drawer
+    id="newPackageDrawer"
     :model-value="visible"
     :title="title"
     size="600px"
@@ -12,7 +13,7 @@
   >
     <el-form
       ref="formRef"
-      v-loading="isFetching"
+      v-loading="isFetching || isLocalUploading"
       :model="formData"
       :rules="formRules"
       label-width="120px"
@@ -103,7 +104,7 @@
         <el-button size="small" @click="handleClose">取消</el-button>
         <el-button
           type="primary"
-          :disabled="isFetching"
+          :disabled="isFetching || isLocalUploading"
           :loading="submitting"
           size="small"
           @click="handleSubmit"
@@ -163,7 +164,7 @@ import type { UploadUserFile, UploadFile } from "element-plus";
 
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
-
+const isLocalUploading = ref(false); // 是否正在本地上传文件
 // 响应式数据
 const submitting = ref(false);
 const fileList = ref<UploadUserFile[]>([]);
@@ -283,6 +284,7 @@ const beforeUpload = (file: File) => {
 
 // 文件选择变化处理 - 修复替换问题
 const onFileChange = async (file: UploadFile) => {
+  isLocalUploading.value = true;
   if (!file?.raw) return;
   clearAutoFields();
   const rawFile = file.raw;
@@ -323,6 +325,7 @@ const onFileChange = async (file: UploadFile) => {
   await getVersionList(formData.deviceTypeId, formData.packageVersion);
   await nextTick();
   formRef.value?.validateField("packageFile");
+  isLocalUploading.value = false;
 };
 
 const handleExceed = (files: File[]) => {

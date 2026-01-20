@@ -15,7 +15,6 @@
       <el-button type="default" icon="plus" size="small" @click="handleOpenDialog()">
         新增
       </el-button>
-      <!--      <el-button type="default" size="small" :disabled="!ids.length" icon="delete" @click="handleDelete()">-->
     </div>
   </div>
 
@@ -28,9 +27,7 @@
     :border="true"
     class="data-table__content"
     max-height="500"
-    @selection-change="handleSelectionChange"
   >
-    <!-- <el-table-column type="selection" width="55" align="center" /> -->
     <el-table-column label="升级包名称" prop="packageName" />
     <el-table-column label="设备型号标识" prop="deviceTypeMark" />
     <el-table-column label="版本号" prop="packageVersion" />
@@ -88,15 +85,6 @@
                 : "废弃"
           }}
         </el-button>
-        <!-- <el-button
-          type="danger"
-          size="small"
-          link
-          icon="delete"
-          @click="handleDelete(row.id)"
-        >
-          删除
-        </el-button> -->
       </template>
     </el-table-column>
   </el-table>
@@ -131,6 +119,7 @@ import { ref, reactive, onMounted } from "vue";
 import NewPackageDialog from "./components/NewPackageDrawer.vue";
 import PkgDetailDialog from "./components/PkgDetailDialog.vue";
 import { DeviceTypeForm } from "@/api/device/type.api";
+import { UploadProgressInstance, showUploadProgress } from "@/components/UploadProgress/index";
 import OtaAPI, {
   UpgradeFormData,
   UpgradePageQuery,
@@ -147,8 +136,12 @@ defineOptions({
 const props = defineProps<{ deviceType: DeviceTypeForm | null }>();
 const deviceTypeFormRef = ref();
 const loading = ref(false);
-const ids = ref<number[]>([]);
 const total = ref(0);
+
+const uploadProgress = ref(0);
+const isUploading = ref(false);
+let uploadController: AbortController | null = null;
+let progressInstance: UploadProgressInstance | null = null;
 
 const queryParams = reactive<UpgradePageQuery>({
   page: 1,
@@ -210,11 +203,6 @@ const fetchData = async () => {
   }
 };
 
-// 行复选框选中
-const handleSelectionChange = (selection: DeviceTypeForm[]) => {
-  ids.value = selection.map((item: any) => item.id);
-};
-
 // 打开弹窗
 const handleOpenDialog = () => {
   dialog.visible = true;
@@ -242,7 +230,7 @@ const resetForm = () => {
 };
 
 // 新增升级包确认
-const handleNewPackageConfirm = async (data: any, callback: any) => {
+const handleNewPackageConfirm = async (data: any, callback: () => void) => {
   try {
     const dataReq = {
       deviceTypeId: data.deviceTypeId,
@@ -256,27 +244,62 @@ const handleNewPackageConfirm = async (data: any, callback: any) => {
     };
     const res = await OtaAPI.create(dataReq);
 
-    if (res.fields) {
-      await fileApi.upload({
-        url: res.url,
-        payload: Object.assign(res.fields, { file: data.uploadFile }),
-        md5: data.packageFileMd5,
+    if (res.fields && data.uploadFile) {
+      uploadProgress.value = 0;
+      isUploading.value = true;
+      uploadController = new AbortController();
+      progressInstance = showUploadProgress({
+        fileName: data.packageFileName,
+        fileSize: data.uploadFile.size,
+        percentage: 0,
+        container: "#newPackageDrawer",
+        canCancel: true,
+        onCancel: () => {
+          uploadController?.abort();
+          progressInstance?.destroy();
+          progressInstance = null;
+        },
       });
-      await OtaAPI.packageConfirm({
-        deviceTypeId: data.deviceTypeId,
-        packageVersion: data.packageVersion,
-      });
-      callback();
-      showNotification("升级包创建成功", { type: "success" });
-      dialog.visible = false;
-      // 重新加载数据
-      fetchData();
+      try {
+        await fileApi.uploadByPorgress({
+          url: res.url,
+          payload: Object.assign(res.fields, { file: data.uploadFile }),
+          md5: data.packageFileMd5,
+          signal: uploadController.signal,
+          onProgress: (percent: number) => {
+            const cappedPercent = Math.min(percent, 99);
+            const loaded = Math.floor((cappedPercent / 100) * data.uploadFile.size);
+            uploadProgress.value = cappedPercent;
+            progressInstance?.update?.(cappedPercent, loaded);
+          },
+        });
+        await OtaAPI.packageConfirm({
+          deviceTypeId: data.deviceTypeId,
+          packageVersion: data.packageVersion,
+        });
+        uploadProgress.value = 100;
+        progressInstance?.update?.(100, data.uploadFile.size);
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        showNotification("升级包创建成功", { type: "success" });
+        dialog.visible = false;
+        // 重新加载数据
+        fetchData();
+      } catch (err: any) {
+        if (err.code === "ERR_CANCELED") {
+          showNotification("已取消上传升级包", { type: "info" });
+        }
+      } finally {
+        isUploading.value = false;
+        uploadController = null;
+        progressInstance?.destroy();
+        progressInstance = null;
+        callback();
+      }
     }
   } catch {
     callback();
   }
 };
-
 // 查看详情
 const handleViewDetails = (row: DeviceTypeForm) => {
   // 合并行数据到详情数据，保留默认值作为后备
@@ -327,32 +350,6 @@ const handleAbandon = (id: number, status: boolean, packageStatus: number) => {
     }
   );
 };
-// const handleDelete = (id?: string) => {
-//   ElMessageBox.confirm("确认删除已选中的数据项?", "警告", {
-//     confirmButtonText: "确定",
-//     cancelButtonText: "取消",
-//     type: "warning",
-//     buttonSize: "small",
-//   }).then(
-//     () => {
-//       loading.value = true;
-//       const deleteIds = id !== undefined ? [id] : ids.value;
-//       OtaAPI
-//         .delete({
-//           ids: deleteIds,
-//         })
-//         .then(() => {
-//           showNotification("删除成功", { type: "success" });
-//           fetchData();
-//         })
-//         .finally(() => (loading.value = false));
-//     },
-//     () => {
-//       return;
-//     }
-//   );
-// };
-
 onMounted(() => {
   queryParams.deviceTypeId = props.deviceType?.id;
   fetchData();

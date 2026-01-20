@@ -5,13 +5,13 @@ import { ResultEnum } from "@/enums/api/result.enum";
 import { Auth } from "@/utils/auth";
 import router from "@/router";
 import { showNotification } from "@/utils/notification";
-
+const DEFAULT_TIMEOUT = 30000; // 30秒默认超时
 /**
  * 创建 HTTP 请求实例
  */
 const httpRequest = axios.create({
   baseURL: import.meta.env.VITE_APP_BASE_API,
-  timeout: 1800000,
+  timeout: DEFAULT_TIMEOUT,
   headers: { "Content-Type": "application/json;charset=utf-8" },
   paramsSerializer: (params) => qs.stringify(params),
 });
@@ -94,6 +94,10 @@ httpRequest.interceptors.response.use(
     console.error("Response interceptor error:", error);
 
     const { config, response } = error;
+    // 取消上传，直接返回error
+    if (error.code === "ERR_CANCELED") {
+      return Promise.reject(error);
+    }
     // 网络错误或服务器无响应
     if (!response) {
       showNotification("网络连接失败，请检查网络设置", { type: "error" });

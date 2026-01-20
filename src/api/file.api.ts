@@ -1,5 +1,12 @@
 import request from "@/utils/request";
-
+export interface UploadOptions {
+  url: string;
+  payload: FormData;
+  md5?: string;
+  timeout?: number;
+  signal?: AbortSignal;
+  onProgress?: (percent: number) => void;
+}
 const FileAPI = {
   /**
    * 上传文件
@@ -19,7 +26,35 @@ const FileAPI = {
       },
     });
   },
-
+  /**
+   * 上传文件进度版
+   */
+  uploadByPorgress({
+    url,
+    payload,
+    md5,
+    timeout = 0,
+    signal,
+    onProgress,
+  }: UploadOptions): Promise<void> {
+    return request({
+      url,
+      method: "post",
+      data: payload,
+      timeout,
+      signal,
+      headers: {
+        "Content-Type": "multipart/form-data",
+        "Content-MD5": md5,
+        Authorization: "no-auth",
+      },
+      onUploadProgress: (e) => {
+        if (!e.total) return;
+        const percent = Math.round((e.loaded * 100) / e.total);
+        onProgress?.(percent);
+      },
+    }).then(() => void 0);
+  },
   /**
    * 上传文件
    */
