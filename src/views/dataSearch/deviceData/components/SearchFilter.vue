@@ -70,11 +70,22 @@
         />
       </el-select>
     </div>
-    <el-button type="primary" plain size="small" @click="handleSearch">确定</el-button>
+    <el-button
+      type="primary"
+      plain
+      size="small"
+      :disabled="searchDisabled"
+      @click="handleSearchClick"
+    >
+      确定
+    </el-button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref } from "vue";
+import { useDebounceFn } from "@vueuse/core";
+
 interface Option {
   label: string;
   value: string | number;
@@ -139,6 +150,21 @@ function handleTemplateChange(value: string | undefined) {
 
 function handleSearch() {
   emit("search");
+}
+
+// 防抖状态：点击后灰禁，防止多次触发
+const searchDisabled = ref(false);
+
+// 防抖：避免用户连续点击触发多次搜索
+const handleSearchDebounced = useDebounceFn(() => {
+  handleSearch();
+  searchDisabled.value = false;
+}, 1000);
+
+function handleSearchClick() {
+  if (searchDisabled.value) return;
+  searchDisabled.value = true;
+  handleSearchDebounced();
 }
 </script>
 
