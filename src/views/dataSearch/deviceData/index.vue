@@ -506,13 +506,9 @@ async function loadDeviceOptions(tenantId?: string | number) {
       status: [],
       tenantId: Number(tenantId),
     });
-
-    console.log(firstRes, "firstRes");
     const total = firstRes?.total || 0;
 
     if (firstRes?.list) {
-      console.log(firstRes.list, "firstRes.list");
-
       // 立即赋值第一页数据
       let allDevices = [...firstRes.list];
       deviceOptions.value = allDevices.map((item: any) => ({
@@ -523,7 +519,6 @@ async function loadDeviceOptions(tenantId?: string | number) {
       // 如果总数大于每页大小，循环加载剩余数据
       if (total > DEVICE_PAGE_SIZE) {
         const totalPages = Math.ceil(total / DEVICE_PAGE_SIZE);
-        console.log(`总设备数: ${total}, 总页数: ${totalPages}, 开始循环加载剩余数据...`);
 
         // 循环加载剩余页面（从第2页开始）
         for (let page = 2; page <= totalPages; page++) {
@@ -543,16 +538,12 @@ async function loadDeviceOptions(tenantId?: string | number) {
                 label: item.deviceName || item.deviceDesc,
                 value: item.deviceKey || "",
               }));
-
-              console.log(`第${page}页加载完成，当前总设备数: ${allDevices.length}`);
             }
           } catch (pageError) {
             console.error(`加载第${page}页失败:`, pageError);
             // 继续加载下一页，不中断整体流程
           }
         }
-
-        console.log(`所有设备数据加载完成，最终总设备数: ${allDevices.length}`);
       }
     }
   } catch (error) {
@@ -2103,6 +2094,25 @@ const getTableDisplayName = (tab: { name?: string; alias?: string }) => {
   return `${tab.name}(${tab.alias})`;
 };
 
+/**
+ * 清空时间范围的本地存储
+ */
+const clearDateRangeStorage = () => {
+  try {
+    const storageKey = getDateRangeStorageKey();
+    localStorage.removeItem(storageKey);
+  } catch (error) {
+    console.error("清除 localStorage 时间范围失败:", error);
+  }
+};
+
+/**
+ * 浏览器关闭/刷新前清理时间范围缓存
+ */
+const handleBeforeUnload = () => {
+  clearDateRangeStorage();
+};
+
 // ==================== 生命周期钩子 ====================
 /**
  * 监听 tab 切换，重新计算表格高度
@@ -2120,6 +2130,8 @@ watch(
 onMounted(async () => {
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
+  // 监听浏览器关闭/刷新
+  window.addEventListener("beforeunload", handleBeforeUnload);
   // 从 localStorage 读取时间范围（如果没有则不设置默认值）
   await nextTick(() => {
     const savedDateRange = loadDateRangeFromStorage();
@@ -2142,13 +2154,9 @@ onMounted(async () => {
  */
 onUnmounted(() => {
   window.removeEventListener("resize", handleResize);
+  window.removeEventListener("beforeunload", handleBeforeUnload);
   // 清空 localStorage 中的时间范围 key
-  try {
-    const storageKey = getDateRangeStorageKey();
-    localStorage.removeItem(storageKey);
-  } catch (error) {
-    console.error("清除 localStorage 时间范围失败:", error);
-  }
+  clearDateRangeStorage();
 });
 </script>
 
