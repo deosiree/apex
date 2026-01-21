@@ -223,8 +223,6 @@ import UserAPI, {
 } from "@/api/system/user.api";
 
 import FileAPI from "@/api/file.api";
-
-import { useUserStoreHook } from "@/store";
 import userIcon from "@/assets/icons/user.png";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
 import { Storage } from "@/utils/storage";
@@ -268,10 +266,8 @@ const passwordChangeForm = reactive<PasswordChangeForm>({});
 const mobileUpdateForm = reactive<MobileUpdateForm>({});
 const emailUpdateForm = reactive<EmailUpdateForm>({});
 
-// const mobileCountdown = ref<number>(0);
 const mobileTimer = ref<NodeJS.Timeout>();
 
-// const emailCountdown = ref<number>(0);
 const emailTimer = ref<NodeJS.Timeout>();
 
 // 基本信息表单验证规则
@@ -372,6 +368,7 @@ const handleOpenDialog = (type: DialogType) => {
  * 提交表单
  */
 const handleSubmit = async () => {
+  const userInfo = Storage.get<UserInfo>("userInfo") as any;
   if (dialog.type === DialogType.ACCOUNT) {
     try {
       await userProfileFormRef.value?.validate();
@@ -386,7 +383,7 @@ const handleSubmit = async () => {
     await passwordChangeFormRef.value?.validate();
     if (passwordChangeForm.newPassword && passwordChangeForm.oldPassword) {
       const data = {
-        id: String(useUserStoreHook().userInfo.id),
+        id: String(userInfo.id),
         newPassword: encryptPasswordOrThrow(passwordChangeForm.newPassword),
         oldPassword: encryptPasswordOrThrow(passwordChangeForm.oldPassword),
       };
@@ -400,7 +397,7 @@ const handleSubmit = async () => {
       await mobileBindingFormRef.value?.validate();
       await UserAPI.bindOrChangeMobile({
         phone: mobileUpdateForm.mobile,
-        id: Number(useUserStoreHook().userInfo.id),
+        id: String(userInfo.id),
       });
       showNotification("手机号更新成功", { type: "success" });
       dialog.visible = false;
@@ -413,7 +410,7 @@ const handleSubmit = async () => {
       await emailBindingFormRef.value?.validate();
       await UserAPI.bindOrChangeEmail({
         ...emailUpdateForm,
-        id: Number(useUserStoreHook().userInfo.id),
+        id: String(userInfo.id),
       });
       showNotification("邮箱更新成功", { type: "success" });
       dialog.visible = false;
