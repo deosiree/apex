@@ -27,11 +27,11 @@
         />
       </el-form-item>
 
-      <el-form-item label="菜单名称" prop="name">
-        <el-input v-model="formData.name" placeholder="请输入菜单名称" maxlength="10" />
+      <el-form-item label="名称" prop="name">
+        <el-input v-model="formData.name" placeholder="请输入名称" maxlength="10" />
       </el-form-item>
 
-      <el-form-item label="菜单类型" prop="type">
+      <el-form-item label="类型" prop="type">
         <el-radio-group
           v-model="formData.type"
           :disabled="isEditMode"
@@ -387,8 +387,8 @@ const rules = computed(() => {
     parentId: showParentMenuSelect.value
       ? [{ required: true, message: "请选择父级菜单", trigger: "blur" }]
       : [],
-    name: [{ required: true, message: "请输入菜单名称", trigger: "blur" }],
-    type: [{ required: true, message: "请选择菜单类型", trigger: "blur" }],
+    name: [{ required: true, message: "请输入名称", trigger: "blur" }],
+    type: [{ required: true, message: "请选择类型", trigger: "blur" }],
     routeName: [], // 路由名称已隐藏，不需要验证
     routePath: [
       { required: true, message: "请输入路由路径", trigger: "blur" },
