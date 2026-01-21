@@ -109,6 +109,12 @@ httpRequest.interceptors.response.use(
         // Access Token 或 Refresh Token 过期，跳转登录页（在 /login/verify 页面不跳转）
         await redirectToLogin("登录已过期，请重新登录");
         return Promise.reject(new Error("登录已过期，请重新登录"));
+      case ResultEnum.ERROR:
+        showNotification(typeof message === "string" ? message : "系统错误", {
+          type: "error",
+          title: "提示",
+        });
+        return Promise.reject(new Error(message));
       default:
         return Promise.reject(new Error(message || "Request Error"));
     }
