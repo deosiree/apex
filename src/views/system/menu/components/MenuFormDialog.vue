@@ -15,7 +15,7 @@
       label-width="100px"
       class="menu-dialog-form"
     >
-      <el-form-item label="父级菜单" prop="parentId">
+      <el-form-item v-if="showParentMenuSelect" label="父级菜单" prop="parentId">
         <el-tree-select
           v-model="formData.parentId"
           placeholder="选择上级菜单"
@@ -41,7 +41,8 @@
           <el-radio :value="MenuTypeEnum.MENU">菜单</el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item v-if="!(formData.type == MenuTypeEnum.BUTTON)" prop="routeName">
+      <!-- 路由名称：已隐藏，传给后台时默认传空字符串 -->
+      <el-form-item v-if="false" label="路由名称" prop="routeName">
         <template #label>
           <div class="flex-y-center">
             路由名称
@@ -154,7 +155,8 @@
         </div>
       </el-form-item>
 
-      <el-form-item prop="visible" label="显示状态">
+      <!-- 显示状态：已隐藏，默认传递 1 给后台 -->
+      <el-form-item v-if="false" prop="visible" label="显示状态">
         <el-radio-group v-model="formData.visible">
           <el-radio :value="1">显示</el-radio>
           <el-radio :value="0">隐藏</el-radio>
@@ -179,9 +181,9 @@
         <icon-select v-model="formData.icon" style="width: 100%" />
       </el-form-item>
 
-      <el-form-item v-if="formData.type == MenuTypeEnum.CATALOG" label="跳转路由">
+      <!-- <el-form-item v-if="formData.type == MenuTypeEnum.CATALOG" label="跳转路由">
         <el-input v-model="formData.redirect" placeholder="跳转路由" />
-      </el-form-item>
+      </el-form-item> -->
     </ElForm>
 
     <template #footer>
@@ -194,7 +196,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, computed } from "vue";
+import { ref, watch, computed, nextTick } from "vue";
 import { ElForm } from "element-plus";
 import { showNotification } from "@/utils/notification";
 import { QuestionFilled, CirclePlusFilled, DeleteFilled } from "@element-plus/icons-vue";
@@ -246,7 +248,8 @@ const initialMenuFormData: Partial<MenuForm> & {
   parentId: "0",
   visible: 1,
   sort: 1,
-  type: MenuTypeEnum.MENU,
+  type: MenuTypeEnum.CATALOG,
+  routeName: "", // 路由名称默认为空字符串
   alwaysShow: 1,
   keepAlive: 1,
   params: [],
@@ -265,6 +268,25 @@ const formData = ref<
 // 标记是否是编辑模式，用于控制是否自动计算排序值
 const isEditMode = computed(() => {
   return !!(props.editData || formData.value.id);
+});
+
+// 判断是否是顶级菜单（parentId 为 "0" 或 0）
+const isTopLevelMenu = computed(() => {
+  const parentId = formData.value.parentId;
+  if (parentId === undefined || parentId === null) {
+    return false;
+  }
+  return String(parentId) === "0";
+});
+
+// 是否显示父级菜单选择器（编辑顶级菜单时不显示）
+const showParentMenuSelect = computed(() => {
+  // 新增模式：始终显示
+  if (!isEditMode.value) {
+    return true;
+  }
+  // 编辑模式：只有非顶级菜单才显示
+  return !isTopLevelMenu.value;
 });
 
 // 动态计算对话框标题
@@ -359,33 +381,37 @@ function calculateNextSort(parentId: string | number | undefined): number {
   return maxSort + 1;
 }
 
-// 表单验证规则
-const rules = reactive({
-  parentId: [{ required: true, message: "请选择父级菜单", trigger: "blur" }],
-  name: [{ required: true, message: "请输入菜单名称", trigger: "blur" }],
-  type: [{ required: true, message: "请选择菜单类型", trigger: "blur" }],
-  routeName: [{ required: true, message: "请输入路由名称", trigger: "blur" }],
-  routePath: [
-    { required: true, message: "请输入路由路径", trigger: "blur" },
-    {
-      validator: (rule: any, value: string, callback: any) => {
-        if (!value) {
+// 表单验证规则（动态计算，编辑顶级菜单时 parentId 不是必填）
+const rules = computed(() => {
+  return {
+    parentId: showParentMenuSelect.value
+      ? [{ required: true, message: "请选择父级菜单", trigger: "blur" }]
+      : [],
+    name: [{ required: true, message: "请输入菜单名称", trigger: "blur" }],
+    type: [{ required: true, message: "请选择菜单类型", trigger: "blur" }],
+    routeName: [], // 路由名称已隐藏，不需要验证
+    routePath: [
+      { required: true, message: "请输入路由路径", trigger: "blur" },
+      {
+        validator: (rule: any, value: string, callback: any) => {
+          if (!value) {
+            callback();
+            return;
+          }
+          // 路由路径必须以 / 开头
+          if (!value.startsWith("/")) {
+            callback(new Error("路由路径必须以 / 开头"));
+            return;
+          }
           callback();
-          return;
-        }
-        // 路由路径必须以 / 开头
-        if (!value.startsWith("/")) {
-          callback(new Error("路由路径必须以 / 开头"));
-          return;
-        }
-        callback();
+        },
+        trigger: "blur",
       },
-      trigger: "blur",
-    },
-  ],
-  // component: [{ required: true, message: "请输入组件路径", trigger: "blur" }],
-  visible: [{ required: true, message: "请选择显示状态", trigger: "change" }],
-  perm: [{ required: true, message: "请输入权限码", trigger: "blur" }],
+    ],
+    // component: [{ required: true, message: "请输入组件路径", trigger: "blur" }],
+    visible: [{ required: true, message: "请选择显示状态", trigger: "change" }],
+    perm: [{ required: true, message: "请输入权限码", trigger: "blur" }],
+  };
 });
 
 // 监听editData变化，回填表单
@@ -454,11 +480,16 @@ watch(
 );
 
 // 监听visible变化，重置表单
-watch(visible, (newValue) => {
+watch(visible, async (newValue) => {
   if (newValue) {
     if (props.editData) {
+      // 编辑模式：回填数据
       formData.value = { ...props.editData };
+      // 等待 DOM 更新后清除验证状态，避免一打开就显示验证错误
+      await nextTick();
+      menuFormRef.value?.clearValidate();
     } else {
+      // 新增模式：重置表单
       resetForm();
       if (props.parentId) {
         formData.value.parentId = props.parentId;
@@ -482,6 +513,8 @@ function resetForm() {
   menuFormRef.value?.resetFields();
   menuFormRef.value?.clearValidate();
   formData.value = { ...initialMenuFormData };
+  // 确保路由名称为空字符串
+  formData.value.routeName = "";
 }
 
 /**
@@ -501,16 +534,22 @@ function handleSubmit() {
         showNotification("顶级菜单不能添加按钮");
         return;
       }
+      // 确保 visible 始终为 1
+      const visibleValue = 1;
+      // 如果是顶级菜单（不显示父级菜单选择器），parent_id 设置为 0
+      const parentId = showParentMenuSelect.value ? Number(formData.value.parentId) : 0;
+      // 路由名称默认传空字符串
+      const routeNameValue = "";
       const menuId = formData.value.id;
       if (menuId) {
         //修改时父级菜单不能为当前菜单
-        if (formData.value.parentId == menuId) {
+        if (showParentMenuSelect.value && formData.value.parentId == menuId) {
           showNotification("父级菜单不能为当前菜单", { type: "error" });
           return;
         }
         MenuAPI.update({
           id: menuId,
-          parent_id: Number(formData.value.parentId),
+          parent_id: parentId,
           menuName: formData.value.name,
           sort: formData.value.sort,
           route_path: formData.value.routePath,
@@ -518,8 +557,8 @@ function handleSubmit() {
           icon: formData.value.icon,
           redirect: formData.value.redirect,
           component: formData.value.component,
-          route_name: formData.value.routeName,
-          enable: Number(formData.value.visible),
+          route_name: routeNameValue,
+          enable: visibleValue,
           perm: formData.value.perm,
           params: JSON.stringify(formData.value.params),
         }).then(() => {
@@ -529,7 +568,7 @@ function handleSubmit() {
         });
       } else {
         const requestData = {
-          parent_id: Number(formData.value.parentId),
+          parent_id: parentId,
           menuName: formData.value.name,
           sort: formData.value.sort,
           route_path: formData.value.routePath,
@@ -537,8 +576,8 @@ function handleSubmit() {
           icon: formData.value.icon,
           redirect: formData.value.redirect,
           component: formData.value.component,
-          route_name: formData.value.routeName,
-          enable: Number(formData.value.visible),
+          route_name: routeNameValue,
+          enable: visibleValue,
           perm: formData.value.perm,
           params: JSON.stringify(formData.value.params),
         };

@@ -46,7 +46,7 @@
               搜索
             </el-button>
             <el-button
-              v-hasPerm="['sys:user:add']"
+              v-hasPerm="'sys:user:add'"
               type="primary"
               icon="plus"
               size="small"
@@ -386,8 +386,9 @@ import { showNotification } from "@/utils/notification";
 import TenantApi from "@/api/system/tenant.api";
 
 import { Storage } from "@/utils/storage";
-const userFormRef = ref();
+import { computed } from "vue";
 
+const userFormRef = ref();
 const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
   page: 1,
   pageSize: 20,
