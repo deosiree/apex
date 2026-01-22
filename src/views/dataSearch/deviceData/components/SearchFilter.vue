@@ -6,6 +6,7 @@
         :model-value="selectedTenant"
         placeholder="请选择租户"
         class="filter-select"
+        :disabled="!isSpecialRole"
         clearable
         filterable
         @update:model-value="handleTenantChange"
@@ -83,8 +84,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed, watch } from "vue";
 import { useDebounceFn } from "@vueuse/core";
+import { Storage } from "@/utils/storage";
+import { specialRoles } from "@/constants";
+import type { UserInfo } from "@/api/system/user.api";
 
 interface Option {
   label: string;
@@ -108,7 +112,6 @@ interface Props {
   deviceLoading?: boolean;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const props = defineProps<Props>();
 
 const emit = defineEmits<{
@@ -124,6 +127,57 @@ const emit = defineEmits<{
   "device-visible-change": [visible: boolean];
   search: [];
 }>();
+
+//获取当前登录用户是不是特殊角色，是的话才要选租户，不是的话租户默认写它自己属于哪个租户
+
+/**
+ * 扩展的用户信息类型（包含实际存储的额外字段）
+ */
+interface ExtendedUserInfo extends UserInfo {
+  roleName?: string;
+  tenantId?: string | number;
+}
+
+/**
+ * 获取当前用户信息
+ */
+const currentUserInfo = computed(() => {
+  return Storage.get<ExtendedUserInfo>("userInfo", {} as ExtendedUserInfo);
+});
+
+/**
+ * 判断当前用户是否是特殊角色
+ */
+const isSpecialRole = computed(() => {
+  const userInfo = currentUserInfo.value;
+  if (!userInfo || !userInfo.roleName) return false;
+  return specialRoles.includes(userInfo.roleName);
+});
+
+/**
+ * 获取当前用户的租户ID
+ */
+const currentTenantId = computed(() => {
+  const userInfo = currentUserInfo.value;
+  return userInfo?.tenantId;
+});
+
+// 监听用户信息和租户选项变化，如果不是特殊角色且没有选中租户，自动设置默认租户
+watch(
+  [() => currentUserInfo.value, () => props.tenantOptions, () => props.selectedTenant],
+  () => {
+    if (!isSpecialRole.value && !props.selectedTenant && currentTenantId.value) {
+      // 检查租户ID是否在选项中存在
+      const tenantExists = props.tenantOptions.some(
+        (option) => String(option.value) === String(currentTenantId.value)
+      );
+      if (tenantExists) {
+        handleTenantChange(currentTenantId.value);
+      }
+    }
+  },
+  { immediate: true }
+);
 
 function handleTenantChange(value: string | number | undefined) {
   emit("update:selectedTenant", value);

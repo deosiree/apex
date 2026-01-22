@@ -128,6 +128,7 @@
             v-model="formData.roleName"
             placeholder="请输入角色名称"
             maxlength="255"
+            :disabled="isSpecialRole"
             clearable
           />
         </el-form-item>
@@ -164,7 +165,7 @@
       v-model:selected-ids="selectedMenuIds"
       :role-name="checkedRole.roleName || ''"
       :role-id="checkedRole.roleId"
-      :menu-options="menuPermOptions"
+      :menu-options="filteredMenuPermOptions"
       @submit="handlePermissionSubmit"
     />
     <!-- 告警订阅 -->
@@ -179,6 +180,7 @@ import type { PermNode, PermissionSubmitData } from "./components/types";
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import menuApi from "@/api/system/menu.api";
 import { showNotification } from "@/utils/notification";
+import { specialRoles, specialTreeRoot } from "@/constants";
 defineOptions({
   name: "Role",
   inheritAttrs: false,
@@ -213,6 +215,70 @@ const formData = reactive({
 
 const rules = reactive({
   roleName: [{ required: true, message: "请输入角色名称", trigger: "blur" }],
+});
+
+// 判断当前编辑的角色是否是特殊角色
+const isSpecialRole = computed(() => {
+  return !!(formData.roleName && specialRoles.includes(formData.roleName));
+});
+
+// 判断当前分配权限的角色是否是特殊角色
+const isAssignPermSpecialRole = computed(() => {
+  return !!(checkedRole.value.roleName && specialRoles.includes(checkedRole.value.roleName));
+});
+
+/**
+ * 过滤菜单树节点
+ * @param nodes 菜单节点数组
+ * @param isSpecial 是否是特殊角色
+ * @param parentIsSpecialRoot 父节点是否是特殊根节点（用于递归时判断）
+ * @returns 过滤后的菜单节点数组
+ */
+function filterMenuTree(
+  nodes: PermNode[],
+  isSpecial: boolean,
+  parentIsSpecialRoot: boolean = false
+): PermNode[] {
+  if (!Array.isArray(nodes) || nodes.length === 0) return [];
+
+  return nodes
+    .filter((node) => {
+      if (!node) return false;
+      const menuName = node.menuName || "";
+      if (!menuName) return false;
+      const isSpecialRoot = specialTreeRoot.includes(menuName);
+
+      if (isSpecial) {
+        // 特殊角色：保留 specialTreeRoot 中的节点，或者父节点是特殊根节点的子节点
+        return isSpecialRoot || parentIsSpecialRoot;
+      } else {
+        // 非特殊角色：排除 specialTreeRoot 中的节点
+        return !isSpecialRoot;
+      }
+    })
+    .map((node) => {
+      const menuName = node.menuName || "";
+      const isSpecialRoot = specialTreeRoot.includes(menuName);
+      // 递归处理子节点，传递当前节点是否是特殊根节点的信息
+      const currentIsSpecialRoot = isSpecialRoot || parentIsSpecialRoot;
+
+      if (node.children && Array.isArray(node.children) && node.children.length > 0) {
+        const filteredChildren = filterMenuTree(node.children, isSpecial, currentIsSpecialRoot);
+        return {
+          ...node,
+          children: filteredChildren.length > 0 ? filteredChildren : undefined,
+        };
+      }
+      return node;
+    });
+}
+
+// 根据角色类型过滤后的菜单权限树
+const filteredMenuPermOptions = computed(() => {
+  if (!menuPermOptions.value || menuPermOptions.value.length === 0) {
+    return [];
+  }
+  return filterMenuTree(menuPermOptions.value, isAssignPermSpecialRole.value);
 });
 
 // 选中的角色
