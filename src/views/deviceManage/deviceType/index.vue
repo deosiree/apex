@@ -189,7 +189,7 @@ const formData = reactive<DeviceTypeForm>({
 });
 const queryParams = reactive<DeviceTypePageQuery>({
   page: 1,
-  pageSize: 10,
+  pageSize: 20,
   keyword: "",
 });
 // 弹窗

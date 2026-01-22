@@ -171,7 +171,7 @@ interface QueryParams {
   alarmName: string;
   levels: string[];
   page: 1;
-  pageSize: 10;
+  pageSize: 20;
 }
 const dialogRef = ref();
 const queryParams = reactive<QueryParams>({
@@ -181,7 +181,7 @@ const queryParams = reactive<QueryParams>({
   alarmName: "",
   levels: [],
   page: 1,
-  pageSize: 10,
+  pageSize: 20,
 });
 const loading = ref(false);
 const total = ref(0);
