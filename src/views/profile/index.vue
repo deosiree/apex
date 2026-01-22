@@ -212,6 +212,8 @@
 import { ref, reactive, onMounted } from "vue";
 import { showNotification } from "@/utils/notification";
 import type { FormInstance, FormRules } from "element-plus";
+import router from "@/router";
+import { useUserStoreHook } from "@/store/modules/user.store";
 
 import UserAPI, {
   UserProfileVO,
@@ -369,6 +371,18 @@ const handleOpenDialog = (type: DialogType) => {
  */
 const handleSubmit = async () => {
   const userInfo = Storage.get<UserInfo>("userInfo") as any;
+
+  // 检查用户信息是否存在且 id 不为 undefined
+  if (!userInfo || userInfo.id === undefined) {
+    showNotification("用户信息过期，请重新登录", { type: "error", title: "提示" });
+    // 重置用户状态
+    await useUserStoreHook().resetAllState();
+    // 跳转到登录页，保留当前路由用于登录后跳转
+    const currentPath = router.currentRoute.value.fullPath;
+    await router.push(`/login?redirect=${encodeURIComponent(currentPath)}`);
+    return;
+  }
+
   if (dialog.type === DialogType.ACCOUNT) {
     try {
       await userProfileFormRef.value?.validate();
@@ -396,7 +410,7 @@ const handleSubmit = async () => {
     try {
       await mobileBindingFormRef.value?.validate();
       await UserAPI.bindOrChangeMobile({
-        phone: mobileUpdateForm.mobile,
+        phone: mobileUpdateForm.mobile?.trim(),
         id: String(userInfo.id),
       });
       showNotification("手机号更新成功", { type: "success" });
@@ -409,7 +423,7 @@ const handleSubmit = async () => {
     try {
       await emailBindingFormRef.value?.validate();
       await UserAPI.bindOrChangeEmail({
-        ...emailUpdateForm,
+        email: emailUpdateForm.email?.trim(),
         id: String(userInfo.id),
       });
       showNotification("邮箱更新成功", { type: "success" });
