@@ -65,35 +65,47 @@ httpRequest.interceptors.request.use(
  */
 httpRequest.interceptors.response.use(
   async (response: AxiosResponse<ApiResponse>) => {
-    // 如果响应是二进制流，则直接返回（用于文件下载、Excel 导出等）
-    if (response.config.responseType === "blob") {
-      return response;
-    }
-    //直接返回
-    if (Number(response.status) === Number(ResultEnum.FILEUPLOAD_SUCCESS)) {
+    console.log(response);
+    const { status, config, data } = response;
+
+    // 处理特殊状态码：文件上传成功（204）
+    if (status === Number(ResultEnum.FILEUPLOAD_SUCCESS)) {
       return;
     }
-    const { code, data, result, message } = response.data;
-    if (result) {
+    console.log(status, config, data);
+    // HTTP 状态码非 200 直接走到失败处理
+    if (status !== 200) {
+      const errorMessage = data?.message || `请求失败，状态码：${status}`;
+      showNotification(errorMessage, { type: "error" });
+      return Promise.reject(new Error(errorMessage));
+    }
+
+    // 如果响应是二进制流，则直接返回（用于文件下载、Excel 导出等）
+    if (config.responseType === "blob") {
+      return response;
+    }
+
+    // 解析响应数据
+    const { code, result, message } = data || {};
+
+    // 优先返回 result，其次返回 data
+    if (result !== undefined) {
       return result;
     }
-    if (data) {
-      return data;
+    if (data?.data !== undefined) {
+      return data.data;
     }
+
+    // 业务成功（code 为 0）
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
       return;
     }
-    if (response.data.message === "用户ID不能为空") {
-      await redirectToLogin();
-    }
-    // 业务错误
-    showNotification(message || "系统出错", { type: "error" });
+
+    // 其他业务错误
     return Promise.reject(new Error(message || "Business Error"));
   },
   async (error) => {
-    console.error("Response interceptor error:", error);
-
-    const { config, response } = error;
+    const { response } = error;
     // 取消上传，直接返回error
     if (error.code === "ERR_CANCELED") {
       return Promise.reject(error);
@@ -103,20 +115,25 @@ httpRequest.interceptors.response.use(
       showNotification("网络连接失败，请检查网络设置", { type: "error" });
       return Promise.reject(error);
     }
-    const { code, message, data } = response.data as ApiResponse;
-    switch (String(code)) {
-      case ResultEnum.ACCESS_TOKEN_INVALID:
-        // Access Token 或 Refresh Token 过期，跳转登录页（在 /login/verify 页面不跳转）
-        await redirectToLogin("登录已过期，请重新登录");
-        return Promise.reject(new Error("登录已过期，请重新登录"));
-      case ResultEnum.ERROR:
-        showNotification(typeof message === "string" ? message : "系统错误", {
-          type: "error",
-          title: "提示",
-        });
-        return Promise.reject(new Error(message));
-      default:
-        return Promise.reject(new Error(message || "Request Error"));
+
+    const { status, data } = response;
+    const errorMessage = (data as ApiResponse)?.message || "请求失败";
+
+    // 统一处理 HTTP 状态码：400、401、403、500
+    if ([400, 401, 403, 500].includes(status)) {
+      // 401 需要跳转登录页
+      if (status === 401) {
+        await redirectToLogin(errorMessage || "登录已过期，请重新登录");
+        return Promise.reject(new Error(errorMessage || "登录已过期，请重新登录"));
+      }
+      // 其他状态码（400、403、500）统一弹窗显示错误
+      showNotification(errorMessage, {
+        type: "error",
+        title: "提示",
+      });
+      return Promise.reject(new Error(errorMessage));
+    } else {
+      return Promise.reject(data);
     }
   }
 );
@@ -188,7 +205,7 @@ async function refreshTokenAndRetry(config: InternalAxiosRequestConfig): Promise
 async function redirectToLogin(message: string = ""): Promise<void> {
   try {
     if (message) {
-      showNotification(message, { title: "提示", type: "warning" });
+      showNotification(message, { title: "提示", type: "error" });
     }
 
     await useUserStoreHook().resetAllState();
