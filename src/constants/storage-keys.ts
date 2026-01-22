@@ -141,3 +141,6 @@ export const STATUS_MAP = {
   "6": "升级失败",
   "7": "已取消",
 };
+
+export const specialRoles = ["超级管理员", "运维管理员", "系统管理员", "开发人员", "审计管理员"];
+export const specialTreeRoot = ["管理中心", "运维中心", "开发中心"];

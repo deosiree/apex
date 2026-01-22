@@ -387,6 +387,7 @@ import TenantApi from "@/api/system/tenant.api";
 
 import { Storage } from "@/utils/storage";
 import { computed } from "vue";
+import { specialRoles } from "@/constants";
 
 const userFormRef = ref();
 const queryParams = reactive<UserPageQuery & { userName?: string; roleId?: string }>({
@@ -487,13 +488,13 @@ function handleResetDialogClosed() {
   resetForm.password = undefined;
 }
 
-// 判断当前选择的角色是否是特殊角色（超级管理员、运维管理员）
+// 判断当前选择的角色是否是特殊角色
 const isSpecialRole = computed(() => {
   if (!formData.roleId || !roleOptions.value) return false;
   const selectedRole = roleOptions.value.find((item) => item.value === formData.roleId?.toString());
   if (!selectedRole) return false;
   const roleName = selectedRole.label;
-  return roleName === "超级管理员" || roleName === "运维管理员";
+  return specialRoles.includes(roleName);
 });
 
 const rules = computed(() => ({
