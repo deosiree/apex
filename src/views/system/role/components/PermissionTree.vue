@@ -28,6 +28,7 @@
         node-key="id"
         :check-strictly="false"
         :filter-node-method="filterNode"
+        :default-checked-keys="defaultCheckedKeys"
         @check="handleTreeCheck"
       >
         <template #default="{ data }">
@@ -51,6 +52,7 @@
                 }}
               </span>
               <span class="node-label">{{ data.menuName || "" }}</span>
+              <span v-if="isNodeDisabled(data)" class="required-badge">必选</span>
             </span>
           </span>
         </template>
@@ -73,6 +75,8 @@ interface Props {
   menuOptions: PermNode[];
   /** 已选中的权限ID列表 */
   selectedIds: string[];
+  /** 必选菜单ID列表（这些菜单不能被取消选择） */
+  requiredMenuIds?: string[];
 }
 
 /**
@@ -98,9 +102,10 @@ const treeSearchKeyword = ref("");
 const treeProps = {
   children: "children",
   label: "menuName",
+  disabled: "disabled", // 支持禁用节点
 };
 
-// 处理树形数据，确保每个节点都有唯一的ID
+// 处理树形数据，确保每个节点都有唯一的ID，并为必选菜单添加禁用属性
 const processedTreeData = computed(() => {
   function processNodes(nodes: PermNode[]): PermNode[] {
     return nodes.map((node, index) => {
@@ -109,6 +114,12 @@ const processedTreeData = computed(() => {
       // 确保每个节点都有唯一的ID
       if (!processedNode.id && !processedNode.ID) {
         processedNode.id = `temp_${Date.now()}_${index}`;
+      }
+
+      // 如果是必选菜单，添加 disabled 属性（禁用取消勾选）
+      const nodeId = String(processedNode.id || processedNode.ID || "");
+      if (props.requiredMenuIds && props.requiredMenuIds.includes(nodeId)) {
+        (processedNode as any).disabled = true;
       }
 
       // 递归处理子节点
@@ -134,6 +145,24 @@ const selectedMenuIds = computed({
   set: (value) => emit("update:selectedIds", value),
 });
 
+// 计算属性 - 默认选中的节点（必选菜单）
+const defaultCheckedKeys = computed(() => {
+  return props.requiredMenuIds || [];
+});
+
+/**
+ * 判断节点是否禁用（必选菜单不能被取消选择）
+ * @param data 节点数据
+ * @returns 是否禁用
+ */
+function isNodeDisabled(data: PermNode): boolean {
+  if (!props.requiredMenuIds || props.requiredMenuIds.length === 0) {
+    return false;
+  }
+  const nodeId = String(data.id || data.ID || "");
+  return props.requiredMenuIds.includes(nodeId);
+}
+
 /**
  * 处理树节点选择变化
  * @param data 选中的节点数据
@@ -144,16 +173,38 @@ function handleTreeCheck(
   checked: { checkedNodes: PermNode[]; halfCheckedNodes: PermNode[] }
 ) {
   console.log(data);
+
+  // 如果尝试取消选择必选菜单，阻止并恢复选中状态
+  const nodeId = String(data.id || data.ID || "");
+  if (isNodeDisabled(data)) {
+    // 必选菜单不能被取消选择，恢复选中状态
+    nextTick(() => {
+      if (treeRef.value) {
+        const currentChecked = treeRef.value.getCheckedKeys() as string[];
+        if (!currentChecked.includes(nodeId)) {
+          // 如果必选菜单被取消，重新选中它
+          treeRef.value.setCheckedKeys([...currentChecked, nodeId], true);
+        }
+      }
+    });
+    return;
+  }
+
   // 使用组件 API 精确获取：叶子完整选中的 keys + 半选中的父节点 keys
   const checkedLeafKeys = checked.checkedNodes.map((item) => String(item.id));
   const halfKeys = checked.halfCheckedNodes.map((item) => String(item.id));
 
-  const result = new Set<string>([...checkedLeafKeys, ...halfKeys].filter(Boolean));
+  // 确保必选菜单始终在选中列表中（即使被取消也会自动添加回来）
+  const requiredKeys = props.requiredMenuIds || [];
+  const allKeys = [...checkedLeafKeys, ...halfKeys, ...requiredKeys].filter(Boolean);
+  const result = new Set<string>(allKeys);
 
   selectedMenuIds.value = Array.from(result);
   nextTick(() => {
     if (treeRef.value) {
-      treeRef.value.setCheckedKeys(checkedLeafKeys as any, true);
+      // 确保必选菜单始终被选中
+      const finalCheckedKeys = [...new Set([...checkedLeafKeys, ...requiredKeys])];
+      treeRef.value.setCheckedKeys(finalCheckedKeys as any, true);
     }
   });
 }
@@ -164,9 +215,13 @@ function handleTreeCheck(
  */
 function setCheckedKeys(selectedIds: string[]): void {
   if (treeRef.value) {
+    // 确保必选菜单始终被包含
+    const requiredKeys = props.requiredMenuIds || [];
+    const allIds = [...new Set([...selectedIds, ...requiredKeys])];
+
     // 只勾选叶子节点，避免父节点在回填时把整棵子树都勾上，导致无法单独取消子节点
     const leafOnlyKeys: string[] = [];
-    selectedIds.forEach((id) => {
+    allIds.forEach((id) => {
       const node = treeRef.value.getNode?.(id);
       // 没拿到节点时，保守按叶子处理；拿到节点则依据 isLeaf 判断
       if (!node || node.isLeaf) {
@@ -178,12 +233,13 @@ function setCheckedKeys(selectedIds: string[]): void {
 }
 
 /**
- * 清空所有选中状态
+ * 清空所有选中状态（但保留必选菜单）
  */
 function clearAllStates(): void {
-  selectedMenuIds.value = [];
+  const requiredKeys = props.requiredMenuIds || [];
+  selectedMenuIds.value = [...requiredKeys];
   if (treeRef.value) {
-    treeRef.value.setCheckedKeys([]);
+    treeRef.value.setCheckedKeys(requiredKeys as any);
   }
 }
 
@@ -358,6 +414,20 @@ defineExpose({
   .node-label {
     font-size: 14px;
     color: var(--el-text-color-primary);
+  }
+
+  .required-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    margin-left: 6px;
+    font-size: 10px;
+    line-height: 1.2;
+    color: #fff;
+    white-space: nowrap;
+    background-color: #f56c6c;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   }
 
   .node-type-badge {

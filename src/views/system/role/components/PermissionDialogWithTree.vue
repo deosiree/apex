@@ -13,6 +13,7 @@
       ref="permissionTreeRef"
       :menu-options="menuOptions"
       :selected-ids="selectedIds"
+      :required-menu-ids="requiredMenuIds"
       @update:selected-ids="handleSelectedIdsChange"
     />
 
@@ -39,6 +40,7 @@ interface Props {
   roleId?: string | number;
   menuOptions: PermNode[];
   selectedIds: string[];
+  requiredMenuIds?: string[];
 }
 
 /**
@@ -92,9 +94,16 @@ function handleClose(): void {
  */
 function handleSubmit(): void {
   if (props.roleId) {
+    // 确保必选菜单始终在提交的数据中
+    let finalMenuIds = [...selectedMenuIds.value];
+    if (props.requiredMenuIds && props.requiredMenuIds.length > 0) {
+      // 合并必选菜单ID，确保它们被包含
+      finalMenuIds = [...new Set([...finalMenuIds, ...props.requiredMenuIds])];
+    }
+
     emit("submit", {
       roleId: props.roleId,
-      menuIds: selectedMenuIds.value.map((id) => parseInt(id, 10)),
+      menuIds: finalMenuIds.map((id) => parseInt(id, 10)),
     });
   }
 }

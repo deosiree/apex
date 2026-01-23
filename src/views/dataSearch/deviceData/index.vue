@@ -1,6 +1,6 @@
 <template>
   <div class="data-search">
-    <el-card shadow="hover" class="h-full w-full">
+    <el-card shadow="hover" class="h-full w-full" style="width: 100%; height: 100%">
       <div class="table-manage-container app-container">
         <!-- 搜索条件区域 -->
         <SearchFilter

@@ -144,3 +144,15 @@ export const STATUS_MAP = {
 
 export const specialRoles = ["超级管理员", "运维管理员", "系统管理员", "开发人员", "审计管理员"];
 export const specialTreeRoot = ["管理中心", "运维中心", "开发中心"];
+
+/**
+ * 角色与必选菜单的映射关系
+ * key: 角色名称
+ * value: 必选菜单名称数组
+ */
+export const roleRequiredMenus: Record<string, string[]> = {
+  运维管理员: ["运维中心"],
+  开发人员: ["开发中心"],
+  系统管理员: ["管理中心"],
+  审计管理员: ["审计日志"],
+};
