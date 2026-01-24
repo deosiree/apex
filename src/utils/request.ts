@@ -65,14 +65,11 @@ httpRequest.interceptors.request.use(
  */
 httpRequest.interceptors.response.use(
   async (response: AxiosResponse<ApiResponse>) => {
-    console.log(response);
     const { status, config, data } = response;
-
     // 处理特殊状态码：文件上传成功（204）
     if (status === Number(ResultEnum.FILEUPLOAD_SUCCESS)) {
       return;
     }
-    console.log(status, config, data);
     // HTTP 状态码非 200 直接走到失败处理
     if (status !== 200) {
       const errorMessage = data?.message || `请求失败，状态码：${status}`;

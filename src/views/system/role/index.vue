@@ -9,7 +9,7 @@
           <el-button type="primary" size="small" icon="plus" plain @click="handleOpenDialog">
             新增
           </el-button>
-          <el-button
+          <!-- <el-button
             v-hasPerm="'sys:role:delete'"
             type="danger"
             size="small"
@@ -19,7 +19,7 @@
             @click="handleDelete()"
           >
             删除
-          </el-button>
+          </el-button> -->
         </div>
       </div>
       <div class="table-wrapper">
@@ -50,7 +50,7 @@
             width="auto"
           ></el-table-column>
 
-          <el-table-column fixed="right" label="操作" min-width="150" width="auto" align="center">
+          <el-table-column fixed="right" label="操作" min-width="150" width="auto" align="left">
             <template #default="scope">
               <!--            v-if="scope.row.roleName !== '超级管理员' && scope.row.roleName !== '运维管理员'"-->
 
@@ -87,7 +87,7 @@
                 告警订阅
               </el-button>
               <el-button
-                v-if="scope.row.roleName !== '超级管理员'"
+                v-if="!isSpecialRoleName(scope.row.roleName)"
                 v-hasPerm="'sys:role:delete'"
                 type="danger"
                 size="small"
@@ -166,6 +166,7 @@
       :role-name="checkedRole.roleName || ''"
       :role-id="checkedRole.roleId"
       :menu-options="filteredMenuPermOptions"
+      :required-menu-ids="requiredMenuIdsForCurrentRole"
       @submit="handlePermissionSubmit"
     />
     <!-- 告警订阅 -->
@@ -180,7 +181,7 @@ import type { PermNode, PermissionSubmitData } from "./components/types";
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import menuApi from "@/api/system/menu.api";
 import { showNotification } from "@/utils/notification";
-import { specialRoles, specialTreeRoot } from "@/constants";
+import { specialRoles, specialTreeRoot, roleRequiredMenus } from "@/constants";
 defineOptions({
   name: "Role",
   inheritAttrs: false,
@@ -226,6 +227,102 @@ const isSpecialRole = computed(() => {
 const isAssignPermSpecialRole = computed(() => {
   return !!(checkedRole.value.roleName && specialRoles.includes(checkedRole.value.roleName));
 });
+
+/**
+ * 判断角色是否是特殊角色（不可删除）
+ * @param roleName 角色名称
+ * @returns 是否是特殊角色
+ */
+function isSpecialRoleName(roleName: string): boolean {
+  return specialRoles.includes(roleName);
+}
+
+/**
+ * 根据菜单名称查找菜单ID（递归查找）
+ * @param nodes 菜单节点数组
+ * @param menuName 菜单名称
+ * @returns 菜单ID，如果未找到返回 null
+ */
+function findMenuIdByName(nodes: PermNode[], menuName: string): string | null {
+  for (const node of nodes) {
+    if (node.menuName === menuName) {
+      return String(node.id || node.ID || "");
+    }
+    if (node.children && node.children.length > 0) {
+      const found = findMenuIdByName(node.children, menuName);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * 获取角色的必选菜单ID列表
+ * @param roleName 角色名称
+ * @returns 必选菜单ID数组
+ */
+function getRequiredMenuIds(roleName: string): string[] {
+  const requiredMenuNames = roleRequiredMenus[roleName];
+  if (!requiredMenuNames || requiredMenuNames.length === 0) {
+    return [];
+  }
+
+  const requiredIds: string[] = [];
+  for (const menuName of requiredMenuNames) {
+    const menuId = findMenuIdByName(menuPermOptions.value, menuName);
+    if (menuId) {
+      requiredIds.push(menuId);
+      // 对于"管理中心"、"运维中心"、"开发中心"，需要选中所有子菜单
+      // 对于"审计日志"等其他菜单，只选中菜单本身
+      if (specialTreeRoot.includes(menuName)) {
+        const allChildIds = getAllChildMenuIds(menuPermOptions.value, menuName);
+        requiredIds.push(...allChildIds);
+      }
+    }
+  }
+  return [...new Set(requiredIds)]; // 去重
+}
+
+/**
+ * 获取指定菜单下的所有子菜单ID（递归）
+ * @param nodes 菜单节点数组
+ * @param parentMenuName 父菜单名称
+ * @returns 所有子菜单ID数组（不包括父菜单本身）
+ */
+function getAllChildMenuIds(nodes: PermNode[], parentMenuName: string): string[] {
+  const childIds: string[] = [];
+
+  function findParentAndCollectChildren(nodes: PermNode[]): PermNode | null {
+    for (const node of nodes) {
+      if (node.menuName === parentMenuName) {
+        // 找到父菜单，收集其所有子菜单
+        if (node.children && node.children.length > 0) {
+          collectAllDescendants(node.children, childIds);
+        }
+        return node;
+      }
+      if (node.children && node.children.length > 0) {
+        const found = findParentAndCollectChildren(node.children);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  function collectAllDescendants(nodes: PermNode[], ids: string[]) {
+    for (const node of nodes) {
+      if (node.id) {
+        ids.push(String(node.id || node.ID || ""));
+      }
+      if (node.children && node.children.length > 0) {
+        collectAllDescendants(node.children, ids);
+      }
+    }
+  }
+
+  findParentAndCollectChildren(nodes);
+  return childIds;
+}
 
 /**
  * 过滤菜单树节点
@@ -279,6 +376,12 @@ const filteredMenuPermOptions = computed(() => {
     return [];
   }
   return filterMenuTree(menuPermOptions.value, isAssignPermSpecialRole.value);
+});
+
+// 当前角色的必选菜单ID列表
+const requiredMenuIdsForCurrentRole = computed(() => {
+  const roleName = checkedRole.value.roleName || "";
+  return getRequiredMenuIds(roleName);
 });
 
 // 选中的角色
@@ -410,9 +513,15 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
     RoleAPI.getCheckedMenuIds({ id: roleId })
       .then((res) => {
         const { checkMenuIds } = res;
-        selectedMenuIds.value = Array.isArray(checkMenuIds)
-          ? checkMenuIds.map((id) => String(id))
-          : [];
+        let selectedIds = Array.isArray(checkMenuIds) ? checkMenuIds.map((id) => String(id)) : [];
+
+        // 获取角色的必选菜单ID，并自动添加到选中列表
+        const requiredMenuIds = getRequiredMenuIds(row.roleName || "");
+        if (requiredMenuIds.length > 0) {
+          selectedIds = [...new Set([...selectedIds, ...requiredMenuIds])]; // 合并并去重
+        }
+
+        selectedMenuIds.value = selectedIds;
         assignPermDialogVisible.value = true;
       })
       .finally(() => {
@@ -423,10 +532,29 @@ async function handleOpenAssignPermDialog(row: RolePageVO) {
 
 // 分配菜单权限提交
 function handlePermissionSubmit(data: PermissionSubmitData) {
+  const roleName = checkedRole.value.roleName || "";
+  const requiredMenuIds = getRequiredMenuIds(roleName);
+
+  // 确保必选菜单始终包含在提交的数据中（自动添加缺失的必选菜单）
+  let finalMenuIds = [...data.menuIds];
+  if (requiredMenuIds.length > 0) {
+    const selectedIds = finalMenuIds.map((id) => String(id));
+    const missingRequiredMenuIds = requiredMenuIds
+      .map((id) => parseInt(id, 10))
+      .filter((id) => !selectedIds.includes(String(id)));
+
+    // 自动添加缺失的必选菜单
+    if (missingRequiredMenuIds.length > 0) {
+      finalMenuIds = [...finalMenuIds, ...missingRequiredMenuIds];
+      const requiredMenuNames = roleRequiredMenus[roleName] || [];
+      showNotification(`已自动添加必选菜单：${requiredMenuNames.join("、")}`, { type: "info" });
+    }
+  }
+
   loading.value = true;
   RoleAPI.updateRoleAuth({
     id: data.roleId,
-    menuIds: data.menuIds,
+    menuIds: finalMenuIds,
   })
     .then(() => {
       showNotification("分配权限成功", { type: "success" });

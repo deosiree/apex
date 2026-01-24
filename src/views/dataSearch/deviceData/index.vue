@@ -1,6 +1,6 @@
 <template>
   <div class="data-search">
-    <el-card shadow="hover" class="h-full w-full">
+    <el-card shadow="hover" class="h-full w-full" style="width: 100%; height: 100%">
       <div class="table-manage-container app-container">
         <!-- 搜索条件区域 -->
         <SearchFilter
@@ -23,17 +23,35 @@
           @search="handleSearch"
         />
         <div class="main-content">
-          <!-- 左侧树形结构 -->
-          <DataTree
-            :tree-data="treeData"
-            :selected-node="selectedNode"
-            :tree-props="treeProps"
-            :get-node-icon="getNodeIcon"
-            :get-display-name="getDisplayName"
-            :filter-node="filterNode"
-            @node-click="handleNodeClick"
-            @node-contextmenu="handleTreeNodeContextMenu"
-          />
+          <!-- 左侧树形结构：关系库、历史库 用 DataTree，缓存库 用 DataTreeV2 -->
+          <template v-if="selectedTemplateInfo?.type === TEMPLATE_TYPE_CDB">
+            <!-- 缓存库：使用支持虚拟滚动的 DataTreeV2 -->
+            <DataTreeV2
+              :tree-data="treeData"
+              :selected-node="selectedNode"
+              :tree-props="treeProps"
+              :search-total="cdbSearchTotal"
+              :get-node-icon="getNodeIcon"
+              :get-display-name="getDisplayName"
+              :filter-node="filterNode"
+              @node-click="handleNodeClick"
+              @node-contextmenu="handleTreeNodeContextMenu"
+              @search="handleCdbTreeSearch"
+            />
+          </template>
+          <template v-else>
+            <!-- 关系库、历史库：使用普通树组件 DataTree -->
+            <DataTree
+              :tree-data="treeData"
+              :selected-node="selectedNode"
+              :tree-props="treeProps"
+              :get-node-icon="getNodeIcon"
+              :get-display-name="getDisplayName"
+              :filter-node="filterNode"
+              @node-click="handleNodeClick"
+              @node-contextmenu="handleTreeNodeContextMenu"
+            />
+          </template>
           <!-- 右侧内容区域 -->
           <div class="content-area h-full">
             <!-- Redis类型单文档展示（string、list、set、zset、hash） -->
@@ -184,6 +202,7 @@ import CustomDataTable from "./components/CustomDataTable.vue";
 import RowInfoDialog from "./components/RowInfoDialog.vue";
 import HeaderInfoDialog from "./components/HeaderInfoDialog.vue";
 import DataTree from "./components/DataTree.vue";
+import DataTreeV2 from "./components/DataTreeV2.vue";
 import DataViewDialog from "./components/DataViewDialog.vue";
 import SearchFilter from "./components/SearchFilter.vue";
 import RedisDataView from "./components/RedisDataView.vue";
@@ -230,6 +249,12 @@ const DEFAULT_PAGE_SIZE = 30;
 const TENANT_PAGE_SIZE = 200;
 /** 设备列表分页大小 */
 const DEVICE_PAGE_SIZE = 1000;
+/** 缓存库：树查询默认分页参数 */
+const CDB_TREE_DEFAULT_QUERY = {
+  page: 1,
+  pageSize: 1000,
+  returnTotal: true,
+} as const;
 
 // ==================== 响应式数据 ====================
 /** 当前选中的树节点 */
@@ -241,6 +266,8 @@ const activeTabId = ref("");
 
 /** 单文档展示的Redis类型数据（string、list、set、zset、hash） */
 const currentRedisData = ref<TabItem | null>(null);
+/** 缓存库搜索结果总数（用于 DataTreeV2 搜索框后缀展示） */
+const cdbSearchTotal = ref<number | null>(null);
 
 // ==================== 搜索条件相关 ====================
 /** 选中的租户ID */
@@ -567,15 +594,37 @@ function handleTenantChange(value: string | number | undefined) {
   }
 }
 
+/**
+ * 当设备 / 项目 / 模板切换时，统一清空左侧树和右侧表格等视图状态
+ */
+function resetViewStateOnContextChange() {
+  // 清空所有已打开的 tab 页面
+  const allTabIds = activeTabs.value.map((tab) => tab.id);
+  activeTabs.value = [];
+  activeTabId.value = "";
+  // 清空 Redis 单文档视图
+  currentRedisData.value = null;
+  // 清空左侧树相关状态
+  selectedNode.value = null;
+  treeData.value = [];
+  cdbSearchTotal.value = null;
+  // 清空表头字段映射，避免沿用旧结构
+  openTableHeaderMap.value = {};
+  // 清理所有 tab 相关的数据（公共逻辑）
+  cleanupAllTabData(allTabIds);
+}
+
 // 设备选择变化
 function handleDeviceChange(value: string | number | undefined) {
   selectedDevice.value = value;
-  // 清空模板选择
+  // 切换设备时，清空与旧设备相关的视图状态
+  resetViewStateOnContextChange();
+  // 同时清空项目和模板选择
+  selectedProject.value = undefined;
   selectedTemplateInfo.value = undefined;
   templateOptions.value = [];
-  // 加载模板选项
+  // 加载新设备对应的项目和模板信息
   if (value) {
-    //加载设备的项目和模板信息
     loadProjectAndTemplateInfo(value);
   }
 }
@@ -626,6 +675,11 @@ async function loadProjectAndTemplateInfo(deviceId?: string | number) {
 // 项目选择变化
 function handleProjectChange(value: string | undefined) {
   selectedProject.value = value;
+  // 切换项目时，同样清空树和表格等视图状态
+  resetViewStateOnContextChange();
+  // 切换项目时，重置模板选择
+  selectedTemplateInfo.value = undefined;
+  templateOptions.value = [];
   // 如果选择了项目，从映射中获取对应的模板列表
   if (value && projectTemplateMap.value[value]) {
     const templates = projectTemplateMap.value[value];
@@ -650,14 +704,8 @@ function handleTemplateChange(value: string | undefined) {
   // 使用计算属性的 setter 来更新 selectedTemplateInfo
   selectedTemplate.value = value;
 
-  // 清空所有已打开的 tab 页面，因为模板已切换
-  const allTabIds = activeTabs.value.map((tab) => tab.id);
-  activeTabs.value = [];
-  activeTabId.value = "";
-  currentRedisData.value = null;
-
-  // 清理所有 tab 相关的数据（使用提取的公共函数）
-  cleanupAllTabData(allTabIds);
+  // 模板切换时，同样清空树和表格等视图状态
+  resetViewStateOnContextChange();
 
   // 根据模板类型处理时间范围 - 切换模板时不重置时间范围
   if (!selectedTemplateInfo.value) {
@@ -750,9 +798,13 @@ async function handleSearch() {
     projectName: selectedProject.value || "",
   });
 
-  // 存储树数据
-  treeData.value[0] = tree;
-
+  // 存储树数据 - el-tree-v2 需要数组格式，确保是数组
+  if (tree) {
+    // 确保 treeData 是数组格式，el-tree-v2 需要数组
+    treeData.value = [tree];
+  } else {
+    treeData.value = [];
+  }
   // 解析并存储表头字段映射
   // tree.fieldsMap 存的是当前表的字段map，key是表ID，value包含fields数组
   if (tree && (tree as any).fieldsMap) {
@@ -765,92 +817,7 @@ async function handleSearch() {
 
   // 缓存库需要重新组织树结构（将 keyInfos 转换为树节点）
   if (selectedTemplateInfo.value.type === TEMPLATE_TYPE_CDB) {
-    const treeHuancun = await DeviceAPI.getCdbData({
-      deviceId: String(selectedDevice.value),
-      data_id: String(treeData.value[0].id),
-    });
-
-    /**
-     * 递归处理节点，将节点的 keyInfos 转换为树节点并合并到 children 中
-     * 如果节点 name 为空，则跳过该节点，但保留其子节点（提升子节点到父级）
-     * @param node 当前节点
-     * @param parentId 父节点ID
-     * @param index 节点索引
-     * @returns 处理后的节点数组
-     */
-    const processNode = (node: any, parentId: string, index: number = 0): TreeNode[] => {
-      const nodeName = node.name || "";
-      const children = node.children || [];
-      const keyInfos = node.keyInfos || [];
-
-      // 将 keyInfos 转换为树节点，过滤掉 name 为空的
-      const keyInfoNodes: TreeNode[] = keyInfos
-        .filter((keyInfo: any) => keyInfo.name || keyInfo.keyName)
-        .map((keyInfo: any, keyIndex: number) => ({
-          id: `keyInfo_${node.id || parentId}_${keyIndex}`,
-          name: keyInfo.name || keyInfo.keyName || "",
-          keyName: keyInfo.keyName,
-          type: keyInfo.typeName,
-          typeName: keyInfo.typeName,
-          description: "",
-        }));
-
-      // 递归处理 children 中的每个子节点，并扁平化结果（跳过 name 为空的节点）
-      const processedChildren: TreeNode[] = [];
-      children.forEach((child: any, childIndex: number) => {
-        const childResults = processNode(child, node.id || parentId, childIndex);
-        processedChildren.push(...childResults);
-      });
-
-      // 如果当前节点 name 为空，直接返回其子节点（提升子节点到父级）
-      if (!nodeName) {
-        return [...processedChildren, ...keyInfoNodes];
-      }
-
-      // 如果节点 name 不为空，创建节点并包含子节点
-      const processedNode: TreeNode = {
-        id: node.id || `node_${parentId}_${index}`,
-        name: nodeName,
-        type: node.type || "",
-        description: node.description || "",
-      };
-
-      // 合并处理后的 children 和 keyInfos
-      if (processedChildren.length > 0 || keyInfoNodes.length > 0) {
-        processedNode.children = [...processedChildren, ...keyInfoNodes];
-      }
-
-      return [processedNode];
-    };
-
-    // 处理 keyTree 结构（可能是 keyTree 属性，也可能是直接返回的结构）
-    const keyTreeData = treeHuancun?.keyTree || treeHuancun;
-    if (keyTreeData) {
-      const children = keyTreeData.children || [];
-      const keyInfos = keyTreeData.keyInfos || [];
-
-      // 将 keyInfos 转换为树节点，过滤掉 name 为空的
-      const keyInfoNodes: TreeNode[] = keyInfos
-        .filter((keyInfo: any) => keyInfo.name || keyInfo.keyName)
-        .map((keyInfo: any, keyIndex: number) => ({
-          id: `keyInfo_${treeData.value[0].id}_${keyIndex}`,
-          name: keyInfo.name || keyInfo.keyName || "",
-          keyName: keyInfo.keyName,
-          type: keyInfo.typeName,
-          typeName: keyInfo.typeName,
-        }));
-
-      // 递归处理 children 中的每个子节点（processNode 现在返回数组，需要扁平化）
-      const processedChildren: TreeNode[] = [];
-      children.forEach((child: any, childIndex: number) => {
-        const childResults = processNode(child, treeData.value[0].id, childIndex);
-        processedChildren.push(...childResults);
-      });
-
-      // 合并处理后的 children 和 keyInfos，追加到现有的 children 后面
-      const existingChildren = treeData.value[0].children || [];
-      treeData.value[0].children = [...existingChildren, ...processedChildren, ...keyInfoNodes];
-    }
+    await loadCdbTreeByKeyPattern("");
   }
 
   // 默认自动打开第一个表节点，避免右侧表格为空
@@ -861,6 +828,125 @@ async function handleSearch() {
       handleNodeClick(firstTableNode);
     }
   });
+}
+
+/**
+ * 加载缓存库的树数据（根据 keyPattern 从后端搜索）
+ * @param keyPattern Redis key 模糊匹配模式，例如 "abc*"
+ * @param append 是否在原有 children 后追加（默认 false：直接替换）
+ */
+async function loadCdbTreeByKeyPattern(keyPattern: string, append = false) {
+  if (
+    !selectedTemplateInfo.value ||
+    selectedTemplateInfo.value.type !== TEMPLATE_TYPE_CDB ||
+    !selectedDevice.value ||
+    !treeData.value[0]
+  ) {
+    return;
+  }
+
+  const treeHuancun = await DeviceAPI.getCdbData({
+    deviceId: String(selectedDevice.value),
+    data_id: String(treeData.value[0].id),
+    page: CDB_TREE_DEFAULT_QUERY.page,
+    pageSize: CDB_TREE_DEFAULT_QUERY.pageSize,
+    returnTotal: CDB_TREE_DEFAULT_QUERY.returnTotal,
+    keyPattern,
+  });
+
+  // 更新搜索总数（用于左侧树搜索框后缀展示）
+  cdbSearchTotal.value =
+    treeHuancun && typeof (treeHuancun as any).total === "number"
+      ? (treeHuancun as any).total
+      : null;
+
+  // 递归处理节点，将节点的 keyInfos 转换为树节点并合并到 children 中
+  const processNode = (node: any, parentId: string, index: number = 0): TreeNode[] => {
+    const nodeName = node.name || "";
+    const children = node.children || [];
+    const keyInfos = node.keyInfos || [];
+
+    // 将 keyInfos 转换为树节点，过滤掉 name 为空的
+    const keyInfoNodes: TreeNode[] = keyInfos
+      .filter((keyInfo: any) => keyInfo.name || keyInfo.keyName)
+      .map((keyInfo: any, keyIndex: number) => ({
+        id: `keyInfo_${node.id || parentId}_${keyIndex}`,
+        name: keyInfo.name || keyInfo.keyName || "",
+        keyName: keyInfo.keyName,
+        type: keyInfo.typeName,
+        typeName: keyInfo.typeName,
+        description: "",
+      }));
+
+    // 递归处理 children 中的每个子节点，并扁平化结果（跳过 name 为空的节点）
+    const processedChildren: TreeNode[] = [];
+    children.forEach((child: any, childIndex: number) => {
+      const childResults = processNode(child, node.id || parentId, childIndex);
+      processedChildren.push(...childResults);
+    });
+
+    // 如果当前节点 name 为空，直接返回其子节点（提升子节点到父级）
+    if (!nodeName) {
+      return [...processedChildren, ...keyInfoNodes];
+    }
+
+    // 如果节点 name 不为空，创建节点并包含子节点
+    const processedNode: TreeNode = {
+      id: node.id || `node_${parentId}_${index}`,
+      name: nodeName,
+      type: node.type || "",
+      description: node.description || "",
+    };
+
+    // 合并处理后的 children 和 keyInfos
+    if (processedChildren.length > 0 || keyInfoNodes.length > 0) {
+      processedNode.children = [...processedChildren, ...keyInfoNodes];
+    }
+
+    return [processedNode];
+  };
+
+  // 处理 keyTree 结构（可能是 keyTree 属性，也可能是直接返回的结构）
+  const keyTreeData = treeHuancun?.keyTree || treeHuancun;
+  if (keyTreeData) {
+    const children = keyTreeData.children || [];
+    const keyInfos = keyTreeData.keyInfos || [];
+
+    // 将 keyInfos 转换为树节点，过滤掉 name 为空的
+    const keyInfoNodes: TreeNode[] = keyInfos
+      .filter((keyInfo: any) => keyInfo.name || keyInfo.keyName)
+      .map((keyInfo: any, keyIndex: number) => ({
+        id: `keyInfo_${treeData.value[0].id}_${keyIndex}`,
+        name: keyInfo.name || keyInfo.keyName || "",
+        keyName: keyInfo.keyName,
+        type: keyInfo.typeName,
+        typeName: keyInfo.typeName,
+      }));
+
+    // 递归处理 children 中的每个子节点（processNode 现在返回数组，需要扁平化）
+    const processedChildren: TreeNode[] = [];
+    children.forEach((child: any, childIndex: number) => {
+      const childResults = processNode(child, treeData.value[0].id, childIndex);
+      processedChildren.push(...childResults);
+    });
+
+    // 根据 append 参数决定是追加还是直接替换
+    const existingChildren = append ? treeData.value[0].children || [] : [];
+    treeData.value[0].children = [...existingChildren, ...processedChildren, ...keyInfoNodes];
+  }
+}
+
+/**
+ * 缓存库左侧树搜索：调用后端接口按关键字搜索 key（关键字后加 *）
+ * @param keyword 搜索关键字
+ */
+async function handleCdbTreeSearch(keyword: string) {
+  if (!selectedTemplateInfo.value || selectedTemplateInfo.value.type !== TEMPLATE_TYPE_CDB) return;
+
+  const trimmed = keyword.trim();
+  const pattern = trimmed ? `${trimmed}*` : "";
+
+  await loadCdbTreeByKeyPattern(pattern, false);
 }
 
 /**
