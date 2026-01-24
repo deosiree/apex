@@ -274,6 +274,7 @@ const editingIndex = ref(-1);
 // ==================== 树形组件 ====================
 const treeRef = ref<InstanceType<typeof ElTree>>();
 const showCheckedOnly = ref(false);
+// 当前规则的已选 leaf id 集合
 const checkedLeafIds = ref<Set<string>>(new Set());
 const alarmTreeData = ref<TreeData[]>([]);
 let blurTimer: NodeJS.Timeout | null = null;
@@ -643,40 +644,33 @@ const handleTreeCheckChange = (data: TreeData) => {
 };
 
 const syncTreeChecked = async () => {
-  if (!treeRef.value || !activeRule.value) return;
+  const tree = treeRef.value;
+  if (!tree || !activeRule.value) return;
   if (showCheckedOnly.value) {
-    treeRef.value.filter(false);
+    tree.filter(false);
   }
   const keys = allRuleItems.value
     .filter((item) => item.ruleId === activeRule.value!.id)
     .map((item) => `i-${item.alarmItemId}`);
   checkedLeafIds.value = new Set(keys);
   await nextTick();
-  treeRef.value.setCheckedKeys(keys);
+  setTimeout(() => {
+    tree.setCheckedKeys(keys);
+  }, 80);
 };
 
 // ==================== 树形组件操作 ====================
 const filterTreeNode = (value: boolean, data: TreeNodeData) => {
   if (!value) return true;
-  const treeData = data as TreeData;
-  if (!treeData.isGroup) {
-    // 获取当前规则选中的告警项ID
-    const currentRuleItemIds = allRuleItems.value
-      .filter((item) => item.ruleId === activeRule.value?.id)
-      .map((item) => `i-${item.alarmItemId}`);
-    return currentRuleItemIds.includes(treeData.id);
+  const node = data as TreeData;
+  // 叶子节点：是否在已选集合中
+  if (!node.isGroup) {
+    return checkedLeafIds.value.has(node.id);
   }
-  // 父节点：只要有一个子节点在当前规则中被选中就显示
-  return (
-    treeData.children?.some((child) => {
-      const childRuleItemIds = allRuleItems.value
-        .filter((item) => item.ruleId === activeRule.value?.id)
-        .map((item) => `i-${item.alarmItemId}`);
-      return childRuleItemIds.includes(child.id);
-    }) || false
-  );
-};
 
+  // 父节点：是否有任意子节点被选中
+  return !!node.children?.some((child) => !child.isGroup && checkedLeafIds.value.has(child.id));
+};
 // ==================== 业务操作 ====================
 const handleInherit = async () => {
   if (!sourceData.value.roleId) {
