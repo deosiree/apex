@@ -70,7 +70,7 @@
       class="listOrOther-editor-wrapper"
     >
       <div class="flex">
-        <el-input v-model="redisData.stringKey" placeholder="KeyName" size="small" disabled>
+        <el-input v-model="redisData.stringKey" placeholder="KeyName" size="small">
           <template #prefix>
             <div class="string-tab-label">
               {{ redisData.tabType.toUpperCase() }}
