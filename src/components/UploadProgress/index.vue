@@ -108,7 +108,7 @@ const progressText = (p: number) => {
   width: 100%;
   height: 100%;
   padding: 12px;
-  background-color: rgba(0, 0, 0, 0.4); // 稍微深一点，更突出进度条
+  background-color: rgba(0, 0, 0, 0.4);
 }
 
 .upload-progress-card {
@@ -169,5 +169,8 @@ const progressText = (p: number) => {
   .el-button {
     min-width: 80px;
   }
+}
+:deep(.el-progress-bar__outer) {
+  background-color: #b8b8b8;
 }
 </style>
