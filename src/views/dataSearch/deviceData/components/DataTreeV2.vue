@@ -389,6 +389,7 @@ defineExpose({
     .tree-scroll {
       flex: 1;
       min-height: 0;
+      padding-left: 16px;
     }
 
     .tree-node {

@@ -170,6 +170,14 @@
             maxlength="64"
           />
         </el-form-item>
+        <el-form-item label="确认新密码" prop="confirmPassword">
+          <el-input
+            v-model="passwordChangeForm.confirmPassword"
+            type="password"
+            show-password
+            maxlength="64"
+          />
+        </el-form-item>
       </el-form>
 
       <!-- 绑定手机 -->
@@ -308,6 +316,19 @@ const passwordChangeRules: FormRules = {
     {
       min: 6,
       message: "密码不能少于6位",
+      trigger: "blur",
+    },
+  ],
+  confirmPassword: [
+    { required: true, message: "请确认新密码", trigger: "blur" },
+    {
+      validator: (rule, value, callback) => {
+        if (value !== passwordChangeForm.newPassword) {
+          callback(new Error("两次输入的密码不一致"));
+        } else {
+          callback();
+        }
+      },
       trigger: "blur",
     },
   ],
@@ -457,6 +478,7 @@ const resetFormData = () => {
     Object.assign(passwordChangeForm, {
       oldPassword: "",
       newPassword: "",
+      confirmPassword: "",
     });
   } else if (dialog.type === DialogType.MOBILE) {
     mobileBindingFormRef.value?.resetFields();
