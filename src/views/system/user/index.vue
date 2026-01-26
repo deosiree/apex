@@ -166,7 +166,7 @@
                 告警订阅
               </el-button>
               <el-button
-                v-if="isSuperRole()"
+                v-if="!isCurrentUser(scope.row.id)"
                 type="primary"
                 link
                 size="small"
@@ -574,16 +574,6 @@ function isCurrentUser(userId: string | undefined): boolean {
 function isSuperAdmin(row: UserPageVO): boolean {
   return row.userName === "超级管理员";
 }
-
-function isSuperRole(): boolean {
-  const userInfo = Storage.get<UserInfo>("userInfo") as any;
-  if (userInfo) {
-    return userInfo.roleName === "超级管理员";
-  } else {
-    return false;
-  }
-}
-
 // 获取认证方式名称
 function getAuthMethodName(authMethod: number | undefined): string {
   if (authMethod === undefined || authMethod === null) {
