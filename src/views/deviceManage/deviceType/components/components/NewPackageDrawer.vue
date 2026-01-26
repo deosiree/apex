@@ -290,6 +290,7 @@ const onFileChange = async (file: UploadFile) => {
   const rawFile = file.raw;
   if (!beforeUpload(rawFile)) {
     fileList.value = [];
+    isLocalUploading.value = false;
     return;
   }
   const result = validateAndParse(rawFile.name, props.editData.deviceTypeMark);
@@ -299,33 +300,37 @@ const onFileChange = async (file: UploadFile) => {
     fileList.value = [];
     clearAutoFields();
     resetVersionState();
+    isLocalUploading.value = false;
     return;
   }
+  try {
+    const { deviceTypeMark, packageName, packageVersion, buildDate } = result.data;
+    uploadFile.value = rawFile;
+    formData.deviceTypeId = props.editData.deviceTypeId;
+    formData.deviceTypeMark = deviceTypeMark;
+    formData.packageName = packageName;
+    formData.packageFileName = packageName;
+    formData.packageVersion = packageVersion;
+    formData.packageCreateTime = parseBuildDateToDate(buildDate);
+    formData.packageFileMd5 = await calculateFileMD5(rawFile);
+    fileList.value = [
+      {
+        name: rawFile.name,
+        url: "",
+        raw: rawFile,
+        uid: file.uid,
+        status: file.status || "ready",
+        percentage: file.percentage || 0,
+      },
+    ];
 
-  const { deviceTypeMark, packageName, packageVersion, buildDate } = result.data;
-  uploadFile.value = rawFile;
-  formData.deviceTypeId = props.editData.deviceTypeId;
-  formData.deviceTypeMark = deviceTypeMark;
-  formData.packageName = packageName;
-  formData.packageFileName = packageName;
-  formData.packageVersion = packageVersion;
-  formData.packageCreateTime = parseBuildDateToDate(buildDate);
-  formData.packageFileMd5 = await calculateFileMD5(rawFile);
-  fileList.value = [
-    {
-      name: rawFile.name,
-      url: "",
-      raw: rawFile,
-      uid: file.uid,
-      status: file.status || "ready",
-      percentage: file.percentage || 0,
-    },
-  ];
-
-  await getVersionList(formData.deviceTypeId, formData.packageVersion);
-  await nextTick();
-  formRef.value?.validateField("packageFile");
-  isLocalUploading.value = false;
+    await getVersionList(formData.deviceTypeId, formData.packageVersion);
+    await nextTick();
+    formRef.value?.validateField("packageFile");
+    isLocalUploading.value = false;
+  } catch {
+    isLocalUploading.value = false;
+  }
 };
 
 const handleExceed = (files: File[]) => {

@@ -184,7 +184,6 @@ export const usePackageNameValidator = () => {
     const split = splitPackageName(fileName);
     if (!split.ok) return split;
 
-    // 👇 这里 TS 已 100% 确认 split.data 存在
     const { deviceTypeMark, version, buildDate, packageName } = split.data;
 
     const deviceErr = validateDeviceTypeMark(deviceTypeMark, expectedDeviceTypeMark);
