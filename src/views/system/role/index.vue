@@ -273,14 +273,50 @@ function getRequiredMenuIds(roleName: string): string[] {
     if (menuId) {
       requiredIds.push(menuId);
       // 对于"管理中心"、"运维中心"、"开发中心"，需要选中所有子菜单
-      // 对于"审计日志"等其他菜单，只选中菜单本身
       if (specialTreeRoot.includes(menuName)) {
         const allChildIds = getAllChildMenuIds(menuPermOptions.value, menuName);
         requiredIds.push(...allChildIds);
       }
+      // 对于"审计日志"，需要包含它的所有父级菜单ID（安全管理和管理中心）
+      else if (menuName === "审计日志") {
+        const parentIds = getAllParentMenuIds(menuPermOptions.value, menuName);
+        requiredIds.push(...parentIds);
+      }
     }
   }
   return [...new Set(requiredIds)]; // 去重
+}
+
+/**
+ * 查找菜单的所有父级菜单ID（从根到目标菜单的路径）
+ * @param nodes 菜单节点数组
+ * @param targetMenuName 目标菜单名称
+ * @param parentPath 父级路径（用于递归）
+ * @returns 所有父级菜单ID数组（不包括目标菜单本身）
+ */
+function getAllParentMenuIds(
+  nodes: PermNode[],
+  targetMenuName: string,
+  parentPath: PermNode[] = []
+): string[] {
+  for (const node of nodes) {
+    const currentPath = [...parentPath, node];
+
+    if (node.menuName === targetMenuName) {
+      // 找到目标菜单，返回所有父级的ID（不包括目标菜单本身）
+      return parentPath
+        .filter((parent) => parent.id)
+        .map((parent) => String(parent.id || parent.ID || ""));
+    }
+
+    if (node.children && node.children.length > 0) {
+      const parentIds = getAllParentMenuIds(node.children, targetMenuName, currentPath);
+      if (parentIds.length > 0) {
+        return parentIds;
+      }
+    }
+  }
+  return [];
 }
 
 /**
