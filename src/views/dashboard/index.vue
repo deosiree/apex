@@ -78,6 +78,13 @@
                     {{ formatNumberWithSeparator(deviceOverView.disabled) }}
                   </strong>
                 </div>
+                <el-divider direction="vertical" />
+                <div class="sub-stat-item">
+                  未分配：
+                  <strong class="sub-value unallocated-value">
+                    {{ formatNumberWithSeparator(deviceOverView.unactivated) }}
+                  </strong>
+                </div>
               </div>
             </div>
           </div>
@@ -854,9 +861,13 @@ onUnmounted(() => {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
-        font-size: 12px;
+        font-size: 14px;
         .sub-stat-item {
           color: #909399;
+        }
+
+        &.device-detail {
+          align-items: center;
         }
 
         .detail-item {
