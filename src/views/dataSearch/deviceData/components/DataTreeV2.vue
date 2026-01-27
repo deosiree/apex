@@ -226,22 +226,44 @@ watch(
     // 等待 DOM 更新后，手动展开所有节点
     nextTick(() => {
       if (treeRef.value && newData && newData.length > 0) {
-        // 递归获取所有节点的 key
-        const getAllNodeKeys = (nodes: TreeNode[]): string[] => {
-          const keys: string[] = [];
-          nodes.forEach((node) => {
-            if (node.id) {
-              keys.push(String(node.id));
+        try {
+          // 递归获取所有节点的 key（只收集有效的节点）
+          const getAllNodeKeys = (nodes: TreeNode[]): string[] => {
+            const keys: string[] = [];
+            if (!Array.isArray(nodes)) {
+              return keys;
             }
-            if (node.children && node.children.length > 0) {
-              keys.push(...getAllNodeKeys(node.children));
+            nodes.forEach((node) => {
+              // 确保节点存在且有 id
+              if (node && node.id != null && node.id !== undefined) {
+                keys.push(String(node.id));
+              }
+              // 递归处理子节点
+              if (node && Array.isArray(node.children) && node.children.length > 0) {
+                keys.push(...getAllNodeKeys(node.children));
+              }
+            });
+            return keys;
+          };
+          // 使用 virtualTreeData 而不是 newData，因为实际渲染的是 virtualTreeData
+          const dataToProcess =
+            virtualTreeData.value.length > 0
+              ? virtualTreeData.value
+              : (treeDataComputed.value as TreeNode[]);
+
+          if (dataToProcess && dataToProcess.length > 0) {
+            const allKeys = getAllNodeKeys(dataToProcess);
+            // 过滤掉无效的 key，确保所有 key 都是字符串且非空
+            const validKeys = allKeys.filter((key) => key && String(key).trim() !== "");
+
+            if (validKeys.length > 0 && treeRef.value) {
+              // 使用 setExpandedKeys 展开所有节点
+              (treeRef.value as any).setExpandedKeys(validKeys);
             }
-          });
-          return keys;
-        };
-        const allKeys = getAllNodeKeys(newData);
-        // 使用 setExpandedKeys 展开所有节点
-        (treeRef.value as any).setExpandedKeys(allKeys);
+          }
+        } catch (error) {
+          console.warn("Failed to expand tree nodes:", error);
+        }
       }
     });
   },
