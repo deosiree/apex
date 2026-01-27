@@ -553,6 +553,7 @@ const handleAddRule = () => {
 };
 
 const handleCopyRule = (rule: AlarmRule) => {
+  showCheckedOnly.value = false;
   const copyCount = localRules.value.filter((r) =>
     r.ruleName.startsWith(rule.ruleName + "_副本")
   ).length;
