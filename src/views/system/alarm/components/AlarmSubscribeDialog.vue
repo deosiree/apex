@@ -605,6 +605,7 @@ const handleDeleteRule = (index: number) => {
   if (editingIndex.value === index) {
     editingIndex.value = -1;
   }
+  showCheckedOnly.value = false;
   nextTick(() => {
     if (activeRule.value) {
       syncTreeChecked();
