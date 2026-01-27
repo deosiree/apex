@@ -122,6 +122,7 @@
         :model="userProfileForm"
         :rules="userProfileRules"
         :label-width="100"
+        @submit.prevent
       >
         <el-form-item label="邮箱" prop="email">
           <el-input v-model="userProfileForm.email" placeholder="请输入邮箱" maxlength="64" />
@@ -153,6 +154,7 @@
         :model="passwordChangeForm"
         :rules="passwordChangeRules"
         :label-width="100"
+        @submit.prevent
       >
         <el-form-item label="原密码" prop="oldPassword">
           <el-input
@@ -187,6 +189,7 @@
         :model="mobileUpdateForm"
         :rules="mobileBindingRules"
         :label-width="100"
+        @submit.prevent
       >
         <el-form-item label="手机号码" prop="mobile">
           <el-input v-model="mobileUpdateForm.mobile" maxlength="11" />
@@ -200,6 +203,7 @@
         :model="emailUpdateForm"
         :rules="emailBindingRules"
         :label-width="100"
+        @submit.prevent
       >
         <el-form-item label="邮箱" prop="email">
           <el-input v-model="emailUpdateForm.email" maxlength="64" />
