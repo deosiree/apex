@@ -34,7 +34,7 @@
           style="max-height: 100%"
           @selection-change="handleSelectionChange"
         >
-          <el-table-column type="selection" width="55" align="center" />
+          <!--          <el-table-column type="selection" width="55" align="center" />-->
           <el-table-column label="角色名称" prop="roleName" width="auto"></el-table-column>
           <el-table-column
             label="角色描述"
