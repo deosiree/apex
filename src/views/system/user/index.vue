@@ -95,7 +95,7 @@
             type="selection"
             width="50"
             align="center"
-            :selectable="(row) => !isCurrentUser(row.id)"
+            :selectable="(row) => !isCurrentUser(row.id) && !isSuperAdmin(row)"
           />
           <el-table-column label="用户名" prop="userName" />
           <el-table-column label="角色" prop="roleName" />
