@@ -235,7 +235,7 @@ watch(
             }
             nodes.forEach((node) => {
               // 确保节点存在且有 id
-              if (node && node.id != null && node.id !== undefined) {
+              if (node && node.id != null) {
                 keys.push(String(node.id));
               }
               // 递归处理子节点

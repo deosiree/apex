@@ -27,6 +27,7 @@
           <template v-if="selectedTemplateInfo?.type === TEMPLATE_TYPE_CDB">
             <!-- 缓存库：使用支持虚拟滚动的 DataTreeV2 -->
             <DataTreeV2
+              ref="dataTreeV2Ref"
               :tree-data="treeData"
               :selected-node="selectedNode"
               :tree-props="treeProps"
@@ -263,6 +264,8 @@ const selectedNode = ref<TreeNode | null>(null);
 const activeTabs = ref<TabItem[]>([]);
 /** 当前激活的标签页ID */
 const activeTabId = ref("");
+/** DataTreeV2 组件引用 */
+const dataTreeV2Ref = ref<InstanceType<typeof DataTreeV2>>();
 
 /** 单文档展示的Redis类型数据（string、list、set、zset、hash） */
 const currentRedisData = ref<TabItem | null>(null);
@@ -791,6 +794,11 @@ async function handleSearch() {
   // 清理所有 tab 相关的数据（使用提取的公共函数）
   cleanupAllTabData(allTabIds);
 
+  // 清空 DataTreeV2 组件的搜索关键字
+  if (dataTreeV2Ref.value) {
+    dataTreeV2Ref.value.clearSearch();
+  }
+
   // 获取设备树数据
   const tree = await DeviceAPI.getDeviceTreeByTemplateNameAndDeviceId({
     deviceId: String(selectedDevice.value),
@@ -944,7 +952,7 @@ async function handleCdbTreeSearch(keyword: string) {
   if (!selectedTemplateInfo.value || selectedTemplateInfo.value.type !== TEMPLATE_TYPE_CDB) return;
 
   const trimmed = keyword.trim();
-  const pattern = trimmed ? `${trimmed}*` : "";
+  const pattern = trimmed ? `*${trimmed}*` : "";
 
   await loadCdbTreeByKeyPattern(pattern, false);
 }
