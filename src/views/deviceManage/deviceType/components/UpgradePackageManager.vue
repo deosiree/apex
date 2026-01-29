@@ -9,6 +9,7 @@
         class="search-input mr-12px"
         size="small"
         @keyup.enter.prevent="fetchData"
+        @clear="handleQuery"
       />
 
       <el-button type="default" icon="search" size="small" @click="fetchData">搜索</el-button>
@@ -177,6 +178,10 @@ const formData = reactive<UpgradeFormData>({
   description: "",
   packageFile: "",
 });
+const handleQuery = () => {
+  queryParams.page = 1;
+  fetchData();
+};
 // 获取数据
 const fetchData = async () => {
   loading.value = true;
