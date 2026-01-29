@@ -202,7 +202,7 @@ defineExpose({
 
       &.active {
         background-color: #ecf5ff;
-        border-right: 2px solid #369fff;
+        //border-right: 2px solid #369fff;
       }
 
       .node-content {

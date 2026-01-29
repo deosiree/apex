@@ -410,6 +410,7 @@ defineExpose({
 
     .tree-scroll {
       flex: 1;
+      height: calc(100% - 16px);
       min-height: 0;
       padding-left: 16px;
     }
@@ -425,7 +426,7 @@ defineExpose({
 
       &.active {
         background-color: #ecf5ff;
-        border-right: 2px solid #369fff;
+        //border-right: 2px solid #369fff;
       }
 
       .node-content {

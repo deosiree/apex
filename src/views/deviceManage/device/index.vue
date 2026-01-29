@@ -819,6 +819,9 @@ const deviceProjectBindInfoCache = ref<Record<string | number, any>>({});
 // 项目级联选择器数据结构缓存（按设备型号分组）
 // 结构：{ deviceTypeMark: cascaderOptions[] }
 const projectCascaderOptionsCache = ref<Record<string, any[]>>({});
+// 项目资源列表缓存（按 projectId 分组，避免不同 deviceType 重复请求）
+// 结构：{ projectId: { value: string, label: string, description: string, children: any[] } }
+const projectResourceListCache = ref<Record<string, any>>({});
 // 当前弹窗使用的项目级联选择器数据（从缓存中获取）
 const currentProjectCascaderOptions = ref<any[]>([]);
 
@@ -927,6 +930,16 @@ async function loadAllProjectResourcesCache(deviceTypeMark: string) {
     const cascaderOptions = await Promise.all(
       projects.map(async (project: any) => {
         const projectId = String(project.id);
+        // 先检查缓存中是否已有该项目的资源列表
+        if (projectResourceListCache.value[projectId]) {
+          // 使用缓存的数据，但需要更新 label 和 description（可能不同设备型号的项目名称不同）
+          const cached = projectResourceListCache.value[projectId];
+          return {
+            ...cached,
+            label: project.name,
+            description: project.description || "",
+          };
+        }
         try {
           // 获取该项目的资源列表
           const resourceRes = await ProjectAPI.getProjectResourceList({
@@ -942,20 +955,26 @@ async function loadAllProjectResourcesCache(deviceTypeMark: string) {
             description: resource.description || "",
             leaf: true,
           }));
-          return {
+          const projectOption = {
             value: projectId,
             label: project.name,
             description: project.description || "",
             children,
           };
+          // 缓存项目资源列表，避免重复请求
+          projectResourceListCache.value[projectId] = projectOption;
+          return projectOption;
         } catch (error) {
           console.error(`加载项目 ${projectId} 的资源失败:`, error);
-          return {
+          const projectOption = {
             value: projectId,
             label: project.name,
             description: project.description || "",
             children: [],
           };
+          // 即使失败也缓存，避免重复请求失败接口
+          projectResourceListCache.value[projectId] = projectOption;
+          return projectOption;
         }
       })
     );
