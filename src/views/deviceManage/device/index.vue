@@ -993,16 +993,14 @@ async function loadAllDeviceTypeProjectResources() {
   if (deviceTypeList.value.length === 0) {
     return;
   }
-  // 并行加载所有设备型号的项目资源
-  const loadPromises = deviceTypeList.value.map((deviceType: any) => {
+  // 顺序加载所有设备型号的项目资源，结合 projectResourceListCache 避免同一项目重复请求
+  for (const deviceType of deviceTypeList.value as any[]) {
     const deviceTypeMark = deviceType.deviceTypeMark || "";
     if (deviceTypeMark) {
-      return loadAllProjectResourcesCache(deviceTypeMark);
+      // 按顺序等待，确保前一个 deviceType 已经把项目资源写入缓存
+      await loadAllProjectResourcesCache(deviceTypeMark);
     }
-    return Promise.resolve();
-  });
-
-  await Promise.all(loadPromises);
+  }
 }
 
 /************************** 双击表格中设备描述编辑功能 start ***************************/
