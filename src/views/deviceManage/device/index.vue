@@ -533,6 +533,7 @@ const handleSortChange = ({ prop, order }: { prop: string; order: string }) => {
 const fetchData = async () => {
   loading.value = true;
   try {
+    fetchDeviceTypeList();
     const deviceRes = await DeviceAPI.get(queryParams);
     deviceList.value = deviceRes.list;
     total.value = Number(deviceRes.total);
@@ -1173,7 +1174,6 @@ onMounted(() => {
   document.addEventListener("click", handleClickOutside);
   document.addEventListener("keydown", handleKeydown);
   fetchData();
-  fetchDeviceTypeList();
 });
 
 onUnmounted(() => {
