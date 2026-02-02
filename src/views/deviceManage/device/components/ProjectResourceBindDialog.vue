@@ -33,19 +33,26 @@
         <div v-if="boundResources.length > 0" class="bound-resources-list">
           <div class="bound-resources-items">
             <div class="bound-resources-title">已绑定的资源：</div>
-            <el-tag
-              v-for="resource in boundResources"
-              :key="resource.id"
-              closable
-              type="primary"
-              size="small"
-              disable-transitions
-              class="bound-resource-tag clickable-tag"
-              @close.stop="handleRemoveResource(resource.id)"
-              @click="handleTagClick($event, resource)"
-            >
-              {{ resource.label }}
-            </el-tag>
+            <span v-for="resource in boundResources" :key="resource.id" class="bound-resource-item">
+              <el-tag
+                type="primary"
+                size="small"
+                disable-transitions
+                class="bound-resource-tag clickable-tag"
+                @click="handleTagClick($event, resource)"
+              >
+                {{ resource.label }}
+              </el-tag>
+              <el-button
+                type="primary"
+                link
+                size="small"
+                class="bound-resource-remove"
+                @click.stop="handleRemoveResource(resource.id)"
+              >
+                <el-icon><CircleClose /></el-icon>
+              </el-button>
+            </span>
           </div>
         </div>
       </el-form-item>
@@ -63,6 +70,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, nextTick } from "vue";
+import { CircleClose } from "@element-plus/icons-vue";
 import ProjectAPI from "@/api/resource/project.api";
 import { showNotification } from "@/utils/notification";
 
@@ -318,12 +326,6 @@ function handleRemoveResource(resourceId: string) {
  * 点击标签时展开对应的资源路径
  */
 function handleTagClick(event: Event, resource: { id: string; label: string; projectId: string }) {
-  // 如果点击的是关闭按钮，不处理
-  const target = event.target as HTMLElement;
-  if (target.closest(".el-tag__close")) {
-    return;
-  }
-
   if (!cascaderPanelRef.value) return;
 
   const cascaderPanel = cascaderPanelRef.value.$el;
@@ -1031,8 +1033,31 @@ watch(
   align-items: center;
 }
 
+.bound-resource-item {
+  position: relative;
+  display: inline-block;
+}
+
 .bound-resource-tag {
+  padding-right: 20px; /* 给右上角按钮留空 */
   margin: 0;
+}
+
+.bound-resource-remove {
+  position: absolute;
+  top: -3px;
+  right: -11px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
+
+  &:hover {
+    background: var(--el-color-primary-light-9);
+  }
 }
 
 .clickable-tag {
@@ -1043,14 +1068,14 @@ watch(
   user-select: none;
   transition: all 0.2s;
 
-  &:hover {
-    opacity: 0.8;
-    transform: scale(1.05);
-  }
+  // &:hover {
+  //   opacity: 0.8;
+  //   transform: scale(1.05);
+  // }
 
-  &:active {
-    transform: scale(0.95);
-  }
+  // &:active {
+  //   transform: scale(0.95);
+  // }
 }
 
 // 隐藏第一列的复选框，但保留文本显示
