@@ -481,8 +481,8 @@ const handleQueryTsdb = async (page?: number, pageSize?: number) => {
 };
 
 // 处理时序数据库分页变化
-const handleTsdbPaginationChange = (pagination: { page: number; limit: number }) => {
-  handleQueryTsdb(pagination.page, pagination.limit);
+const handleTsdbPaginationChange = () => {
+  handleQueryTsdb(tsdbPagination.page, tsdbPagination.pageSize);
 };
 
 // 加载缓存库树数据
