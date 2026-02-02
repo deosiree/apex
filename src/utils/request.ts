@@ -81,25 +81,25 @@ httpRequest.interceptors.response.use(
     if (config.responseType === "blob") {
       return response;
     }
-
     // 解析响应数据
     const { code, result, message } = data || {};
-
-    // 优先返回 result，其次返回 data
-    if (result !== undefined) {
-      return result;
-    }
-    if (data?.data !== undefined) {
-      return data.data;
-    }
-
     // 业务成功（code 为 0）
     if (Number(code) === Number(ResultEnum.SUCCESS)) {
+      // 优先返回 result，其次返回 data
+      if (result !== undefined) {
+        return result;
+      }
+      if (data?.data !== undefined) {
+        return data.data;
+      }
       return;
     }
-
     // 其他业务错误
-    return Promise.reject(new Error(message || "Business Error"));
+    return Promise.reject({
+      type: "business",
+      error: new Error(message || "Business Error"),
+      response,
+    });
   },
   async (error) => {
     const { response } = error;
