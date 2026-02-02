@@ -46,7 +46,7 @@
           </template>
         </el-upload>
       </el-form-item>
-      <el-form-item label="设备型号" prop="deviceTypeMark">
+      <el-form-item label="设备型号标识" prop="deviceTypeMark">
         <el-input v-model="formData.deviceTypeMark" placeholder="上传升级包后自动获取" readonly />
       </el-form-item>
       <el-form-item label="升级包名称" prop="packageName">
