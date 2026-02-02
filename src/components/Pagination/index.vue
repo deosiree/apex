@@ -71,12 +71,20 @@ watch(
   }
 );
 
+/** 刚发生过切换每页条数，忽略紧随其后的 current-change（el-pagination 会再发一次旧页码） */
+let sizeChangeJustHappened = false;
+
 function handleSizeChange(val: number) {
   currentPage.value = 1;
+  sizeChangeJustHappened = true;
   emit("pagination", { page: currentPage.value, limit: val });
 }
 
 function handleCurrentChange(val: number) {
+  if (sizeChangeJustHappened) {
+    sizeChangeJustHappened = false;
+    return;
+  }
   emit("pagination", { page: val, limit: pageSize.value });
 }
 </script>

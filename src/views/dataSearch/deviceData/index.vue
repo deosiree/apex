@@ -157,7 +157,7 @@
                         v-model:page="openTablePagination[tab.id].page"
                         v-model:limit="openTablePagination[tab.id].limit"
                         :page-sizes="[10, 20, 30, 50, 100]"
-                        @pagination="(pagination) => handlePaginationChange(tab.id, pagination)"
+                        @pagination="() => handlePaginationChange(tab.id)"
                       />
                     </div>
                   </div>
@@ -1239,18 +1239,19 @@ async function loadTableData(
 }
 
 /**
- * 处理分页变化
- * @param tabId 标签页ID
- * @param pagination 分页信息（包含 page 和 limit）
+ * 处理分页变化（与 deviceManage 一致：不传参，直接读 openTablePagination 当前值，由 Pagination 组件在切换条数时置 page 为 1）
  */
-function handlePaginationChange(tabId: string, pagination: { page: number; limit: number }) {
+function handlePaginationChange(tabId: string) {
   const tab = activeTabs.value.find((t) => t.id === tabId);
   if (!tab) return;
 
   const node = findNodeById(treeData.value, tabId);
   if (!node) return;
 
-  loadTableData(node, pagination.page, pagination.limit);
+  const pag = openTablePagination.value[tabId];
+  if (!pag) return;
+
+  loadTableData(node, pag.page, pag.limit);
 }
 
 // ==================== 防双击逻辑 ====================
