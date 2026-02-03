@@ -156,3 +156,12 @@ export const roleRequiredMenus: Record<string, string[]> = {
   系统管理员: ["管理中心"],
   审计管理员: ["审计日志"],
 };
+
+/**
+ * 角色在必选范围内要排除的菜单（例如：系统管理员必选管理中心下除审计日志外）
+ * key: 角色名称
+ * value: 要排除的菜单名称数组
+ */
+export const roleExcludeMenus: Record<string, string[]> = {
+  系统管理员: ["审计日志"],
+};
