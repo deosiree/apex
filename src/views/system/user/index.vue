@@ -14,6 +14,7 @@
                 class="search-select"
                 maxlength="20"
                 @keyup.enter="handleQuery"
+                @clear="handleQuery"
               />
               <el-select
                 v-model="queryParams.roleId"

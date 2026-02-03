@@ -73,7 +73,7 @@ httpRequest.interceptors.response.use(
     // HTTP 状态码非 200 直接走到失败处理
     if (status !== 200) {
       const errorMessage = data?.message || `请求失败，状态码：${status}`;
-      showNotification(errorMessage, { type: "error" });
+      showNotification(errorMessage, { type: "error" }); //201 / 202 / 203 / 205 / 206
       return Promise.reject(new Error(errorMessage));
     }
 
