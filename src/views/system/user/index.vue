@@ -226,6 +226,7 @@
             placeholder="请输入用户名"
             maxlength="64"
             clearable
+            :disabled="isEditingSuperAdminRecord"
             @input="handleUserNameInput"
           />
         </el-form-item>
@@ -269,6 +270,7 @@
             v-model="formData.roleId"
             placeholder="请选择"
             clearable
+            :disabled="isEditingSuperAdminRecord"
             @change="handleRoleChange"
           >
             <el-option
@@ -496,6 +498,16 @@ const isSpecialRole = computed(() => {
   if (!selectedRole) return false;
   const roleName = selectedRole.label;
   return specialRoles.includes(roleName);
+});
+
+// 是否正在编辑「用户名和角色都是超级管理员」的这条数据（此类数据不允许改用户名和角色）
+const isEditingSuperAdminRecord = computed(() => {
+  if (!formData.id) return false;
+  if (formData.userName !== "超级管理员") return false;
+  const selectedRole = roleOptions.value?.find(
+    (item) => item.value === formData.roleId?.toString()
+  );
+  return selectedRole?.label === "超级管理员";
 });
 
 const rules = computed(() => ({
