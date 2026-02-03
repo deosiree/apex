@@ -157,7 +157,6 @@
                 编辑
               </el-button>
               <el-button
-                v-if="!isCurrentUser(scope.row.id)"
                 type="primary"
                 icon="bell"
                 link

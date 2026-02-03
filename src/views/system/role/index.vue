@@ -128,8 +128,8 @@
             v-model="formData.roleName"
             placeholder="请输入角色名称"
             maxlength="255"
-            :disabled="isSpecialRole"
             clearable
+            :disabled="isEditingSpecialRole"
           />
         </el-form-item>
 
@@ -146,7 +146,14 @@
       <template #footer>
         <div class="dialog-footer">
           <el-button size="small" @click="handleCloseDialog">取 消</el-button>
-          <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
+          <el-button
+            type="primary"
+            size="small"
+            :disabled="!formData.id && isSpecialRole"
+            @click="handleSubmit"
+          >
+            确 定
+          </el-button>
         </div>
       </template>
     </el-dialog>
@@ -181,7 +188,7 @@ import type { PermNode, PermissionSubmitData } from "./components/types";
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import menuApi from "@/api/system/menu.api";
 import { showNotification } from "@/utils/notification";
-import { specialRoles, specialTreeRoot, roleRequiredMenus } from "@/constants";
+import { specialRoles, specialTreeRoot, roleRequiredMenus, roleExcludeMenus } from "@/constants";
 defineOptions({
   name: "Role",
   inheritAttrs: false,
@@ -213,6 +220,8 @@ const formData = reactive({
   description: "",
   id: "",
 });
+// 是否正在编辑特殊角色（用于限制角色名称编辑）
+const isEditingSpecialRole = ref(false);
 
 const rules = reactive({
   roleName: [{ required: true, message: "请输入角色名称", trigger: "blur" }],
@@ -257,6 +266,28 @@ function findMenuIdByName(nodes: PermNode[], menuName: string): string | null {
 }
 
 /**
+ * 根据菜单名称列表收集所有匹配的菜单ID（递归）
+ * @param nodes 菜单节点数组
+ * @param menuNames 菜单名称数组
+ * @returns 匹配的菜单ID数组
+ */
+function getMenuIdsByNames(nodes: PermNode[], menuNames: string[]): string[] {
+  if (!menuNames.length) return [];
+  const ids: string[] = [];
+  const nameSet = new Set(menuNames);
+  function collect(nodes: PermNode[]) {
+    for (const node of nodes) {
+      if (node.menuName && nameSet.has(node.menuName) && (node.id ?? node.ID) != null) {
+        ids.push(String(node.id ?? node.ID));
+      }
+      if (node.children?.length) collect(node.children);
+    }
+  }
+  collect(nodes);
+  return ids;
+}
+
+/**
  * 获取角色的必选菜单ID列表
  * @param roleName 角色名称
  * @returns 必选菜单ID数组
@@ -272,10 +303,14 @@ function getRequiredMenuIds(roleName: string): string[] {
     const menuId = findMenuIdByName(menuPermOptions.value, menuName);
     if (menuId) {
       requiredIds.push(menuId);
-      // 对于"管理中心"、"运维中心"、"开发中心"，需要选中所有子菜单
+      // 对于"管理中心"、"运维中心"、"开发中心"，需要选中所有子菜单（可排除指定菜单，如系统管理员排除审计日志）
       if (specialTreeRoot.includes(menuName)) {
         const allChildIds = getAllChildMenuIds(menuPermOptions.value, menuName);
-        requiredIds.push(...allChildIds);
+        const excludeNames = roleExcludeMenus[roleName];
+        const excludedIds = excludeNames?.length
+          ? getMenuIdsByNames(menuPermOptions.value, excludeNames)
+          : [];
+        requiredIds.push(...allChildIds.filter((id) => !excludedIds.includes(id)));
       }
       // 对于"审计日志"，需要包含它的所有父级菜单ID（安全管理和管理中心）
       else if (menuName === "审计日志") {
@@ -472,12 +507,16 @@ function handleOpenDialog(row?: any) {
   dialog.visible = true;
   if (row.id) {
     dialog.title = `【${row.roleName}】修改角色`;
+    // 编辑模式：记录是否为特殊角色，特殊角色不允许修改名称
+    isEditingSpecialRole.value = specialRoles.includes(row.roleName);
     formData.roleName = row.roleName;
     formData.status = row.status || 1;
     formData.description = row.description || "";
     formData.id = row.id;
   } else {
     dialog.title = `新增角色`;
+    // 新增模式：不限制角色名称编辑
+    isEditingSpecialRole.value = false;
     // 重置表单数据
     formData.roleName = "";
     formData.status = 1;
@@ -514,6 +553,7 @@ function handleCloseDialog() {
 function handleClosedDialog() {
   roleFormRef.value.resetFields();
   roleFormRef.value.clearValidate();
+  isEditingSpecialRole.value = false;
 }
 
 // 删除角色
