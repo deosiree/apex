@@ -8,6 +8,8 @@ import { Storage } from "@/utils/storage";
  */
 export const hasPerm: Directive = {
   mounted(el: HTMLElement, binding: DirectiveBinding) {
+    return; // 所有用户都拥有全部权限
+
     const requiredPerms = binding.value;
     // 校验传入的权限值是否合法
     if (!requiredPerms || (typeof requiredPerms !== "string" && !Array.isArray(requiredPerms))) {

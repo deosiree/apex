@@ -138,6 +138,7 @@
               <el-table-column label="排序" align="center" width="auto" prop="sort" />
               <el-table-column fixed="right" align="left" label="操作" min-width="200">
                 <template #default="scope">
+                  <!-- 编辑按钮 -->
                   <el-button
                     v-hasPerm="'sys:menu:edit'"
                     type="primary"
@@ -148,8 +149,13 @@
                   >
                     编辑
                   </el-button>
+                  <!-- 添加子项按钮 - 仅目录类型显示 -->
                   <el-button
-                    v-if="scope.row.type == MenuTypeEnum.CATALOG"
+                    v-if="
+                      Number(scope.row.type) === MenuTypeEnum.CATALOG ||
+                      scope.row.type === MenuTypeEnum.CATALOG ||
+                      scope.row.type === '0'
+                    "
                     v-hasPerm="'sys:menu:add'"
                     type="primary"
                     link
@@ -159,9 +165,13 @@
                   >
                     添加子项
                   </el-button>
-
+                  <!-- 权限配置按钮 - 仅菜单类型显示（MENU = 1） -->
                   <el-button
-                    v-if="scope.row.type == MenuTypeEnum.MENU"
+                    v-if="
+                      Number(scope.row.type) === MenuTypeEnum.MENU ||
+                      scope.row.type === MenuTypeEnum.MENU ||
+                      scope.row.type === '1'
+                    "
                     v-hasPerm="'sys:menu:edit'"
                     type="primary"
                     link
@@ -171,7 +181,7 @@
                   >
                     权限配置
                   </el-button>
-
+                  <!-- 删除按钮 -->
                   <el-button
                     v-hasPerm="'sys:menu:delete'"
                     type="danger"
@@ -303,7 +313,12 @@ const selectedMenuId = ref<string | undefined>();
  */
 function filterButtonNodes(items: MenuVO[]): MenuVO[] {
   return items
-    .filter((item) => item.type !== MenuTypeEnum.BUTTON)
+    .filter((item) => {
+      // 过滤掉按钮类型（BUTTON = 2），支持数字和字符串类型
+      const itemType = Number(item.type);
+      const typeStr = String(item.type);
+      return itemType !== MenuTypeEnum.BUTTON && typeStr !== "2";
+    })
     .map((item) => {
       const filteredItem = { ...item };
       if (item.children && item.children.length > 0) {
@@ -366,8 +381,13 @@ function filterMenuByKeyword(items: MenuVO[], keyword: string): MenuVO[] {
 function buildButtonPermissionMap(items: MenuVO[], map: Record<string, MenuVO[]>) {
   for (const item of items) {
     // 如果是按钮类型，添加到对应父菜单的map中
-    if (item.type === MenuTypeEnum.BUTTON && item.parentId) {
-      const parentId = item.parentId;
+    // 支持数字和字符串类型的 type 字段
+    const itemType = Number(item.type);
+    const typeStr = String(item.type || "");
+    const isButton = itemType === MenuTypeEnum.BUTTON || typeStr === "2";
+
+    if (isButton && item.parentId) {
+      const parentId = String(item.parentId);
       if (!map[parentId]) {
         map[parentId] = [];
       }
@@ -409,13 +429,15 @@ function handleQuery() {
   };
   return MenuAPI.getRoutes(requestParams)
     .then((data) => {
+      // 确保 data.result 是一个数组
+      const menuData = Array.isArray(data?.result) ? data.result : Array.isArray(data) ? data : [];
       // 保存原始数据
-      allMenuData.value = data.result;
+      allMenuData.value = menuData;
       // 构建按钮权限map
       buttonPermissionMap.value = {};
-      buildButtonPermissionMap(data.result, buttonPermissionMap.value);
+      buildButtonPermissionMap(menuData, buttonPermissionMap.value);
       // 先过滤掉按钮类型的节点
-      let filteredData = filterButtonNodes(data.result);
+      let filteredData = filterButtonNodes(menuData);
       // 如果有搜索关键字，进行前端过滤
       if (queryParams.keywords && queryParams.keywords.trim()) {
         filteredData = filterMenuByKeyword(filteredData, queryParams.keywords);

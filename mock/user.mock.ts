@@ -1,6 +1,129 @@
 import { defineMock } from "./base";
 
 export default defineMock([
+  // 获取用户分页列表 - POST gtw/user/list
+  {
+    url: "gtw/user/list",
+    method: ["POST"],
+    body({ body }) {
+      const { page = 1, pageSize = 20, keywords, status, deptId } = body || {};
+
+      // 模拟用户数据
+      let userList = [
+        {
+          id: "1",
+          userId: "1",
+          userName: "admin",
+          nickname: "系统管理员",
+          mobile: "13800138000",
+          gender: 1,
+          avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
+          email: "admin@example.com",
+          status: 1,
+          deptName: "技术部",
+          roleName: "系统管理员",
+          roleId: 1,
+          createTime: "2025-01-01T00:00:00+08:00",
+        },
+        {
+          id: "2",
+          userId: "2",
+          userName: "auditor",
+          nickname: "系统审计员",
+          mobile: "13800138001",
+          gender: 1,
+          avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
+          email: "auditor@example.com",
+          status: 1,
+          deptName: "审计部",
+          roleName: "系统审计员",
+          roleId: 2,
+          createTime: "2025-01-02T00:00:00+08:00",
+        },
+        {
+          id: "3",
+          userId: "3",
+          userName: "operator",
+          nickname: "系统运维员",
+          mobile: "13800138002",
+          gender: 1,
+          avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
+          email: "operator@example.com",
+          status: 1,
+          deptName: "运维部",
+          roleName: "系统运维员",
+          roleId: 3,
+          createTime: "2025-01-03T00:00:00+08:00",
+        },
+        {
+          id: "4",
+          userId: "4",
+          userName: "developer",
+          nickname: "系统开发员",
+          mobile: "13800138003",
+          gender: 1,
+          avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
+          email: "developer@example.com",
+          status: 1,
+          deptName: "开发部",
+          roleName: "系统开发员",
+          roleId: 4,
+          createTime: "2025-01-04T00:00:00+08:00",
+        },
+        {
+          id: "5",
+          userId: "5",
+          userName: "user",
+          nickname: "普通用户",
+          mobile: "13800138004",
+          gender: 1,
+          avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
+          email: "user@example.com",
+          status: 1,
+          deptName: "业务部",
+          roleName: "普通用户",
+          roleId: 5,
+          createTime: "2025-01-05T00:00:00+08:00",
+        },
+      ];
+
+      // 根据关键词过滤
+      if (keywords) {
+        const keyword = keywords.toLowerCase();
+        userList = userList.filter(
+          (user) =>
+            user.userName?.toLowerCase().includes(keyword) ||
+            user.nickname?.toLowerCase().includes(keyword) ||
+            user.mobile?.includes(keyword) ||
+            user.email?.toLowerCase().includes(keyword)
+        );
+      }
+
+      // 根据状态过滤
+      if (status !== undefined && status !== null) {
+        userList = userList.filter((user) => user.status === status);
+      }
+
+      // 根据部门ID过滤
+      if (deptId) {
+        userList = userList.filter((user) => user.deptName === deptId);
+      }
+
+      // 分页处理
+      const total = userList.length;
+      const start = (page - 1) * pageSize;
+      const end = start + pageSize;
+      const paginatedList = userList.slice(start, end);
+
+      return {
+        code: "200",
+        result: paginatedList,
+        totalCount: total,
+        message: "成功",
+      };
+    },
+  },
+
   {
     url: "user/me",
     method: ["GET"],
@@ -218,6 +341,116 @@ export default defineMock([
         data: null,
         msg: "修改密码成功",
       };
+    },
+  },
+
+  // 用户详情 - POST gtw/user/detail
+  {
+    url: "gtw/user/detail",
+    method: ["POST", "GET"],
+    body({ body, query }) {
+      const userId = body?.userId || query?.userId || "1";
+      const user = userMap[userId] || userMap["2"];
+      return {
+        code: "200",
+        result: user,
+        message: "成功",
+      };
+    },
+  },
+
+  // 用户注册 - POST gtw/user/register
+  {
+    url: "gtw/user/register",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "200",
+        result: null,
+        message: "注册成功",
+      };
+    },
+  },
+
+  // 更新用户 - POST gtw/user/update
+  {
+    url: "gtw/user/update",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "200",
+        result: null,
+        message: "更新成功",
+      };
+    },
+  },
+
+  // 锁定用户 - POST gtw/user/lock
+  {
+    url: "gtw/user/lock",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "200",
+        result: null,
+        message: "锁定成功",
+      };
+    },
+  },
+
+  // 解锁用户 - POST gtw/user/unlock
+  {
+    url: "gtw/user/unlock",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "200",
+        result: null,
+        message: "解锁成功",
+      };
+    },
+  },
+
+  // 重置密码 - POST gtw/user/pwdReset
+  {
+    url: "gtw/user/pwdReset",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "200",
+        result: null,
+        message: "重置密码成功",
+      };
+    },
+  },
+
+  // 删除用户 - POST gtw/user/delete
+  {
+    url: "gtw/user/delete",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "200",
+        result: null,
+        message: "删除成功",
+      };
+    },
+  },
+
+  // 获取用户下拉选项 - GET gtw/user/options
+  {
+    url: "gtw/user/options",
+    method: ["GET"],
+    body: {
+      code: "200",
+      result: [
+        { value: "1", label: "系统管理员" },
+        { value: "2", label: "系统审计员" },
+        { value: "3", label: "系统运维员" },
+        { value: "4", label: "系统开发员" },
+        { value: "5", label: "普通用户" },
+      ],
+      message: "成功",
     },
   },
 ]);

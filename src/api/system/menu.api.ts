@@ -159,8 +159,10 @@ export interface MenuVO {
   name?: string;
   /** 父菜单ID */
   parentId?: string;
-  /** 按钮权限标识 */
+  /** 权限标识/接口URL，格式如 system/user/add */
   perm?: string;
+  /** 备注 */
+  remark?: string;
   /** 跳转路径 */
   redirect?: string;
   /** 路由名称 */
@@ -199,8 +201,10 @@ export interface MenuForm {
   redirect?: string;
   /** 菜单 */
   type?: MenuTypeEnum;
-  /** 权限标识 */
+  /** 权限标识/接口URL，格式如 system/user/add */
   perm?: string;
+  /** 备注 */
+  remark?: string;
   /** 【菜单】是否开启页面缓存 */
   keepAlive?: number;
   /** 【目录】只有一个子路由是否始终显示 */

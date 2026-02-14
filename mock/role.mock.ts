@@ -1,30 +1,58 @@
 import { defineMock } from "./base";
 
 export default defineMock([
+  // 获取角色分页数据 - POST gtw/role/list
   {
-    url: "role/list",
+    url: "gtw/role/list",
     method: ["POST"],
     body: {
-      code: "200",
+      code: "0", // 使用 "0" 匹配 ResultEnum.SUCCESS
       result: {
-        total: 10,
+        total: 5,
         list: [
           {
+            id: 1,
             roleId: 1,
-            roleName: "管理员",
-            description: "租户特权角色",
+            roleName: "系统管理员",
+            name: "系统管理员",
+            description: "系统管理员角色，拥有系统管理权限",
+            userCount: 0,
             createTime: "2025-07-04T11:41:14+08:00",
           },
           {
+            id: 2,
             roleId: 2,
-            roleName: "审计员",
-            description: "审计角色",
+            roleName: "系统审计员",
+            name: "系统审计员",
+            description: "系统审计员角色，负责审计和监控",
+            userCount: 0,
             createTime: "2025-07-04T11:41:14+08:00",
           },
           {
+            id: 3,
             roleId: 3,
-            roleName: "操作员",
-            description: "操作角色",
+            roleName: "系统运维员",
+            name: "系统运维员",
+            description: "系统运维员角色，负责系统运维工作",
+            userCount: 0,
+            createTime: "2025-07-04T11:41:14+08:00",
+          },
+          {
+            id: 4,
+            roleId: 4,
+            roleName: "系统开发员",
+            name: "系统开发员",
+            description: "系统开发员角色，负责系统开发工作",
+            userCount: 0,
+            createTime: "2025-07-04T11:41:14+08:00",
+          },
+          {
+            id: 5,
+            roleId: 5,
+            roleName: "普通用户",
+            name: "普通用户",
+            description: "普通用户角色，基础权限",
+            userCount: 0,
             createTime: "2025-07-04T11:41:14+08:00",
           },
         ],
@@ -33,8 +61,9 @@ export default defineMock([
     },
   },
 
+  // 获取角色分页数据（备用） - GET gtw/role/page
   {
-    url: "roles/page",
+    url: "gtw/role/page",
     method: ["GET"],
     body: {
       code: "00000",
@@ -137,9 +166,9 @@ export default defineMock([
     },
   },
 
-  // 新增角色
+  // 新增角色 - POST gtw/role/add
   {
-    url: "role/create",
+    url: "gtw/role/add",
     method: ["POST"],
     body({ body }) {
       return {
@@ -150,9 +179,9 @@ export default defineMock([
     },
   },
 
-  // 获取角色表单数据
+  // 获取角色表单数据 - GET gtw/role/:id/form
   {
-    url: "roles/:id/form",
+    url: "gtw/role/:id/form",
     method: ["GET"],
     body: ({ params }) => {
       return {
@@ -162,9 +191,9 @@ export default defineMock([
       };
     },
   },
-  // 修改角色
+  // 修改角色 - POST gtw/role/update
   {
-    url: "role/update",
+    url: "gtw/role/update",
     method: ["POST"],
     body({ body }) {
       return {
@@ -175,9 +204,9 @@ export default defineMock([
     },
   },
 
-  // 删除角色
+  // 删除角色 - POST gtw/role/delete
   {
-    url: "/role/delete",
+    url: "gtw/role/delete",
     method: ["POST"],
     body({ params }) {
       return {
@@ -187,27 +216,70 @@ export default defineMock([
       };
     },
   },
-  // 获取角色拥有的菜单ID
+  // 获取角色已分配的菜单ID - POST gtw/role/checkedMenuIds
   {
-    url: "/role/menuIds",
+    url: "gtw/role/checkedMenuIds",
     method: ["POST"],
-    // eslint-disable-next-line no-empty-pattern
-    body: ({}) => {
+    body: ({ body }) => {
       return {
-        code: "200",
-        result: { data: [7, 2, 3, 5] },
+        code: "0", // 使用 "0" 匹配 ResultEnum.SUCCESS
+        result: {
+          checkMenuIds: [7, 2, 3, 5], // 返回 checkMenuIds 字段
+        },
         message: "ok",
       };
     },
   },
-  // 保存角色菜单
+  // 分配菜单权限 - PUT gtw/role/:id/menus
   {
-    url: "roles/:id/menus",
+    url: "gtw/role/:id/menus",
     method: ["PUT"],
     body: {
       code: "00000",
       result: null,
+      msg: "分配菜单权限成功",
+    },
+  },
+
+  // 获取角色下拉数据源 - GET gtw/role/options
+  {
+    url: "gtw/role/options",
+    method: ["GET"],
+    body: {
+      code: "00000",
+      data: [
+        { value: "2", label: "系统管理员" },
+        { value: "3", label: "访问游客" },
+        { value: "4", label: "系统管理员1" },
+        { value: "5", label: "系统管理员2" },
+      ],
       msg: "一切ok",
+    },
+  },
+
+  // 获取角色的菜单ID集合 - POST gtw/role/menuList
+  {
+    url: "gtw/role/menuList",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "00000",
+        data: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        msg: "一切ok",
+      };
+    },
+  },
+
+  // 更新角色分配的权限 - POST gtw/role/menuAdd
+  {
+    url: "gtw/role/menuAdd",
+    method: ["POST"],
+    body({ body }) {
+      return {
+        code: "00000",
+        data: null,
+        msg: "更新角色权限成功",
+      };
     },
   },
 ]);

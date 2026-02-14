@@ -469,19 +469,53 @@ const selectedMenuIds = ref<string[]>([]);
 // 获取数据
 async function fetchData() {
   loading.value = true;
-  RoleAPI.getPage(queryParams)
-    .then((data) => {
-      roleList.value = data.result ?? [];
-      total.value = data.totalCount ?? 0;
-      loading.value = false;
-    })
-    .finally(() => {
-      loading.value = false;
-    });
+  try {
+    const data: any = await RoleAPI.getPage(queryParams);
+
+    // 处理不同的数据结构：
+    // 1. 如果 data 有 result 属性且 result 有 list（嵌套结构）
+    // 2. 如果 data 直接有 list 属性（扁平结构）
+    // 3. 如果 data 本身就是数组
+    if (data && typeof data === "object") {
+      if (data.result && typeof data.result === "object" && !Array.isArray(data.result)) {
+        // 嵌套结构：{ result: { total: 5, list: [...] } }
+        roleList.value = Array.isArray(data.result.list) ? data.result.list : [];
+        total.value = data.result.total ?? data.result.totalCount ?? 0;
+      } else if (Array.isArray((data as any).list)) {
+        // 扁平结构：{ list: [...], total: 5 }
+        roleList.value = (data as any).list;
+        total.value = (data as any).total ?? (data as any).totalCount ?? 0;
+      } else if (Array.isArray(data)) {
+        // 直接是数组
+        roleList.value = data;
+        total.value = data.length;
+      } else {
+        // 其他情况，尝试从 result 获取
+        roleList.value = Array.isArray((data as any).result) ? (data as any).result : [];
+        total.value = (data as any).totalCount ?? (data as any).total ?? 0;
+      }
+    } else {
+      roleList.value = [];
+      total.value = 0;
+    }
+  } catch (error) {
+    console.error("获取角色列表失败:", error);
+    roleList.value = [];
+    total.value = 0;
+  } finally {
+    loading.value = false;
+  }
+
   // 获取所有的菜单
-  const res = await menuApi.getRoutes({ types: [0, 1, 2] });
-  if (Array.isArray(res.result)) {
-    menuPermOptions.value = res.result;
+  try {
+    const res = await menuApi.getRoutes({ types: [0, 1, 2] });
+    if (Array.isArray(res.result)) {
+      menuPermOptions.value = res.result;
+    } else if (Array.isArray(res)) {
+      menuPermOptions.value = res;
+    }
+  } catch (error) {
+    console.error("获取菜单列表失败:", error);
   }
 }
 
@@ -581,28 +615,59 @@ function handleDelete(roleId?: number) {
 // 打开分配菜单权限弹窗
 async function handleOpenAssignPermDialog(row: RolePageVO) {
   const roleId = row.id;
-  if (roleId) {
-    checkedRole.value.roleId = roleId;
-    checkedRole.value.roleName = row.roleName;
+  if (!roleId) {
+    showNotification("角色ID不存在", { type: "warning" });
+    return;
+  }
 
+  checkedRole.value.roleId = roleId;
+  checkedRole.value.roleName = row.roleName;
+
+  // 先打开对话框，避免 API 调用失败时对话框不显示
+  assignPermDialogVisible.value = true;
+
+  try {
     // 回显角色已拥有的菜单
-    RoleAPI.getCheckedMenuIds({ id: roleId })
-      .then((res) => {
-        const { checkMenuIds } = res;
-        let selectedIds = Array.isArray(checkMenuIds) ? checkMenuIds.map((id) => String(id)) : [];
+    const res = await RoleAPI.getCheckedMenuIds({ id: roleId });
 
-        // 获取角色的必选菜单ID，并自动添加到选中列表
-        const requiredMenuIds = getRequiredMenuIds(row.roleName || "");
-        if (requiredMenuIds.length > 0) {
-          selectedIds = [...new Set([...selectedIds, ...requiredMenuIds])]; // 合并并去重
-        }
+    // 处理不同的数据结构
+    let checkMenuIds: number[] = [];
+    if (res && typeof res === "object") {
+      // 如果 res 有 checkMenuIds 字段
+      if (Array.isArray((res as any).checkMenuIds)) {
+        checkMenuIds = (res as any).checkMenuIds;
+      }
+      // 如果 res 有 data 字段且是数组
+      else if (Array.isArray((res as any).data)) {
+        checkMenuIds = (res as any).data;
+      }
+      // 如果 res 本身就是数组
+      else if (Array.isArray(res)) {
+        checkMenuIds = res;
+      }
+    }
 
-        selectedMenuIds.value = selectedIds;
-        assignPermDialogVisible.value = true;
-      })
-      .finally(() => {
-        loading.value = false;
-      });
+    let selectedIds = checkMenuIds.map((id) => String(id));
+
+    // 获取角色的必选菜单ID，并自动添加到选中列表
+    const requiredMenuIds = getRequiredMenuIds(row.roleName || "");
+    if (requiredMenuIds.length > 0) {
+      selectedIds = [...new Set([...selectedIds, ...requiredMenuIds])]; // 合并并去重
+    }
+
+    selectedMenuIds.value = selectedIds;
+  } catch (error) {
+    console.error("获取角色菜单权限失败:", error);
+    // 即使获取失败，也显示对话框，只是没有回显数据
+    selectedMenuIds.value = [];
+    // 获取角色的必选菜单ID
+    const requiredMenuIds = getRequiredMenuIds(row.roleName || "");
+    if (requiredMenuIds.length > 0) {
+      selectedMenuIds.value = [...requiredMenuIds];
+    }
+    showNotification("获取角色权限失败，请重试", { type: "warning" });
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -631,6 +696,7 @@ function handlePermissionSubmit(data: PermissionSubmitData) {
   RoleAPI.updateRoleAuth({
     id: data.roleId,
     menuIds: finalMenuIds,
+    buttonIds: data.buttonIds || [], // 包含按钮权限ID列表
   })
     .then(() => {
       showNotification("分配权限成功", { type: "success" });

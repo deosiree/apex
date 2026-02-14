@@ -16,3 +16,4 @@ dist.zip
 stats.html
 .stylelintcache
 .eslintcache
+.cursor/

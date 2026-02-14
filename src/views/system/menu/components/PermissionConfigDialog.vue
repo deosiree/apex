@@ -44,7 +44,15 @@
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column type="index" label="序号" width="60" align="center" />
         <el-table-column label="权限名称" prop="menuName" min-width="150" />
-        <el-table-column label="权限标识" prop="perm" min-width="200" />
+        <el-table-column label="接口URL" min-width="180" align="left">
+          <template #default="{ row }">
+            <span v-if="row.perm" class="api-perm-text">
+              {{ row.perm }}
+            </span>
+            <span v-else class="text-gray-400">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="150" show-overflow-tooltip />
         <el-table-column label="排序" prop="sort" width="100" align="center" />
         <el-table-column fixed="right" label="操作" width="150" align="center">
           <template #default="scope">
@@ -100,15 +108,44 @@
         <el-form-item label="权限名称" prop="name">
           <el-input v-model="formData.name" placeholder="请输入权限名称" maxlength="10" />
         </el-form-item>
-        <el-form-item label="权限标识" prop="perm">
+        <!-- <el-form-item label="权限标识" prop="perm">
           <el-input v-model="formData.perm" placeholder="如：sys:user:add" maxlength="50" />
-        </el-form-item>
+        </el-form-item> -->
         <el-form-item label="排序" prop="sort">
           <el-input-number
             v-model="formData.sort"
             style="width: 100%"
             controls-position="right"
             :min="0"
+          />
+        </el-form-item>
+        <el-form-item label="关联接口" prop="perm">
+          <div class="api-urls-field">
+            <div v-if="formData.permList.length > 0" class="api-urls-tags">
+              <el-tag
+                v-for="(url, idx) in formData.permList"
+                :key="idx"
+                closable
+                size="small"
+                class="api-url-tag"
+                @close="handleRemovePerm(idx)"
+              >
+                {{ url }}
+              </el-tag>
+            </div>
+            <el-button type="primary" size="small" plain icon="Plus" @click="handleOpenApiSelector">
+              选择接口
+            </el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="备注" prop="remark">
+          <el-input
+            v-model="formData.remark"
+            type="textarea"
+            :rows="2"
+            placeholder="请输入备注"
+            maxlength="200"
+            show-word-limit
           />
         </el-form-item>
       </ElForm>
@@ -120,6 +157,13 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 接口选择器 -->
+    <ApiSelectorDialog
+      v-model="apiSelectorVisible"
+      :selected-urls="formData.permList"
+      @confirm="handleApiSelected"
+    />
   </el-dialog>
 </template>
 
@@ -130,6 +174,9 @@ import { showNotification } from "@/utils/notification";
 import MenuAPI from "@/api/system/menu.api";
 import type { MenuVO } from "@/api/system/menu.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+import { QuestionFilled } from "@element-plus/icons-vue";
+import ApiSelectorDialog from "./ApiSelectorDialog.vue";
 
 const emit = defineEmits<{
   success: [];
@@ -162,13 +209,17 @@ const formDialog = reactive({
 const formData = ref({
   id: undefined as string | undefined,
   name: "",
-  perm: "",
   sort: 1,
+  perm: "", // 权限标识/接口URL，格式如 system/user/add，多个用逗号分隔
+  permList: [] as string[], // 用于界面展示的列表
+  remark: "",
 });
+
+const apiSelectorVisible = ref(false);
 
 const formRules = reactive({
   name: [{ required: true, message: "请输入权限名称", trigger: "blur" }],
-  perm: [{ required: true, message: "请输入权限标识", trigger: "blur" }],
+  // perm: [{ required: true, message: "请输入权限标识", trigger: "blur" }],
   sort: [{ required: true, message: "请输入排序", trigger: "blur" }],
 });
 
@@ -204,9 +255,25 @@ function handleAddPermission() {
   formData.value = {
     id: undefined,
     name: "",
-    perm: "",
     sort: tableData.value.length + 1,
+    perm: "",
+    permList: [],
+    remark: "",
   };
+}
+
+function handleOpenApiSelector() {
+  apiSelectorVisible.value = true;
+}
+
+function handleApiSelected(urls: string[]) {
+  formData.value.permList = [...urls];
+  formData.value.perm = urls.join(",");
+}
+
+function handleRemovePerm(index: number) {
+  formData.value.permList = formData.value.permList.filter((_, i) => i !== index);
+  formData.value.perm = formData.value.permList.join(",");
 }
 
 /**
@@ -217,11 +284,20 @@ function handleEditPermission(row: MenuVO) {
   formDialog.visible = true;
   formDialog.title = "编辑权限";
   formDialog.parentMenuId = props.parentMenuId || "";
+  const perm = (row as any).perm || "";
+  const permList = perm
+    ? perm
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter(Boolean)
+    : [];
   formData.value = {
     id: row.id,
     name: (row as any).menuName || row.name || "",
-    perm: row.perm || "",
     sort: (row as any).sort || 1,
+    perm,
+    permList,
+    remark: (row as any).remark || "",
   };
 }
 
@@ -305,6 +381,7 @@ function handleSubmitPermission() {
           sort: formData.value.sort,
           type: MenuTypeEnum.BUTTON,
           perm: formData.value.perm,
+          remark: formData.value.remark,
         }).then(() => {
           showNotification("修改成功", { type: "success" });
           handleCloseFormDialog();
@@ -318,6 +395,7 @@ function handleSubmitPermission() {
           sort: formData.value.sort,
           type: MenuTypeEnum.BUTTON,
           perm: formData.value.perm,
+          remark: formData.value.remark,
         }).then(() => {
           showNotification("新增成功", { type: "success" });
           handleCloseFormDialog();
@@ -343,8 +421,10 @@ function handleFormDialogClosed() {
   formData.value = {
     id: undefined,
     name: "",
-    perm: "",
     sort: 1,
+    perm: "",
+    permList: [],
+    remark: "",
   };
 }
 
@@ -376,5 +456,26 @@ function handleClose() {
   .el-input-number {
     width: 100%;
   }
+}
+
+.api-urls-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  .api-urls-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    .api-url-tag {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.api-perm-text {
+  font-size: 13px;
 }
 </style>
