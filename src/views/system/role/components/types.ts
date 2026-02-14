@@ -5,7 +5,6 @@ export interface PermNode {
   id?: number | string;
   ID?: number | string;
   menuName?: string;
-  name?: string; // 兼容性属性，某些数据源可能使用 name 而不是 menuName
   type?: MenuTypeEnum;
   children?: PermNode[];
 }

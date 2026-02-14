@@ -60,7 +60,7 @@
                     >
                       {{ data.type === MenuTypeEnum.CATALOG ? "目录" : "菜单" }}
                     </span>
-                    <span class="node-label">{{ data.menuName || data.name || "" }}</span>
+                    <span class="node-label">{{ data.menuName || "" }}</span>
                     <span v-if="isMenuRequired(data)" class="required-badge">必选</span>
                   </span>
                 </span>
@@ -89,7 +89,7 @@
                   <template #default="{ row }">
                     <span class="button-name">
                       <span class="button-badge">按钮</span>
-                      {{ row.menuName || row.name || "" }}
+                      {{ row.menuName || "" }}
                     </span>
                   </template>
                 </el-table-column>
@@ -453,7 +453,7 @@ function filterNode(value: string, data: PermNode): boolean {
   const keyword = value.toLowerCase().trim();
   if (!keyword) return true;
 
-  const menuName = ((data.menuName || data.name || "") as string).toLowerCase();
+  const menuName = ((data.menuName || "") as string).toLowerCase();
   return menuName.includes(keyword);
 }
 
@@ -464,7 +464,7 @@ const currentMenuPath = computed(() => {
   if (!selectedMenuNode.value) return "";
   // 构建菜单路径（可以递归查找父节点）
   function getMenuPath(node: PermNode, path: string[] = []): string[] {
-    const name = node.menuName || node.name || "";
+    const name = node.menuName || "";
     if (name) {
       path.unshift(name);
     }
@@ -484,7 +484,7 @@ const selectedButtonNames = computed(() => {
     const btnId = String(btn.id || btn.ID || "");
     return selectedButtonIds.value.includes(btnId);
   });
-  return selectedButtons.map((btn) => btn.menuName || btn.name || "").join("、");
+  return selectedButtons.map((btn) => btn.menuName || "").join("、");
 });
 
 // 计算属性

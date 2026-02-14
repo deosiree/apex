@@ -238,6 +238,25 @@ const isAssignPermSpecialRole = computed(() => {
 });
 
 /**
+ * 将 API 返回的菜单数据转换为 PermNode 格式，统一使用 menuName
+ * @param data 原始菜单数据（可能包含 name 属性）
+ * @returns 转换后的 PermNode 数组
+ */
+function convertMenuDataToPermNode(data: any[]): PermNode[] {
+  if (!Array.isArray(data)) return [];
+  return data.map((item) => {
+    const node: PermNode = {
+      id: item.id,
+      ID: item.ID || item.id,
+      menuName: item.menuName || item.name, // 将 name 转换为 menuName
+      type: item.type,
+      children: item.children ? convertMenuDataToPermNode(item.children) : undefined,
+    };
+    return node;
+  });
+}
+
+/**
  * 判断角色是否是特殊角色（不可删除）
  * @param roleName 角色名称
  * @returns 是否是特殊角色
@@ -509,11 +528,9 @@ async function fetchData() {
   // 获取所有的菜单
   try {
     const res = await menuApi.getRoutes({ types: [0, 1, 2] });
-    if (Array.isArray(res.result)) {
-      menuPermOptions.value = res.result;
-    } else if (Array.isArray(res)) {
-      menuPermOptions.value = res;
-    }
+    const rawData = Array.isArray(res.result) ? res.result : Array.isArray(res) ? res : [];
+    // 将 API 返回的数据中的 name 转换为 menuName，统一使用 menuName
+    menuPermOptions.value = convertMenuDataToPermNode(rawData);
   } catch (error) {
     console.error("获取菜单列表失败:", error);
   }
