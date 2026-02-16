@@ -480,11 +480,14 @@ export default defineMock([
       const normalizedVersion = body?.version ? normalizeVersion(body.version) : body?.version;
       // 确保 parentId 类型一致（都转为字符串）
       const parentIdStr = body?.parentId ? String(body.parentId) : body?.parentId;
+      // 确保 menuName 存在（必填字段）
+      const menuNameStr = body?.menuName || "";
 
       const newItem: VersionMappingTableItem = {
         id: `vm_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
         ...body,
         menuId: menuIdStr || body?.menuId,
+        menuName: menuNameStr,
         version: normalizedVersion,
         parentId: parentIdStr,
         createTime: new Date().toISOString(),
