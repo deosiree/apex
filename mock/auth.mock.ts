@@ -1,5 +1,15 @@
 import { defineMock } from "./base";
 
+// 简单的验证码、密码内存存储（仅用于 mock 环境）
+const verifyCodeStore: Record<
+  string,
+  { code: string; channel: "phone" | "email" | "third"; scene: string }
+> = {};
+
+const passwordStore: Record<string, string> = {};
+
+const genCode = () => "123456"; // 可按需改为随机
+
 export default defineMock([
   {
     url: "auth/captcha",
@@ -30,7 +40,6 @@ export default defineMock([
       msg: "一切ok",
     },
   },
-
   {
     url: "auth/logout",
     method: ["DELETE"],
@@ -38,6 +47,72 @@ export default defineMock([
       code: "00000",
       data: {},
       msg: "string",
+    },
+  },
+  // 三种方式统一的发送验证码接口（手机 / 邮箱 / 第三方）
+  {
+    url: "auth/send-code",
+    method: ["POST"],
+    body({ body }) {
+      const { channel = "phone", scene = "modify_pwd", target } = body || {};
+      const code = genCode();
+      const key = `${channel}:${scene}:${target || "current"}`;
+      verifyCodeStore[key] = { code, channel, scene };
+
+      return {
+        code: "00000",
+        data: {
+          key,
+          code, // 为方便前端调试，直接返回；真实环境可去掉
+        },
+        msg: "验证码已发送（mock）",
+      };
+    },
+  },
+  // 验证验证码
+  {
+    url: "auth/verify-code",
+    method: ["POST"],
+    body({ body }) {
+      const { channel = "phone", scene = "modify_pwd", target, code } = body || {};
+      const key = `${channel}:${scene}:${target || "current"}`;
+      const record = verifyCodeStore[key];
+
+      if (!record || record.code !== code) {
+        return {
+          code: "10001",
+          data: null,
+          msg: "验证码错误或已失效（mock）",
+        };
+      }
+
+      return {
+        code: "00000",
+        data: true,
+        msg: "验证码校验通过（mock）",
+      };
+    },
+  },
+  // 修改密码（三种校验方式通过后调用）
+  {
+    url: "auth/change-password",
+    method: ["POST"],
+    body({ body }) {
+      const { userId = "current", newPassword } = body || {};
+      if (!newPassword) {
+        return {
+          code: "10002",
+          data: null,
+          msg: "新密码不能为空（mock）",
+        };
+      }
+      passwordStore[userId] = newPassword;
+
+      return {
+        code: "00000",
+        data: true,
+        msg: "密码修改成功（mock）",
+      };
     },
   },
 ]);

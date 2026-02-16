@@ -33,7 +33,72 @@ const tenantTable: Tenant[] = [
 // 当前租户ID（模拟，实际应该从登录信息获取）
 const currentTenantId = "1";
 
+// 简单的租户-项目绑定关系（tenantId -> productId[]）
+const tenantProductMap: Record<string, number[]> = {
+  "1": [1], // 平台租户默认拥有平台项目
+  "2": [1, 3],
+  "3": [1, 4],
+};
+
 export default defineMock([
+  // 租户分页列表 - POST gtw/tenant/list
+  {
+    url: "gtw/tenant/list",
+    method: ["POST"],
+    body({ body }) {
+      const { page = 1, pageSize = 20, keywords } = body || {};
+
+      let list = tenantTable;
+      if (keywords) {
+        list = list.filter((t) => t.tenantName.includes(keywords));
+      }
+
+      const total = list.length;
+      const start = (page - 1) * pageSize;
+      const end = start + pageSize;
+      const pageList = list.slice(start, end);
+
+      return {
+        code: "0",
+        data: {
+          list: pageList,
+          total,
+        },
+        msg: "一切ok",
+      };
+    },
+  },
+
+  // 新增租户 - POST gtw/tenant/create
+  {
+    url: "gtw/tenant/create",
+    method: ["POST"],
+    body({ body }) {
+      const { tenantName, menuVersionNo = "版本1.0", ...rest } = body || {};
+      if (!tenantName) {
+        return {
+          code: "1",
+          result: null,
+          msg: "租户名称不能为空",
+        };
+      }
+      const newId = String(tenantTable.length + 1);
+      const tenant: Tenant = {
+        id: newId,
+        tenantName,
+        menuVersionNo,
+        ...rest,
+      };
+      tenantTable.push(tenant);
+
+      return {
+        code: "0",
+        result: tenant,
+        msg: "创建成功",
+      };
+    },
+  },
+
   // 获取租户配置 - GET gtw/tenant/get
   {
     url: "gtw/tenant/get",
@@ -96,6 +161,37 @@ export default defineMock([
         code: "0",
         result: tenant?.menuVersionNo || "版本1.0",
         msg: "一切ok",
+      };
+    },
+  },
+
+  // 获取租户已绑定项目 - GET gtw/tenant/products
+  {
+    url: "gtw/tenant/products",
+    method: ["GET"],
+    body({ query }) {
+      const tenantId = String(query?.id || currentTenantId);
+      const productIds = tenantProductMap[tenantId] || [];
+      return {
+        code: "0",
+        result: productIds,
+        msg: "一切ok",
+      };
+    },
+  },
+
+  // 更新租户项目绑定 - POST gtw/tenant/update-projects
+  {
+    url: "gtw/tenant/update-projects",
+    method: ["POST"],
+    body({ body }) {
+      const tenantId = String(body?.id || currentTenantId);
+      const productIds = (body?.productIds || []) as number[];
+      tenantProductMap[tenantId] = productIds;
+      return {
+        code: "0",
+        result: true,
+        msg: "更新租户项目绑定成功",
       };
     },
   },

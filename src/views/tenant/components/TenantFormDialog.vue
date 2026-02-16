@@ -10,7 +10,21 @@
     @close="handleClose"
     @closed="handleClosed"
   >
-    <el-form ref="formRef" :model="localFormData" :rules="rules as any" label-width="120px">
+    <!-- 三步向导：1 新增租户 2 身份验证 3 项目绑定 -->
+    <el-steps :active="activeStep" finish-status="success" align-center class="mb-4">
+      <el-step title="新增租户" />
+      <el-step title="身份验证" />
+      <el-step title="项目绑定" />
+    </el-steps>
+
+    <!-- Step1：新增租户（基础信息） -->
+    <el-form
+      v-if="activeStep === 0"
+      ref="formRef"
+      :model="localFormData"
+      :rules="rules as any"
+      label-width="120px"
+    >
       <el-form-item label="租户名" prop="tenantName">
         <el-input
           v-model="localFormData.tenantName"
@@ -57,10 +71,54 @@
       </el-form-item>
     </el-form>
 
+    <!-- Step2：身份验证方式选择（手机 / 邮箱 / 第三方激活） -->
+    <el-form v-else-if="activeStep === 1" :model="verifyForm" label-width="120px">
+      <el-form-item label="验证方式">
+        <el-radio-group v-model="verifyForm.method">
+          <el-radio label="phone">手机校验</el-radio>
+          <el-radio label="email">邮箱校验</el-radio>
+          <el-radio label="third">第三方激活校验</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item v-if="verifyForm.method === 'phone'" label="预留手机号">
+        <el-input :model-value="localFormData.contactPhone" disabled />
+      </el-form-item>
+      <el-form-item v-else-if="verifyForm.method === 'email'" label="预留邮箱">
+        <el-input :model-value="localFormData.contactEmail" disabled />
+      </el-form-item>
+      <el-form-item v-else label="第三方标识">
+        <el-input v-model="verifyForm.thirdPartyId" placeholder="例如统一账号/License 号（模拟）" />
+      </el-form-item>
+      <el-form-item label="说明">
+        <span class="text-xs text-gray-500">
+          此步骤为交互原型，实际验证码发送与校验流程由后端及独立页面实现。
+        </span>
+      </el-form-item>
+    </el-form>
+
+    <!-- Step3：项目绑定（仅展示可售卖项目，平台项目默认必选不展示） -->
+    <el-form v-else :model="projectForm" label-width="120px">
+      <el-form-item label="可选项目">
+        <el-checkbox-group v-model="projectForm.selectedProductIds">
+          <el-checkbox v-for="item in projectForm.productOptions" :key="item.id" :label="item.id">
+            {{ item.productDesc }}
+          </el-checkbox>
+        </el-checkbox-group>
+      </el-form-item>
+      <el-form-item>
+        <span class="text-xs text-gray-500">
+          平台项目为必选项，已默认绑定并在此处隐藏；这里仅展示可售卖业务项目。
+        </span>
+      </el-form-item>
+    </el-form>
+
     <template #footer>
       <div class="dialog-footer">
         <el-button size="small" @click="handleClose">取 消</el-button>
-        <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
+        <el-button v-if="activeStep > 0" size="small" @click="handlePrevStep">上一步</el-button>
+        <el-button type="primary" size="small" @click="handleNextOrSubmit">
+          {{ activeStep < 2 ? "下一步" : "完 成" }}
+        </el-button>
       </div>
     </template>
   </el-dialog>
@@ -95,6 +153,33 @@ const dialogVisible = computed({
 const localFormData = computed({
   get: () => props.formData,
   set: (val) => emit("update:formData", val),
+});
+
+// 三步向导状态
+const activeStep = ref(0);
+
+// Step2：身份验证配置
+const verifyForm = reactive({
+  method: "phone" as "phone" | "email" | "third",
+  thirdPartyId: "",
+});
+
+// Step3：项目绑定（简单使用静态选项，后续可接入 /gtw/product/list mock）
+interface ProductOption {
+  id: number;
+  productDesc: string;
+  isPlatform?: boolean;
+}
+
+const projectForm = reactive<{
+  selectedProductIds: number[];
+  productOptions: ProductOption[];
+}>({
+  selectedProductIds: [],
+  productOptions: [
+    { id: 3, productDesc: "测试产品2", isPlatform: false },
+    { id: 4, productDesc: "测试产品bb", isPlatform: false },
+  ],
 });
 
 const rules = reactive({
@@ -150,13 +235,40 @@ function handleClose() {
 function handleClosed() {
   formRef.value?.resetFields();
   formRef.value?.clearValidate();
+  // 重置向导状态
+  activeStep.value = 0;
+  verifyForm.method = "phone";
+  verifyForm.thirdPartyId = "";
+  projectForm.selectedProductIds = [];
 }
 
-const handleSubmit = useDebounceFn(() => {
-  formRef.value?.validate((valid: boolean) => {
-    if (valid) {
-      emit("submit", { ...localFormData.value });
-    }
-  });
-}, 1000);
+// 上一步
+function handlePrevStep() {
+  if (activeStep.value > 0) {
+    activeStep.value -= 1;
+  }
+}
+
+// 下一步或完成
+const handleNextOrSubmit = useDebounceFn(() => {
+  if (activeStep.value === 0) {
+    // 校验基础信息表单
+    formRef.value?.validate((valid: boolean) => {
+      if (valid) {
+        activeStep.value = 1;
+      }
+    });
+  } else if (activeStep.value === 1) {
+    // 身份验证步骤目前仅做方式选择，不做复杂校验
+    activeStep.value = 2;
+  } else {
+    // 最后一步：提交（将步骤信息一并回传给上层，便于后续落地接口）
+    emit("submit", {
+      ...localFormData.value,
+      verifyMethod: verifyForm.method,
+      thirdPartyId: verifyForm.thirdPartyId,
+      selectedProductIds: projectForm.selectedProductIds,
+    } as any);
+  }
+}, 300);
 </script>
