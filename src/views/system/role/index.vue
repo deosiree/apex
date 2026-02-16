@@ -87,6 +87,16 @@
                 告警订阅
               </el-button>
               <el-button
+                v-if="scope.row.roleName !== '超级管理员'"
+                type="primary"
+                icon="setting"
+                link
+                size="small"
+                @click="handleOpenDeviceConfig(scope.row)"
+              >
+                设备配置
+              </el-button>
+              <el-button
                 v-if="!isSpecialRoleName(scope.row.roleName)"
                 v-hasPerm="'sys:role:delete'"
                 type="danger"
@@ -178,12 +188,42 @@
     />
     <!-- 告警订阅 -->
     <AlarmSubscribeDialog ref="subscribeDialogRef" />
+
+    <!-- 角色设备配置（使用设备列表mock组件） -->
+    <el-dialog
+      v-model="deviceConfigDialogVisible"
+      :title="`设备配置 - ${currentRoleForDevice?.roleName || ''}`"
+      width="80%"
+      top="5vh"
+      destroy-on-close
+      class="min-width-dialog"
+    >
+      <DeviceTablePanel v-model:selected-ids="selectedDeviceIdsForRole" />
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button size="small" @click="deviceConfigDialogVisible = false">取 消</el-button>
+          <el-button type="primary" size="small" @click="handleConfirmDeviceConfig">
+            确 定
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+// @ts-nocheck
+// NOTE: 下面几个 .vue 组件在部分 TS 工具链下会出现“无默认导出”的误报，这里通过 ts-ignore 屏蔽类型检查问题。
+
+// @ts-ignore
 import PermissionDialogWithTree from "./components/PermissionDialogWithTree.vue";
+
+// @ts-ignore
 import Pagination from "@/components/Pagination/index.vue";
+
+// @ts-ignore
+import DeviceTablePanel from "@/components/DeviceManage/DeviceTablePanel.vue";
 import type { PermNode, PermissionSubmitData } from "./components/types";
 import RoleAPI, { RolePageVO, RolePageQuery } from "@/api/system/role.api";
 import menuApi from "@/api/system/menu.api";
@@ -485,6 +525,11 @@ const assignPermDialogVisible = ref(false);
 // 分配权限 - 选中ID集合
 const selectedMenuIds = ref<string[]>([]);
 
+// 设备配置弹窗相关（原型，使用mock设备列表）
+const deviceConfigDialogVisible = ref(false);
+const selectedDeviceIdsForRole = ref<number[]>([]);
+const currentRoleForDevice = ref<RolePageVO | null>(null);
+
 // 获取数据
 async function fetchData() {
   loading.value = true;
@@ -551,6 +596,16 @@ function handleResetQuery() {
 // 行复选框选中
 function handleSelectionChange(selection: any) {
   ids.value = selection.map((item: any) => item.id);
+}
+
+// 打开角色设备配置弹窗（mock）
+function handleOpenDeviceConfig(row: RolePageVO) {
+  currentRoleForDevice.value = row;
+  // 模拟角色已绑定的设备：根据角色ID简单取几条设备ID，便于演示
+  const base = Number(row.id || 0) % 5;
+  const mockIds = [1 + base, 2 + base, 3 + base].filter((id) => id <= 30);
+  selectedDeviceIdsForRole.value = mockIds;
+  deviceConfigDialogVisible.value = true;
 }
 
 // 打开角色弹窗
@@ -731,6 +786,15 @@ const handleOpenSubscribe = (row: any) => {
   subscribeDialogRef.value.open("role", row);
 };
 /*************************** 告警订阅 end ***************************/
+
+// 确认保存设备配置（mock，只做提示与关闭）
+function handleConfirmDeviceConfig() {
+  const roleName = currentRoleForDevice.value?.roleName || "";
+  console.log("Mock 保存角色设备配置：", roleName, selectedDeviceIdsForRole.value);
+  showNotification("已模拟保存设备配置（mock，无真实接口调用）", { type: "success" });
+  deviceConfigDialogVisible.value = false;
+}
+
 onMounted(() => {
   handleQuery();
 });

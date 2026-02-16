@@ -46,7 +46,7 @@ function parseArgs(argv) {
         "用法示例：\n" +
         "  pnpm fake-login -- <token>\n" +
         "或：\n" +
-        "  pnpm fake-login -- --token xxx [--url http://localhost:8081]\n",
+        "  pnpm fake-login -- --token xxx [--url http://localhost:8081]\n"
     );
     process.exit(1);
   }
@@ -72,17 +72,13 @@ async function waitForServer(page, url) {
       console.log("[dev-fake-login] 页面访问成功。");
       return;
     } catch (error) {
-      console.warn(
-        `[dev-fake-login] 访问 ${url} 失败：${error?.message || error}.`,
-      );
+      console.warn(`[dev-fake-login] 访问 ${url} 失败：${error?.message || error}.`);
       if (i === maxRetries - 1) {
         throw new Error(
-          `[dev-fake-login] 多次重试仍无法访问 ${url}，请确认 dev 服务已通过 npm run dev / pnpm dev 启动。`,
+          `[dev-fake-login] 多次重试仍无法访问 ${url}，请确认 dev 服务已通过 npm run dev / pnpm dev 启动。`
         );
       }
-      console.log(
-        `[dev-fake-login] ${retryDelayMs}ms 后重试...`,
-      );
+      console.log(`[dev-fake-login] ${retryDelayMs}ms 后重试...`);
       await sleep(retryDelayMs);
     }
   }
@@ -111,17 +107,17 @@ async function main() {
         sessionStorage.setItem("refresh_token", token);
         sessionStorage.setItem("dev_fake_login", "1");
         console.log(
-          "[dev-fake-login] 已通过脚本写入 sessionStorage 中的 access_token / refresh_token（同一 token）。",
+          "[dev-fake-login] 已通过脚本写入 sessionStorage 中的 access_token / refresh_token（同一 token）。"
         );
       },
-      { token },
+      { token }
     );
 
     // 刷新一次页面，让现有业务逻辑按「已登录」状态重新初始化
     await page.reload({ waitUntil: "networkidle" });
 
     console.log(
-      "[dev-fake-login] 假登录流程已完成，浏览器窗口已保持打开，您可以继续在页面中调试。",
+      "[dev-fake-login] 假登录流程已完成，浏览器窗口已保持打开，您可以继续在页面中调试。"
     );
 
     // 注意：这里不主动关闭 browser，让你保持当前会话
@@ -136,4 +132,3 @@ main().catch(async (error) => {
   console.error("[dev-fake-login] 未捕获异常：", error);
   process.exit(1);
 });
-
