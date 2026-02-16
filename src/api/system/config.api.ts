@@ -76,7 +76,7 @@ export interface ConfigForm {
   configKey?: string;
   /** 配置值 */
   configValue?: string;
-  /** 描述、备注 */
+  /** 描述、备注（版本） */
   remark?: string;
 }
 

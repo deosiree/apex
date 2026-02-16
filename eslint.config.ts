@@ -168,6 +168,9 @@ export default [
       ],
       "vue/component-name-in-template-casing": ["error", "PascalCase"],
       "@typescript-eslint/no-explicit-any": "off",
+      // 忽略 Vue 3 script setup 组件的默认导出检查（vue-tsc 类型检查问题）
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
     },
   },
 

@@ -171,6 +171,8 @@
         />
       </el-form-item>
 
+      <!-- 备注和组件路径已移除，版本切换统一通过菜单列表页面的全局版本下拉框进行 -->
+
       <!-- 权限标识 -->
       <el-form-item v-if="formData.type == MenuTypeEnum.BUTTON" label="权限标识" prop="perm">
         <el-input v-model="formData.perm" placeholder="sys:user:add" />
@@ -192,6 +194,8 @@
         <el-button type="primary" size="small" @click="handleSubmit">确 定</el-button>
       </div>
     </template>
+
+    <!-- 父版本提示对话框已移除，版本切换统一通过菜单列表页面的全局版本下拉框进行 -->
   </el-dialog>
 </template>
 
@@ -202,7 +206,14 @@ import { showNotification } from "@/utils/notification";
 import { QuestionFilled, CirclePlusFilled, DeleteFilled } from "@element-plus/icons-vue";
 import MenuAPI from "@/api/system/menu.api";
 import type { MenuForm } from "@/api/system/menu.api";
+import VersionMappingAPI from "@/api/system/version-mapping.api";
+import TenantAPI from "@/api/system/tenant.api";
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
+// ParentVersionPromptDialog 已移除，版本切换统一通过菜单列表页面的全局版本下拉框进行
+
+defineOptions({
+  name: "MenuFormDialog",
+});
 
 const emit = defineEmits<{
   success: [];
@@ -269,6 +280,10 @@ const formData = ref<
 const isEditMode = computed(() => {
   return !!(props.editData || formData.value.id);
 });
+
+// 备注和组件路径相关状态已移除，版本切换统一通过菜单列表页面的全局版本下拉框进行
+
+// 备注和组件路径相关函数已移除，版本切换统一通过菜单列表页面的全局版本下拉框进行
 
 // 判断是否是顶级菜单（parentId 为 "0" 或 0）
 const isTopLevelMenu = computed(() => {
@@ -417,11 +432,12 @@ const rules = computed(() => {
 // 监听editData变化，回填表单
 watch(
   () => props.editData,
-  (newData) => {
+  async (newData) => {
     if (newData) {
       // 编辑模式：直接设置表单数据，不触发排序计算
-      // 使用 Object.assign 而不是展开运算符，避免触发深度监听
       Object.assign(formData.value, newData);
+
+      // 备注和组件路径相关逻辑已移除
     } else {
       resetForm();
     }
@@ -485,6 +501,8 @@ watch(visible, async (newValue) => {
     if (props.editData) {
       // 编辑模式：回填数据
       formData.value = { ...props.editData };
+
+      // 备注和组件路径相关逻辑已移除
       // 等待 DOM 更新后清除验证状态，避免一打开就显示验证错误
       await nextTick();
       menuFormRef.value?.clearValidate();
@@ -561,6 +579,7 @@ function handleSubmit() {
           enable: visibleValue,
           perm: formData.value.perm,
           params: JSON.stringify(formData.value.params),
+          remark: "", // 备注字段已移除，版本切换统一通过菜单列表页面的全局版本下拉框进行
         }).then(() => {
           showNotification("修改成功", { type: "success" });
           handleClose();
@@ -580,9 +599,43 @@ function handleSubmit() {
           enable: visibleValue,
           perm: formData.value.perm,
           params: JSON.stringify(formData.value.params),
+          remark: "", // 备注字段已移除，版本切换统一通过菜单列表页面的全局版本下拉框进行
         };
-        MenuAPI.create(requestData).then(() => {
+        MenuAPI.create(requestData).then(async (response: any) => {
           showNotification("新增成功", { type: "success" });
+
+          // 如果是新增按钮权限，创建当前版本的版本映射
+          if (formData.value.type === MenuTypeEnum.BUTTON) {
+            try {
+              // 获取当前租户使用的版本号
+              const currentVersionResponse = await TenantAPI.getCurrentTenantMenuVersion();
+              const version =
+                (currentVersionResponse as any)?.result || currentVersionResponse || "版本1.0";
+
+              // 获取新增的菜单ID
+              const newMenuId = (response as any)?.data?.id || (response as any)?.result?.id;
+
+              if (newMenuId && formData.value.perm) {
+                // 创建按钮权限的版本映射
+                await VersionMappingAPI.create({
+                  menuId: String(newMenuId),
+                  menuName: formData.value.name || "",
+                  version,
+                  apiUrl: formData.value.perm,
+                  type: MenuTypeEnum.BUTTON,
+                  parentId: String(parentId),
+                });
+              } else {
+                // 如果无法获取ID，延迟创建版本映射（等待父组件刷新菜单列表）
+                // 这里通过emit success通知父组件刷新，然后在父组件中处理
+                console.warn("无法获取新增菜单ID，版本映射将在菜单列表刷新后创建");
+              }
+            } catch (error) {
+              console.error("创建按钮权限版本映射失败:", error);
+              // 不阻止菜单创建，只记录错误
+            }
+          }
+
           handleClose();
           emit("success");
         });

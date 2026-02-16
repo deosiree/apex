@@ -63,6 +63,13 @@ export function buildRoutesFromMenus(menus: any[] = []): any[] {
     if (Number(type) === 0) {
       return EmptyLayout;
     } else if (Number(type) === 1) {
+      // 优先使用：如果菜单有备注，使用 component 字段（已从版本映射中获取）
+      if (node.remark && node.component) {
+        const mod = pickView(node.component);
+        return mod ?? EmptyLayout;
+      }
+
+      // 向后兼容：没有备注时，使用原有逻辑
       const mod = pickView(node.component || node.routePath || "");
       return mod ?? EmptyLayout;
     }

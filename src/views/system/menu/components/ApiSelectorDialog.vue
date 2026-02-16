@@ -189,6 +189,12 @@ watch(
   () => props.modelValue,
   (visible) => {
     if (visible) {
+      // 先清空选中状态
+      selectedRows.value = [];
+      if (tableRef.value) {
+        tableRef.value.clearSelection();
+      }
+
       fetchData().then(() => {
         nextTick(() => {
           if (props.selectedUrls?.length && tableRef.value) {

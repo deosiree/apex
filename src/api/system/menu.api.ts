@@ -157,11 +157,13 @@ export interface MenuVO {
   id?: string;
   /** 菜单名称 */
   name?: string;
+  /** 菜单名称（兼容字段，与 name 同义） */
+  menuName?: string;
   /** 父菜单ID */
   parentId?: string;
   /** 权限标识/接口URL，格式如 system/user/add */
   perm?: string;
-  /** 备注 */
+  /** 备注（当前选中的版本号） */
   remark?: string;
   /** 跳转路径 */
   redirect?: string;
@@ -203,7 +205,7 @@ export interface MenuForm {
   type?: MenuTypeEnum;
   /** 权限标识/接口URL，格式如 system/user/add */
   perm?: string;
-  /** 备注 */
+  /** 备注（当前选中的版本号） */
   remark?: string;
   /** 【菜单】是否开启页面缓存 */
   keepAlive?: number;
@@ -216,6 +218,38 @@ export interface MenuForm {
 interface KeyValue {
   key: string;
   value: string;
+}
+
+/** 版本映射表项（简化版：全局版本统一，支持按钮权限） */
+export interface VersionMappingTableItem {
+  /** 主键ID */
+  id?: string;
+  /** 菜单ID（关联菜单表）或按钮权限ID */
+  menuId: string;
+  /** 菜单名称（冗余字段，便于查询）或按钮权限名称 */
+  menuName: string;
+  /** 版本号（全局统一，格式：版本1.0, 版本2.0...） */
+  version: string;
+  /** 组件路径（仅用于菜单 type=0,1） */
+  componentPath?: string;
+  /** 接口URL（仅用于按钮权限 type=2，多个URL用逗号分隔） */
+  apiUrl?: string;
+  /** 菜单类型（0-目录 1-菜单 2-按钮） */
+  type?: number;
+  /** 父菜单ID（用于按钮权限，关联到所属菜单） */
+  parentId?: string;
+  /** 创建时间 */
+  createTime?: string;
+  /** 更新时间 */
+  updateTime?: string;
+}
+
+/** 版本映射查询参数 */
+export interface VersionMappingQuery {
+  /** 菜单ID */
+  menuId?: string;
+  /** 版本号 */
+  version?: string;
 }
 
 /** RouteVO，路由对象 */

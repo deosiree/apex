@@ -67,6 +67,10 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from "vue";
 import { ElForm, type UploadInstance, type UploadRawFile, type UploadUserFile } from "element-plus";
+
+defineOptions({
+  name: "MenuImportDialog",
+});
 import { UploadFilled } from "@element-plus/icons-vue";
 import { genFileId } from "element-plus";
 import MenuAPI from "@/api/system/menu.api";

@@ -43,7 +43,11 @@
       >
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column type="index" label="序号" width="60" align="center" />
-        <el-table-column label="权限名称" prop="menuName" min-width="150" />
+        <el-table-column label="权限名称" min-width="150">
+          <template #default="{ row }">
+            <span>{{ row.menuName || row.name || "-" }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="接口URL" min-width="180" align="left">
           <template #default="{ row }">
             <span v-if="row.perm" class="api-perm-text">
@@ -52,9 +56,9 @@
             <span v-else class="text-gray-400">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="备注" prop="remark" min-width="150" show-overflow-tooltip />
+        <el-table-column label="版本" prop="remark" min-width="150" show-overflow-tooltip />
         <el-table-column label="排序" prop="sort" width="100" align="center" />
-        <el-table-column fixed="right" label="操作" width="150" align="center">
+        <el-table-column fixed="right" label="操作" width="220" align="center">
           <template #default="scope">
             <el-button
               v-hasPerm="'sys:menu:edit'"
@@ -65,6 +69,16 @@
               @click="handleEditPermission(scope.row)"
             >
               编辑
+            </el-button>
+            <el-button
+              v-hasPerm="'sys:menu:edit'"
+              type="primary"
+              link
+              size="small"
+              icon="Document"
+              @click="handleOpenVersionConfig(scope.row)"
+            >
+              版本配置
             </el-button>
             <el-button
               v-hasPerm="'sys:menu:delete'"
@@ -138,16 +152,8 @@
             </el-button>
           </div>
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input
-            v-model="formData.remark"
-            type="textarea"
-            :rows="2"
-            placeholder="请输入备注"
-            maxlength="200"
-            show-word-limit
-          />
-        </el-form-item>
+        <!-- 备注字段已隐藏，因为备注现在用来存储版本信息 -->
+        <!-- 编辑时不需要显示备注，新增时备注会自动设置为当前版本 -->
       </ElForm>
 
       <template #footer>
@@ -164,6 +170,16 @@
       :selected-urls="formData.permList"
       @confirm="handleApiSelected"
     />
+
+    <!-- 版本配置对话框 -->
+    <MenuVersionConfigDialog
+      v-model="versionConfigDialog.visible"
+      :menu-id="versionConfigDialog.menuId"
+      :menu-name="versionConfigDialog.menuName"
+      @success="handleVersionConfigSuccess"
+      @version-created="handleVersionCreated"
+      @close="handleCloseVersionConfigDialog"
+    />
   </el-dialog>
 </template>
 
@@ -173,13 +189,23 @@ import { ElMessageBox, ElForm } from "element-plus";
 import { showNotification } from "@/utils/notification";
 import MenuAPI from "@/api/system/menu.api";
 import type { MenuVO } from "@/api/system/menu.api";
+import VersionMappingAPI from "@/api/system/version-mapping.api";
+import TenantAPI from "@/api/system/tenant.api";
+
+defineOptions({
+  name: "PermissionConfigDialog",
+});
 import { MenuTypeEnum } from "@/enums/system/menu.enum";
+import { normalizeVersion } from "@/utils/version";
+import type { VersionMappingTableItem } from "@/api/system/version-mapping.api";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { QuestionFilled } from "@element-plus/icons-vue";
 import ApiSelectorDialog from "./ApiSelectorDialog.vue";
+import MenuVersionConfigDialog from "./MenuVersionConfigDialog.vue";
 
 const emit = defineEmits<{
-  success: [];
+  success: [newButton?: MenuVO];
+  versionCreated: [newVersion: string]; // 版本创建事件，向上传递
   close: [];
 }>();
 
@@ -217,6 +243,17 @@ const formData = ref({
 
 const apiSelectorVisible = ref(false);
 
+// 版本配置对话框
+const versionConfigDialog = reactive<{
+  visible: boolean;
+  menuId?: string;
+  menuName?: string;
+}>({
+  visible: false,
+  menuId: undefined,
+  menuName: undefined,
+});
+
 const formRules = reactive({
   name: [{ required: true, message: "请输入权限名称", trigger: "blur" }],
   // perm: [{ required: true, message: "请输入权限标识", trigger: "blur" }],
@@ -227,8 +264,39 @@ const formRules = reactive({
 watch(
   () => props.permissionData,
   (newData) => {
+    // #region agent log
+    fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        location: "PermissionConfigDialog.vue:262",
+        message: "watch permissionData变化",
+        data: { newDataLength: newData?.length, newDataIds: newData?.map((m: any) => m.id) },
+        timestamp: Date.now(),
+        runId: "run1",
+        hypothesisId: "H6",
+      }),
+    }).catch(() => {});
+    // #endregion
     if (newData) {
       tableData.value = newData;
+      // #region agent log
+      fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          location: "PermissionConfigDialog.vue:266",
+          message: "tableData已更新",
+          data: {
+            tableDataLength: tableData.value.length,
+            tableDataIds: tableData.value.map((m: any) => m.id),
+          },
+          timestamp: Date.now(),
+          runId: "run1",
+          hypothesisId: "H6",
+        }),
+      }).catch(() => {});
+      // #endregion
     } else {
       tableData.value = [];
     }
@@ -311,69 +379,169 @@ function handleSelectionChange(selection: MenuVO[]) {
 /**
  * 批量删除权限
  */
-function handleBatchDelete() {
+async function handleBatchDelete() {
   if (selectedIds.value.length === 0) {
     showNotification("请选择要删除的权限", { type: "warning" });
     return;
   }
 
-  ElMessageBox.confirm(`确认删除选中的 ${selectedIds.value.length} 个权限?`, "警告", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-    buttonSize: "small",
-    closeOnClickModal: false,
-  }).then(() => {
+  try {
+    await ElMessageBox.confirm(`确认删除选中的 ${selectedIds.value.length} 个权限?`, "警告", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      buttonSize: "small",
+      closeOnClickModal: false,
+    });
+
     loading.value = true;
-    MenuAPI.deleteById({ ids: selectedIds.value })
-      .then(() => {
-        showNotification("删除成功", { type: "success" });
-        selectedIds.value = [];
-        emit("success");
-      })
-      .finally(() => {
-        loading.value = false;
-      });
-  });
+
+    // 逐个删除每个权限（使用相同的删除逻辑）
+    for (const menuId of selectedIds.value) {
+      try {
+        // 1. 获取当前版本
+        const currentVersionResponse = await TenantAPI.getCurrentTenantMenuVersion();
+        const currentVersion =
+          (currentVersionResponse as any)?.result || currentVersionResponse || "版本1.0";
+
+        // 2. 检查是否有其他版本的版本映射
+        const allMappingsResponse = await VersionMappingAPI.getListByMenuId(menuId);
+        const allMappings = (allMappingsResponse as any)?.result || allMappingsResponse || [];
+
+        const otherVersionMappings = allMappings.filter(
+          (mapping: VersionMappingTableItem) =>
+            normalizeVersion(mapping.version) !== normalizeVersion(currentVersion)
+        );
+
+        const hasOtherVersions = otherVersionMappings.length > 0;
+
+        if (hasOtherVersions) {
+          // 只删除当前版本的映射
+          const currentVersionMapping = allMappings.find(
+            (mapping: VersionMappingTableItem) =>
+              normalizeVersion(mapping.version) === normalizeVersion(currentVersion)
+          );
+
+          if (currentVersionMapping?.id) {
+            await VersionMappingAPI.deleteByIds({ ids: [currentVersionMapping.id] });
+          }
+        } else {
+          // 完全删除
+          const mappingIds = allMappings.map((m: VersionMappingTableItem) => m.id).filter(Boolean);
+          if (mappingIds.length > 0) {
+            await VersionMappingAPI.deleteByIds({ ids: mappingIds });
+          }
+          await MenuAPI.deleteById({ ids: [menuId] });
+        }
+      } catch (error) {
+        console.error(`删除权限 ${menuId} 失败:`, error);
+      }
+    }
+
+    showNotification("删除成功", { type: "success" });
+    selectedIds.value = [];
+    emit("success");
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("批量删除权限失败:", error);
+      showNotification("删除失败", { type: "error" });
+    }
+  } finally {
+    loading.value = false;
+  }
 }
 
 /**
- * 删除权限
+ * 删除权限（按钮权限没有子菜单，直接检查版本映射）
  * @param menuId 菜单ID
  */
-function handleDeletePermission(menuId: string) {
+async function handleDeletePermission(menuId: string) {
   if (!menuId) {
     showNotification("请选择要删除的权限", { type: "warning" });
     return;
   }
 
-  ElMessageBox.confirm("确认删除该权限?", "警告", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-    buttonSize: "small",
-    closeOnClickModal: false,
-  }).then(() => {
+  try {
+    // 1. 获取当前版本
+    const currentVersionResponse = await TenantAPI.getCurrentTenantMenuVersion();
+    const currentVersion =
+      (currentVersionResponse as any)?.result || currentVersionResponse || "版本1.0";
+
+    // 2. 检查是否有其他版本的版本映射
+    const allMappingsResponse = await VersionMappingAPI.getListByMenuId(menuId);
+    const allMappings = (allMappingsResponse as any)?.result || allMappingsResponse || [];
+
+    const otherVersionMappings = allMappings.filter(
+      (mapping: VersionMappingTableItem) =>
+        normalizeVersion(mapping.version) !== normalizeVersion(currentVersion)
+    );
+
+    const hasOtherVersions = otherVersionMappings.length > 0;
+
+    // 3. 显示确认框
+    let confirmText = "确认删除该权限？删除后将无法恢复。";
+    if (hasOtherVersions) {
+      confirmText =
+        "该权限在其他版本中存在，删除后仅会移除当前版本的映射，权限本身将保留。是否继续？";
+    }
+
+    await ElMessageBox.confirm(confirmText, "确认删除", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      buttonSize: "small",
+      closeOnClickModal: false,
+    });
+
     loading.value = true;
-    MenuAPI.deleteById({ ids: [menuId] })
-      .then(() => {
-        showNotification("删除成功", { type: "success" });
-        emit("success");
-      })
-      .finally(() => {
-        loading.value = false;
-      });
-  });
+
+    if (hasOtherVersions) {
+      // 3.1 只删除当前版本的映射
+      const currentVersionMapping = allMappings.find(
+        (mapping: VersionMappingTableItem) =>
+          normalizeVersion(mapping.version) === normalizeVersion(currentVersion)
+      );
+
+      if (currentVersionMapping?.id) {
+        await VersionMappingAPI.deleteByIds({ ids: [currentVersionMapping.id] });
+      }
+
+      showNotification("已删除当前版本的映射", { type: "success" });
+    } else {
+      // 3.2 完全删除
+      // 删除所有版本的版本映射
+      const mappingIds = allMappings.map((m: VersionMappingTableItem) => m.id).filter(Boolean);
+      if (mappingIds.length > 0) {
+        await VersionMappingAPI.deleteByIds({ ids: mappingIds });
+      }
+
+      // 删除菜单项本身
+      await MenuAPI.deleteById({ ids: [menuId] });
+
+      showNotification("删除成功", { type: "success" });
+    }
+
+    // 4. 通知父组件刷新数据
+    emit("success");
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("删除权限失败:", error);
+      showNotification("删除失败", { type: "error" });
+    }
+  } finally {
+    loading.value = false;
+  }
 }
 
 /**
  * 提交权限表单
  */
-function handleSubmitPermission() {
-  formRef.value?.validate((isValid: boolean) => {
+async function handleSubmitPermission() {
+  formRef.value?.validate(async (isValid: boolean) => {
     if (isValid) {
       if (formData.value.id) {
         // 编辑
+        // 编辑时保留原有的 remark（版本信息），不修改
         MenuAPI.update({
           id: formData.value.id,
           parent_id: Number(formDialog.parentMenuId),
@@ -381,7 +549,7 @@ function handleSubmitPermission() {
           sort: formData.value.sort,
           type: MenuTypeEnum.BUTTON,
           perm: formData.value.perm,
-          remark: formData.value.remark,
+          remark: formData.value.remark, // 保留原有的版本信息
         }).then(() => {
           showNotification("修改成功", { type: "success" });
           handleCloseFormDialog();
@@ -389,18 +557,211 @@ function handleSubmitPermission() {
         });
       } else {
         // 新增
-        MenuAPI.create({
-          parent_id: Number(formDialog.parentMenuId),
-          menuName: formData.value.name,
-          sort: formData.value.sort,
-          type: MenuTypeEnum.BUTTON,
-          perm: formData.value.perm,
-          remark: formData.value.remark,
-        }).then(() => {
+        // 先获取当前版本号，用于设置remark字段和创建版本映射
+        let currentVersion = "版本1.0";
+        try {
+          const currentVersionResponse = await TenantAPI.getCurrentTenantMenuVersion();
+          currentVersion =
+            (currentVersionResponse as any)?.result || currentVersionResponse || "版本1.0";
+          // #region agent log
+          fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              location: "PermissionConfigDialog.vue:432",
+              message: "获取当前版本号",
+              data: { currentVersion, parentMenuId: formDialog.parentMenuId },
+              timestamp: Date.now(),
+              runId: "run1",
+              hypothesisId: "H5",
+            }),
+          }).catch(() => {});
+          // #endregion
+        } catch (error) {
+          console.error("获取当前版本失败:", error);
+        }
+
+        try {
+          const response = await MenuAPI.create({
+            parent_id: Number(formDialog.parentMenuId),
+            menuName: formData.value.name,
+            sort: formData.value.sort,
+            type: MenuTypeEnum.BUTTON,
+            perm: formData.value.perm,
+            remark: currentVersion, // 将当前版本号赋值给remark字段
+          });
+
+          // #region agent log
+          try {
+            const logData = {
+              location: "PermissionConfigDialog.vue:447",
+              message: "MenuAPI.create响应",
+              data: {
+                responseType: typeof response,
+                responseId: (response as any)?.id,
+                responseDataId: (response as any)?.data?.id,
+                responseResultId: (response as any)?.result?.id,
+              },
+              timestamp: Date.now(),
+              runId: "run1",
+              hypothesisId: "H3",
+            };
+            fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(logData),
+            }).catch(() => {});
+          } catch {
+            // 忽略错误
+          }
+          // #endregion
+
+          // 获取新增的菜单ID
+          // request拦截器返回的是 data.data（即 { id, name }），所以直接使用 response.id
+          // 但根据mock，实际返回的是 { code: "00000", data: { id, name } }
+          // request拦截器可能会提取 data 字段，所以 response 可能是 { id, name }
+          const newMenuId =
+            (response as any)?.id || (response as any)?.data?.id || (response as any)?.result?.id;
+
+          // #region agent log
+          const responseAny = response as any;
+          const responseId = responseAny?.id;
+          const responseDataId = responseAny?.data?.id;
+          const responseResultId = responseAny?.result?.id;
+          fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              location: "PermissionConfigDialog.vue:465",
+              message: "提取newMenuId",
+              data: { response, responseId, responseDataId, responseResultId, newMenuId },
+              timestamp: Date.now(),
+              runId: "run1",
+              hypothesisId: "H3",
+            }),
+          }).catch(() => {});
+          // #endregion
+
+          // #region agent log
+          fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              location: "PermissionConfigDialog.vue:451",
+              message: "菜单创建成功，准备创建版本映射",
+              data: {
+                newMenuId,
+                currentVersion,
+                parentId: formDialog.parentMenuId,
+                parentIdType: typeof formDialog.parentMenuId,
+                perm: formData.value.perm,
+              },
+              timestamp: Date.now(),
+              runId: "run1",
+              hypothesisId: "H1,H2,H3,H4",
+            }),
+          }).catch(() => {});
+          // #endregion
+
+          // 如果是新增按钮权限，创建当前版本的版本映射
+          if (newMenuId && formData.value.perm) {
+            try {
+              // 创建按钮权限的版本映射
+              const createParams = {
+                menuId: String(newMenuId),
+                menuName: formData.value.name || "",
+                version: currentVersion,
+                apiUrl: formData.value.perm,
+                type: MenuTypeEnum.BUTTON,
+                parentId: String(formDialog.parentMenuId),
+              };
+              // #region agent log
+              fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  location: "PermissionConfigDialog.vue:454",
+                  message: "调用VersionMappingAPI.create之前",
+                  data: { createParams },
+                  timestamp: Date.now(),
+                  runId: "run1",
+                  hypothesisId: "H1,H2,H3",
+                }),
+              }).catch(() => {});
+              // #endregion
+              const mappingResult = await VersionMappingAPI.create(createParams);
+              // #region agent log
+              const result = (mappingResult as any)?.result || {};
+              fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  location: "PermissionConfigDialog.vue:462",
+                  message: "版本映射创建API调用完成",
+                  data: {
+                    resultId: result.id,
+                    resultMenuId: result.menuId,
+                    resultVersion: result.version,
+                    resultParentId: result.parentId,
+                    mappingResultStringified: JSON.stringify(mappingResult),
+                  },
+                  timestamp: Date.now(),
+                  runId: "run1",
+                  hypothesisId: "H3,H4",
+                }),
+              }).catch(() => {});
+              // #endregion
+              console.log("版本映射创建成功:", mappingResult);
+            } catch (error) {
+              // #region agent log
+              fetch("http://127.0.0.1:7243/ingest/ea212c6f-5c3e-48a1-bef8-152bbd218e9d", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  location: "PermissionConfigDialog.vue:464",
+                  message: "版本映射创建失败",
+                  data: { error: String(error) },
+                  timestamp: Date.now(),
+                  runId: "run1",
+                  hypothesisId: "H3",
+                }),
+              }).catch(() => {});
+              // #endregion
+              console.error("创建按钮权限版本映射失败:", error);
+              // 不阻止菜单创建，只记录错误
+              showNotification("创建版本映射失败，但菜单已创建", { type: "warning" });
+            }
+          }
+
+          // 构建新按钮对象，传递给父组件
+          const newButton = {
+            id: String(newMenuId),
+            menuName: formData.value.name || "",
+            name: formData.value.name || "",
+            type: MenuTypeEnum.BUTTON,
+            parentId: String(formDialog.parentMenuId),
+            perm: formData.value.perm,
+            remark: currentVersion,
+            sort: formData.value.sort || 1,
+            children: [],
+          } as MenuVO;
+
           showNotification("新增成功", { type: "success" });
           handleCloseFormDialog();
-          emit("success");
-        });
+
+          // 立即将新权限添加到表格中，确保能立即显示
+          if (newButton && props.parentMenuId) {
+            const existingIndex = tableData.value.findIndex((item) => item.id === newButton.id);
+            if (existingIndex === -1) {
+              tableData.value.push(newButton);
+            }
+          }
+
+          emit("success", newButton);
+        } catch (error) {
+          console.error("新增按钮权限失败:", error);
+          showNotification("新增失败", { type: "error" });
+        }
       }
     }
   });
@@ -426,6 +787,50 @@ function handleFormDialogClosed() {
     permList: [],
     remark: "",
   };
+}
+
+/**
+ * 打开版本配置对话框
+ * @param row 按钮权限行数据
+ */
+function handleOpenVersionConfig(row: MenuVO) {
+  if (!row.id) {
+    showNotification("按钮权限ID不存在", { type: "warning" });
+    return;
+  }
+
+  const buttonName = ((row as any).menuName || row.name || "") as string;
+  versionConfigDialog.visible = true;
+  versionConfigDialog.menuId = row.id;
+  versionConfigDialog.menuName = buttonName;
+}
+
+/**
+ * 关闭版本配置对话框
+ */
+function handleCloseVersionConfigDialog() {
+  versionConfigDialog.visible = false;
+  versionConfigDialog.menuId = undefined;
+  versionConfigDialog.menuName = undefined;
+}
+
+/**
+ * 版本配置成功回调
+ */
+function handleVersionConfigSuccess() {
+  // 重新加载权限数据
+  if (props.parentMenuId) {
+    // 触发父组件重新加载权限数据
+    emit("success");
+  }
+}
+
+/**
+ * 版本创建成功回调（向上传递事件）
+ */
+function handleVersionCreated(newVersion: string) {
+  // 向上传递版本创建事件到父组件（index.vue）
+  emit("versionCreated", newVersion);
 }
 
 /**

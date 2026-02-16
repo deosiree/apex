@@ -21,7 +21,7 @@ interface MenuItem {
   sort?: number;
   visible?: number;
   perm?: string; // 权限标识/接口URL，格式如 system/user/add
-  remark?: string; // 备注
+  remark?: string; // 备注（当前选中的版本号）
   redirect?: string;
   keepAlive?: number;
   alwaysShow?: number;
@@ -123,7 +123,7 @@ const menuTreeData: MenuItem[] = [
     sort: 3,
     visible: 1,
     children: [
-      // 用户管理（菜单）
+      // 用户管理（菜单）- 带版本映射示例
       {
         id: "2",
         name: "用户管理",
@@ -132,10 +132,11 @@ const menuTreeData: MenuItem[] = [
         type: "1", // MENU = 1
         routeName: "User",
         routePath: "/Apex/system/user",
-        component: "system/user/index",
+        component: "system/user/v1/index", // 当前版本对应的组件路径
         icon: "el-icon-User",
         sort: 1,
         visible: 1,
+        remark: "版本1", // 当前选中的版本号
         children: [
           {
             id: "105",
@@ -1021,7 +1022,7 @@ const menuTreeData: MenuItem[] = [
               },
             ],
           },
-          // 角色管理（菜单）
+          // 角色管理（菜单）- 带10个版本映射示例
           {
             id: "605",
             name: "角色管理",
@@ -1030,10 +1031,11 @@ const menuTreeData: MenuItem[] = [
             type: "1", // MENU = 1
             routeName: "BusinessRoleManage",
             routePath: "/Apex/business/manage/role",
-            component: "business/manage/role/index",
+            component: "business/manage/role/v1/index", // 当前版本对应的组件路径
             icon: "user-filled",
             sort: 2,
             visible: 1,
+            remark: "版本1", // 当前选中的版本号
             children: [
               {
                 id: "6051",
@@ -1447,7 +1449,10 @@ export default defineMock([
 
       return {
         code: "00000",
-        data: null,
+        data: {
+          id: newMenu.id,
+          name: newMenu.name,
+        },
         msg: `新增菜单${newMenu.name}成功`,
       };
     },
