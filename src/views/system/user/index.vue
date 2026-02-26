@@ -212,117 +212,17 @@
       @close="handleCloseDialog"
       @closed="handleDialogClosed"
     >
-      <el-form
+      <UserFormFields
         ref="userFormRef"
         :model="formData"
         :rules="rules"
-        label-width="120px"
-        :validate-on-rule-change="false"
-      >
-        <el-form-item label="用户名" prop="userName">
-          <el-input
-            v-model="formData.userName"
-            placeholder="请输入用户名"
-            maxlength="64"
-            clearable
-            :disabled="isEditingSuperAdminRecord"
-            @input="handleUserNameInput"
-          />
-        </el-form-item>
-
-        <el-form-item v-if="!formData.id" label="密码" prop="password">
-          <el-input
-            v-model="formData.password"
-            :placeholder="formData.id ? '编辑时不可修改密码' : '请输入用户密码'"
-            type="password"
-            show-password
-            maxlength="255"
-            clearable
-          />
-        </el-form-item>
-
-        <el-form-item v-if="!formData.id" label="确认密码" prop="confirmPassword">
-          <el-input
-            v-model="formData.confirmPassword"
-            placeholder="请再次输入密码"
-            type="password"
-            show-password
-            maxlength="255"
-            clearable
-          />
-        </el-form-item>
-
-        <!--        <el-form-item label="所属组织" prop="orgId">-->
-        <!--          <el-cascader-->
-        <!--            v-model="formData.orgId"-->
-        <!--            :options="orgOptions"-->
-        <!--            :props="cascaderProps"-->
-        <!--            placeholder="请选择所属组织"-->
-        <!--            clearable-->
-        <!--            filterable-->
-        <!--            style="width: 100%"-->
-        <!--          />-->
-        <!--        </el-form-item>-->
-
-        <el-form-item label="角色" prop="roleId">
-          <el-select
-            v-model="formData.roleId"
-            placeholder="请选择"
-            clearable
-            :disabled="isEditingSuperAdminRecord"
-            @change="handleRoleChange"
-          >
-            <el-option
-              v-for="item in roleOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="!isSpecialRole" label="所属租户" prop="tenantId">
-          <el-select v-model="formData.tenantId" placeholder="请选择所属租户" clearable>
-            <el-option
-              v-for="item in tenantOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item label="手机号码" prop="phone">
-          <el-input
-            v-model="formData.phone"
-            placeholder="请输入手机号码"
-            maxlength="11"
-            clearable
-          />
-        </el-form-item>
-
-        <el-form-item label="邮箱" prop="email">
-          <el-input v-model="formData.email" placeholder="请输入邮箱" maxlength="50" clearable />
-        </el-form-item>
-
-        <el-form-item label="状态" prop="enable">
-          <el-switch
-            v-model="formData.enable"
-            inline-prompt
-            active-text="正常"
-            inactive-text="禁用"
-            :active-value="1"
-            :inactive-value="0"
-          />
-        </el-form-item>
-
-        <el-form-item label="二次认证方式" prop="authMethod">
-          <el-select v-model="formData.authMethod" placeholder="请选择二次认证方式" clearable>
-            <el-option label="无" :value="0" />
-            <el-option label="邮箱验证" :value="3" />
-            <el-option label="短信验证" :value="4" />
-          </el-select>
-        </el-form-item>
-      </el-form>
+        :role-options="roleOptions"
+        :tenant-options="tenantOptions"
+        :show-tenant="!isSpecialRole"
+        :disable-user-name="isEditingSuperAdminRecord"
+        :disable-role="isEditingSuperAdminRecord"
+        @role-change="handleRoleChange"
+      />
 
       <template #footer>
         <div class="dialog-footer">
@@ -376,6 +276,7 @@ import { formRules, requiredRule } from "@/utils/formRules";
 import RoleAPI from "@/api/system/role.api";
 import Pagination from "@/components/Pagination/index.vue";
 import UserImport from "./components/UserImport.vue";
+import UserFormFields from "./components/UserFormFields.vue";
 import { encryptPasswordOrThrow } from "@/utils/encrypt";
 
 defineOptions({
@@ -620,15 +521,6 @@ function handleQuery() {
 // 选中项发生变化
 function handleSelectionChange(selection: any[]) {
   selectIds.value = selection.map((item) => item.id);
-}
-
-// 用户名输入处理：过滤特殊字符，只允许中文、字母、数字和下划线
-function handleUserNameInput(value: string) {
-  // 只保留中文、字母、数字和下划线
-  const filteredValue = value.replace(/[^\u4e00-\u9fa5a-zA-Z0-9_]/g, "");
-  if (filteredValue !== value) {
-    formData.userName = filteredValue;
-  }
 }
 
 // 角色变化处理
