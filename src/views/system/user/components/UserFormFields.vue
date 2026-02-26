@@ -184,9 +184,13 @@ const props = withDefaults(defineProps<Props>(), {
   disableRole: false,
 });
 
+// 仅用于在模板中通过 $emit 触发事件
 const emit = defineEmits<{
   "role-change": [];
 }>();
+
+// 避免 eslint 报未使用变量（模板中的 $emit 不会计入）
+void emit;
 
 const innerFormRef = ref();
 
@@ -276,7 +280,7 @@ async function handleSendCaptcha() {
 
     ElMessage.success("验证码已发送，请注意查收");
     startCountdown(60);
-  } catch (error) {
+  } catch {
     ElMessage.error("验证码发送失败，请稍后重试");
   } finally {
     sendCodeLoading.value = false;
